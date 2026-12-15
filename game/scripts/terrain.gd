@@ -13,7 +13,7 @@ const OCCLUDERS=1<<18
 var rng := RandomNumberGenerator.new()
 
 func barrier(p: Vector3, size: Vector3):
-	if routes: routes.add_box(p,size)
+	if routes and p.y-size.y*.5<2.: routes.add_box(p,size)
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	shape.shape = BoxShape3D.new()
@@ -21,6 +21,7 @@ func barrier(p: Vector3, size: Vector3):
 	body.add_child(shape)
 	body.position = p
 	add_child(body)
+	return body
 
 func place(kind: String, p: Vector3, scale_factor: float, angle: float):
 	if not visible_world:
@@ -38,22 +39,6 @@ func place(kind: String, p: Vector3, scale_factor: float, angle: float):
 	if kind=="Sunleaf" and p.length()<24: flowers.append(item)
 	return item
 
-func disc(p: Vector3, radius: float, height: float, color: Color, tip = false):
-	if not visible_world:
-		return
-	var item := MeshInstance3D.new()
-	var geo := CylinderMesh.new()
-	geo.radial_segments = 12
-	geo.bottom_radius = radius
-	geo.top_radius = 0.1 if tip else radius
-	geo.height = height
-	item.mesh = geo
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	item.material_override = mat
-	item.position = p
-	add_child(item)
-
 func build(render: bool):
 	visible_world = render
 	rng.seed = 783
@@ -69,7 +54,12 @@ func build(render: bool):
 			barrier(p+Vector3.UP*2, Vector3(4.6,4,5.3))
 	for i in 30:
 		var h := rng.randf_range(13,36)
-		disc(Vector3(0,h*.45,99).rotated(Vector3.UP,i*TAU/30),19,h,Color("527784"),true)
+		if visible_world:
+			var ridge=preload("res://assets/Schist.glb").instantiate()
+			add_child(ridge)
+			ridge.position=Vector3(0,-h*.64,100).rotated(Vector3.UP,i*TAU/30)
+			ridge.rotation.y=i*TAU/30
+			ridge.scale=Vector3(3.2,h*.155,2.1)
 	for i in 1050:
 		var p := Vector3(rng.randf_range(-48,48),0,rng.randf_range(-48,48))
 		var s := rng.randf_range(.65,1.45)
@@ -205,6 +195,7 @@ func meadow():
 		vec3 moss=mix(vec3(.045,.109,.066),vec3(.35,.44,.134),n);
 		vec3 clay=mix(vec3(.23,.115,.073),vec3(.57,.376,.19),n);
 		float shaft=(1.-smoothstep(3.4,4.2,abs(p.x+49.)))*smoothstep(3.,7.,-p.y)*(1.-smoothstep(24.,26.,-p.y));
+		shaft=max(shaft,(1.-smoothstep(2.9,4.5,abs(p.y+15.)))*(1.-smoothstep(7.,9.,abs(p.x+40.))));
 		ALBEDO=mix(mix(clay,moss,smoothstep(-.28,.51,road+n*1.25-.64)),vec3(.11,.085,.075)*(.42+n),shaft);
 		ROUGHNESS=.96;
 	}"""
@@ -216,6 +207,7 @@ func meadow():
 	for i in 14500:
 		var x=random.randf_range(-58,48)
 		var z=random.randf_range(-48,48)
+		if x< -30 and abs(z+15)<5: continue
 		if x< -44 and z< -4 and z> -26: continue
 		if (x< -11 and abs(z)<1.5) or (abs(x+49)<1.6 and z<32) or (z>5 and z<34 and abs(x-23.-sin(z*.46))<1.2): continue
 		if abs(x-.63*sin(z*.38))<2.1 or Vector2(x,z).length()<5.8 or Vector2(x-19,z-3).length()<6: continue
@@ -246,9 +238,11 @@ func meadow():
 const T=preload("res://scripts/resources.gd")
 var sites=T.sites()
 var sources=[]
+var fellable={}
 var last_spent=null
 
 func protected_site(p):
+	if p.x< -29 and p.x> -46 and abs(p.z+15)<6: return true
 	if p.x< -41 and p.z<5: return true
 	if p.x< -41 and p.z>10 and p.z<37: return true
 	if p.x< -12 and absf(p.z)<2.2: return true
@@ -266,11 +260,58 @@ func protected_grove(p):
 
 func refresh_sites(spent):
 	if last_spent==spent: return
+	for i in fellable:
+		if last_spent!=null and (i in spent)==(i in last_spent): continue
+		var record=fellable[i]
+		var cut=i in spent
+		var height=.38 if cut else 4.
+		record.body.position.y=height*.5
+		record.body.get_child(0).shape.size.y=height
+		if not record.tree: continue
+		var tree=record.tree
+		if record.motion: record.motion.kill()
+		tree.rotation.x=0.
+		tree.position.y=.24
+		tree.visible=not cut
+		if cut and last_spent!=null and i not in last_spent:
+			tree.visible=true
+			var motion=tree.create_tween()
+			record.motion=motion
+			motion.tween_property(tree,"rotation:x",PI*.49,1.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			motion.tween_property(tree,"position:y",-1.92,.68).set_delay(.55)
+			motion.tween_callback(tree.hide)
 	last_spent=spent
 	for i in sources.size():
 		var pair=sources[i]
+		if i in fellable: continue
 		pair[0].visible=i not in spent
 		if pair[1]: pair[1].visible=i in spent
+
+func crosscut():
+	place("Crosscut",Vector3(-45.8,0,-15),1.,0.)
+	for side in [-1,1]:
+		barrier(Vector3(-38.9,1.9,-15+side*3.59),Vector3(12.2,3.8,1.42))
+		for x in [-44.45,-41.2,-36.4]:
+			barrier(Vector3(x,1.7,-15+side*1.94),Vector3(.28,3.4,.28))
+		for j in 5:
+			var p=Vector3(-43+j*2.9,-.35,-15+side*5.08)
+			place("Stone",p,2.52+.28*sin(j),j*1.84)
+			barrier(p+Vector3.UP*1.6,Vector3(3.,3.2,3.))
+	for j in 4:
+		var back=place("Stone",Vector3(-30.8,.1,-18+j*2),2.05,j)
+		if back: back.scale.y*=2.6
+	barrier(Vector3(-31.7,2,-15),Vector3(2.,4.,9.))
+	barrier(Vector3(-39.3,4.7,-15),Vector3(13.,1.,6.))
+	place("MailChest",T.CACHE,1.,-PI/2)
+	barrier(T.CACHE+Vector3.UP*.43,Vector3(.86,.86,1.32))
+	if visible_world:
+		for j in 3:
+			var lamp=OmniLight3D.new()
+			add_child(lamp)
+			lamp.position=Vector3(-44+j*4.8,2.35,-15)
+			lamp.light_color=Color("89c6df") if j==1 else Color("ffc485")
+			lamp.light_energy=2.2
+			lamp.omni_range=5.
 
 func valley_trails():
 	for i in sites.size():
@@ -280,11 +321,17 @@ func valley_trails():
 		var angle=i*2.39
 		var resource
 		var remnant
+		if sites[i][0]==44 and int(point.x) in [-17,-24,-35,-52,19,27]:
+			var tree=place("Fir",point+Vector3.UP*.24,.91+.11*sin(i),angle)
+			place("Rootstock",point,1.,angle)
+			fellable[i]={"body":barrier(point+Vector3.UP*2,Vector3(.68,4,.68)),"tree":tree,"motion":null}
+			if visible_world: sources.append([tree,null])
+			continue
 		if job==0:
 			var normal=T.outward(point)
 			angle=atan2(normal.x,normal.z)
-			var height=4.2 if normal.x else 3.78
-			if not normal.x:
+			var height=3.78 if point.z==-5.5 else 4.2
+			if point.z==-5.5:
 				for side in [-1,1]:
 					var flank=point+Vector3(side*2.08,-.42,-1.37)
 					var stone=place("Stone",flank,1.91+.31*sin(i+side),angle+side*1.6)
@@ -334,6 +381,9 @@ func valley_trails():
 			sources.append([resource,remnant])
 	place("items/i81",T.BENCH,1.,0.)
 	barrier(T.BENCH+Vector3.UP*.51,Vector3(1.59,1.02,.82))
+	place("Schist",Vector3(-49,0,-5),1.,0.)
+	place("Schist",Vector3(-49,0,-15),1.,0.)
+	barrier(Vector3(-49,4.2,-14.5),Vector3(8.,1.5,20.))
 	for z in [-6,-10,-14,-18,-22]:
 		var entry=Vector3(-49,0,z)
 		place("items/i79",entry,1.24,0.)
@@ -343,14 +393,18 @@ func valley_trails():
 		var z=-5-j*1.55
 		for side in [-1,1]:
 			var p=Vector3(-49+side*7.7,-.28,z)
+			if side==1 and abs(z+15)<4.8: continue
 			var wall=place("Stone",p,2.95+.19*sin(j),j*1.42)
 			if wall: wall.scale.y*=1.56
 			barrier(p+Vector3.UP*2,Vector3(4.5,4.,2.))
 		if j>1:
-			var roof=place("Stone",Vector3(-49,3.83,z),3.7,j*.63)
+			var roof=place("Stone",Vector3(-49,4.28,z),3.7,j*.63)
 			if roof:
 				roof.rotation.y=0.1*sin(j)
 				roof.scale*=Vector3(2.4,.51,1.25)
+	place("Stone",Vector3(-44,0,-23),2.35,1.2)
+	barrier(Vector3(-44,1.7,-23),Vector3(2.,3.4,2.))
+	crosscut()
 	for j in 6:
 		place("Stone",Vector3(-55+j*2,.1,-26),3.,j)
 		barrier(Vector3(-55+j*2,1,-26),Vector3(2.,2.,2.))

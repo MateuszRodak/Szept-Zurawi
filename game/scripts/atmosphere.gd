@@ -62,7 +62,7 @@ func _ready():
 	add_child(streambed)
 	fire(Vector3(-5.71,.89,2.4),.33)
 	fire(Vector3(-45.8,.22,16.9),.51)
-	for depth in [-9,-17,-22]: fire(Vector3(-50.65,1.4,depth),.57)
+	for depth in [-6,-14,-22]: fire(Vector3(-50.83,1.65,depth),.57)
 	for key in ["wind","fire","birds"]:
 		var stream=AudioStreamPlayer3D.new()
 		stream.position={"wind":Vector3(0,9,0),"birds":Vector3(2,5,-12),"fire":Vector3(-3.65,1,4)}[key]

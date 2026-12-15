@@ -120,7 +120,13 @@ func join(id):
 			if i!=5*trial:
 				realm.mobs[i].p=Vector3(35,0,35)
 				realm.mobs[i].home=Vector3(35,0,35)
-	if testing and "--workshop" in args:
+	if testing and "--living" in args:
+		body.position=Vector3(-35.1,.1,-15)
+		if "--pine" in args: body.position=Vector3(-17,.1,12.25)
+		if "--seam" in args: body.position=Vector3(-52.28,.1,-9)
+		var courier=realm.users[id]
+		courier.kit=[61,62,63,64,65]
+	elif testing and "--workshop" in args:
 		body.position=Realm.T.BENCH+Vector3(0,.1,1.28)
 		realm.give(realm.users[id],40,3)
 	elif testing and "--resources" in args:
@@ -195,6 +201,10 @@ func intent(move: Vector2, sprint: bool, jump: bool, guard: bool, facing:float):
 @rpc("authority","call_remote","reliable",3)
 func pack_state(packet:PackedByteArray):
 	private_state=bytes_to_var(packet.decompress_dynamic(65536,FileAccess.COMPRESSION_DEFLATE))
+	for n in private_state.get("patches",{}):
+		var point=private_state.patches[n]
+		hud.source_list[n][1]=point
+		terrain.sources[n][0].position=point
 
 @rpc("authority","call_remote","unreliable_ordered",2)
 func snapshot(packet: PackedByteArray):
@@ -228,6 +238,7 @@ func _physics_process(delta):
 	clock += 1
 	if server:
 		realm.tick(delta,actors)
+		terrain.refresh_sites(realm.depleted.keys())
 		var states := {}
 		for id in actors:
 			actors[id].advance(delta)
@@ -544,6 +555,27 @@ func gallery():
 		print("RETURN ",hud.mode," ",hud.online)
 		get_tree().quit(0 if hud.mode=="home" and hud.online else 1)
 		return
+	if "--living" in args:
+		hud.play()
+		await get_tree().create_timer(1.7).timeout
+		var pine="--pine" in args
+		var seam="--seam" in args
+		view.yaw=.78 if pine else -PI/2
+		if seam: view.yaw=PI/2
+		var event=InputEventKey.new()
+		event.keycode=KEY_E
+		event.pressed=true
+		hud._input(event)
+		await photo("pine07" if pine else "seam07" if seam else "dispatch07")
+		if pine or seam:
+			assert(hud.stats.task)
+			await get_tree().create_timer(4.95).timeout
+			assert(hud.stats.skills[1 if pine else 0]==10)
+			await photo("cut07" if pine else "rock07")
+		else: assert(hud.stats.dispatch==1)
+		print("PASS world interaction")
+		get_tree().quit()
+		return
 	if "--workshop" in args:
 		hud.play()
 		await get_tree().create_timer(1.7).timeout
@@ -586,6 +618,11 @@ func gallery():
 		hud.play()
 		await get_tree().create_timer(1.5).timeout
 		assert(hud.npc==1 and hud.stats.offer.size()==3)
+		hud.show_page("forge")
+		hud.bookmarks[1].pressed.emit()
+		assert(hud.tracked_design()==hud.stats.offer[0])
+		hud.show_page("hud")
+		await photo("pinned07")
 		hud.show_page("forge")
 		await photo("smith")
 		var before=hud.stats.offer

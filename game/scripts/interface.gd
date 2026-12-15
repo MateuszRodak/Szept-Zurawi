@@ -266,11 +266,16 @@ func show_page(next):
 			button("Wróć",535,569,210,show_page.bind("hud"))
 		"forge":
 			craft_buttons.clear()
+			bookmarks.clear()
 			forge_pointer=false
 			for i in 1+Forge.COUNT:
 				var work=button("",819,forge_y(i)+20,163,craft_row.bind(i))
 				work.add_theme_color_override("font_disabled_color",Color("83929a"))
 				craft_buttons.append(work)
+				var bookmark=button("",246,forge_y(i)+20,31,track_design.bind(i))
+				bookmark.icon=preload("res://assets/hud/bookmark.svg")
+				bookmark.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+				bookmarks.append(bookmark)
 			refresh=button("",764,568,218,request_offer)
 			refresh.icon=preload("res://assets/hud/refresh.svg")
 			refresh.add_theme_constant_override("h_separation",10)
@@ -453,7 +458,7 @@ func guide():
 	if hero.distance_to(T.BENCH)<1.55:
 		var bench_tip=hint_once("bench","E  ·  Odbierz narzędzia pocztowe przy stole Ruty.")
 		if bench_tip: return bench_tip
-	if closest_source()>=0 and npc<0:
+	if closest_source()>=0 and npc<0 and not near_dispatch():
 		var tutorial_tip=hint_once("resource","E  ·  Zbierz zasób. Narzędzia czekają przy stole Ruty.")
 		if tutorial_tip: return tutorial_tip
 	if stats.practice>0:
@@ -560,7 +565,7 @@ func _draw():
 			txt("Kurier   /   "+selected,0,635,16,WHITE,492)
 			diamond(Vector2(50,682),5,Color("67e8b3") if online else GOLD)
 			txt("Serwer lokalny  •  "+("online" if online else "łączenie…"),65,687,14,DIM)
-			txt("v 0.6.1",350,687,14,GOLD)
+			txt("v 0.7.0",350,687,14,GOLD)
 	if active and not stats.is_empty() and mode in ["hud","chat"]: hud()
 	if mode not in ["home","hud","chat"]:
 		draw_rect(Rect2(0,0,1280,720),Color(0,.02,.05,.52))
@@ -598,6 +603,8 @@ func _draw():
 					txt(count(i)+"   •   %d PD   •   %d zł"%[R.REWARD[i],R.COINS[i]],260,405,17,GOLD,760)
 					if i>0: txt("Dalej   /   "+R.QUEST[i+1],260,462,17,DIM,760)
 				txt("Ukończono %d z 6 etapów"%i,260,512,15,DIM,760)
+				if stats.get("dispatch",0)==1:
+					txt("List spod skał   •   Oddaj Rucie meldunek ze sztolni   ·   12 zł",260,489,15,GOLD,760)
 				if stats.herbal==1:
 					txt("Zapas dla Malwy   •   Krwawnik przy północnej kapliczce   %d/2   →   posiłek"%mini(count_item(38),2),260,546,15,GOLD,760)
 				if i in [0,4,5]:
@@ -799,6 +806,8 @@ func hud():
 		txt("LOKALNY    /    Enter",30,546,13,GOLD)
 		for j in lines.size(): txt(lines[j],30,568+j*19,13,WHITE)
 	if mode=="hud":
+		var design=tracked_design()
+		if design and target<0 and not messages: draw_blueprint(design)
 		work_hud()
 		var list=nearby()
 		if list.size():
@@ -986,6 +995,8 @@ func _input(e):
 				elif npc>=0:
 					root.send("talk",npc)
 					show_page("talk")
+				elif near_dispatch():
+					root.send("dispatch")
 				elif closest_source()>=0:
 					learned("done_resource")
 					root.send("gather",closest_source())
@@ -1003,6 +1014,8 @@ func _input(e):
 			KEY_2: trigger("drink")
 
 func dialogue():
+	if npc==1 and stats.get("dispatch",0)==0 and stats.chapter>=3:
+		return "Za trzecim łukiem zachodniej sztolni skręć w prawo. Górnicy zostawili tam skrzynię poczty. Przynieś mi meldunek, zapłacę dwanaście złotych."
 	if npc==4: return "Syty szybciej odzyskasz siły po walce. Przy opatrywaniu unikaj ciosów. Upiekę mięso lub dodam zioła do gulaszu. Przynieś dwa krwawniki spod północnej kapliczki, a dam ci prowiant."
 	if npc==0 and stats.chapter==0: return "Pierwsza służba w dolinie? Ten list przyniósł ostatni żuraw. Zanieś go Żelisowi przy północnej bramie. Pozna pismo siostry."
 	if npc==3 and stats.chapter==0 and not stats.delivery: return "Witaj na służbie. Mirost czeka na placu, przy poczcie."
@@ -1140,7 +1153,42 @@ func mouse_hud(e):
 	return false
 
 const Forge=preload("res://scripts/forge.gd")
+var bookmarks=[]
 var forge_pointer=false
+
+func tracked_design():
+	var item=config.get_value("blueprints",selected,0)
+	if item in Forge.FIXED or item in stats.get("offer",[]): return item
+	return 0
+
+func track_design(i):
+	if i>=shown_items.size(): return
+	var item=shown_items[i]
+	config.set_value("blueprints",selected,0 if tracked_design()==item else item)
+	store()
+	update_forge()
+	queue_redraw()
+
+func draw_blueprint(item):
+	var plan=Forge.RECIPES[item]
+	panel(955,342,310,78)
+	icon(item,Vector2(965,350),31)
+	txt(info(item)[0],1000,370,15,GOLD)
+	txt("%d zł"%plan[0],1198,371,13,GOLD)
+	var x=967
+	var seen=[]
+	for m in plan[1]:
+		if m in seen: continue
+		seen.append(m)
+		var have=count_item(m)
+		var need=plan[1].count(m)
+		icon(m,Vector2(x,382),30)
+		txt("%d/%d"%[have,need],x+32,404,13,Color("80deb7") if have>=need else Color("ff9980"))
+		if cursor and Rect2(x,382,89,30).has_point(get_local_mouse_position()):
+			panel(930,424,335,36)
+			txt(info(m)[0]+" · "+info(m)[6],932,448,13,GOLD,330)
+		x+=96
+
 var refresh: Button
 var craft_buttons=[]
 var shown_items=[]
@@ -1165,9 +1213,13 @@ func update_forge():
 	for i in craft_buttons.size():
 		var work=craft_buttons[i]
 		work.visible=i<shown_items.size()
+		bookmarks[i].visible=work.visible
 		if not work.visible: continue
 		var k=shown_items[i]
 		var plan=Forge.RECIPES[k]
+		var tracked=k==tracked_design()
+		bookmarks[i].modulate=Color.WHITE if tracked else Color("979da6")
+		bookmarks[i].tooltip_text="Przestań śledzić" if tracked else "Śledź składniki • "+info(k)[0]
 		work.text="Wykonaj   %d zł"%plan[0]
 		var missing=plan[1].any(func(m): return count_item(m)<plan[1].count(m))
 		work.disabled=missing or stats.gold<plan[0] or stats.level<info(k)[2] or npc!=1
@@ -1204,6 +1256,9 @@ func draw_forge():
 			txt(line,x+26,y+69,size,Color("82d9af") if have>=need else Color("ff9f87"))
 			x+=36+ui.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
 		if i==0: txt("Stały wzór",830,y+76,12,DIM,140)
+	if tracked_design():
+		var marker=shown_items.find(tracked_design())
+		if marker>=0: draw_rect(Rect2(282,forge_y(marker)+4,5,74),GOLD)
 	if hover<0: return
 	var item=shown_items[hover]
 	if item in C.WEAPONS:
@@ -1232,6 +1287,9 @@ var trade_actions=[]
 var batch=1
 var source_list=T.sites()
 
+func near_dispatch():
+	return stats.get("dispatch",0)==0 and hero.distance_to(T.CACHE)<2.05
+
 func closest_source():
 	if stats.is_empty() or not stats.has("spent"): return -1
 	var closest=-1
@@ -1241,7 +1299,13 @@ func closest_source():
 			distance=stats.remains[n].distance_to(hero)
 			closest=n
 	if closest>=0: return closest
+	var water=T.fishing_water(hero)
+	var school=T.school(source_list,hero,water)
+	if school>=0 and school not in stats.spent:
+		closest=school
+		distance=2.15
 	for n in source_list.size():
+		if source_list[n][0] in [49,50]: continue
 		var length=source_list[n][1].distance_to(hero)
 		if length<distance and n not in stats.spent:
 			closest=n
@@ -1261,6 +1325,10 @@ func work_hud():
 		icon(61,Vector2(519,593),36)
 		txt("Stół Ruty",560,617,16,GOLD)
 		return
+	if near_dispatch():
+		panel(496,583,288,50)
+		txt("Skrzynia z pieczęcią poczty",500,614,16,GOLD,280)
+		return
 	var n=closest_source()
 	if n<0 or npc>=0: return
 	var item=19 if n>=1000 else source_list[n][0]
@@ -1268,6 +1336,7 @@ func work_hud():
 	var name_text=info(item)[0] if item!=19 else "Skórowanie wilka"
 	var status=""
 	var pos=stats.remains[n] if n>=1000 else source_list[n][1]
+	if spec[0]==4: pos=T.fishing_water(hero)[1]
 	var reach=T.reach(spec[0])
 	if n in stats.busy: status="Zajęte"
 	elif not stats.kit[spec[0]]: status=info(61+spec[0])[0]+" • stół Ruty"

@@ -3,6 +3,29 @@ const T=preload("res://scripts/resources.gd")
 var world_path="user://valley-resources-v1.json"
 var deposits=T.sites()
 var depleted={}
+var patches={}
+var beds=T.sites()
+
+func regrow(n,nav):
+	var bed=beds[n]
+	var origin=bed[1]
+	var start=randi_range(0,11)
+	for j in 12:
+		var angle=(start+j)*TAU/12
+		var candidate=origin+Vector3(1.24,0,0).rotated(Vector3.UP,angle)
+		if candidate.distance_to(deposits[n][1])<.95 or not nav.clear(candidate,candidate,.48): continue
+		if bed[0]==46:
+			if origin.z<9:
+				var radius=Vector2(candidate.x-19,(candidate.z-3)/.72).length()
+				if radius<6.26 or radius>8.5: continue
+			else:
+				var bank=absf(candidate.x-23.-sin(candidate.z*.46))
+				if bank<1.6 or bank>3.1: continue
+		if deposits.any(func(pair): return pair[1].distance_to(candidate)<.92): continue
+		patches[n]=candidate
+		deposits[n][1]=candidate
+		return
+
 var leases={}
 var carcasses={}
 var work_epoch=0
@@ -11,13 +34,23 @@ func load_world():
 	if not persistent or not FileAccess.file_exists(world_path): return
 	var times=JSON.parse_string(FileAccess.get_file_as_string(world_path))
 	if times is Dictionary:
+		for key in times.get("patches",{}):
+			var n=int(key)
+			var coords=times.patches[key]
+			if n<0 or n>=beds.size() or beds[n][0] not in [46,47,48]: continue
+			var point=Vector3(coords[0],0,coords[1])
+			if point.distance_to(beds[n][1])<=1.26:
+				patches[n]=point
+				deposits[n][1]=point
 		for key in times:
+			if key=="patches": continue
 			var left=times[key]-Time.get_unix_time_from_system()
 			if left>0: depleted[int(key)]=now+left
 
 func store_world():
 	if not persistent: return true
-	var times={}
+	var times={"patches":{}}
+	for n in patches: times.patches[str(n)]=[patches[n].x,patches[n].z]
 	for k in depleted: times[str(k)]=Time.get_unix_time_from_system()+depleted[k]-now
 	var f=FileAccess.open(world_path+".tmp",FileAccess.WRITE)
 	if not f: return false
@@ -57,6 +90,10 @@ func start_work(id,body,op,n,amount,nav):
 		point=site[1]
 		var spec=T.TYPES[item]
 		job=spec[0]
+		if job==4:
+			var water=T.fishing_water(body.position)
+			if T.school(deposits,body.position,water)!=n: return
+			point=water[1]
 		var level=T.rank(u.skills[job])
 		if not u.kit[job]:
 			note(id,"Odbierz narzędzie przy stole Ruty")
@@ -89,6 +126,12 @@ func start_work(id,body,op,n,amount,nav):
 	if body.position.distance_to(point)>radius or not reachable(nav,body.position,point):
 		note(id,"Podejdź bliżej od otwartej strony")
 		return
+	if job==0:
+		var stand=point+T.outward(point)*1.41
+		stand.y=body.position.y
+		if not nav.clear(body.position,stand,.34):
+			note(id,"Przejście do żyły jest zastawione")
+			return
 	if job!=5: leases[n]=id
 	work_epoch+=1
 	u.task={"node":n,"item":item,"job":job,"tool":tool,"origin":body.position,"point":point,"amount":amount,"start":now,"duration":duration,"serial":work_epoch}
@@ -141,6 +184,16 @@ func work_tick(id,body,nav):
 	if u.hp<=0 or u.lock>0 or u.block or u.bandage>0 or body.command.length()>.05 or body.jump or body.position.distance_to(t.origin)>.32 or body.position.distance_to(t.point)>2.7 or not reachable(nav,body.position,t.point):
 		stop_work(id)
 		return
+	if t.job==0 and body.is_inside_tree():
+		var stand=t.point+T.outward(t.point)*1.41
+		stand.y=body.position.y
+		var step=body.position.move_toward(stand,4./Engine.physics_ticks_per_second)
+		body.move_and_collide(step-body.position)
+		t.origin=body.position
+		body.heading=atan2(t.point.x-body.position.x,t.point.z-body.position.z)
+		if now-t.start>.72 and body.position.distance_to(stand)>.14:
+			stop_work(id)
+			return
 	if now<t.start+t.duration: return
 	var n=t.node
 	var j=t.job
@@ -183,9 +236,15 @@ func work_tick(id,body,nav):
 		depleted.erase(n)
 		store_world()
 
-func expire_resources():
+func expire_resources(nav=null):
+	var changed=false
 	for n in depleted.keys():
-		if depleted[n]<=now: depleted.erase(n)
+		if depleted[n]>now: continue
+		depleted.erase(n)
+		if n>=0 and n<beds.size() and beds[n][0] in [46,47,48]:
+			if nav: regrow(n,nav)
+			changed=true
+	if changed: store_world()
 	for n in carcasses.keys():
 		if carcasses[n][2]<=now: carcasses.erase(n)
 
@@ -193,7 +252,7 @@ func resource_state(id):
 	var remains={}
 	for n in carcasses:
 		if carcasses[n][1]==id: remains[n]=carcasses[n][0]
-	return {"spent":depleted.keys(),"remains":remains,"busy":leases.keys()}
+	return {"patches":patches,"spent":depleted.keys(),"remains":remains,"busy":leases.keys()}
 
 func reachable(nav,p,point):
 	return nav.clear(p,point.move_toward(p,.66))

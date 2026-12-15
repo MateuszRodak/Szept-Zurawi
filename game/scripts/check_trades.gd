@@ -35,6 +35,7 @@ func run():
 		var accessible=false
 		for a in 12:
 			var start=point+Vector3.BACK.rotated(Vector3.UP,a*PI/6)*1.4
+			if pair[0] in [49,50] and T.school(r.deposits,start,T.fishing_water(start))!=index: continue
 			if T.TYPES[pair[0]][0]==0 and T.outward(point).dot((start-point).normalized())<.86: continue
 			if r.routes.clear(start,start,.36) and r.reachable(r.routes,start,point) and terrain.elevation(start.x,start.z)<.5:
 				accessible=true

@@ -26,3 +26,7 @@ Pięć profesji i pięć dobrowolnych zleceń. Zachodni szlak ze sztolnią, oboz
 ## 0.6.1 — World Immersion & Itemization
 - Wydobycie ze ścian i wychodni, nowy ruch kilofa, poszycie leśne, powalone pnie, ławice ryb.
 - Licznik przedmiotu od dwóch sztuk. Porównanie sześciu broni z zakresem obrażeń i tempem. Serwer losuje obrażenia przed premiami serii, krytykiem i gardą.
+
+## 0.7.0 — Żyjący Świat, etap pierwszy
+- Nowa odnoga kopalni, przesyłka dla Ruty, śledzenie składników w warsztacie.
+- Ścinanie wybranych sosen, łowienie z brzegu i zmiana położenia odrastających roślin.

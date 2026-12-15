@@ -78,6 +78,14 @@ const MEALS=[[30,0,[21]],[31,0,[21,38]],[32,0,[38,38]]]
 func action(id,body,op,a,b,from_queue=false):
 	var u=users[id]
 	if u.hp<=0: return
+	if op=="dispatch":
+		if u.dispatch or u.task or body.position.distance_to(T.CACHE)>2.1 or not reachable(routes,body.position,T.CACHE): return
+		var copy=u.duplicate(true)
+		copy.dispatch=1
+		if save_user(id,copy):
+			u.dispatch=1
+			note(id,"List spod skał • Zanieś Rucie meldunek o srebrnej żyle.")
+		return
 	if op in ["gather","process"]:
 		start_work(id,body,op,a,b,routes)
 		return
@@ -107,6 +115,13 @@ func action(id,body,op,a,b,from_queue=false):
 		elif a==3 and u.chapter==0 and u.delivery: progress(id,0)
 		elif a==0 and u.chapter==5: progress(id,5)
 		if a==1:
+			if u.dispatch==1:
+				var copy=u.duplicate(true)
+				copy.dispatch=2
+				copy.gold+=12
+				if save_user(id,copy):
+					u.merge(copy,true)
+					note(id,"Ruta • To pismo zaginionej załogi! +12 zł")
 			progress(id,2)
 			if not u.gear[0] and not u.bag.any(func(k): return k in C.WEAPONS and C.D[k][2]<=u.level):
 				u.gear[0]=1
@@ -253,7 +268,7 @@ func defeat(i):
 
 func tick(dt,actors):
 	now+=dt
-	expire_resources()
+	expire_resources(routes)
 	for id in users:
 		var u=users[id]
 		var body=actors[id]
