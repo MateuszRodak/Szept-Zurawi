@@ -81,8 +81,12 @@ func build(render: bool):
 		var p := Vector3(rng.randf_range(3,6.6)*(-1 if i%2 else 1),0,rng.randf_range(-12,12))
 		if p.length()>6 and abs(p.z)>1.3 and abs(abs(p.z)-9)>1.3:
 			place("Sunleaf",p,.85,i)
+	for stand in [["Kiln",-5.98,-8.25],["FruitExchange",5.99,-1.15],["Apothecary",-5.99,2.38]]:
+		var anchor = Vector3(stand[1],0,stand[2])
+		place(stand[0],anchor,.82,-signf(anchor.x)*PI/2)
+		barrier(anchor+Vector3.UP*.56,Vector3(1.05,1.12,2.5))
 	for z in [-41,-14,14]:
-		place("Arch",Vector3(0,0,z),1,0)
+		place("SealGate" if z==-41 else "Arch",Vector3(0,0,z),1,0)
 		for side in [-1,1]: barrier(Vector3(side*2,2,z),Vector3(1,4,1))
 	for side in [-1,1]:
 		for i in 7:

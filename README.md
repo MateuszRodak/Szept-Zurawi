@@ -11,12 +11,10 @@ W katalogu ~/MMORPG uruchom ./run_server.sh i poczekaj na READY. W osobnym termi
 - ./run_multiplayer_test.sh uruchamia tylko test ENet. Wyniki w logs/server, logs/a i logs/b, obrazy w logs/<id>.png.
 - ./build.sh eksportuje pakiet danych do builds/Szept.pck. Uruchom przez .local/godot --main-pack builds/Szept.pck przy działającym serwerze.
 
-## Dolina Mgieł • 0.3.0
-Skrót Szept Żurawi na pulpicie uruchamia lokalny serwer i menu. Wybierz Graj lub utwórz nowy profil. Drugi klient powinien wybrać inną postać. Na początku podejdź do Mirosta na placu i naciśnij E. Odbierzesz kaftan. Naciśnij I i kliknij go dwukrotnie, aby go założyć. Północny trakt za łukiem prowadzi do wilków. Na południu znajdziesz gobliny.
+## Dolina Mgieł • 0.4
+Uruchom skrót Szept Żurawi na pulpicie. Każdy klient wybiera własną postać. Podejdź do Mirosta na placu i wciśnij E. J pokazuje etap wyprawy, M mapę.
 
-- LPM lub 1 uruchamia cięcie. Powtarzaj w ciągu 1,35 s, aby połączyć trzy ciosy. 2 to ciężki cios, PPM blok, Q lub 3 unik, 4 odnowa zdrowia. 5–0 zużywają manę.
-- Tab zmienia cel w pobliżu. Bez wybranego celu serwer szuka najbliższego w zasięgu. F zbiera łup.
-- E otwiera dialog i od razu zalicza odwiedziny, a u Malwy przywraca zdrowie. Sprzedaż u Iwa obejmuje pierwszy zajęty slot torby.
-- I otwiera 30 slotów. Przeciągaj lub klikaj dwukrotnie. C pokazuje statystyki. J otwiera zadania, M mapę. Enter otwiera i wysyła czat.
-- Przytrzymaj Alt, aby wyświetlić kursor i sprawdzić koszt umiejętności. Esc wraca do gry lub otwiera menu. W trakcie przeglądania paneli wrogowie nadal atakują.
-- ./tools/gallery.sh --sizes testuje menu i generuje zrzuty 1080p, 1440p i 2160p poza ekranem. ./tools/journey.sh testuje zadanie, walkę i łup. Uruchamiaj testy sieciowe kolejno, używają tego samego portu.
+- Obracaj się w stronę celu. Tab wybiera przeciwnika. LPM łączy cięcia, PPM osłania od przodu, Q wykonuje unik. Od poziomu 2 użyj 1 do ciężkiego ataku. Pod 2 jest mikstura.
+- F otwiera okno pobliskich łupów. Kliknij konkretną pozycję lub zbierz wszystko przez R. Sakiewki znikają po dwóch minutach.
+- I otwiera torbę. Dwuklik zakłada wyposażenie lub zużywa przedmiot. C pokazuje statystyki. U kupca zaznacz towar i potwierdź sprzedaż klawiszem Enter.
+- Enter otwiera czat. Alt pokazuje kursor. Otwarcie panelu nie zatrzymuje walki.

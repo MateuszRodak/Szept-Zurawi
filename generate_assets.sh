@@ -5,3 +5,4 @@ mkdir -p blender/{models,previews} game/assets
 .local/blender -b --factory-startup --python-exit-code 1 -P blender/scripts/forge.py
 ./generate_couriers.sh
 ./generate_portraits.sh
+./generate_landmarks.sh
