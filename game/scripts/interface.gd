@@ -261,10 +261,18 @@ func show_page(next):
 					index+=1
 			button("Wróć",535,569,210,show_page.bind("hud"))
 		"forge":
-			for i in R.PLANS.size():
-				var plan=R.PLANS[i]
-				button("Wykonaj",818,186+i*72,148,root.send.bind("craft",i))
-			button("Zamknij",530,572,222,show_page.bind("hud"))
+			craft_buttons.clear()
+			forge_pointer=false
+			for i in 1+Forge.COUNT:
+				var work=button("",819,forge_y(i)+20,163,craft_row.bind(i))
+				work.add_theme_color_override("font_disabled_color",Color("83929a"))
+				craft_buttons.append(work)
+			refresh=button("",764,568,218,request_offer)
+			refresh.icon=preload("res://assets/hud/refresh.svg")
+			refresh.add_theme_constant_override("h_separation",10)
+			refresh.tooltip_text="Nowe trzy projekty. Rękawice pozostaną dostępne. Materiały nie wpływają na wynik."
+			button("Zamknij",520,568,186,show_page.bind("hud"))
+			update_forge()
 		"hero":
 			if stats.level>=2 and root.terrain and abs(hero.x)<5 and abs(hero.z)<10:
 				for i in [1,2]:
@@ -467,6 +475,7 @@ func guide():
 	return ""
 
 func _process(dt):
+	if mode=="forge": update_forge()
 	if active and not stats.is_empty():
 		if not initialized:
 			initialized=true
@@ -540,7 +549,7 @@ func _draw():
 			txt("Kurier   /   "+selected,0,635,16,WHITE,492)
 			diamond(Vector2(50,682),5,Color("67e8b3") if online else GOLD)
 			txt("Serwer lokalny  •  "+("online" if online else "łączenie…"),65,687,14,DIM)
-			txt("v 0.5.4",350,687,14,GOLD)
+			txt("v 0.5.5",350,687,14,GOLD)
 	if active and not stats.is_empty() and mode in ["hud","chat"]: hud()
 	if mode not in ["home","hud","chat"]:
 		draw_rect(Rect2(0,0,1280,720),Color(0,.02,.05,.52))
@@ -582,17 +591,7 @@ func _draw():
 				if i in [0,4,5]:
 					icon(26 if not i else 27,Vector2(607,281),60)
 			"forge":
-				for i in R.PLANS.size():
-					var recipe=R.PLANS[i]
-					var item=recipe[0]
-					var needs=[]
-					for k in recipe[2]: needs.append(info(k)[0])
-					var y=178+i*72
-					icon(item,Vector2(298,y),54)
-					txt(info(item)[0]+"  ·  poz. "+str(info(item)[2]),372,y+21,18,color(item))
-					txt(" + ".join(needs)+"  ·  %d zł"%recipe[1],372,y+42,13,DIM)
-					txt(info(item)[5]+"   /   "+info(recipe[2][0])[6],372,y+60,12,WHITE)
-				txt("W sakwie  ·  %d zł"%stats.gold,305,562,15,GOLD)
+				draw_forge()
 			"hero","bag": inventory()
 			"shop","sale","loot": market_panel()
 	for j in messages.size():
@@ -783,13 +782,28 @@ func fits(k,i):
 
 func bonuses(gear):
 	var w=C.WEAPONS.get(gear[0],[0,0.,0.,0.,0])
-	return {"Atak":w[0]+int(11 in gear),"Zasięg (m)":w[1],"Odstęp (s)":w[2],"Zamach (s)":w[3],"Koszt WYT":w[4],"HP":12*int(14 in gear)+24*int(16 in gear)+18*int(4 in gear),"Pancerz":2*int(2 in gear)+2*int(10 in gear)+int(13 in gear),"Krytyk (pp.)":2*int(15 in gear),"Sprint (WYT/s)":-4*int(12 in gear),"Blok (%)":72*int(9 in gear)}
+	return {"Atak":w[0]+int(11 in gear),"Zasięg (m)":w[1],"Odstęp (s)":w[2],"Zamach (s)":w[3],"Koszt WYT":w[4],"HP":12*int(14 in gear)+24*int(16 in gear)+16*int(39 in gear)+18*int(4 in gear),"Pancerz":2*int(2 in gear)+2*int(10 in gear)+int(13 in gear)+int(39 in gear),"Krytyk (pp.)":2*int(15 in gear),"Sprint (WYT/s)":-4*int(12 in gear),"Blok (%)":72*int(9 in gear)}
 
 func index_at(p):
 	for i in 41:
 		if mode=="hero" and i<30: continue
 		if Rect2(slot(i),Vector2(62,62)).has_point(p): return i
 	return -1
+
+func comparison(k):
+	var dest=info(k)[1]
+	var changes=[]
+	var next=stats.gear.duplicate()
+	next[dest]=k
+	if next[0]==6 and next[2]: next[2 if dest==0 else 0]=0
+	var before=bonuses(stats.gear)
+	var after=bonuses(next)
+	for key in before:
+		var delta=after[key]-before[key]
+		if delta==0: continue
+		var benefit=delta<0 if key in ["Odstęp (s)","Zamach (s)","Koszt WYT","Sprint (WYT/s)"] else delta>0
+		changes.append([key+"   %+.2f"%delta,benefit])
+	return changes
 
 func inventory():
 	var all=stats.bag+stats.gear
@@ -830,18 +844,7 @@ func inventory():
 		var dest=info(k)[1]
 		var x=clampf(p.x+21,561,886)
 		var y=clampf(p.y-150,10,384)
-		var changes=[]
-		if i<30 and dest>=0:
-			var next=stats.gear.duplicate()
-			next[dest]=k
-			if next[0]==6 and next[2]: next[2 if dest==0 else 0]=0
-			var before=bonuses(stats.gear)
-			var after=bonuses(next)
-			for key in before:
-				var delta=after[key]-before[key]
-				if delta==0: continue
-				var benefit=delta<0 if key in ["Odstęp (s)","Zamach (s)","Koszt WYT","Sprint (WYT/s)"] else delta>0
-				changes.append([key+"   %+.2f"%delta,benefit])
+		var changes=comparison(k) if i<30 and dest>=0 else []
 		panel(x,y,380,165+21*changes.size(),Color("051220fc"))
 		icon(k,Vector2(x+9,y+8),52)
 		txt(info(k)[0],x+68,y+26,18,color(k),-1,true)
@@ -859,6 +862,7 @@ func inventory():
 	elif i>=30: txt(C.SLOTS[i-30],490,550,15,GOLD,110)
 
 func _input(e):
+	if mode=="forge" and e is InputEventMouseMotion: forge_pointer=true
 	if active and not stats.is_empty() and mode not in ["offline","connecting","chat"] and not confirm:
 		if mouse_hud(e):
 			get_viewport().set_input_as_handled()
@@ -1072,3 +1076,84 @@ func mouse_hud(e):
 		show_page("quests")
 		return true
 	return false
+
+const Forge=preload("res://scripts/forge.gd")
+var forge_pointer=false
+var refresh: Button
+var craft_buttons=[]
+var shown_items=[]
+var shown_revision=-1
+var shown_fee=0
+
+func forge_y(i):
+	return 165 if i==0 else 282+(i-1)*89
+
+func craft_row(i):
+	if i<shown_items.size(): root.send("craft",shown_items[i],shown_revision)
+
+func request_offer():
+	root.send("reroll",shown_fee,shown_revision)
+
+func update_forge():
+	shown_items=Forge.FIXED+stats.offer
+	shown_revision=stats.revision
+	shown_fee=Forge.fee(stats.level)
+	refresh.text="Odśwież   %d zł"%shown_fee
+	refresh.disabled=stats.gold<shown_fee or stats.offer.is_empty() or npc!=1
+	for i in craft_buttons.size():
+		var work=craft_buttons[i]
+		work.visible=i<shown_items.size()
+		if not work.visible: continue
+		var k=shown_items[i]
+		var plan=Forge.RECIPES[k]
+		work.text="Wykonaj   %d zł"%plan[0]
+		var missing=plan[1].any(func(m): return count_item(m)<plan[1].count(m))
+		work.disabled=missing or stats.gold<plan[0] or stats.level<info(k)[2] or npc!=1
+		work.tooltip_text="Brakuje materiałów" if missing else ("Za mało złota" if stats.gold<plan[0] else "Wykonaj • "+info(k)[0])
+
+func draw_forge():
+	txt("Projekty Ruty",288,272,17,GOLD,-1,true)
+	draw_line(Vector2(442,266),Vector2(992,266),Color("705d40"))
+	txt("W sakwie   %d zł"%stats.gold,297,597,17,GOLD)
+	var mouse=get_local_mouse_position()
+	var hover=-1
+	for i in shown_items.size():
+		var k=shown_items[i]
+		var y=forge_y(i)
+		var plan=Forge.RECIPES[k]
+		var over=forge_pointer and Rect2(280,y,530,82).has_point(mouse)
+		if over: hover=i
+		panel(280,y,720,82,Color("214453") if over else Color("102330"))
+		draw_rect(Rect2(282,y+6,3,70),color(k))
+		icon(k,Vector2(294,y+8),65)
+		txt(info(k)[0],370,y+23,18,color(k),-1,true)
+		txt(C.TIER[info(k)[3]]+"  ·  Poz. %d"%info(k)[2],646,y+22,14,color(k))
+		txt(info(k)[5],370,y+45,14,WHITE)
+		var x=369
+		var seen=[]
+		for m in plan[1]:
+			if m in seen: continue
+			seen.append(m)
+			var need=plan[1].count(m)
+			var have=count_item(m)
+			icon(m,Vector2(x,y+51),24)
+			var line=info(m)[0]+" %d/%d"%[have,need]
+			var size=12 if plan[1].size()>2 else 13
+			txt(line,x+26,y+69,size,Color("82d9af") if have>=need else Color("ff9f87"))
+			x+=36+ui.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
+		if i==0: txt("Stały wzór",830,y+76,12,DIM,140)
+	if hover<0: return
+	var item=shown_items[hover]
+	var old=stats.gear[info(item)[1]]
+	var diff=comparison(item)
+	var height=67+20*maxi(1,diff.size())
+	var top=forge_y(hover)+84 if hover<2 else forge_y(hover)-height-2
+	panel(305,top,489,height,Color("04111dfc"))
+	txt("Porównanie  ·  "+(info(old)[0] if old else "puste miejsce"),320,top+24,15,GOLD)
+	if diff.is_empty(): txt("Bez zmian statystyk",320,top+47,14,DIM)
+	for j in diff.size():
+		txt(diff[j][0],320,top+47+20*j,14,Color("7be5b0") if diff[j][1] else Color("ff9283"))
+	var sources=[]
+	for m in Forge.RECIPES[item][1]:
+		if info(m)[6] not in sources: sources.append(info(m)[6])
+	txt("Materiały   ·   "+", ".join(sources),320,top+height-10,13,DIM)

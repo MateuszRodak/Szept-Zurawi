@@ -1,0 +1,77 @@
+extends SceneTree
+
+const Realm=preload("res://scripts/realm.gd")
+const Forge=preload("res://scripts/forge.gd")
+
+func _initialize():
+	var server=Realm.new()
+	var key=Crypto.new().generate_random_bytes(24).hex_encode()
+	var path="user://hero-"+key.sha256_text()+".json"
+	assert(not FileAccess.file_exists(path))
+	assert(server.add(1,key,"Próba"))
+	var u=server.users[1]
+	var body=preload("res://scripts/motor.gd").new()
+	body.position=Realm.POS[1]
+	# A pre-update v5 profile at the point where Ruta is already unlocked.
+	var data=JSON.parse_string(FileAccess.get_file_as_string(path))
+	data.erase("offer")
+	data.erase("revision")
+	data.gold=40
+	data.chapter=3
+	data.xp=260
+	var file=FileAccess.open(path,FileAccess.WRITE)
+	file.store_string(JSON.stringify(data))
+	file.close()
+	assert(server.add(1,key,"Próba"))
+	u=server.users[1]
+	var first=u.offer.duplicate()
+	assert(first.size()==3 and u.gold==40)
+	var categories=[]
+	for k in first:
+		var item=Realm.C.D[k]
+		assert(item[2]<=3 and item[1] not in categories and Forge.RECIPES[k][2]<=3)
+		categories.append(item[1])
+	var cost=Forge.fee(u.level)
+	var saved=FileAccess.get_file_as_string(path)
+	assert(JSON.parse_string(saved).offer.map(func(k): return int(k))==first)
+	u.path=path+"/unwritable"
+	server.action(1,body,"reroll",cost,0)
+	u.path=path
+	assert(u.gold==40 and u.offer==first and u.revision==0)
+	assert(FileAccess.get_file_as_string(path)==saved)
+	body.position=Vector3.ZERO
+	server.action(1,body,"reroll",cost,0)
+	body.position=Realm.POS[1]
+	server.action(1,body,"reroll",0,0)
+	assert(u.gold==40 and u.offer==first)
+	server.action(1,body,"reroll",cost,0)
+	var second=u.offer.duplicate()
+	assert(second.any(func(k): return k not in first))
+	server.action(1,body,"reroll",cost,0)
+	assert(u.gold==40-cost and u.offer==second and u.revision==1)
+	var restart=Realm.new()
+	assert(restart.add(2,key,"Próba"))
+	u=restart.users[2]
+	assert(u.gold==40-cost and u.offer==second and u.revision==1)
+	assert(restart.give(u,19))
+	restart.action(2,body,"craft",11,1)
+	assert(11 in u.bag and 19 not in u.bag and u.gold==40-cost-4)
+	u.gold=0
+	restart.action(2,body,"reroll",cost,1)
+	assert(u.revision==1 and u.gold==0 and u.offer==second)
+	u.xp=1100
+	u.chapter=6
+	u.gold=40
+	restart.recalc(u)
+	assert(restart.give(u,25,2) and restart.give(u,37,2))
+	restart.action(2,body,"craft",39,1)
+	assert(39 not in u.bag and u.gold==40)
+	u.offer=[39,8,14]
+	restart.action(2,body,"craft",39,1)
+	assert(39 in u.bag and 25 not in u.bag and 37 not in u.bag and u.gold==8)
+	restart.inventory(2,"swap",u.bag.find(39),39)
+	assert(u.gear[9]==39 and u.armor==1 and u.maxhp==176)
+	body.free()
+	DirAccess.remove_absolute(path)
+	print("PASS v5, first offer, write failure, range, cost, replay, reload, recipes, epic equipment")
+	quit()

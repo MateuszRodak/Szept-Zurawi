@@ -86,8 +86,8 @@ func action(id,body,op,a,b,from_queue=false):
 	if op=="cook" and a>=0 and a<MEALS.size() and body.position.distance_to(POS[4])<3:
 		produce(id,MEALS[a],1,"Malwa")
 		return
-	if op=="craft" and body.position.distance_to(POS[1])<3:
-		forge(id,a)
+	if op in ["craft","reroll"] and body.position.distance_to(POS[1])<3:
+		forge(id,op,a,b)
 		return
 	if op=="pathway" and a in [1,2] and u.level>=2 and routes.safe(body.position) and u.lock<=0:
 		u.pathway=a
@@ -425,15 +425,27 @@ func brain(i,dt,actors):
 	if next.distance_to(m.home)<=15: m.p=next
 
 const PATHS=["Bez specjalizacji","Strażnik Szlaku","Tropiciel Mgły"]
-const PLANS=[[14,3,[19,20]],[11,4,[19]],[9,6,[23,19]],[15,9,[23,24]],[16,12,[25,24]]]
 
-func forge(id,index):
-	if index<0 or index>=PLANS.size(): return
+func forge(id,op,item,revision):
 	var u=users[id]
-	if u.chapter<3:
-		note(id,"Porozmawiaj z Rutą po zabezpieczeniu traktu")
+	if u.chapter<3 or u.offer.is_empty() or revision!=u.revision: return
+	if op=="craft":
+		if item not in Forge.FIXED and item not in u.offer: return
+		var plan=Forge.RECIPES[item]
+		produce(id,[item,plan[0],plan[1]],1,"Ruta")
 		return
-	produce(id,PLANS[index],1,"Ruta")
+	var cost=Forge.fee(u.level)
+	if item!=cost or u.gold<cost: return
+	var next=Forge.draw(u)
+	if next.is_empty():
+		note(id,"Brak innego zestawu • złoto pozostaje w sakwie")
+		return
+	var draft=u.duplicate()
+	draft.gold-=cost
+	draft.offer=next
+	draft.revision+=1
+	if save_user(id,draft):
+		u.merge(draft,true)
 
 func produce(id,recipe,amount,owner):
 	var u=users[id]

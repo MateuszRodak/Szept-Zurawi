@@ -35,6 +35,20 @@ def jewel(x,z,y,c,r):
     gem(x,z,r,r*1.26,c,y-r*.4,r*.5)
 exec(Path(__file__).with_name("supplies.py").read_text())
 def make(i):
+    if i==39:
+        # Crane pin on a double strand of hammered chain.
+        for side in (-1,1):
+            for j in range(13):
+                t=j/12
+                loop(side*(.06+.415*t),.484+.55*t*t,.046,gold if j%3 else white,.21*t,.014)
+            for j in range(3):
+                x=.15+.105*j
+                cut([(side*.045,.32-j*.052),(side*x,.48-j*.076),(side*(x+.10),.55-j*.065),(side*(x+.046),.39-j*.079),(side*.075,.24-j*.06)],white if j%2 else gold,-.02*j,.021)
+        loop(0,.29,.145,ink,-.04,.04)
+        jewel(0,.288,-.093,'914be0',.118)
+        gem(-.035,.34,.031,.044,'ffdeff',-.201,.012)
+        jewel(0,.072,-.072,jade,.045)
+        return
     if i in (17,18,21) or i>=28:return supplies(i)
     if i in (1,3,5,6,7,8):
         h,w,col,trim={1:(.83,.061,'bdccda',hide),3:(1.,.092,'ffe39a',red),5:(1.1,.084,'bca0ff',ink),6:(1.37,.117,'8ab6e7',jade),7:(.48,.085,'96ebd4',ink),8:(.87,.14,'96abc3',red)}[i]
@@ -126,7 +140,7 @@ def make(i):
     else:
         gem(0,.37,.442,.37,hide);band(0,.74,.19,.34,.26,hide)
         band(0,.646,.27,.25,.13,gold);jewel(0,.4,-.41,gold,.116)
-for i in ([17,18,21,*range(28,39)] if "--supplies" in sys.argv else range(39)):
+for i in ([39] if "--crane" in sys.argv else [17,18,21,*range(28,39)] if "--supplies" in sys.argv else range(40)):
     b.ops.wm.read_factory_settings(use_empty=True)
     s=b.context.scene;s.unit_settings.system='METRIC'
     make(i)

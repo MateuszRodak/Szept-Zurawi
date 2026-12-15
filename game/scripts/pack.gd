@@ -1,6 +1,7 @@
 extends RefCounted
 const C=preload("res://scripts/catalog.gd")
-const SAVE_FIELDS=["xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
+const Forge=preload("res://scripts/forge.gd")
+const SAVE_FIELDS=["offer","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
 var users={}
 var events=[]
 var persistent=true
@@ -18,7 +19,7 @@ func note(id,msg):
 
 func add(id,key,title):
 	var path="user://hero-"+key.sha256_text()+".json"
-	var u={"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[0,0,0,0,0,0],"chapter":0,"cd":[0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
+	var u={"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[0,0,0,0,0,0],"chapter":0,"cd":[0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
 	for field in ["bag","qty","gear"]:
 		u[field].resize(C.SLOTS.size() if field=="gear" else 30)
 		u[field].fill(0)
@@ -35,7 +36,13 @@ func add(id,key,title):
 		if not resumed and not FileAccess.file_exists(path+".pre_survival") and DirAccess.copy_absolute(path,path+".pre_survival")!=OK: return false
 		for field in SAVE_FIELDS:
 			if not saved.has(field): continue
-			if u[field] is Array:
+			if field=="offer":
+				if not saved.offer is Array or saved.offer.size() not in [0,Forge.COUNT]: return false
+				for value in saved.offer:
+					var item=int(value)
+					if not Forge.RECIPES.has(item) or item in Forge.FIXED or item in u.offer: return false
+					u.offer.append(item)
+			elif u[field] is Array:
 				for i in mini(u[field].size(),saved[field].size()):
 					u[field][i]=int(saved[field][i])
 			elif field in ["satiety","ready_at","harvest"]: u[field]=float(saved[field])
@@ -77,28 +84,42 @@ func add(id,key,title):
 	elif u.hp<=0: u.dead=4.
 	u.cd[3]=maxf(0,u.ready_at-Time.get_unix_time_from_system())
 	u.satiety=clampf(u.satiety,0.,100.)
-	if persistent and not resumed: save_user(id)
+	var issued=issue_offer(u)
+	if persistent and (not resumed or issued) and not save_user(id):
+		users.erase(id)
+		return false
 	return true
 
 func recalc(u):
 	u.level=C.level(u.xp)
-	u.armor=2*int(2 in u.gear)+2*int(10 in u.gear)+int(13 in u.gear)
-	u.maxhp=120+8*(u.level-1)+12*int(14 in u.gear)+24*int(16 in u.gear)+18*int(4 in u.gear)
+	u.armor=2*int(2 in u.gear)+2*int(10 in u.gear)+int(13 in u.gear)+int(39 in u.gear)
+	u.maxhp=120+8*(u.level-1)+12*int(14 in u.gear)+24*int(16 in u.gear)+16*int(39 in u.gear)+18*int(4 in u.gear)
 	u.hp=mini(u.hp,u.maxhp)
 	u.power=u.level-1+int(11 in u.gear)
 
-func save_user(id):
-	if not persistent: return
-	var u=users[id]
+func issue_offer(u):
+	if u.chapter<3 or not u.offer.is_empty(): return false
+	u.offer=Forge.draw(u)
+	return not u.offer.is_empty()
+
+func save_user(id,draft=null):
+	if not persistent: return true
+	var u=users[id] if draft==null else draft
 	var data={"version":5}
 	for field in SAVE_FIELDS: data[field]=u[field]
 	var file=FileAccess.open(u.path+".tmp",FileAccess.WRITE)
 	if not file:
 		note(id,"Błąd zapisu profilu")
-		return
-	file.store_string(JSON.stringify(data))
+		return false
+	var bytes=JSON.stringify(data).to_utf8_buffer()
+	var written=file.store_buffer(bytes)
+	file.flush()
+	var complete=written and file.get_error()==OK and file.get_length()==bytes.size()
 	file.close()
-	if DirAccess.rename_absolute(u.path+".tmp",u.path)!=OK: note(id,"Nie zapisano postępu")
+	if not complete or DirAccess.rename_absolute(u.path+".tmp",u.path)!=OK:
+		note(id,"Nie zapisano postępu")
+		return false
+	return true
 
 func give(u,k,qty=1):
 	var free=0
@@ -146,6 +167,7 @@ func progress(id,index):
 		note(id,"%s  •  +%d PD  +%d zł"%[QUEST[index],REWARD[index],COINS[index]])
 		u.chapter+=1
 		while u.chapter<6 and u.quests[u.chapter]>=NEED[u.chapter]: u.chapter+=1
+		issue_offer(u)
 		if index==0: note(id,"Żelis • zapasy kurierskie w torbie" if 17 in u.bag else "Pełna torba • odbierz zestaw u Malwy")
 	save_user(id)
 

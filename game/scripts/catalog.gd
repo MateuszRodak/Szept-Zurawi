@@ -42,7 +42,8 @@ const D=[
 ["Pęknięta płyta",-2,1,0,12,"Złom pancerza • handel","Goblin / ruiny"],
 ["Zardzewiały relikt",-2,1,0,15,"Dawny oręż • handel","Ruiny"],
 ["Dawny grosz",-2,1,1,21,"Moneta kolekcjonerska • handel","Ruiny"],
-["Krwawnik",-2,1,0,3,"Gulasz lub wymiana u Malwy","Kapliczka północna"]]
+["Krwawnik",-2,1,0,3,"Gulasz lub wymiana u Malwy","Kapliczka północna"],
+["Skrzydła Przełęczy",9,6,3,138,"+16 HP • Pancerz +1","Warsztat Ruty po otwarciu szlaku"]]
 const FOOD={18:20,28:10,29:25,30:35,31:50,32:65}
 const PATCH=Vector3(-3.6,0,-9.6)
 static func regen(value):

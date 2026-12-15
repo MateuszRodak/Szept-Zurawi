@@ -16,3 +16,6 @@
 - Łupy według gatunku, prowiant i zbieranie krwawnika, gotowanie u Malwy, regeneracja i opatrunki.
 - Wygaszanie przeszkód na linii widoku z zachowaniem kolizji.
 - Warstwy stroju na szkielecie kuriera, animacja opatrywania, podgląd sprzętu, porównania i atomowe zamiany.
+
+## 0.5.5
+Warsztat Ruty ma stałą recepturę rękawic i trzy losowe projekty. Dodano płatne odświeżanie, porównanie sprzętu, liczniki składników oraz epicki naszyjnik Skrzydła Przełęczy. Modele, ikony i statystyki wcześniejszych przedmiotów pozostały bez zmian.

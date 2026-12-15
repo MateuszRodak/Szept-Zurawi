@@ -41,3 +41,9 @@ Na dole po prawej są panele. K pozwala przypisać opatrunek lub jedzenie do slo
 Opatrunek przywraca 30% maksymalnego zdrowia po 2,5 s. Trafienie, atak, blok lub unik przerywają opatrywanie. Odnowienie trwa 90 s od rozpoczęcia. Jedzenie podnosi najedzenie. Po pięciu sekundach poza walką wraca do 1% zdrowia na sekundę. Najedzenie starcza na 75 minut online. Krwawnik i jabłko znajdziesz obok północnej kapliczki. Malwa upiecze surowe mięso, ugotuje gulasz z krwawnikiem lub da prowiant za dwie rośliny.
 
 Dwuklik zakłada lub zdejmuje sprzęt. Podczas przeciągania podświetlają się zgodne miejsca. Przy wymianie broni dwuręcznej i tarczy serwer odkłada kolidujący przedmiot do torby. Gdy zabraknie miejsca, cały zestaw pozostaje bez zmian.
+
+## Warsztat Ruty 0.5.5
+
+Po zadaniu „Złamana klamra” otwórz warsztat w rozmowie z Rutą lub klawiszem B przy kuźni. Rękawice poczty są dostępne stale. Trzy pozostałe receptury należą do postaci. Zostaną z nią również po awansie, wykonaniu przedmiotu i wylogowaniu. Najedź na przedmiot, aby porównać statystyki i sprawdzić źródła materiałów.
+
+Odświeżenie kosztuje 3 zł na poziomach 1–3, 4 zł na poziomach 4–5 i 5 zł od poziomu 6. Zmienia się co najmniej jeden projekt. Pierwszą ofertę otrzymujesz za darmo. Po ukończeniu „Ostatniej pieczęci” na poziomie 6 możesz trafić na epickie Skrzydła Przełęczy.

@@ -119,7 +119,17 @@ func join(id):
 			if i!=5*trial:
 				realm.mobs[i].p=Vector3(35,0,35)
 				realm.mobs[i].home=Vector3(35,0,35)
-	if testing and "--gear-test" in args:
+	if testing and "--forge-test" in args:
+		body.position=Realm.POS[1]+Vector3.RIGHT*1.35
+		var hero=realm.users[id]
+		hero.chapter=6
+		hero.xp=1100
+		hero.gold=8
+		realm.recalc(hero)
+		realm.issue_offer(hero)
+		realm.give(hero,19)
+		realm.give(hero,23)
+	elif testing and "--gear-test" in args:
 		body.position=Realm.POS[4]+Vector3.RIGHT*1.35
 		var hero=realm.users[id]
 		hero.gear=[1,2,9,10,11,12,13,14,15,16,4]
@@ -215,7 +225,7 @@ func _physics_process(delta):
 			for id in actors:
 				var data=realm.users[id].duplicate()
 				var personal={}
-				for field in ["bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
+				for field in ["offer","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
 					personal[field]=data[field]
 					data.erase(field)
 				if private_cache.get(id)!=personal:
@@ -506,6 +516,24 @@ func gallery():
 		await get_tree().create_timer(.4).timeout
 		print("RETURN ",hud.mode," ",hud.online)
 		get_tree().quit(0 if hud.mode=="home" and hud.online else 1)
+		return
+	if "--forge-test" in args:
+		hud.play()
+		await get_tree().create_timer(1.5).timeout
+		assert(hud.npc==1 and hud.stats.offer.size()==3)
+		hud.show_page("forge")
+		await photo("smith")
+		var before=hud.stats.offer
+		hud.refresh.pressed.emit()
+		await get_tree().create_timer(.45).timeout
+		assert(hud.stats.gold==3 and hud.refresh.disabled and hud.stats.offer!=before)
+		var next=hud.stats.offer
+		hud.show_page("hud")
+		hud.show_page("forge")
+		await photo("smith_after")
+		assert(next==hud.shown_items.slice(1))
+		print("PASS workshop button, ENet price and persistent panel")
+		get_tree().quit()
 		return
 	if "--gear-test" in args:
 		hud.play()

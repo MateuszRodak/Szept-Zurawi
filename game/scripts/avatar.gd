@@ -10,7 +10,7 @@ var shield
 var trail
 var drawn=0.
 var worn=PackedByteArray()
-var accessories=[]
+var amulet: Node3D
 
 func spawn(id: int, state: Array, local: bool):
 	goal = state
@@ -192,6 +192,11 @@ func _process(delta):
 
 func dress(gear):
 	worn=gear
+	if 39 in gear and not amulet:
+		amulet=load("res://assets/items/i39.glb").instantiate()
+		socket("Chest",Vector3(0,1.193,.175)).add_child(amulet)
+		amulet.scale=Vector3.ONE*.18
+	if amulet: amulet.visible=39 in gear
 	for part in model.find_children("Wear*","MeshInstance3D",true,false):
 		var code=int(str(part.name).substr(4))
 		part.visible=code in gear if code else 4 not in gear
