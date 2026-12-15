@@ -24,7 +24,8 @@ func combat():
 	var r=session()
 	var u=r.users[7]
 	var m=r.mobs[0]
-	m.p=Vector3(0,0,-2)
+	p.position=Vector3(0,0,-17)
+	m.p=Vector3(0,0,-19)
 	r.action(7,p,"skill",0,0)
 	check(m.hp==145 and u.sp==93,"prepare and cost")
 	r.action(7,p,"skill",0,0)
@@ -32,15 +33,16 @@ func combat():
 	r.tick(.26,actors)
 	check(m.hp in [133,127],"impact")
 	r.tick(.7,actors)
-	m.p=Vector3(0,0,1.8)
+	m.p=Vector3(0,0,-15.2)
 	r.action(7,p,"skill",0,0)
 	var hp=m.hp
 	r.tick(.27,actors)
 	check(m.hp==hp,"reject rear hit")
 	r.tick(.65,actors)
-	m.p=Vector3(0,0,-2)
+	p.position=Vector3(0,0,-17)
+	m.p=Vector3(0,0,-19)
 	r.action(7,p,"skill",0,0)
-	r.routes.add_box(Vector3(0,1,-1),Vector3(1,2,.4))
+	r.routes.add_box(Vector3(0,1,-18),Vector3(1,2,.4))
 	r.tick(.27,actors)
 	check(m.hp==hp,"wall stops strike")
 	var other=session()
@@ -69,7 +71,8 @@ func combat():
 		var hero=duel.users[7]
 		hero.gear[0]=k
 		var victim=duel.mobs[0]
-		victim.p=Vector3(0,0,-C.WEAPONS[k][1]+.05)
+		p.position=Vector3(0,0,-17)
+		victim.p=p.position+Vector3(0,0,-C.WEAPONS[k][1]+.05)
 		duel.action(7,p,"skill",0,0)
 		duel.tick(C.WEAPONS[k][3]+.01,actors)
 		check(victim.hp<145,"weapon "+str(k))
@@ -159,6 +162,26 @@ func campaign():
 	check(again.add(8,key,"Tester") and again.users[8].bag==u.bag and again.users[8].gear==u.gear and again.users[8].quests==u.quests and again.users[8].qty==u.qty,"save reload")
 	DirAccess.remove_absolute(path)
 
+func migration():
+	var key=Crypto.new().generate_random_bytes(20).hex_encode()
+	var path="user://hero-"+key.sha256_text()+".json"
+	var bag=[]
+	bag.resize(30)
+	bag.fill(0)
+	bag[3]=3
+	var old={"xp":450,"gold":92,"title":"Weteran","bag":bag,"gear":[5,4],"quests":[1,5,5,1,1]}
+	var file=FileAccess.open(path,FileAccess.WRITE)
+	file.store_string(JSON.stringify(old))
+	file.close()
+	var r=Realm.new()
+	check(r.add(7,key,"test"),"legacy profile")
+	var u=r.users[7]
+	check(u.gear[10]==4 and u.gear[0]==5 and u.qty[3]==1 and u.chapter==4 and u.gold==92 and u.xp==450,"preserve legacy gear")
+	r.save_user(7)
+	check(FileAccess.get_file_as_string(path+".v03")==JSON.stringify(old),"unchanged backup")
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(path+".v03")
+
 func navigation():
 	var r=session()
 	var nav=r.routes
@@ -180,5 +203,6 @@ func _initialize():
 	combat()
 	logistics()
 	campaign()
+	migration()
 	navigation()
 	quit(0 if passed else 1)

@@ -26,7 +26,10 @@ func add(id,key,title):
 	if persistent and FileAccess.file_exists(path):
 		var saved=JSON.parse_string(FileAccess.get_file_as_string(path))
 		if not saved is Dictionary or not saved.has_all(["xp","gold","bag","gear","quests","title"]): return false
+		if not saved.bag is Array or not saved.gear is Array or not saved.quests is Array: return false
 		if saved.bag.size()!=30 or saved.gear.size() not in [2,C.SLOTS.size()]: return false
+		if saved.has("chapter") and (saved.get("version")!=4 or not saved.get("qty") is Array or saved.qty.size()!=30 or saved.quests.size()!=6): return false
+		if saved.has("version") and saved.version!=4: return false
 		for field in SAVE_FIELDS:
 			if not saved.has(field): continue
 			if u[field] is Array:
@@ -35,7 +38,7 @@ func add(id,key,title):
 			else: u[field]=str(saved[field]) if field=="title" else int(saved[field])
 		if not saved.has("chapter"):
 			# Preserve legacy possessions and progress. Start the new story at the first missing step.
-			DirAccess.copy_absolute(path,path+".v03") if not FileAccess.file_exists(path+".v03") else OK
+			if not FileAccess.file_exists(path+".v03") and DirAccess.copy_absolute(path,path+".v03")!=OK: return false
 			var old=saved.quests
 			if old.size()!=5: return false
 			u.quests=[int(old[0]),mini(2,int(old[1])),int(old[4]),mini(3,int(old[2])),0,0]
@@ -47,7 +50,11 @@ func add(id,key,title):
 			if u.chapter==0: give(u,26)
 		for k in u.bag+u.gear:
 			if k<0 or k>=C.D.size(): return false
-		if u.chapter<0 or u.chapter>6: return false
+		if u.chapter<0 or u.chapter>6 or u.gold<0 or u.xp<0: return false
+		for i in u.gear.size():
+			if u.gear[i] and C.D[u.gear[i]][1]!=i: return false
+		for i in 30:
+			if (u.bag[i]==0)!=(u.qty[i]==0) or u.qty[i]<0 or u.qty[i]>C.stack(u.bag[i]): return false
 	else:
 		give(u,26)
 		give(u,17,2)
@@ -110,9 +117,7 @@ func progress(id,index):
 	u.quests[index]+=1
 	if u.quests[index]>=NEED[index]:
 		if index==4 and not give(u,27):
-			u.quests[index]=0
-			note(id,"Zwolnij miejsce na pióro i pokonaj strażnika")
-			return
+			note(id,"Torba pełna • pióro zabezpieczono w dzienniku")
 		if index in [0,5]:
 			var i=u.bag.find(26 if index==0 else 27)
 			if i>=0: take(u,i)
@@ -189,6 +194,13 @@ func inventory(id,op,a,b):
 
 func trade(id,op,a,b):
 	var u=users[id]
+	if op=="sell" and b in C.WEAPONS and not u.gear[0]:
+		var remaining=0
+		for k in u.bag:
+			if k in C.WEAPONS and C.D[k][2]<=u.level: remaining+=1
+		if remaining<=1 and C.D[b][2]<=u.level:
+			note(id,"Zachowaj ostatnią broń na szlak")
+			return
 	if op=="sell" and a>=0 and a<30 and u.bag[a]==b and b>0 and C.price(b)>0:
 		take(u,a)
 		u.gold+=C.price(b)

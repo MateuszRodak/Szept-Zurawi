@@ -30,7 +30,7 @@ var selected = "Nela"
 var config = ConfigFile.new()
 var profiles = {}
 var options = [0,0,1,1,1,1,1,1,2,2,1,0]
-const SETTINGS = ["Rozdzielczość","Pełny ekran","VSync","Limit FPS","Cienie","Filtrowanie tekstur","Zasięg","Iskry","Muzyka","Efekty","Czułość","Ruch"]
+const SETTINGS = ["Rozdzielczość","Pełny ekran","VSync","Limit FPS","Cienie","Filtr ikon UI","Zasięg","Iskry","Muzyka","Efekty","Czułość","Ruch"]
 const VALUES = [["1280 × 720","1920 × 1080","2560 × 1440","3840 × 2160"],["Nie","Tak"],["Nie","Tak"],["30","60","120"],["Wył.","Średnie","Dalekie"],["Liniowe","Anizotropowe"],["45 m","85 m","130 m"],["Wył.","Wł."],["0%","25%","50%","75%","100%"],["0%","25%","50%","75%","100%"],["0,5×","1×","1,5×"],["WASD","Strzałki"]]
 var music = AudioStreamPlayer.new()
 var root
@@ -231,13 +231,21 @@ func diamond(p,r,c):
 func txt(s,x,y,n=16,c=WHITE,width=-1,fancy=false):
 	draw_string(serif if fancy else ui,Vector2(x,y),str(s),HORIZONTAL_ALIGNMENT_CENTER if width>0 else HORIZONTAL_ALIGNMENT_LEFT,width,n,c)
 
-func portrait(p,r,c):
+var faces={}
+func portrait(p,r,key="Courier"):
+	if not faces.has(key): faces[key]=load("res://assets/faces/"+key+".png")
+	var points=PackedVector2Array()
+	var uv=PackedVector2Array()
+	for i in 64:
+		var v=Vector2.from_angle(i*TAU/64)
+		points.append(p+r*v)
+		uv.append(Vector2(.5,.5)+v*.5)
+	draw_circle(p,r+4,Color("07141c"))
 	draw_circle(p,r+2,GOLD)
-	draw_circle(p,r,Color("123646"))
-	draw_colored_polygon(PackedVector2Array([p+Vector2(-.83,.34)*r,p+Vector2(-.54,-.54)*r,p+Vector2(.23,-.92)*r,p+Vector2(.63,-.43)*r,p+Vector2(.79,.37)*r,p+Vector2(0,.78)*r]),c)
-	draw_circle(p+Vector2(0,.08*r),r*.48,Color("0c1423"))
-	for side in [-1,1]: diamond(p+Vector2(.2*side,.06)*r,.095*r,GOLD)
-	draw_arc(p,r*.66,.63,2.52,20,Color("e1723d"),r*.26,true)
+	draw_circle(p,r,Color("22434a"))
+	draw_polygon(points,PackedColorArray([Color.WHITE]),uv,faces[key])
+	draw_arc(p,r+.25,0,TAU,64,GOLD,1.25,true)
+	diamond(p+Vector2.DOWN*(r+1),3,GOLD)
 
 func _draw():
 	if not active:
@@ -263,8 +271,8 @@ func _draw():
 				txt("Szept Żurawi  •  Mateusz i Codex",245,380,24,WHITE,790,true)
 				txt("Godot Engine    /    Blender    /    muzyka i grafika autorska",245,430,16,DIM,790)
 			"talk":
-				portrait(Vector2(640,233),53,[Color("885f9c"),Color("c35c39"),Color("4197cf"),Color("677799"),Color("418860")][npc])
-				draw_multiline_string(ui,Vector2(355,330),R.TEXT[npc],HORIZONTAL_ALIGNMENT_CENTER,570,18)
+				portrait(Vector2(640,233),58,R.NPC[npc])
+				draw_multiline_string(ui,Vector2(355,330),dialogue(),HORIZONTAL_ALIGNMENT_CENTER,570,18)
 			"map": radar(Vector2(640,354),185,3.55)
 			"quests":
 				var i=stats.chapter
@@ -275,10 +283,12 @@ func _draw():
 					txt(count(i)+"   •   %d PD   •   %d zł"%[R.REWARD[i],R.COINS[i]],260,405,17,GOLD,760)
 					txt("Dalej   /   "+R.QUEST[i+1],260,462,17,DIM,760)
 				txt("Ukończono %d z 6 etapów"%i,260,512,15,DIM,760)
+				if i in [0,4,5]:
+					icon(26 if not i else 27,Vector2(607,281),60)
 			"hero","bag": inventory()
 			"shop","sale","loot": market_panel()
 	for j in messages.size():
-		var y=365+j*36 if mode=="hud" else 11+j*33
+		var y=365+j*36 if mode=="hud" else 8+j*32
 		var x=807 if mode=="hud" else 796
 		panel(x,y,460,31)
 		txt(messages[j][0],x,y+21,13,GOLD,460)
@@ -381,7 +391,7 @@ func market_panel():
 	if confirm:
 		draw_rect(Rect2(255,157,770,403),Color("04101bea"))
 		var k=confirm[0]
-		draw_texture_rect(icons[k],Rect2(590,210,100,100),false)
+		icon(k,Vector2(590,210),100)
 		txt("Sprzedać 1 × "+info(k)[0]+" za %d zł?"%C.price(k),245,350,21,color(k),790)
 		txt("Enter   Potwierdź             Esc   Anuluj",245,398,17,WHITE,790)
 
@@ -389,7 +399,7 @@ func hud():
 	var s=stats
 	var idx=s.chapter
 	panel(19,19,291,93)
-	portrait(Vector2(64,65),34,Color("228f8b"))
+	portrait(Vector2(64,65),34)
 	txt(s.title.left(13),112,44,18,GOLD,-1,true)
 	txt("Poz. "+str(s.level),245,44,13)
 	meter(111,54,183,21,100.*s.hp/s.maxhp,"ac3946","HP   %d / %d"%[s.hp,s.maxhp])
@@ -404,6 +414,7 @@ func hud():
 	if target>=0 and target<mobs.size():
 		var m=mobs[target]
 		panel(475,18,330,76)
+		portrait(Vector2(456,56),32,R.FOES[m.kind])
 		txt(R.NAMES[m.kind]+"  •  Poz. "+str(R.LEVEL[m.kind]),475,41,17,GOLD,330)
 		meter(496,49,288,16,100.*m.hp/m.max,"b53745",str(m.hp)+" / "+str(m.max))
 		if m.wind>0: meter(496,71,288,16,100.*(1.-m.wind/R.WIND[m.kind]),"c45824","ATAK   •   Q  lub  PPM")
@@ -435,7 +446,10 @@ func hud():
 		panel(x,630,105,57,Color("1c3c39ed") if j<0 and s.block else INK)
 		txt(entry[0],x,651,14,GOLD,105)
 		var title=entry[1]
-		if j>=0 and s.cd[j]>.04: title="%.1f s"%s.cd[j]
+		if j>=0 and s.cd[j]>.04:
+			var cd=[C.WEAPONS.get(s.gear[0],C.WEAPONS[1])[2],3.8,2.3,15.][j]
+			draw_rect(Rect2(x+2,683,101*minf(1,s.cd[j]/cd),3),GOLD)
+			if s.cd[j]>.95: title="%.1f s"%s.cd[j]
 		txt(title,x,675,16,WHITE,105,true)
 		if cursor and Rect2(x,630,105,57).has_point(get_local_mouse_position()):
 			var weapon=C.WEAPONS.get(s.gear[0],C.WEAPONS[1])
@@ -474,7 +488,7 @@ func inventory():
 			if i<30 and stats.qty[i]>1: txt(stats.qty[i],p.x+39,p.y+56,15,WHITE)
 	txt("%d zł    •    Torba %d / 30"%[stats.gold,30-stats.bag.count(0)],282,553,15,GOLD)
 	if mode=="hero":
-		portrait(Vector2(757,238),54,Color("319696"))
+		portrait(Vector2(757,238),54)
 		txt(stats.title,560,334,25,GOLD,395,true)
 		var atk=stats.power+C.WEAPONS.get(all[30],[0])[0]
 		var labels=["Poziom %d    •    %d PD"%[stats.level,stats.xp],"Zdrowie   %d / %d"%[stats.hp,stats.maxhp],"Seria   %d / %d / %d"%[12+atk,14+atk,17+atk] if all[30] else "Załóż broń","Pancerz   +%d"%stats.armor,"Krytyk   %d%%"%(8 if 15 in all.slice(30) else 6)]
@@ -502,13 +516,13 @@ func _input(e):
 		if e.button_index==MOUSE_BUTTON_WHEEL_UP: page=maxi(0,page-1)
 		if e.button_index==MOUSE_BUTTON_WHEEL_DOWN: page+=1
 		if e.button_index==1:
-			var row=row_at(get_local_mouse_position())
+			var row=row_at(e.position)
 			if row:
 				if mode=="loot": root.send("pickup",row[2])
 				elif mode=="sale": confirm=row
 				else: root.send("buy",npc,row[0])
 	if mode=="bag" and e is InputEventMouseButton and e.button_index==1:
-		var i=index_at(get_local_mouse_position())
+		var i=index_at(e.position)
 		if e.pressed and i>=0:
 			var k=(stats.bag+stats.gear)[i]
 			if k and e.double_click:
@@ -525,7 +539,7 @@ func _input(e):
 	if e is InputEventKey and e.pressed and not e.echo:
 		if confirm:
 			if e.keycode==KEY_ENTER: root.send("sell",confirm[2],confirm[0])
-			confirm=[]
+			if e.keycode in [KEY_ENTER,KEY_ESCAPE]: confirm=[]
 			return
 		if e.keycode==KEY_ESCAPE:
 			if mode=="offline": return
@@ -556,5 +570,13 @@ func _input(e):
 				if stats.level>=2: root.send("skill",1)
 			KEY_2:
 				if 17 in stats.bag: root.send("use",stats.bag.find(17),17)
-	if mode=="hud" and e is InputEventMouseButton and e.pressed and e.button_index==1 and not cursor and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
-		root.send("skill",0)
+	if mode=="hud" and e is InputEventMouseButton and e.pressed and e.button_index==1:
+		if cursor: return
+		if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED: root.send("skill",0)
+
+func dialogue():
+	if npc==0 and stats.chapter==6: return "Odcisk na piórze pasuje do listu. Żurawie nie zaginęły. Ktoś zawrócił je ku przełęczy. Dziękuję za ocalenie poczty."
+	if npc==0 and stats.chapter>1: return R.STORY[stats.chapter]
+	if npc==1 and stats.chapter<2: return "Wróć z północnego traktu, gdy zdobędziesz trop. Na razie możesz obejrzeć moje towary."
+	if npc==1 and stats.chapter>3: return "Ciężki cios przełamie gardę. Przełom wymaga obu dłoni, a topór dobrze radzi sobie z tarczami."
+	return R.TEXT[npc]

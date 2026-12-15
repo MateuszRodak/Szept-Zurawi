@@ -9,7 +9,8 @@ var held
 var shield
 var trail
 var drawn=0.
-var beat=0.
+var worn=PackedByteArray()
+var accessories=[]
 
 func spawn(id: int, state: Array, local: bool):
 	goal = state
@@ -67,6 +68,7 @@ func _process(delta):
 			angle = [.55,-.42,-.95,-.95][i]
 		limbs[i].rotation.x = lerp_angle(limbs[i].rotation.x,angle,alpha)
 	if goal.size()<14: return
+	if goal.size()>14 and worn!=goal[14]: dress(goal[14])
 	if weapon_id!=goal[10]:
 		weapon_id=goal[10]
 		if held: held.queue_free()
@@ -108,3 +110,43 @@ func _process(delta):
 			angle=(prep if wind>0 else follow-1.)*side*1.12
 	else: sword.position.z=.06
 	limbs[3].rotation.z=lerp_angle(limbs[3].rotation.z,angle,alpha)
+
+func dress(gear):
+	worn=gear
+	for piece in accessories: piece.queue_free()
+	accessories.clear()
+	for k in gear:
+		if k in [2,4,10,14,15,16]:
+			var piece=load("res://assets/items/i%02d.glb"%k).instantiate()
+			model.add_child(piece)
+			accessories.append(piece)
+			match k:
+				2:
+					piece.position.y=.6
+					piece.scale=Vector3(.68,.81,.76)
+				4:
+					piece.position=Vector3(0,.39,-.35)
+					piece.scale=Vector3(.67,.6,.87)
+					piece.rotation.y=PI
+				10:
+					piece.position.y=1.48
+					piece.scale*=.64
+				14:
+					piece.position.y=.72
+					piece.scale*=.45
+				15,16:
+					piece.position=Vector3(.19,1.08,.17) if k==15 else Vector3(0,1.02,.224)
+					piece.scale*=.13 if k==15 else .26
+		if k in [11,12,13]:
+			for side in 2:
+				var item=load("res://assets/items/i%02d.glb"%k).instantiate()
+				var limb=limbs[side+(2 if k==11 else 0)]
+				limb.add_child(item)
+				accessories.append(item)
+				for part in item.get_children():
+					if part is Node3D:
+						if (side==0 and part.position.x>0) or (side==1 and part.position.x<0):
+							part.visible=false
+						else: part.position.x+=.24 if side==0 else -.24
+				item.scale*=.63 if k!=13 else .61
+				item.position.y={11:-.57,12:-.76,13:-.56}[k]

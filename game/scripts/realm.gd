@@ -44,7 +44,12 @@ func action(id,body,op,a,b):
 	if u.hp<=0: return
 	if op=="talk" and a>=0 and a<5 and body.position.distance_to(POS[a])<3:
 		if a==0: progress(id,5 if u.chapter==5 else 0)
-		if a==1: progress(id,2)
+		if a==1:
+			progress(id,2)
+			if not u.gear[0] and not u.bag.any(func(k): return k in C.WEAPONS and C.D[k][2]<=u.level):
+				u.gear[0]=1
+				note(id,"Ruta wydała służbowy kord")
+				save_user(id)
 		if a==4:
 			u.hp=u.maxhp
 			note(id,"Malwa opatrzyła rany")
@@ -56,6 +61,9 @@ func action(id,body,op,a,b):
 	if op!="skill" or a<0 or a>2 or u.lock>0 or u.cd[a]>0 or u.broken>0: return
 	if a==1 and u.level<2: return
 	var k=u.gear[0]
+	if a!=2 and routes.safe(body.position):
+		note(id,"Wioska • walka za bramą")
+		return
 	if not k and a!=2:
 		note(id,"Załóż broń w torbie • I")
 		return
@@ -92,7 +100,7 @@ func strike(id,body):
 		if swing.target>=0 and i!=swing.target: continue
 		var m=mobs[i]
 		var v=m.p-body.position
-		if m.hp<=0 or v.length()>best or not facing(swing.dir,v,.65 if k==7 else .36): continue
+		if routes.safe(body.position) or m.hp<=0 or v.length()>best or not facing(swing.dir,v,.65 if k==7 else .36): continue
 		if not routes.clear(body.position,m.p): continue
 		target=i
 		best=v.length()
@@ -213,7 +221,7 @@ func brain(i,dt,actors):
 		m.wind=maxf(0,m.wind-dt)
 		if k==0 and m.wind<.16:
 			var leap=m.p+forward(m.yaw)*.08
-			if actors.has(ai.target) and leap.distance_to(actors[ai.target].position)>1.1 and routes.clear(m.p,leap,.18) and not routes.safe(leap): m.p=leap
+			if actors.has(ai.target) and leap.distance_to(actors[ai.target].position)>1.52 and routes.clear(m.p,leap,.18) and not routes.safe(leap) and leap.distance_to(m.home)<15: m.p=leap
 		if m.wind<=0 and actors.has(ai.target) and users[ai.target].hp>0:
 			hurt(m,users[ai.target],actors[ai.target])
 			if k==2: ai.holds=1.15
@@ -259,6 +267,9 @@ func brain(i,dt,actors):
 				if mobs[j].kind==1 and j!=i and mobs[j].p.distance_to(m.p)<13: senses[j].alert=2.
 		if ai.retreat>0:
 			goal=m.p-v.normalized()*2+Vector3(v.z,0,-v.x).normalized()*1.5
+		elif d<1.38 and ai.timer>0:
+			goal=m.p-v.normalized()*.58
+			speed=2.
 		elif d<REACH[k]-.15 and routes.clear(m.p,goal):
 			if ai.timer<=0 and not m.guard:
 				m.wind=WIND[k]
@@ -273,4 +284,4 @@ func brain(i,dt,actors):
 	if next.distance_to(m.home)>15: ai["return"]=true
 	if not ai.target: m.yaw=atan2(next.x-m.p.x,next.z-m.p.z)
 	m.walk=next.distance_to(m.p)>.001
-	m.p=next
+	if next.distance_to(m.home)<=15: m.p=next

@@ -52,25 +52,6 @@ def save(name,h):
     b.ops.render.render(write_still=True)
 wood='54333a'; gold='ffc566'; teal='167d80'; ink='24263e'; red='c34839'
 start()
-loft((0,0,0),[(.61,.34,.26),(.94,.21,.17),(1.27,.31,.2),(1.4,.17,.14)],teal)
-loft((0,0,0),[(.86,.26,.21),(.96,.25,.20)],wood)
-box((0,-.205,.91),(.12,.04,.1),gold)
-loft((0,.19,0),[(.53,.39,.12),(1.32,.27,.11)],red)
-loft((0,0,0),[(1.25,.36,.25),(1.38,.33,.28),(1.45,.21,.21)],'ef7137')
-loft((0,0,0),[(1.38,.22,.21),(1.56,.31,.29),(1.79,.24,.25),(1.96,.04,.05,.11)],teal)
-loft((0,-.19,1.57),[(-.14,.12,.08),(0,.22,.15),(.1,.17,.11)],ink)
-for side in [-1,1]:
-    box((side*.078,-.328,1.56),(.035,.025,.067),gold)
-    for arm in [True,False]:
-        b.ops.object.empty_add(location=(side*(.29 if arm else .14),0,1.25 if arm else .75))
-        pivot=b.context.object; pivot.name=('Arm' if arm else 'Leg')+('L' if side<0 else 'R')
-        length=.54 if arm else .75
-        loft((0,0,0),[(-length,.085,.09),(-.12,.115,.12),(0,.12,.12)],ink).parent=pivot
-        loft((0,-.04,0),[(-length,.11,.155),(-length+.13,.108,.14),(-length+.24,.09,.11)],wood).parent=pivot
-        loft((0,0,0),[(-.2,.133,.138),(-.16,.14,.14)],gold).parent=pivot
-        if arm: loft((0,0,0),[(-.16,.15,.16),(.03,.16,.17),(.1,.07,.09)],teal).parent=pivot
-save('Courier',2)
-start()
 loft((0,0,0),[(0,.43,.4),(.6,.25,.26),(4,.095,.1)],wood,7)
 for i,c in enumerate(['175858','247568','409674','83b664']):
     r=1.65-i*.28

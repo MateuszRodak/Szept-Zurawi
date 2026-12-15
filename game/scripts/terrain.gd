@@ -4,6 +4,8 @@ var routes
 var visible_world: bool
 var models := {}
 var flowers=[]
+var trees=[]
+var obscured=[]
 var rng := RandomNumberGenerator.new()
 
 func barrier(p: Vector3, size: Vector3):
@@ -26,6 +28,7 @@ func place(kind: String, p: Vector3, scale_factor: float, angle: float):
 	item.position = p
 	item.rotation.y = angle
 	item.scale *= scale_factor
+	if kind=="Fir": trees.append(item)
 	if kind=="Sunleaf" and p.length()<24: flowers.append(item)
 
 func disc(p: Vector3, radius: float, height: float, color: Color, tip = false):
@@ -65,6 +68,7 @@ func build(render: bool):
 	for i in 1050:
 		var p := Vector3(rng.randf_range(-48,48),0,rng.randf_range(-48,48))
 		var s := rng.randf_range(.65,1.45)
+		if p.z< -33 and abs(p.x)<10 and i<420: continue
 		if Vector2(p.x-19,p.z-3).length()<6.1 or abs(p.x)<2.9 or (abs(p.x)<12 and abs(p.z)<13):
 			continue
 		var kind := "Fir" if i<335 else ("Stone" if i<420 else "Sunleaf")
@@ -83,3 +87,20 @@ func build(render: bool):
 	for side in [-1,1]:
 		for i in 7:
 			place("Sunleaf",Vector3(side*(2.5+.25*sin(i)),0,5.+i*.72),1.5,i)
+
+func _process(_delta):
+	if not visible_world: return
+	var camera=get_viewport().get_camera_3d()
+	if not camera: return
+	var p=camera.global_position
+	var end=p-camera.global_basis.z*5.
+	var hide=[]
+	for tree in trees:
+		if p.distance_squared_to(tree.position)>160: continue
+		var point=Geometry3D.get_closest_point_to_segment(tree.position+Vector3.UP*2.7*tree.scale.x,p,end)
+		if Vector2(point.x-tree.position.x,point.z-tree.position.z).length()<1.71*tree.scale.x:
+			hide.append(tree)
+			if tree.visible: tree.visible=false
+	for tree in obscured:
+		if tree not in hide: tree.visible=true
+	obscured=hide

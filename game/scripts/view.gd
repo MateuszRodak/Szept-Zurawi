@@ -82,9 +82,9 @@ func _input(event):
 
 var shoulder=0.
 func follow(p: Vector3, fighting=false):
-	shoulder=lerpf(shoulder,.88 if fighting else 0.,.11)
+	shoulder=lerpf(shoulder,1.13 if fighting else 0.,.11)
 	arm.position=p+Vector3.UP*1.52+Vector3.RIGHT.rotated(Vector3.UP,yaw)*shoulder
-	arm.rotation=Vector3(pitch-shoulder*.19,yaw,0)
+	arm.rotation=Vector3(clampf(pitch-shoulder*.38,-1.23,.12),yaw,0)
 
 func direction():
 	var keys=[KEY_RIGHT,KEY_LEFT,KEY_DOWN,KEY_UP] if arrows else [KEY_D,KEY_A,KEY_S,KEY_W]

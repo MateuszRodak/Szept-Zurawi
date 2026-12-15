@@ -5,3 +5,4 @@
 0.3.0 • Animacje szkieletowe potworów, efekty trafień i otoczenia, Alt do obsługi paska umiejętności.
 0.3.0 • Naprawiono powrót z gry do menu i odizolowano profile testowe. Sprawdzono skrót KDE.
 0.4 • Szlak kuriera, AStarGrid2D, fazy walki, łupy z identyfikatorami, handel i sloty, osobne rendery wyposażenia.
+0.4 • Bestiariusz, stroje mieszkańców, portrety, widoczne wyposażenie, osobny kanał ekwipunku i ścieżka migracji 0.3.

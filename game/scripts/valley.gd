@@ -17,6 +17,9 @@ var beasts=[]
 var drops=[]
 var last_chat={}
 var last_action={}
+var private_cache={}
+var private_state={}
+var trial=1 if "--goblin" in args else (2 if "--guardian" in args else 0)
 var elapsed := 0.0
 
 func localize():
@@ -99,9 +102,27 @@ func join(id):
 	body.set_meta("slot",slot)
 	body.position = Vector3((slot%4-1.5)*1.25,.1,4+floor(slot/4.0)*1.4)
 	actors[id] = body
+	if testing and (trial or "--wolf" in args):
+		var u=realm.users[id]
+		u.xp=260 if trial==1 else 755
+		u.gear[0]=8 if trial==1 else 3
+		if trial==0: u.gear[0]=1; u.xp=50
+		u.gear[1]=2
+		if trial==2: u.gear=[3,2,9,10,11,12,13,14,15,16,4]
+		u.chapter=[1,3,4][trial]
+		realm.recalc(u)
+		u.hp=u.maxhp
+		body.position=realm.mobs[5*trial].home+Vector3.BACK*3.1
+		body.position.y=.1
+		for i in realm.mobs.size():
+			if i!=5*trial:
+				realm.mobs[i].p=Vector3(35,0,35)
+				realm.mobs[i].home=Vector3(35,0,35)
 	if testing and "--gallery" in args:
-		realm.spawn_loot(id,Vector3(body.position.x,0,3),[[19,2],[20,1]])
-		realm.spawn_loot(id,Vector3(body.position.x+1,0,3),[[22,1],[17,1]])
+		body.position=Vector3(4,.1,0)
+		realm.users[id].gold=22
+		realm.spawn_loot(id,Vector3(body.position.x,0,1.3),[[19,2],[20,1]])
+		realm.spawn_loot(id,Vector3(body.position.x+1,0,1.3),[[22,1],[17,1]])
 	print("JOIN ",id)
 
 func leave(id):
@@ -110,6 +131,7 @@ func leave(id):
 		realm.users.erase(id)
 		actors[id].queue_free()
 		actors.erase(id)
+		private_cache.erase(id)
 		last_chat.erase(id)
 		last_action.erase(id)
 		print("LEFT ",id)
@@ -129,11 +151,17 @@ func intent(move: Vector2, sprint: bool, jump: bool, guard: bool, facing:float):
 	realm.users[multiplayer.get_remote_sender_id()].guard=guard
 	body.last_input = Time.get_ticks_msec()
 
+@rpc("authority","call_remote","reliable",3)
+func pack_state(packet:PackedByteArray):
+	private_state=bytes_to_var(packet.decompress_dynamic(65536,FileAccess.COMPRESSION_DEFLATE))
+
 @rpc("authority","call_remote","unreliable_ordered",2)
 func snapshot(packet: PackedByteArray):
 	var decoded=bytes_to_var(packet.decompress_dynamic(65536,FileAccess.COMPRESSION_DEFLATE))
 	var states=decoded[0]
 	var stats=decoded[1]
+	if private_state.is_empty(): return
+	stats.merge(private_state)
 	var mobs=decoded[2]
 	if server:
 		return
@@ -164,11 +192,18 @@ func _physics_process(delta):
 			actors[id].advance(delta)
 			states[id] = actors[id].state()
 			var u=realm.users[id]
-			states[id].append_array([u.title,u.pose,u.combo,u.block,u.dead,u.flash,u.gear[0],u.lock,u.gear[2],u.attack.get("wind",0.)])
+			states[id].append_array([u.title,u.pose,u.combo,u.block,u.dead,u.flash,u.gear[0],u.lock,u.gear[2],u.attack.get("wind",0.),PackedByteArray(u.gear)])
 		if clock%3==0 and not states.is_empty():
 			for id in actors:
 				var data=realm.users[id].duplicate()
-				for field in ["path","attack","dash","guard","rest","stance","chain","roll","broken_private"]: data.erase(field)
+				var personal={}
+				for field in ["bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
+					personal[field]=data[field]
+					data.erase(field)
+				if private_cache.get(id)!=personal:
+					private_cache[id]=personal.duplicate(true)
+					pack_state.rpc_id(id,var_to_bytes(personal).compress(FileAccess.COMPRESSION_DEFLATE))
+				for field in ["path","attack","dash","guard","rest","stance","chain","roll"]: data.erase(field)
 				data.now=realm.now
 				data.safe=realm.routes.safe(actors[id].position)
 				snapshot.rpc_id(id,var_to_bytes([states,data,realm.mobs]).compress(FileAccess.COMPRESSION_DEFLATE))
@@ -188,6 +223,9 @@ func _physics_process(delta):
 	var move: Vector2 = view.direction()
 	var sprint := Input.is_key_pressed(KEY_SHIFT)
 	var jump := Input.is_key_pressed(KEY_SPACE)
+	if testing and (trial or "--wolf" in args):
+		trial_join(visuals[me].position)
+		return
 	if "--journey" in args:
 		journey(visuals[me].position)
 		return
@@ -306,25 +344,26 @@ func populate():
 		var model=load("res://assets/"+Realm.FOES[m.kind]+".glb").instantiate()
 		add_child(model)
 		model.position=m.home
-		model.set_meta("tag",label3(model,"",2.32))
-		if m.kind==1: model.scale*=.79
+		model.set_meta("tag",label3(model,"",2.8))
+		if m.kind==1: model.scale*=.83
+		if m.kind==0: model.scale*=.79
 		if m.kind>0:
 			var rig=model.find_children("*","Skeleton3D",true,false)[0]
 			var joint=BoneAttachment3D.new()
 			rig.add_child(joint)
-			joint.bone_name="Joint_ArmR"
+			joint.bone_name="ForeR"
 			var weapon=load(Realm.C.file(8 if m.kind==1 else 6,"glb")).instantiate()
 			joint.add_child(weapon)
-			weapon.position.y=.49
+			weapon.position.y=.221
 			weapon.rotation.x=.37
 			weapon.scale*=.78
-		var bar=label3(model,"━━━━━━",2.01)
+		var bar=label3(model,"━━━━━━",2.51)
 		bar.modulate=Color("f86d62")
 		bar.font_size=29
 		model.set_meta("bar",bar)
 		var player=model.find_child("AnimationPlayer",true,false)
 		model.set_meta("anim",player)
-		for anim in ["Walk","Idle","Strike"]:
+		for anim in ["Walk","Idle","Guard"]:
 			player.get_animation(anim).loop_mode=Animation.LOOP_LINEAR
 		beasts.append(model)
 	for item in beasts+villagers: item.visible=false
@@ -357,22 +396,31 @@ func update_realm(s,mobs):
 	for i in mobs.size():
 		var m=mobs[i]
 		var n=beasts[i]
-		if not m.hp and hud.mobs.size()>0 and n.rotation.z==0.: burst(n.position+Vector3.UP,Color("91e2c9"))
+		if not m.hp and n.get_meta("alive",true): burst(n.position+Vector3.UP,Color("91e2c9"))
+		n.set_meta("alive",m.hp>0)
 		n.visible=m.hp>0 or m.fade>0
 		n.position=m.p
-		n.rotation.x=-.19 if m.hit>0 else (.25 if m.guard else 0.)
+		n.rotation.y=m.yaw
+		n.position.y=-.49*(1.-m.fade) if m.hp==0 else 0.
 		if m.wind>0 and m.kind==0: n.position.y+=.32*sin(PI*m.wind/Realm.WIND[0])
 		if m.wind>0 and hud.target<0 and m.p.distance_to(me.position)<4: hud.target=i
-		n.rotation.y=m.yaw
-		n.rotation.z=clampf((1.-m.fade)*2,0,1.55) if m.hp==0 else 0
 		n.get_meta("tag").text=Realm.NAMES[m.kind]+"  •  "+str(Realm.LEVEL[m.kind])+"    "+str(m.hp)+" / "+str(m.max)
 		var bar=n.get_meta("bar")
 		bar.text=("!   %.1f s"%m.wind if m.wind>0 else ("GARDA" if m.guard else "━".repeat(ceili(10.*m.hp/m.max))))
 		bar.modulate=Color("ffb747") if m.wind>0 else (Color("90cbff") if m.guard else Color("f86d62"))
 		var player=n.get_meta("anim")
-		var action="Strike" if m.wind>0 else ("Walk" if m.walk else "Idle")
-		if player.current_animation!=action:
-			player.play(action,.09,.75/Realm.WIND[m.kind] if action=="Strike" else 1.)
+		var action="Walk" if m.walk else "Idle"
+		if m.guard: action="Guard"
+		if m.hit>0: action="Hurt"
+		if m.wind>0: action="Strike"
+		if m.hp<=0: action="Fall"
+		var was=n.get_meta("clip","")
+		var follow_through=was=="Strike" and player.is_playing() and action in ["Idle","Walk","Guard"]
+		if was!=action and not follow_through:
+			n.set_meta("clip",action)
+			var rate={"Strike":.75/Realm.WIND[m.kind],"Hurt":5.,"Fall":1.35}.get(action,1.)
+			player.play(action,.052,rate)
+			if action=="Strike": player.seek(.75*(1.-m.wind/Realm.WIND[m.kind]),true)
 	var piles={}
 	for d in s.loot:
 		var point=d[0]
@@ -431,7 +479,11 @@ func gallery():
 		get_tree().quit(1)
 		return
 	if "--sizes" in args: await capture_sizes("hud")
-	for page in ["hud","loot","bag","hero","quests","map","pause","settings"]:
+	if not await check_markets():
+		push_error("Trade or loot selection failed")
+		get_tree().quit(1)
+		return
+	for page in ["hud","bag","hero","quests","map","pause","settings"]:
 		hud.show_page(page)
 		await photo(page)
 	hud.show_page("pause")
@@ -443,6 +495,28 @@ func gallery():
 	get_tree().quit(1)
 
 var first_attack=0
+func trial_join(p):
+	var m=hud.mobs[5*trial]
+	var s=hud.stats
+	if m.hp<=0:
+		print("TRIAL ",trial," time ",(clock-first_attack)/60.," hp ",s.hp)
+		get_tree().quit()
+		return
+	if s.hp<=0:
+		get_tree().quit(1)
+		return
+	var v=m.p-p
+	var move=Vector2(v.x,v.z).normalized() if v.length()>2.04 else Vector2.ZERO
+	var angle=atan2(v.x,v.z)
+	view.yaw=angle-PI
+	intent.rpc_id(1,move,false,false,false,angle)
+	if not first_attack:
+		first_attack=clock
+		photo("enemy"+str(trial))
+		later_photo()
+	if v.length()<2.26 and clock%4==0 and s.lock<=0:
+		send("skill",1 if s.cd[1]<=0 and (trial==1 or m.guard) and s.sp>30 else 0)
+
 func journey(p):
 	var move=Vector2.ZERO
 	var s=hud.stats
@@ -523,3 +597,43 @@ func burst(point,color):
 	sparks.position=point
 	sparks.finished.connect(sparks.queue_free)
 	add_child(sparks)
+
+func later_photo():
+	await get_tree().create_timer(2.5).timeout
+	await photo("contact"+str(trial))
+	if "--preview-foe" in args: get_tree().quit()
+
+func click_panel(point):
+	var event=InputEventMouseButton.new()
+	event.button_index=MOUSE_BUTTON_LEFT
+	event.position=point
+	event.pressed=true
+	hud._input(event)
+	await get_tree().create_timer(.34).timeout
+
+func check_markets():
+	hud.show_page("loot")
+	await photo("loot")
+	await click_panel(Vector2(921,310))
+	if 22 not in hud.stats.bag or 19 in hud.stats.bag or hud.stats.loot.size()!=3: return false
+	send("pickup",0)
+	await get_tree().create_timer(.38).timeout
+	if not hud.stats.loot.is_empty() or 19 not in hud.stats.bag or hud.npc!=2: return false
+	hud.show_page("talk")
+	await photo("dialogue")
+	hud.show_page("shop")
+	await photo("store")
+	await click_panel(Vector2(918,255))
+	if 18 not in hud.stats.bag or hud.stats.gold!=18: return false
+	hud.show_page("sale")
+	await click_panel(Vector2(920,256))
+	if not hud.confirm or hud.confirm[0]!=22 or hud.stats.gold!=18: return false
+	await photo("confirm")
+	var key=InputEventKey.new()
+	key.pressed=true
+	key.keycode=KEY_ENTER
+	hud._input(key)
+	await get_tree().create_timer(.38).timeout
+	if 22 in hud.stats.bag or hud.stats.gold!=28: return false
+	print("PASS selected loot, collect remaining, purchase and confirmed sale")
+	return true
