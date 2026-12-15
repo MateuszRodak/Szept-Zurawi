@@ -7,7 +7,7 @@ const D=[
 ["Sakiewka",-1,1,0,0,"",""],
 ["Kord kuriera",0,1,0,12,"Równy rytm • 2,45 m","Start"],
 ["Kaftan gońca",1,1,0,18,"Pancerz +2","Mirost"],
-["Ostrze świtu",0,4,2,86,"Atak +4 • 2,6 m","Ruta"],
+["Ostrze świtu",0,4,2,86,"Atak +4 • 2,6 m","Ruta lub goblin"],
 ["Płaszcz mgły",10,5,2,94,"+18 HP • ochrona przed ruinami","Ruiny / Iwo"],
 ["Kieł żurawia",0,6,4,320,"Atak +6 • 2,7 m","Dziedzictwo 0.3"],
 ["Dwuręczny Przełom",0,4,1,68,"Atak +9 • 3 m • bez tarczy","Ruta"],
@@ -18,21 +18,38 @@ const D=[
 ["Rękawice poczty",4,2,0,16,"Atak +1","Ruta / goblin"],
 ["Buty tropiciela",5,2,0,19,"Sprint tańszy o 4 WYT/s","Iwo"],
 ["Spodnie szlaku",6,2,0,20,"Pancerz +1","Iwo"],
-["Pas wędrowca",7,1,0,16,"+12 HP","Iwo"],
+["Pas wędrowca",7,1,0,16,"+12 HP","Iwo, Ruta lub goblin"],
 ["Sygnet z fosy",8,3,1,38,"Krytyk +2 pp.","Iwo / ruiny"],
 ["Serce doliny",9,5,2,72,"+24 HP","Iwo / ruiny"],
-["Napar Malwy",-1,1,0,7,"Przywraca 40 HP • 15 s","Żelis • Iwo • goblin • Malwa"],
-["Chleb z ziarnem",-1,1,0,4,"Odnawia 45 WYT • 15 s","Iwo"],
+["Zestaw opatrunkowy",-1,1,0,0,"30% HP • 2,5 s bez obrażeń • odnowienie 90 s","Żelis lub Malwa • wielorazowy"],
+["Chleb z ziarnem",-1,1,0,4,"+20 najedzenia","Iwo lub Żelis"],
 ["Wilcza skóra",-2,1,0,12,"Składnik rękawic i pasa u Ruty","Wilk"],
 ["Ostry kieł",-2,1,0,9,"Towar • ozdoby pasów","Wilk"],
-["Surowe mięso",-2,1,0,6,"Towar dla karczmarzy","Wilk"],
+["Surowe mięso",-2,1,0,6,"Do pieczenia u Malwy","Wilk"],
 ["Srebrne futro",-2,2,1,32,"Towar • cenny podszerstek","Wilk"],
 ["Odłamki metalu",-2,1,0,16,"Towar dla kuźni Ruty","Goblin / ruiny"],
 ["Fragment kości",-2,1,0,11,"Towar • rzeźbione guziki","Ruiny"],
-["Kryształ mgły",-2,3,1,39,"Napar Malwy lub naszyjnik Ruty","Ruiny"],
+["Kryształ mgły",-2,3,1,39,"Naszyjnik u Ruty","Ruiny"],
 ["List bez adresu",-3,1,0,0,"Zapytaj Mirosta o adresata","Poczta"],
-["Pióro z pieczęcią",-3,1,1,0,"Dostarcz Mirostowi na plac","Strażnik ruin"]]
-const SHOP={1:[7,9,11,8,6,10,3],2:[17,18,14,12,13,15,16,4]}
+["Pióro z pieczęcią",-3,1,1,0,"Dostarcz Mirostowi na plac","Strażnik ruin"],
+["Jabłko",-1,1,0,3,"+10 najedzenia","Kapliczka północna, Iwo lub Malwa"],
+["Suszone mięso",-1,1,0,6,"+25 najedzenia","Goblin / Iwo"],
+["Pieczyste",-1,1,0,9,"+35 najedzenia","Palenisko Malwy"],
+["Gulasz z ziołami",-1,1,0,13,"+50 najedzenia","Zakup lub gotowanie u Malwy"],
+["Posiłek podróżnika",-1,1,1,18,"+65 najedzenia","Malwa • za krwawnik"],
+["Wilczy pazur",-2,1,0,6,"Surowiec na ozdoby • handel","Wilk"],
+["Wilcza kość",-2,1,0,6,"Surowiec dla rzeźbiarzy • handel","Wilk"],
+["Pęknięta płyta",-2,1,0,12,"Złom pancerza • handel","Goblin / ruiny"],
+["Zardzewiały relikt",-2,1,0,15,"Dawny oręż • handel","Ruiny"],
+["Dawny grosz",-2,1,1,21,"Moneta kolekcjonerska • handel","Ruiny"],
+["Krwawnik",-2,1,0,3,"Gulasz lub wymiana u Malwy","Kapliczka północna"]]
+const FOOD={18:20,28:10,29:25,30:35,31:50,32:65}
+const PATCH=Vector3(-3.6,0,-9.6)
+static func regen(value):
+	return 1. if value>=80 else (.5 if value>=50 else (.2 if value>=20 else 0.))
+static func fullness(value):
+	return "Najedzony" if value>=80 else ("Syty" if value>=50 else ("Głodny" if value>=20 else "Bardzo głodny"))
+const SHOP={1:[7,9,11,8,6,10,3],4:[31,28],2:[28,18,29,14,12,13,15,16,4]}
 # damage offset, reach, interval, windup, stamina
 const WEAPONS={1:[0,2.45,.8,.25,7],3:[4,2.6,.8,.26,7],5:[6,2.7,.8,.24,7],6:[9,3.,1.12,.52,11],7:[-4,1.95,.58,.16,5],8:[5,2.35,.96,.4,9]}
 const XP=[0,100,260,480,750,1100]
@@ -43,12 +60,12 @@ static func level(xp):
 static func price(k):
 	return int(D[k][4]/3)
 static func stack(k):
-	return 20 if D[k][1] in [-1,-2] else 1
+	return 20 if k!=17 and D[k][1] in [-1,-2] else 1
 static func file(k,ext):
 	return "res://assets/items/i%02d."%k+ext
 static func roll(kind):
 	var items=[]
-	var odds=[{19:.35,20:.18,21:.2,22:.05},{19:.25,23:.18,17:.08},{24:.35,23:.22,25:.15}][kind]
+	var odds=[{19:.27,20:.11,21:.24,22:.05,33:.05,34:.06},{35:.12,23:.2,29:.14,14:.03},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05}][kind]
 	for k in odds:
 		if randf()<odds[k]: items.append([k,2 if k==23 and randf()<.3 else 1])
 	var die=randf()

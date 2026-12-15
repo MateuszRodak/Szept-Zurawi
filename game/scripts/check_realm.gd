@@ -84,7 +84,7 @@ func logistics():
 	r.add(8,"other","Inny")
 	var u=r.users[7]
 	r.spawn_loot(7,p.position,[[19,2],[20,1]])
-	r.spawn_loot(7,Vector3.RIGHT,[[22,1],[17,2]])
+	r.spawn_loot(7,Vector3.RIGHT,[[22,1],[18,2]])
 	var token=u.loot[2][3]
 	r.collect(8,p.position,token)
 	check(r.users[8].bag.find(22)==-1 and u.loot.size()==4,"private tokens")
@@ -94,7 +94,7 @@ func logistics():
 	r.collect(7,p.position,token)
 	check(u.loot.size()==3 and 22 in u.bag and not 19 in u.bag and u.qty[u.bag.find(22)]==1,"selected loot once")
 	r.collect(7,p.position,0)
-	check(u.loot.is_empty() and u.qty[u.bag.find(17)]==2,"nearby stacks")
+	check(u.loot.is_empty() and u.qty[u.bag.find(18)]==2,"nearby stacks")
 	for i in 30: r.give(u,1)
 	r.spawn_loot(7,p.position,[[24,1],[19,2]])
 	r.collect(7,p.position,0)
@@ -154,7 +154,7 @@ func campaign():
 	r.action(7,p,"swap",u.bag.find(9),32)
 	r.give(u,6)
 	r.action(7,p,"swap",u.bag.find(6),30)
-	check(u.gear[2]==9 and u.gear[0]==1,"two-handed restriction")
+	check(u.gear[2]==0 and u.gear[0]==6 and 9 in u.bag,"two-handed exchange")
 	r.tick(181.,actors)
 	check(r.mobs[10].hp==320,"enemy respawn")
 	var key=Crypto.new().generate_random_bytes(20).hex_encode()
@@ -185,6 +185,7 @@ func migration():
 	check(FileAccess.get_file_as_string(path+".v03")==JSON.stringify(old),"unchanged backup")
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute(path+".v03")
+	DirAccess.remove_absolute(path+".pre_survival")
 
 func navigation():
 	var r=session()

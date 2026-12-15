@@ -247,14 +247,18 @@ func show_page(next):
 		"talk":
 			if npc in [1,2]: button("Obejrzyj towary",427,411,207,show_page.bind("shop"),true)
 			if npc==1 and stats.chapter>=2: button("Warsztat",648,411,207,show_page.bind("forge"))
-			if npc==4 and stats.tonic_known and stats.chapter>=4:
-				button("Uwarz 3 napary  ·  kryształ mgły + 2 zł",420,411,440,root.send.bind("brew"),true)
+			if npc==4:
+				button("Kup zapasy",291,419,158,show_page.bind("shop"),true)
+				for i in 3:
+					button(["Upiecz mięso","Mięso + zioło","Oddaj 2 zioła"][i],461+174*i,419,164,root.send.bind("cook",i))
 			if npc==2: button("Sprzedaj",648,411,207,show_page.bind("sale"))
 			button("Do zobaczenia",480,475,320,show_page.bind("hud"))
 		"skills":
-			for item in [17,18]:
+			var index=0
+			for item in [17]+C.FOOD.keys():
 				if item in stats.bag:
-					button(info(item)[0],324+322*(item-17),446,304,bind_supply.bind(item),item==quick)
+					button(info(item)[0],298+230*(index%3),423+45*(index/3),220,bind_supply.bind(item),item==quick,39)
+					index+=1
 			button("Wróć",535,569,210,show_page.bind("hud"))
 		"forge":
 			for i in R.PLANS.size():
@@ -272,7 +276,8 @@ func show_page(next):
 			button("Połącz ponownie",480,320,320,func(): get_tree().call_deferred("reload_current_scene"))
 			button("Wyjdź",480,380,320,get_tree().quit)
 	if next in ["hero","bag"]:
-		studio(12,122,222,450)
+		studio(244,164,227,290)
+		fitting.hide()
 		mannequin.goal[14]=PackedByteArray(stats.gear)
 		mannequin.goal[15]=stats.get("look",0)
 	if next in ["select","create","credits","settings","hero","bag","map","quests"]:
@@ -280,8 +285,10 @@ func show_page(next):
 
 func update_face():
 	var value=stats.get("look",0)
-	if portrait_key==value: return
-	portrait_key=value
+	var gear=PackedByteArray(stats.get("gear",[]))
+	var identity=hash([value,gear])
+	if portrait_key==identity: return
+	portrait_key=identity
 	if headshot: headshot.queue_free()
 	headshot=SubViewport.new()
 	headshot.size=Vector2i(160,160)
@@ -290,7 +297,7 @@ func update_face():
 	add_child(headshot)
 	var actor=preload("res://scripts/avatar.gd").new()
 	headshot.add_child(actor)
-	actor.spawn(0,[Vector3.ZERO,-.22,0,false,"",0,0,false,0,0,0,0,0,0,PackedByteArray(),value],true)
+	actor.spawn(0,[Vector3.ZERO,-.22,0,false,"",0,0,false,0,0,0,0,0,0,gear,value],true)
 	actor.customize(value)
 	actor.set_process(false)
 	var camera=Camera3D.new()
@@ -313,7 +320,6 @@ func remember():
 	if records.get(selected)!=entry:
 		records[selected]=entry
 		store()
-	if mannequin and mode in ["bag","hero"]: mannequin.goal[14]=PackedByteArray(stats.gear)
 
 func option_label(i):
 	var labels=["Cera","Włosy","Oczy","Kaftan","Sylwetka","Twarz","Fryzura"]
@@ -449,8 +455,11 @@ func guide():
 	if stats.chapter==1 and stats.safe and not stats.trained:
 		if 2 in stats.bag and stats.gear[1]!=2: return hint_once("bag","I  ·  Otwórz torbę i załóż kaftan od Żelisa")
 		if npc==3: return hint_once("lesson","Stań przy Żelisie i naciśnij LPM, aby rozpocząć próbę.")
-	if stats.hp<stats.maxhp and not stats.tonic_known and 17 in stats.bag:
-		var medicine=hint_once("medicine","Napar Malwy odnawia 40 HP. Kliknij fiolkę w torbie lub na pasku.")
+	if stats.satiety<80:
+		var food=hint_once("food","Posiłki uzupełniają najedzenie i przyspieszają regenerację poza walką.")
+		if food: return food
+	if stats.hp<stats.maxhp and 17 in stats.bag:
+		var medicine=hint_once("bandage","Kliknij opatrunek w torbie lub na pasku. Unikaj obrażeń przez 2,5 s.")
 		if medicine: return medicine
 	if stats.chapter==1 and not stats.safe and not lessons.has("attack"):
 		return hint_once("fight","Zwróć się ku wilkowi i wykonaj zamach lewym przyciskiem myszy.")
@@ -470,8 +479,9 @@ func _process(dt):
 			if stats.trained: learned("done_dodge")
 			if absf(yaw-initial_yaw)>.07: learned("camera")
 			if stats.pose==1 and not stats.safe: learned("attack")
-			if stats.cd[3]>0: learned("done_medicine")
+			if stats.cd[3]>0: learned("done_bandage")
 
+	if mannequin and mode in ["bag","hero"]: mannequin.goal[14]=PackedByteArray(stats.gear)
 	if mannequin and mannequin.goal[14].size()>=3:
 		mannequin.goal[10]=mannequin.goal[14][0]
 		mannequin.goal[12]=mannequin.goal[14][2]
@@ -530,11 +540,12 @@ func _draw():
 			txt("Kurier   /   "+selected,0,635,16,WHITE,492)
 			diamond(Vector2(50,682),5,Color("67e8b3") if online else GOLD)
 			txt("Serwer lokalny  •  "+("online" if online else "łączenie…"),65,687,14,DIM)
-			txt("v 0.5.3",350,687,14,GOLD)
+			txt("v 0.5.4",350,687,14,GOLD)
 	if active and not stats.is_empty() and mode in ["hud","chat"]: hud()
 	if mode not in ["home","hud","chat"]:
 		draw_rect(Rect2(0,0,1280,720),Color(0,.02,.05,.52))
-		panel(245,83,790,554,Color("071722f9"))
+		if mode in ["bag","hero"]: panel(132,83,1016,554,Color("071722f9"))
+		else: panel(245,83,790,554,Color("071722f9"))
 		draw_line(Vector2(340,155),Vector2(940,155),Color("997647"))
 		txt({"skills":"Umiejętności i zapasy","help":"Poradnik kuriera","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":"Dolina Mgieł","quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
 		match mode:
@@ -544,7 +555,7 @@ func _draw():
 				if stats.level>=2 and stats.gear[0]: skills.append("Ciężki atak   ·   24 WYT   ·   3,8 s")
 				if stats.gear[2]==9: skills.append("Osłona   ·   72% redukcji od przodu")
 				for j in skills.size(): txt(skills[j],260,210+j*44,18,WHITE,760)
-				txt("Wybierz zapas do szybkiego użycia" if 17 in stats.bag or 18 in stats.bag else "Brak zapasów w torbie",260,406,16,GOLD,760)
+				txt("Wybierz zapas do szybkiego użycia" if stats.bag.any(func(k): return k==17 or k in C.FOOD) else "Brak zapasów w torbie",260,406,16,GOLD,760)
 			"help":
 				var lines_help=["WASD • ruch      Mysz • widok      Kółko • odległość","E • rozmowa      J • dziennik      M • mapa i znacznik","I • torba      Dwuklik • załóż lub użyj      C • postać","LPM • zamach     Tab • wybór     X • przerwij serię","F • obejrzyj łup      R • zbierz wszystko","Q • unik     1 • ciężki cios     2 • zapas     K • umiejętności","Alt • kursor     F9 • ustawienia autoataku     B • warsztat"]
 				if stats.gear[2]==9: lines_help.append("PPM • osłoń się tarczą od przodu")
@@ -566,6 +577,8 @@ func _draw():
 					txt(count(i)+"   •   %d PD   •   %d zł"%[R.REWARD[i],R.COINS[i]],260,405,17,GOLD,760)
 					if i>0: txt("Dalej   /   "+R.QUEST[i+1],260,462,17,DIM,760)
 				txt("Ukończono %d z 6 etapów"%i,260,512,15,DIM,760)
+				if stats.herbal==1:
+					txt("Zapas dla Malwy   •   Krwawnik przy północnej kapliczce   %d/2   →   posiłek"%mini(count_item(38),2),260,546,15,GOLD,760)
 				if i in [0,4,5]:
 					icon(26 if not i else 27,Vector2(607,281),60)
 			"forge":
@@ -702,13 +715,20 @@ func market_panel():
 func hud():
 	var s=stats
 	var idx=s.chapter
-	panel(19,19,291,93)
+	panel(19,19,291,112)
 	portrait(Vector2(64,65),34)
 	txt(s.title.left(13),112,44,18,GOLD,-1,true)
 	txt("Poz. "+str(s.level),245,44,13)
 	meter(111,54,183,21,100.*s.hp/s.maxhp,"ac3946","HP   %d / %d"%[s.hp,s.maxhp])
 	meter(111,81,183,17,s.sp,"2f815f","WYT   %d / 100"%s.sp)
-	if s.broken>0: txt("Przełamana garda",32,135,17,GOLD)
+	icon(18,Vector2(101,99),30)
+	meter(137,110,157,8,s.satiety,"dcaa58","")
+	if s.bandage>0: meter(545,601,190,10,100.-40.*s.bandage,"53c5a5","")
+	if cursor and Rect2(98,98,204,34).has_point(get_local_mouse_position()):
+		panel(101,136,331,70)
+		txt("%s   •   %d%%"%[C.fullness(s.satiety),floori(s.satiety)],116,163,17,GOLD)
+		txt("Po walce   +%.1f%% HP/s"%C.regen(s.satiety)+("   •   przerwa" if s.peace>0 else ""),116,188,15)
+	elif s.broken>0: txt("Przełamana garda",32,154,17,GOLD)
 	radar(Vector2(1164,110),85,1.43)
 	if cursor: panel(1052,204,208,32)
 	if cursor: txt(tr("TOWN") if s.safe else ("Północny trakt" if hero.z<0 else "Tarnina"),1052,226,16,GOLD,208,true)
@@ -751,7 +771,19 @@ func hud():
 	if s.dead>0: txt("Odrodzenie za "+str(ceili(s.dead)),390,374,29,WHITE,500,true)
 
 func slot(i):
-	return Vector2(561+71*(i%6),176+69*(i/6)) if i<30 else Vector2(280+88*((i-30)%3),176+87*((i-30)/3))
+	if i<30: return Vector2(635+78*(i%6),176+73*(i/6))
+	if i in [30,32]: return Vector2(285+41*(i-30),467)
+	var left=[33,31,34,36,35]
+	var right=[39,40,37,38]
+	return Vector2(161,176+73*left.find(i)) if i in left else Vector2(492,176+73*right.find(i))
+
+const GHOST=[1,2,9,10,11,12,13,14,15,16,4]
+func fits(k,i):
+	return i<30 or (k>0 and info(k)[1]==i-30 and stats.level>=info(k)[2])
+
+func bonuses(gear):
+	var w=C.WEAPONS.get(gear[0],[0,0.,0.,0.,0])
+	return {"Atak":w[0]+int(11 in gear),"Zasięg (m)":w[1],"Odstęp (s)":w[2],"Zamach (s)":w[3],"Koszt WYT":w[4],"HP":12*int(14 in gear)+24*int(16 in gear)+18*int(4 in gear),"Pancerz":2*int(2 in gear)+2*int(10 in gear)+int(13 in gear),"Krytyk (pp.)":2*int(15 in gear),"Sprint (WYT/s)":-4*int(12 in gear),"Blok (%)":72*int(9 in gear)}
 
 func index_at(p):
 	for i in 41:
@@ -766,11 +798,19 @@ func inventory():
 		var p=slot(i)
 		var k=all[i]
 		panel(p.x,p.y,62,62,Color("162b36"))
-		if i>=30: txt(C.SLOTS[i-30],p.x-10,p.y+78,12,DIM,82)
+		if i>=30 and not k:
+			var ghost=GHOST[i-30]
+			if not icons.has(ghost): icons[ghost]=load(C.file(ghost,"png"))
+			draw_texture_rect(icons[ghost],Rect2(p+Vector2(5,5),Vector2(52,52)),false,Color(.78,.87,.96,.46))
 		if k:
 			draw_rect(Rect2(p,Vector2(62,62)),color(k),false,2)
 			icon(k,p+Vector2(3,3),56)
 			if i<30 and stats.qty[i]>1: txt(stats.qty[i],p.x+39,p.y+56,15,WHITE)
+		if drag>=0 and i>=30 and drag<30:
+			var over=index_at(get_local_mouse_position())==i
+			if fits(all[drag],i):
+				draw_rect(Rect2(p,Vector2(62,62)),Color("ffe08a") if over else Color("58d9ba"),false,4 if over else 2)
+			else: draw_rect(Rect2(p,Vector2(62,62)),Color("030b15bd"))
 	txt("%d zł    •    Torba %d / 30"%[stats.gold,30-stats.bag.count(0)],282,553,15,GOLD)
 	if mode=="hero":
 		txt(R.PATHS[stats.get("pathway",0)],544,210,22,GOLD,450,true)
@@ -784,24 +824,39 @@ func inventory():
 	else: txt(hint_once("equip","Dwuklik zakłada kaftan") if 2 in stats.bag and stats.chapter==1 else "",551,550,14,DIM)
 	var p=get_local_mouse_position()
 	var i=index_at(p)
-	if drag>=0: icon(all[drag],p-Vector2(26,26),52)
+	if drag>=0 and all[drag]: icon(all[drag],p-Vector2(26,26),52)
 	elif i>=0 and all[i]:
 		var k=all[i]
-		var x=clampf(p.x+21,10,936)
-		var y=maxf(8,p.y-150)
-		panel(x,y,332,148,Color("051220fb"))
-		txt(info(k)[0],x+13,y+25,18,color(k),-1,true)
-		txt(C.TIER[info(k)[3]]+"   •   Poz. "+str(info(k)[2]),x+13,y+47,14,DIM)
-		txt(info(k)[5],x+13,y+71,14)
-		txt("Źródło • "+info(k)[6],x+13,y+94,13,DIM)
-		txt("Sprzedaż  %d zł"%C.price(k) if C.price(k) else "Przesyłka • nie na sprzedaż",x+13,y+115,13,GOLD)
-
-		if k in [17,18]:
-			txt("Masz %d  ·  Zakup %d zł  ·  Kliknij, aby użyć"%[count_item(k),info(k)[4]],x+12,y+137,13,GOLD)
-		if k in C.WEAPONS:
-			var now=C.WEAPONS.get(all[30],[0,0,0])
-			var alt=C.WEAPONS[k]
-			txt("Atak %+d    Zasięg %+.2f m    Czas %+.2f s"%[alt[0]-now[0],alt[1]-now[1],alt[2]-now[2]],x+12,y+137,13,GOLD)
+		var dest=info(k)[1]
+		var x=clampf(p.x+21,561,886)
+		var y=clampf(p.y-150,10,384)
+		var changes=[]
+		if i<30 and dest>=0:
+			var next=stats.gear.duplicate()
+			next[dest]=k
+			if next[0]==6 and next[2]: next[2 if dest==0 else 0]=0
+			var before=bonuses(stats.gear)
+			var after=bonuses(next)
+			for key in before:
+				var delta=after[key]-before[key]
+				if delta==0: continue
+				var benefit=delta<0 if key in ["Odstęp (s)","Zamach (s)","Koszt WYT","Sprint (WYT/s)"] else delta>0
+				changes.append([key+"   %+.2f"%delta,benefit])
+		panel(x,y,380,165+21*changes.size(),Color("051220fc"))
+		icon(k,Vector2(x+9,y+8),52)
+		txt(info(k)[0],x+68,y+26,18,color(k),-1,true)
+		var kind=C.SLOTS[dest] if dest>=0 else ("Żywność" if k in C.FOOD else ("Opatrunek" if k==17 else ("Zadanie" if dest==-3 else "Materiał")))
+		txt(C.TIER[info(k)[3]]+"  •  Poz. %d  •  "%info(k)[2]+kind,x+68,y+49,14,DIM)
+		txt(info(k)[5],x+13,y+79,14)
+		txt("Źródło • "+info(k)[6],x+13,y+101,13,DIM)
+		txt("Sprzedaż  %d zł"%C.price(k) if C.price(k) else "Nie na sprzedaż",x+13,y+123,13,GOLD)
+		if k==17 and stats.cd[3]>0: txt("Gotowy za %d s"%ceili(stats.cd[3]),x+13,y+146,13,GOLD)
+		elif dest==-1: txt("Masz %d  •  Kliknij, aby użyć"%count_item(k),x+13,y+146,13,GOLD)
+		if dest>=0 and i<30:
+			txt("Względem • "+(info(stats.gear[dest])[0] if stats.gear[dest] else "pustego miejsca"),x+13,y+146,14,GOLD)
+		for j in changes.size():
+			txt(changes[j][0],x+13,y+169+j*21,14,Color("7be5b0") if changes[j][1] else Color("ff9283"))
+	elif i>=30: txt(C.SLOTS[i-30],490,550,15,GOLD,110)
 
 func _input(e):
 	if active and not stats.is_empty() and mode not in ["offline","connecting","chat"] and not confirm:
@@ -829,17 +884,16 @@ func _input(e):
 		var i=index_at(e.position)
 		if e.pressed and i>=0:
 			var k=(stats.bag+stats.gear)[i]
-			if k and e.double_click and k not in [17,18]:
+			if k and e.double_click:
 				drag=-1
-				if info(k)[1]==-1: root.send("use",i,k)
-				elif info(k)[1]>=0:
+				if info(k)[1]>=0:
 					var dest=stats.bag.find(0) if i>=30 else 30+info(k)[1]
 					if dest<0: notify("Brak miejsca w torbie")
 					else: root.send("swap",i,dest)
 			elif k: drag=i
 		elif not e.pressed:
-			if drag>=0 and drag==i and i<30 and stats.bag[i] in [17,18]: root.send("use",i,stats.bag[i])
-			elif drag>=0 and i>=0 and drag!=i: root.send("swap",drag,i)
+			if drag>=0 and drag==i and i<30 and stats.bag[i] and info(stats.bag[i])[1]==-1: root.send("use",i,stats.bag[i])
+			elif drag>=0 and i>=0 and drag!=i and fits((stats.bag+stats.gear)[drag],i): root.send("swap",drag,i)
 			drag=-1
 	if e is InputEventKey and e.pressed and not e.echo:
 		if confirm:
@@ -883,11 +937,10 @@ func _input(e):
 			KEY_2: trigger("drink")
 
 func dialogue():
-	if npc==4 and not stats.tonic_known: return "Napar Malwy odnawia 40 punktów zdrowia. Kolejną porcję możesz wypić po 15 sekundach. Gdy zabraknie ci zapasów, zajrzyj do Iwa."
-	if npc==4 and stats.tonic_known and stats.chapter>=4: return "W ruinach znajdziesz kryształy mgły. Jeden wystarczy na trzy porcje naparu. Pokażę ci, jak je przygotować. Każda porcja leczy 40 HP."
+	if npc==4: return "Syty szybciej odzyskasz siły po walce. Przy opatrywaniu unikaj ciosów. Upiekę mięso lub dodam zioła do gulaszu. Przynieś dwa krwawniki spod północnej kapliczki, a dam ci prowiant."
 	if npc==0 and stats.chapter==0: return "Pierwsza służba w dolinie? Ten list przyniósł ostatni żuraw. Zanieś go Żelisowi przy północnej bramie. Pozna pismo siostry."
 	if npc==3 and stats.chapter==0 and not stats.delivery: return "Witaj na służbie. Mirost czeka na placu, przy poczcie."
-	if first_delivery: return "Siostra utknęła na szlaku. Dostajesz kaftan i dwa napary Malwy z zapasów poczty. Każdy odnawia 40 HP. Kolejny wypijesz po 15 s."
+	if first_delivery: return "Siostra utknęła na szlaku. Weź kaftan, chleb i opatrunek z zapasów poczty. Możesz go używać wielokrotnie. Po walce posiłek przyspieszy powrót do sił."
 	if npc==3 and stats.chapter==1 and stats.trained: return "Idź za północny łuk. Dwa wilki odcięły moją siostrę od wioski. Otwórz drogę do jej wozu."
 	if npc==3 and stats.delivery and stats.chapter<=1: return "Na północnym trakcie wciąż są wilki. Jeśli chcesz, przed wyprawą możemy poćwiczyć unik."
 	if npc==1 and stats.chapter in [2,3]: return "Z klamry odczytam znak napastników. Z wilczej skóry uszyję ci rękawice. W warsztacie sprawdzisz też pozostałe wzory."
@@ -931,7 +984,7 @@ func buttons():
 		if s.gear[2]==9: options.append(["guard",9,"Przytrzymaj, aby osłonić się   ·   PPM",0.,0,""])
 		options.append(["dodge","dodge","Unik   ·   Q",s.cd[2]/2.3,0,""])
 	if count_item(quick)>0:
-		options.append(["drink",quick,info(quick)[0]+"   ·   "+info(quick)[5]+"   ·   2",s.cd[3]/15.,count_item(quick),"2"])
+		options.append(["drink",quick,info(quick)[0]+"   ·   "+info(quick)[5]+"   ·   2",s.cd[3]/90. if quick==17 else 0.,0 if quick==17 else count_item(quick),"2"])
 	for i in options.size():
 		options[i].append(Rect2(640-options.size()*30+60*i,638,54,54))
 	result.append_array(options)
@@ -959,7 +1012,7 @@ func strips():
 		if entry[3]>0:
 			draw_rect(Rect2(pos,Vector2(size_px,size_px*clampf(entry[3],0,1))),Color("04091688"))
 			draw_arc(rect.get_center(),size_px*.46,-PI/2,TAU*(1-entry[3])-PI/2,40,GOLD,2,true)
-		if entry[3]>.075 and entry[0]=="drink": txt(str(ceili(stats.cd[3])),pos.x,pos.y+34,17,WHITE,size_px)
+		if entry[3]>0 and entry[0]=="drink": txt(str(ceili(stats.cd[3])),pos.x,pos.y+34,17,WHITE,size_px)
 		if entry[4]:
 			draw_circle(rect.end-Vector2(7,7),12,Color("061827"))
 			txt(entry[4],rect.end.x-19,rect.end.y-2,14,WHITE,24)

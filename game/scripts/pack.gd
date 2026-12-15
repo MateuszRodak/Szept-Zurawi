@@ -1,6 +1,6 @@
 extends RefCounted
 const C=preload("res://scripts/catalog.gd")
-const SAVE_FIELDS=["xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","tonic_known"]
+const SAVE_FIELDS=["xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
 var users={}
 var events=[]
 var persistent=true
@@ -18,23 +18,27 @@ func note(id,msg):
 
 func add(id,key,title):
 	var path="user://hero-"+key.sha256_text()+".json"
-	var u={"queued":-1,"tonic_known":0,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[0,0,0,0,0,0],"chapter":0,"cd":[0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
+	var u={"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[0,0,0,0,0,0],"chapter":0,"cd":[0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
 	for field in ["bag","qty","gear"]:
 		u[field].resize(C.SLOTS.size() if field=="gear" else 30)
 		u[field].fill(0)
 	u.gear[0]=1
+	var resumed=false
 	if persistent and FileAccess.file_exists(path):
 		var saved=JSON.parse_string(FileAccess.get_file_as_string(path))
 		if not saved is Dictionary or not saved.has_all(["xp","gold","bag","gear","quests","title"]): return false
 		if not saved.bag is Array or not saved.gear is Array or not saved.quests is Array: return false
 		if saved.bag.size()!=30 or saved.gear.size() not in [2,C.SLOTS.size()]: return false
-		if saved.has("chapter") and (saved.get("version")!=4 or not saved.get("qty") is Array or saved.qty.size()!=30 or saved.quests.size()!=6): return false
-		if saved.has("version") and saved.version!=4: return false
+		if saved.has("chapter") and (int(saved.get("version",0)) not in [4,5] or not saved.get("qty") is Array or saved.qty.size()!=30 or saved.quests.size()!=6): return false
+		if saved.has("version") and int(saved.version) not in [4,5]: return false
+		resumed=saved.get("version",0)==5
+		if not resumed and not FileAccess.file_exists(path+".pre_survival") and DirAccess.copy_absolute(path,path+".pre_survival")!=OK: return false
 		for field in SAVE_FIELDS:
 			if not saved.has(field): continue
 			if u[field] is Array:
 				for i in mini(u[field].size(),saved[field].size()):
 					u[field][i]=int(saved[field][i])
+			elif field in ["satiety","ready_at","harvest"]: u[field]=float(saved[field])
 			else: u[field]=str(saved[field]) if field=="title" else int(saved[field])
 		if not saved.has("chapter"):
 			# Preserve legacy possessions and progress. Start the new story at the first missing step.
@@ -48,6 +52,16 @@ func add(id,key,title):
 				u.gear[10]=4
 				u.gear[1]=0
 			if u.chapter==0: give(u,26)
+		if not resumed:
+			var kept=false
+			for i in 30:
+				if u.bag[i]!=17: continue
+				if u.qty[i]<1 or u.qty[i]>20: return false
+				u.gold+=7*(u.qty[i]-int(not kept))
+				u.qty[i]=int(not kept)
+				if kept: u.bag[i]=0
+				kept=true
+			if u.chapter and not kept: give(u,17)
 		for k in u.bag+u.gear:
 			if k<0 or k>=C.D.size(): return false
 		if u.chapter<0 or u.chapter>6 or u.gold<0 or u.xp<0: return false
@@ -59,7 +73,11 @@ func add(id,key,title):
 		give(u,26)
 	users[id]=u
 	recalc(u)
-	u.hp=u.maxhp
+	if not resumed: u.hp=u.maxhp
+	elif u.hp<=0: u.dead=4.
+	u.cd[3]=maxf(0,u.ready_at-Time.get_unix_time_from_system())
+	u.satiety=clampf(u.satiety,0.,100.)
+	if persistent and not resumed: save_user(id)
 	return true
 
 func recalc(u):
@@ -72,7 +90,7 @@ func recalc(u):
 func save_user(id):
 	if not persistent: return
 	var u=users[id]
-	var data={"version":4}
+	var data={"version":5}
 	for field in SAVE_FIELDS: data[field]=u[field]
 	var file=FileAccess.open(u.path+".tmp",FileAccess.WRITE)
 	if not file:
@@ -122,12 +140,13 @@ func progress(id,index):
 			if i>=0: take(u,i)
 		if index==0:
 			if not give(u,2): u.gold+=18
-			if not give(u,17,2): u.gold+=14
+			if 17 not in u.bag: give(u,17)
+			if not give(u,18): u.gold+=4
 		gain(id,REWARD[index],COINS[index])
 		note(id,"%s  •  +%d PD  +%d zł"%[QUEST[index],REWARD[index],COINS[index]])
 		u.chapter+=1
 		while u.chapter<6 and u.quests[u.chapter]>=NEED[u.chapter]: u.chapter+=1
-		if index==0: note(id,"Żelis • zapasy kurierskie w torbie" if 17 in u.bag else "Pełna torba • wypłacono równowartość naparów")
+		if index==0: note(id,"Żelis • zapasy kurierskie w torbie" if 17 in u.bag else "Pełna torba • odbierz zestaw u Malwy")
 	save_user(id)
 
 func spawn_loot(id,p,items):
@@ -171,12 +190,19 @@ func inventory(id,op,a,b):
 		var tmp=all[a]
 		all[a]=all[b]
 		all[b]=tmp
-		if all[30]==6 and all[32]:
-			note(id,"Przełom wymaga obu dłoni • zdejmij tarczę")
-			return
 		tmp=qty[a]
 		qty[a]=qty[b]
 		qty[b]=tmp
+		if all[30]==6 and all[32]:
+			var free=all.slice(0,30).find(0)
+			if free<0:
+				note(id,"Zwolnij miejsce na tarczę lub broń dwuręczną")
+				return
+			var other=32 if 30 in [a,b] else 30
+			all[free]=all[other]
+			qty[free]=1
+			all[other]=0
+			qty[other]=0
 		u.bag=all.slice(0,30)
 		u.qty=qty.slice(0,30)
 		u.gear=all.slice(30)
@@ -185,19 +211,40 @@ func inventory(id,op,a,b):
 			u.guard=false
 		recalc(u)
 		save_user(id)
-	if op=="use" and a>=0 and a<30 and u.bag[a]==b and b in [17,18]:
-		if u.cd[3]>0:
-			note(id,"Odnowienie zapasów • %d s"%ceili(u.cd[3]))
-			return
-		if b==17 and u.hp<u.maxhp: u.hp=mini(u.maxhp,u.hp+40)
-		elif b==18 and u.sp<100: u.sp=minf(100,u.sp+45)
-		else:
-			note(id,"Zdrowie jest pełne" if b==17 else "Wytrzymałość jest pełna")
-			return
-		if b==17: u.tonic_known=1
-		take(u,a)
-		u.cd[3]=15.
+	if op=="use" and a>=0 and a<30 and u.bag[a]==b:
+		if b==17:
+			if u.cd[3]>0 or u.lock>0 or u.block or u.hp>=u.maxhp:
+				note(id,"Odnowienie • %d s"%ceili(u.cd[3]) if u.cd[3]>0 else "Pełne zdrowie lub trwa inna akcja")
+				return
+			u.bandage=2.5
+			u.cd[3]=90.
+			u.ready_at=Time.get_unix_time_from_system()+90.
+		elif b in C.FOOD:
+			if u.satiety>=99.99:
+				note(id,"Nie czujesz głodu")
+				return
+			u.satiety=minf(100.,u.satiety+C.FOOD[b])
+			take(u,a)
+		else: return
 		save_user(id)
+
+func sustain(id,dt):
+	var u=users[id]
+	if u.hp<=0: return
+	u.satiety=maxf(0.,u.satiety-dt/45.)
+	if u.bandage>0:
+		u.bandage=maxf(0.,u.bandage-dt)
+		if u.bandage==0:
+			u.hp=mini(u.maxhp,u.hp+roundi(u.maxhp*.3))
+			save_user(id)
+	var free_time=maxf(0.,dt-u.peace)
+	u.peace=maxf(0.,u.peace-dt)
+	if u.hp>=u.maxhp:
+		u.fraction=0.
+		return
+	u.fraction+=free_time*u.maxhp*C.regen(u.satiety)/100.
+	u.hp=mini(u.maxhp,u.hp+int(u.fraction))
+	u.fraction-=int(u.fraction)
 
 func trade(id,op,a,b):
 	var u=users[id]

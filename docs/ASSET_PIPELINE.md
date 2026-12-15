@@ -3,3 +3,5 @@
 
 ## Dolina Mgieł
 ./chapter_assets.sh generuje 10 dodatkowych kompletów w Blenderze, korzystając z funkcji forge.py i rig.py. Po nim wykonaj ./import.sh. Dla samych potworów użyj .local/blender -b --factory-startup --python-exit-code 1 -P blender/scripts/chapter.py -- --foes. Zachowaj nazwy animacji Idle, Strike, Walk i węzeł AnimationPlayer. Wszystkie potwory mają sztywną wagę 1 na segment. Model miecza Dawn zawiera klatki ruchu, runtime steruje ruchem ręki kuriera niezależnie. python3 tools/sound.py regeneruje WAV 22,05 kHz. Logo w game/assets/crest.svg, portrety i ikony rysuje interface.gd.
+
+W 0.5.4 living.py dołącza wardrobe.py przed eksportem Reed.glb. Wear00 jest płaszczem podstawowym. Pozostałe warstwy WearNN odpowiadają identyfikatorom sprzętu, dzielą szkielet i skalę kuriera. Modele katalogowe pozostają oddzielne. items.py ładuje supplies.py. Argument Blendera `-- --supplies` ogranicza eksport do nowych zapasów i materiałów.

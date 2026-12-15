@@ -11,3 +11,8 @@
 0.5.1 • Pierwsza służba. Losowanie w kreatorze, dostawa do Żelisa, opcjonalna próba, pomoc i zapis wskazówek. Tarcza wymagana do bloku, czas utraty celu 2,4 s, regeneracja po powrocie i 4 s spokoju. Pierwsza skóra, warsztat po wizycie u Ruty, napary z kryształu u Malwy od etapu ruin.
 0.5.2 • Autoatak na jeden cel z podejściem serwerowym, przejęcie sterowania przez gracza, ikony z Blendera, osobne paski, trwałe podpowiedzi i napary z dostawy.
 0.5.3 • Swobodna kamera, LPM bez celu, opcja automatycznej kontynuacji po trafieniu. Usunięto pościg i przycisk walki. Tab jest niezależny.
+
+## 0.5.4
+- Łupy według gatunku, prowiant i zbieranie krwawnika, gotowanie u Malwy, regeneracja i opatrunki.
+- Wygaszanie przeszkód na linii widoku z zachowaniem kolizji.
+- Warstwy stroju na szkielecie kuriera, animacja opatrywania, podgląd sprzętu, porównania i atomowe zamiany.

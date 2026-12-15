@@ -45,6 +45,7 @@ func _ready():
 	add_child(showcase)
 	add_child(preview)
 	var hero=load("res://assets/Reed.glb").instantiate()
+	for part in hero.find_children("Wear*","MeshInstance3D",true,false): part.visible=part.name=="Wear00"
 	preview.add_child(hero)
 	var idle=hero.find_children("*","AnimationPlayer",true,false)[0]
 	idle.get_animation("Idle").loop_mode=Animation.LOOP_LINEAR

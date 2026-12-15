@@ -19,6 +19,7 @@ func spawn(id: int, state: Array, local: bool):
 	add_child(model)
 	rig=model.find_children("*","Skeleton3D",true,false)[0]
 	setup_tree()
+	if state.size()>14: dress(state[14])
 	for key in ["ThighL","ThighR","ElbowL","ElbowR"]:
 		limbs.append(socket(key,Vector3.ZERO))
 	sword=Node3D.new()
@@ -153,8 +154,9 @@ func _process(delta):
 			sword.add_child(held)
 			trail.position.y={6:1.26,7:.43,8:.77}.get(weapon_id,.85)
 		drawn=0.
-	shield.visible=goal[12]==9
-	sword.visible=weapon_id!=0
+	var healing=goal.size()>16 and goal[16]>0
+	sword.visible=not healing and weapon_id!=0
+	shield.visible=goal[12]==9 and not healing
 	var action=goal[5]
 	drawn=move_toward(drawn,1.,delta*2)
 	shield.rotation.x=lerp_angle(shield.rotation.x,-1.69 if goal[7] else -.35,alpha)
@@ -175,6 +177,7 @@ func _process(delta):
 		animate(key,.5*(1.-prep) if wind>0 else 1.-.5*follow)
 	elif goal[9]>0: animate("Hurt",elapsed/.23)
 	elif goal[7] and shield.visible: animate("Guard",.5)
+	elif healing: animate("Bandage",1.-goal[16]/2.5)
 	elif goal[3]: animate("Jump" if travel.y>0 else "Fall",.5)
 	elif landing>0: animate("Land",1.-landing/.23)
 	elif speed>.2:
@@ -189,40 +192,6 @@ func _process(delta):
 
 func dress(gear):
 	worn=gear
-	for piece in accessories: piece.queue_free()
-	accessories.clear()
-	for k in gear:
-		if k in [2,4,10,14,15,16]:
-			var piece=load("res://assets/items/i%02d.glb"%k).instantiate()
-			socket({10:"Head",14:"Hips"}.get(k,"Chest"),Vector3.ZERO).add_child(piece)
-			accessories.append(piece.get_parent().get_parent())
-			match k:
-				2:
-					piece.position.y=.6
-					piece.scale=Vector3(.68,.81,.76)
-				4:
-					piece.position=Vector3(0,.39,-.35)
-					piece.scale=Vector3(.67,.6,.87)
-					piece.rotation.y=PI
-				10:
-					piece.position.y=1.48
-					piece.scale*=.64
-				14:
-					piece.position.y=.72
-					piece.scale*=.45
-				15,16:
-					piece.position=Vector3(.19,1.08,.17) if k==15 else Vector3(0,1.02,.224)
-					piece.scale*=.13 if k==15 else .26
-		if k in [11,12,13]:
-			for side in 2:
-				var item=load("res://assets/items/i%02d.glb"%k).instantiate()
-				var limb=socket({11:"Elbow",12:"Foot",13:"Thigh"}[k]+("L" if side==0 else "R"),Vector3((.29 if k==11 else .11)*(1 if side==0 else -1),1.4 if k==11 else .91,0))
-				limb.add_child(item)
-				accessories.append(limb.get_parent())
-				for part in item.get_children():
-					if part is Node3D:
-						if (side==0 and part.position.x>0) or (side==1 and part.position.x<0):
-							part.visible=false
-						else: part.position.x+=.24 if side==0 else -.24
-				item.scale*=.63 if k!=13 else .61
-				item.position.y={11:-.57,12:-.76,13:-.56}[k]
+	for part in model.find_children("Wear*","MeshInstance3D",true,false):
+		var code=int(str(part.name).substr(4))
+		part.visible=code in gear if code else 4 not in gear

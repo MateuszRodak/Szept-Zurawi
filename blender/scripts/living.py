@@ -97,6 +97,7 @@ for d,k in sides:
     for i in range(5):
         y=-.076+i*.019
         line('Digit%d'%i+k,(d*.295,y,.802),(d*(.257 if i==0 else .278),y-.012,.756+.004*abs(i-2)),.013,.01,skin)
+main_body=objects;objects=[]
 # Split mantle with gilt crane embroidery
 form(trunk,'a23431',[(.72,0,.198,.215,.025),(.88,0,.179,.205,.038),(1.12,0,.15,.181,.031),(1.36,0,.125,.202,.038),(1.43,0,.08,.16,.038)],.07)
 for d,k in sides:
@@ -104,6 +105,7 @@ for d,k in sides:
         line('Chest',(0,.189,1.208-j*.015),(.15*d,.181,1.321-j*.038),.011,.002,trim)
 line('Chest',(0,.192,1.17),(0,.19,1.294),.015,.007,linen)
 line('Chest',(0,.19,1.294),(.045,.19,1.282),.008,.001,trim)
+cape_parts=objects;objects=main_body
 line('Chest',(-.179,-.104,1.396),(.158,-.123,1.065),.026,.029,boot)
 bead('Hips',(.16,-.098,.963),(.084,.057,.093),'8b4430')
 bead('Hips',(.16,-.151,.979),(.021,.012,.021),trim)
@@ -130,8 +132,9 @@ for poly in mesh.data.polygons:
         if name=='Hair':
             strength=max(0,1.738-z)*min(1,max(0,(y+.105)*10))
             locks.data[i].co=(x*1.07,y+strength*.5,z-strength*1.52)
+exec(Path(__file__).with_name('wardrobe.py').read_text())
 rig.animation_data_create()
-for action in 'Idle Walk Run Sprint Back Left Right Turn Jump Fall Land Dodge Guard Hurt Death Greet Gather Draw Sheathe Slash Reverse Thrust Cleave Great Heavy'.split():
+for action in 'Idle Bandage Walk Run Sprint Back Left Right Turn Jump Fall Land Dodge Guard Hurt Death Greet Gather Draw Sheathe Slash Reverse Thrust Cleave Great Heavy'.split():
     clip=b.data.actions.new(action);clip.use_fake_user=True
     rig.animation_data.action=clip
     for frame in range(1,26,2):
@@ -155,6 +158,13 @@ for action in 'Idle Walk Run Sprint Back Left Right Turn Jump Fall Land Dodge Gu
                 a['Spine']=(v*(.97 if action=='Gather' else .42),0,0)
                 if action=='Dodge':dx=.12*pulse;a['Chest']=(.2*v,-.65*v,0)
                 if action=='Death':a['Hips']=(-1.54*v,0,0);dz=-.759*v;leg=shin=0
+            elif action=='Bandage':
+                bend=sin(pi*t)**.38
+                arm=-(.55+.11*d)*bend;el=-1.24*bend
+                wide=d*(.59+.09*w)*bend
+                a['Head']=(.45*bend,0,.08*w)
+                a['Chest']=(.16*bend,0,.12*w)
+                a['Hand'+k]=(.32*sin(6*pi*t),d*.2*bend,.2*w)
             elif action=='Guard':
                 arm=-.88 if d>0 else -.24;el=-.69 if d>0 else -.34
                 wide=.13 if d>0 else .19
@@ -247,6 +257,8 @@ rig.animation_data.action=b.data.actions['Idle']
 s.frame_set(1)
 b.ops.wm.save_as_mainfile(filepath=str(root/'blender/models/Reed.blend'),compress=True)
 b.ops.export_scene.gltf(filepath=str(root/'game/assets/Reed.glb'),export_format='GLB',export_yup=True)
+for piece in s.objects:
+    if piece.name.startswith('Wear'):piece.hide_render=True
 s.render.engine='CYCLES';s.cycles.samples=6;s.cycles.use_denoising=True
 s.world=b.data.worlds.new('Studio');s.world.color=(.22,.3,.38)
 for rot,power in [((.68,-.52,-.72),4),((-.98,.3,.2),2)]:

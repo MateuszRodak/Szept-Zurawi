@@ -40,19 +40,29 @@ func _initialize():
 	assert(m.hp==60)
 	for i in 55: r.tick(.1,actors)
 	assert(m.hp>60 and m.hp<m.max)
-	r.give(u,25)
 	p.position=r.POS[4]
-	r.action(1,p,"brew",0,0)
-	assert(25 in u.bag)
-	u.chapter=4
-	r.action(1,p,"brew",0,0)
-	assert(25 in u.bag and not u.tonic_known)
 	u.hp=60
+	r.action(1,p,"talk",4,0)
+	assert(u.hp==60)
+	u.peace=5.
 	r.action(1,p,"use",u.bag.find(17),17)
-	assert(u.hp==100 and u.tonic_known and u.cd[3]==15.)
-	var stock=u.qty[u.bag.find(17)]
-	r.action(1,p,"brew",0,0)
-	assert(25 not in u.bag and u.qty[u.bag.find(17)]==stock+3)
-	print("PASS letter, practice, dodge, shield removal, disengage and gradual healing")
+	assert(u.hp==60 and u.bandage==2.5 and u.cd[3]==90.)
+	r.sustain(1,2.5)
+	assert(u.hp==96 and 17 in u.bag)
+	r.give(u,21)
+	r.give(u,38)
+	r.action(1,p,"cook",1,0)
+	assert(31 in u.bag and 21 not in u.bag)
+	u.satiety=12.
+	r.action(1,p,"use",u.bag.find(31),31)
+	assert(u.hp==96 and u.satiety==62.)
+	p.position=r.C.PATCH
+	r.tick(.1,actors)
+	r.collect(1,p.position,0)
+	assert(38 in u.bag and 28 in u.bag and u.herbal==1)
+	p.position=r.POS[4]
+	r.action(1,p,"cook",2,0)
+	assert(32 in u.bag and u.herbal==2)
+	print("PASS provisions, herbal quest, letter, practice, dodge, shield removal, disengage and gradual healing")
 	p.free()
 	quit()

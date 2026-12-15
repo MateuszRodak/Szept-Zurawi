@@ -2,7 +2,7 @@ extends "res://scripts/pack.gd"
 const NPC = ["Elder","Smith","Trader","Scout","Healer"]
 const PEOPLE = ["Mirost • Starszy","Ruta • Kowalka","Iwo • Kupiec","Żelis • Strażnik","Malwa • Uzdrowicielka"]
 const POS = [Vector3(1,0,1),Vector3(-5,0,-8),Vector3(5,0,-1),Vector3(2,0,-12),Vector3(-5,0,2)]
-const TEXT=["Twoja sakwa nosi znak poczty. Żurawie zniknęły, a ich ostatni list wrócił do nas. Idź na północ za łuk.","Znak na klamrze? Gobliny przemykają z naszą pocztą na południe. Dobierz broń do rytmu swoich kroków.","Kupię znaleziska z traktu. Wybierz towar w torbie, sprawdź cenę i dopiero wtedy potwierdź.","Wilk skacze na wprost. Zejdź mu z drogi. Strażnicy na północy opuszczają gardę przed zamachem.","Opatrzę rany. Napar na drogę kupisz u Iwa. Podczas wyprawy użyj go klawiszem 2."]
+const TEXT=["Twoja sakwa nosi znak poczty. Żurawie zniknęły, a ich ostatni list wrócił do nas. Idź na północ za łuk.","Znak na klamrze? Gobliny przemykają z naszą pocztą na południe. Dobierz broń do rytmu swoich kroków.","Kupię znaleziska z traktu. Wybierz towar w torbie, sprawdź cenę i dopiero wtedy potwierdź.","Wilk skacze na wprost. Zejdź mu z drogi. Strażnicy na północy opuszczają gardę przed zamachem.","Przynieś dwa krwawniki spod północnej kapliczki. W zamian przygotuję posiłek na drogę."]
 const FOES = ["Wolf","Goblin","Bones"]
 const NAMES = ["Wilk mgielny","Goblin tarniny","Strażnik ruin"]
 const HP=[145,210,320]
@@ -73,6 +73,8 @@ func continue_series(id,body,u):
 	if u.cd[0]>0 or u.sp<spec[4] or not can_hit(body,body.facing,m,u.gear[0]): return
 	action(id,body,"skill",0,-1,true)
 
+const MEALS=[[30,0,[21]],[31,0,[21,38]],[32,0,[38,38]]]
+
 func action(id,body,op,a,b,from_queue=false):
 	var u=users[id]
 	if u.hp<=0: return
@@ -81,8 +83,8 @@ func action(id,body,op,a,b,from_queue=false):
 		u.trained=a
 		save_user(id)
 		return
-	if op=="brew" and u.tonic_known and u.chapter>=4 and body.position.distance_to(POS[4])<3:
-		produce(id,[17,2,[25]],3,"Malwa")
+	if op=="cook" and a>=0 and a<MEALS.size() and body.position.distance_to(POS[4])<3:
+		produce(id,MEALS[a],1,"Malwa")
 		return
 	if op=="craft" and body.position.distance_to(POS[1])<3:
 		forge(id,a)
@@ -104,12 +106,17 @@ func action(id,body,op,a,b,from_queue=false):
 				u.gear[0]=1
 				note(id,"Ruta wydała służbowy kord")
 				save_user(id)
-		if a==4:
-			u.hp=u.maxhp
-			note(id,"Malwa opatrzyła rany")
+		if a==4 and not u.herbal:
+			u.herbal=1
+			save_user(id)
+		if a==4 and 17 not in u.bag:
+			if give(u,17):
+				note(id,"Malwa • zestaw opatrunkowy na szlak")
+				save_user(id)
+			else: note(id,"Zwolnij miejsce na zestaw opatrunkowy")
 	if op in ["sell","buy"]:
 		var shop=2 if op=="sell" else a
-		if shop in [1,2] and body.position.distance_to(POS[shop])<3: trade(id,op,a,b)
+		if shop in [1,2,4] and body.position.distance_to(POS[shop])<3: trade(id,op,a,b)
 	if op in ["swap","use"]: inventory(id,op,a,b)
 	if op=="pickup" and a>=0: collect(id,body.position,a)
 	if op!="skill" or a<0 or a>2 or u.cd[a]>0 or u.broken>0: return
@@ -132,6 +139,7 @@ func action(id,body,op,a,b,from_queue=false):
 	if u.sp<cost:
 		note(id,"Odpocznij • za mało wytrzymałości")
 		return
+	u.bandage=0.
 	u.sp-=cost
 	u.rest=.62 if a else .36
 	u.stance=2.
@@ -193,6 +201,7 @@ func strike(id,body):
 		else:
 			dmg=maxi(1,dmg/4)
 			note(id,"Garda • obejdź cel lub użyj ciężkiego ciosu")
+	u.peace=5.
 	m.hp=maxi(0,m.hp-dmg)
 	m.hit=.16
 	if swing.get("arm_series",false) and u.auto_enabled and m.hp>0:
@@ -226,8 +235,6 @@ func defeat(i):
 		gain(id,xp,gold)
 		note(id,"+%d PD"%xp+("   •   +%d zł"%gold if gold else ""))
 		var drops=C.roll(k)
-		if k==0 and users[id].chapter==1 and users[id].quests[1]==0 and not drops.any(func(entry): return entry[0]==19):
-			drops.append([19,1])
 		spawn_loot(id,m.p,drops)
 		progress(id,[1,3,4][k])
 		save_user(id)
@@ -263,7 +270,7 @@ func tick(dt,actors):
 			if u.attack.wind<=0: strike(id,body)
 		u.block=u.gear[2]==9 and u.guard and u.lock<=0 and u.broken<=0 and u.sp>=2 and Time.get_ticks_msec()-body.last_input<=350
 		body.stance=u.block or u.stance>0
-		if u.focus>=0: continue_series(id,body,u)
+		if u.focus>=0 and u.bandage<=0: continue_series(id,body,u)
 		if u.sp<2 or u.block: body.sprint=false
 		if u.roll>0: body.override_move=u.dash*(10. if u.pathway==2 else 8.)
 		elif u.block: body.override_move=body.command*1.4
@@ -273,7 +280,19 @@ func tick(dt,actors):
 			u.rest=.35
 		elif u.rest<=0: u.sp+=dt*11
 		u.sp=clampf(u.sp,0,100)
-	for i in mobs.size(): brain(i,dt,actors)
+	for i in mobs.size():
+		brain(i,dt,actors)
+		var target=senses[i].target
+		if users.has(target): users[target].peace=5.+dt
+	for id in users:
+		var u=users[id]
+		if u.block: u.bandage=0.
+		sustain(id,dt)
+		if u.hp>0 and actors[id].position.distance_to(C.PATCH)<2.4 and u.harvest<=Time.get_unix_time_from_system():
+			spawn_loot(id,C.PATCH,[[38,2],[28,1]])
+			u.harvest=Time.get_unix_time_from_system()+300.
+			save_user(id)
+		elif floori(now/30.)!=floori((now-dt)/30.): save_user(id)
 
 func hurt(m,victim,body):
 	var v=body.position-m.p
@@ -289,6 +308,8 @@ func hurt(m,victim,body):
 			senses[index].retreat=.54
 		if victim.sp==0: victim.broken=1.1
 		damage=ceili(damage*.28)
+	victim.peace=5.
+	victim.bandage=0.
 	victim.hp=maxi(0,victim.hp-maxi(1,damage-victim.armor))
 	victim.flash=.2
 	if victim.hp==0:
@@ -430,6 +451,9 @@ func produce(id,recipe,amount,owner):
 	if not give(draft,item,amount):
 		note(id,"Zwolnij miejsce w torbie")
 		return
+	if item==32 and u.herbal==1:
+		u.herbal=2
+		note(id,"Zapas dla Malwy • ukończono")
 	u.gold-=recipe[1]
 	u.bag=draft.bag
 	u.qty=draft.qty

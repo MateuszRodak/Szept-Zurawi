@@ -5,7 +5,11 @@ var visible_world: bool
 var models := {}
 var flowers=[]
 var trees=[]
-var obscured=[]
+var observer: Node3D
+var proxies={}
+var shapes={}
+var fading={}
+const OCCLUDERS=1<<18
 var rng := RandomNumberGenerator.new()
 
 func barrier(p: Vector3, size: Vector3):
@@ -29,6 +33,8 @@ func place(kind: String, p: Vector3, scale_factor: float, angle: float):
 	item.rotation.y = angle
 	item.scale *= scale_factor
 	if kind in ["Birch","Alder","Fir"]: trees.append(item)
+	for part in item.find_children("*","MeshInstance3D",true,false):
+		register_proxy(part,kind in ["Birch","Alder","Fir"])
 	if kind=="Sunleaf" and p.length()<24: flowers.append(item)
 
 func disc(p: Vector3, radius: float, height: float, color: Color, tip = false):
@@ -86,6 +92,8 @@ func build(render: bool):
 		barrier(site+Vector3.UP*.94,Vector3(1.34,1.88,.55))
 		place("Birch",Vector3(side*5.95,0,side*6.2),.85,side*1.7)
 		barrier(Vector3(side*5.95,2,side*6.2),Vector3(.56,4,.56))
+	place("items/i38",Vector3(-3.9,0,-9.6),.48,.65)
+	place("items/i38",Vector3(-3.28,0,-9.62),.39,-.41)
 	for stand in [["Kiln",-5.98,-8.25],["FruitExchange",5.99,-1.15],["Apothecary",-5.99,2.38]]:
 		var anchor = Vector3(stand[1],0,stand[2])
 		place(stand[0],anchor,.82,-signf(anchor.x)*PI/2)
@@ -97,22 +105,65 @@ func build(render: bool):
 		for i in 7:
 			place("Sunleaf",Vector3(side*(2.5+.25*sin(i)),0,5.+i*.72),1.5,i)
 
-func _process(_delta):
+# Query-only triangle meshes never participate in movement, spring arm or navigation.
+func register_proxy(part,tree):
+	var mesh=part.mesh
+	if not shapes.has(mesh):
+		shapes[mesh]=mesh.create_trimesh_shape()
+		shapes[mesh].backface_collision=true
+	var area=Area3D.new()
+	area.collision_layer=OCCLUDERS
+	area.collision_mask=0
+	area.monitoring=false
+	area.monitorable=false
+	area.input_ray_pickable=false
+	part.add_child(area)
+	var shape=CollisionShape3D.new()
+	shape.shape=shapes[mesh]
+	area.add_child(shape)
+	proxies[area]=[part,tree]
+
+func fade_surface(area):
+	var mesh=proxies[area][0]
+	var layers=[]
+	for i in mesh.mesh.get_surface_count():
+		var mat=mesh.get_active_material(i)
+		if not mat is StandardMaterial3D: continue
+		var copy=mat.duplicate()
+		copy.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
+		var c=copy.albedo_color
+		var leaves=proxies[area][1] and c.g>c.r
+		var floor_alpha=.28 if leaves else (.72 if proxies[area][1] else .48)
+		layers.append([i,mesh.get_surface_override_material(i),copy,c,floor_alpha])
+		mesh.set_surface_override_material(i,copy)
+	fading[area]=[0.,layers]
+
+func _physics_process(dt):
 	if not visible_world: return
 	var camera=get_viewport().get_camera_3d()
-	if not camera: return
-	var p=camera.global_position
-	var end=p-camera.global_basis.z*8.6
-	var hide=[]
-	for tree in trees:
-		if p.distance_squared_to(tree.position)>160: continue
-		var point=Geometry3D.get_closest_point_to_segment(tree.position+Vector3.UP*2.7*tree.scale.x,p,end)
-		if Vector2(point.x-tree.position.x,point.z-tree.position.z).length()<2.95*tree.scale.x+.24:
-			hide.append(tree)
-			if tree.visible: tree.visible=false
-	for tree in obscured:
-		if tree not in hide: tree.visible=true
-	obscured=hide
+	var hits={}
+	if camera and is_instance_valid(observer):
+		var query=PhysicsRayQueryParameters3D.create(camera.global_position,observer.global_position+Vector3.UP*1.25,OCCLUDERS)
+		query.collide_with_bodies=false
+		query.collide_with_areas=true
+		var exclude:Array[RID]=[]
+		for height in [1.25,1.66,.84]:
+			query.to=observer.global_position+Vector3.UP*height
+			for i in 6:
+				query.exclude=exclude
+				var hit=get_world_3d().direct_space_state.intersect_ray(query)
+				if hit.is_empty(): break
+				exclude.append(hit.rid)
+				if not proxies.has(hit.collider): continue
+				hits[hit.collider]=true
+				if not fading.has(hit.collider): fade_surface(hit.collider)
+	for area in fading.keys():
+		var state=fading[area]
+		state[0]=move_toward(state[0],float(hits.has(area)),dt*4.)
+		for layer in state[1]:
+			if state[0]==0: proxies[area][0].set_surface_override_material(layer[0],layer[1])
+			else: layer[2].albedo_color=Color(layer[3],lerpf(layer[3].a,layer[4],state[0]))
+		if state[0]==0: fading.erase(area)
 
 func elevation(x,z):
 	return smoothstep(30.,54.,absf(x))*(5.+2.*sin(.24*z+.07*x)+1.6*cos(.45*x+.13*z))

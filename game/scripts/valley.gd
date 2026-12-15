@@ -119,14 +119,23 @@ func join(id):
 			if i!=5*trial:
 				realm.mobs[i].p=Vector3(35,0,35)
 				realm.mobs[i].home=Vector3(35,0,35)
-	if testing and "--focus-test" in args:
+	if testing and "--gear-test" in args:
+		body.position=Realm.POS[4]+Vector3.RIGHT*1.35
+		var hero=realm.users[id]
+		hero.gear=[1,2,9,10,11,12,13,14,15,16,4]
+		hero.xp=1100
+		realm.recalc(hero)
+		hero.hp=72
+		hero.satiety=63.
+		for k in [17,18,6,7,28,29,30,31,32,33,34,35,36,37,38]: realm.give(hero,k)
+	elif testing and "--focus-test" in args:
 		body.position=realm.mobs[0].home+Vector3.BACK*2.
 		realm.senses[0].timer=20.
 		realm.mobs[0].wind=40.
 		var hero=realm.users[id]
 		hero.hp=72
 		hero.chapter=1
-		realm.give(hero,17,2)
+		realm.give(hero,17)
 	elif testing and "--gallery" in args and "--intro" not in args:
 		body.position=Vector3(4,.1,0)
 		realm.users[id].gold=22
@@ -201,7 +210,7 @@ func _physics_process(delta):
 			actors[id].advance(delta)
 			states[id] = actors[id].state()
 			var u=realm.users[id]
-			states[id].append_array([u.title,u.pose,u.combo,u.block,u.dead,u.flash,u.gear[0],u.lock,u.gear[2],u.attack.get("wind",0.),PackedByteArray(u.gear),u.look])
+			states[id].append_array([u.title,u.pose,u.combo,u.block,u.dead,u.flash,u.gear[0],u.lock,u.gear[2],u.attack.get("wind",0.),PackedByteArray(u.gear),u.look,u.bandage])
 		if clock%3==0 and not states.is_empty():
 			for id in actors:
 				var data=realm.users[id].duplicate()
@@ -228,6 +237,7 @@ func _physics_process(delta):
 	var me := multiplayer.get_unique_id()
 	if not hud.active or not visuals.has(me):
 		return
+	terrain.observer=visuals[me]
 	view.follow(visuals[me].position)
 	var move: Vector2 = view.direction()
 	var sprint := Input.is_key_pressed(KEY_SHIFT)
@@ -420,6 +430,7 @@ func update_realm(s,mobs):
 		n.find_child("ArmR",true,false).rotation.x=(1.1+.3*sin(t*6)) if close else .08*sin(t*2)
 		var objective=(i==0 and (s.chapter==5 or (s.chapter==0 and not s.delivery))) or (i==3 and s.chapter==0 and s.delivery) or (i==1 and s.chapter==2)
 		n.get_meta("tag").text=("◆  " if objective else "")+(Realm.PEOPLE[i].split(" •")[0] if close else "")
+		if i==4 and s.herbal==1 and hud.count_item(38)>=2: n.get_meta("tag").text="◆  "+("Malwa" if close else "")
 		if i==3 and s.practice>0:
 			n.find_child("ArmR",true,false).rotation.x=-1.9 if s.practice>.47 else -.35
 	if hud.mode in ["talk","shop","sale","forge"] and hud.npc<0: hud.show_page("hud")
@@ -470,7 +481,7 @@ func update_realm(s,mobs):
 			drops.append(pouch)
 		drops[index].position=point+Vector3.UP*(.1+.05*sin(t*3))
 		var label=drops[index].get_meta("nameplate")
-		label.text="Łup • "+str(piles[point][0])
+		label.text=("Zbiory • " if point==Realm.C.PATCH else "Łup • ")+str(piles[point][0])
 		label.modulate=hud.color(piles[point][1])
 		index+=1
 	if hud.mode=="loot" and not hud.nearby(): hud.show_page("hud")
@@ -495,6 +506,37 @@ func gallery():
 		await get_tree().create_timer(.4).timeout
 		print("RETURN ",hud.mode," ",hud.online)
 		get_tree().quit(0 if hud.mode=="home" and hud.online else 1)
+		return
+	if "--gear-test" in args:
+		hud.play()
+		await get_tree().create_timer(1.5).timeout
+		var s=hud.stats
+		assert(s.satiety>62 and s.satiety<64)
+		send("use",s.bag.find(17),17)
+		await photo("aid")
+		assert(hud.stats.bandage>0)
+		hud.show_page("bag")
+		await photo("wardrobe")
+		var click=InputEventMouseButton.new()
+		click.button_index=MOUSE_BUTTON_LEFT
+		click.position=hud.slot(s.bag.find(6))+Vector2(12,12)
+		click.pressed=true
+		hud._input(click)
+		assert(hud.drag==s.bag.find(6))
+		await photo("compatibility")
+		click.pressed=false
+		hud._input(click)
+		click.pressed=true
+		click.double_click=true
+		hud._input(click)
+		await get_tree().create_timer(1.7).timeout
+		assert(hud.stats.gear[0]==6 and hud.stats.gear[2]==0 and 9 in hud.stats.bag and hud.stats.hp>72)
+		assert(hud.npc==4)
+		hud.show_page("talk")
+		await photo("malwa")
+		assert(hud.mode=="talk")
+		print("PASS equipment and aid")
+		get_tree().quit()
 		return
 	if "--focus-test" in args:
 		hud.play()

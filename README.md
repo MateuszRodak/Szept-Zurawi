@@ -34,4 +34,10 @@ Ruszaj myszą, by obrócić kamerę. Rolka zmienia odległość. W grze kursor j
 
 LPM wykonuje zamach wyposażoną bronią, również w powietrze. Tab tylko zmienia wskazanie przeciwnika. W F9 możesz włączyć opcję „Automatyczny atak”. Domyślnie jest wyłączona. Trafienie ręcznym podstawowym atakiem rozpoczyna serię na trafionym przeciwniku. Samodzielnie wybierasz kierunek i utrzymujesz dystans. Obrócenie się plecami, przeszkoda lub zbyt duża odległość wstrzymują kolejne ciosy. X, Esc lub otwarcie panelu kończy serię. Po śmierci celu kolejna walka wymaga nowego trafienia LPM.
 
-Na dole po prawej są panele. K pozwala przypisać napar lub chleb do slotu 2. B otwiera warsztat po jego odblokowaniu w pobliżu Ruty. F9 otwiera ustawienia. Zapasów użyjesz także klikając je w torbie. Nowe postacie dostają dwa napary od Żelisa. Pierwsze użycie i dotarcie do etapu ruin pozwalają warzyć kolejne u Malwy. Podpowiedzi są zapamiętywane lokalnie dla każdej postaci. Esc → Pomoc i samouczek pozwala je zresetować.
+Na dole po prawej są panele. K pozwala przypisać opatrunek lub jedzenie do slotu 2. B otwiera warsztat po jego odblokowaniu w pobliżu Ruty. F9 otwiera ustawienia. Zapasów użyjesz także klikając je w torbie. Żelis wydaje chleb i wielorazowy opatrunek. Jeśli zabrakło miejsca, zestaw odbierzesz u Malwy. Podpowiedzi są zapamiętywane lokalnie dla każdej postaci. Esc → Pomoc i samouczek pozwala je zresetować.
+
+## Zapasy i wyposażenie 0.5.4
+
+Opatrunek przywraca 30% maksymalnego zdrowia po 2,5 s. Trafienie, atak, blok lub unik przerywają opatrywanie. Odnowienie trwa 90 s od rozpoczęcia. Jedzenie podnosi najedzenie. Po pięciu sekundach poza walką wraca do 1% zdrowia na sekundę. Najedzenie starcza na 75 minut online. Krwawnik i jabłko znajdziesz obok północnej kapliczki. Malwa upiecze surowe mięso, ugotuje gulasz z krwawnikiem lub da prowiant za dwie rośliny.
+
+Dwuklik zakłada lub zdejmuje sprzęt. Podczas przeciągania podświetlają się zgodne miejsca. Przy wymianie broni dwuręcznej i tarczy serwer odkłada kolidujący przedmiot do torby. Gdy zabraknie miejsca, cały zestaw pozostaje bez zmian.

@@ -33,7 +33,9 @@ def loop(x,z,r,c,y=0,minor=.055):
 def jewel(x,z,y,c,r):
     gem(x,z,r*1.25,r*1.5,gold,y,r*.54)
     gem(x,z,r,r*1.26,c,y-r*.4,r*.5)
+exec(Path(__file__).with_name("supplies.py").read_text())
 def make(i):
+    if i in (17,18,21) or i>=28:return supplies(i)
     if i in (1,3,5,6,7,8):
         h,w,col,trim={1:(.83,.061,'bdccda',hide),3:(1.,.092,'ffe39a',red),5:(1.1,.084,'bca0ff',ink),6:(1.37,.117,'8ab6e7',jade),7:(.48,.085,'96ebd4',ink),8:(.87,.14,'96abc3',red)}[i]
         band(0,-.06,.044,.042,.32,trim)
@@ -96,13 +98,6 @@ def make(i):
             o=band(0,.54,r,r,.09,c,y);o.rotation_euler.x=math.pi/2
         jewel(0,.54,-.17,gold,.133)
         for j in range(8):gem(.485*math.cos(j*.785),.54+.485*math.sin(j*.785),.032,.032,white,-.06)
-    elif i==17:
-        gem(0,.38,.37,.38,'d92552')
-        band(0,.75,.19,.13,.32,red);band(0,.86,.196,.196,.103,gold);band(0,.99,.11,.124,.15,hide)
-        loop(0,.38,.17,gold,-.32,.03);gem(-.19,.52,.056,.087,white,-.26)
-    elif i==18:
-        gem(0,.37,.62,.34,'ca7227',d=.41)
-        for j in [-1,0,1]:gem(j*.26,.58,.065,.132,'ffd38a',-.18,a=.4)
     elif i==19:
         cut([(-.55,.97),(-.2,.9),(.25,1),(.54,.87),(.35,.52),(.53,.07),(.16,.18),(-.24,.05),(-.52,.23),(-.35,.56)],hide)
         band(0,.55,.06,.06,1.06,gold,-.083,a=.76)
@@ -131,7 +126,7 @@ def make(i):
     else:
         gem(0,.37,.442,.37,hide);band(0,.74,.19,.34,.26,hide)
         band(0,.646,.27,.25,.13,gold);jewel(0,.4,-.41,gold,.116)
-for i in range(28):
+for i in ([17,18,21,*range(28,39)] if "--supplies" in sys.argv else range(39)):
     b.ops.wm.read_factory_settings(use_empty=True)
     s=b.context.scene;s.unit_settings.system='METRIC'
     make(i)
