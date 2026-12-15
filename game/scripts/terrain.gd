@@ -73,3 +73,9 @@ func build(render: bool):
 		var p := Vector3(rng.randf_range(3,6.6)*(-1 if i%2 else 1),0,rng.randf_range(-12,12))
 		if p.length()>6 and abs(p.z)>1.3 and abs(abs(p.z)-9)>1.3:
 			place("Sunleaf",p,.85,i)
+	for z in [-41,-14,14]:
+		place("Arch",Vector3(0,0,z),1,0)
+		for side in [-1,1]: barrier(Vector3(side*2,2,z),Vector3(1,4,1))
+	for side in [-1,1]:
+		for i in 7:
+			place("Sunleaf",Vector3(side*(2.5+.25*sin(i)),0,5.+i*.72),1.5,i)

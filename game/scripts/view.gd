@@ -1,11 +1,17 @@
 extends Node3D
 var arm := SpringArm3D.new()
-var status := Label.new()
+var sun: DirectionalLight3D
+var camera: Camera3D
+var sparks=CPUParticles3D.new()
+var sensitivity=.003
+var arrows=false
+var showcase=Camera3D.new()
+var preview=Node3D.new()
 var yaw := 0.0
 var pitch := -.29
 
 func _ready():
-	var sun := DirectionalLight3D.new()
+	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48,-34,0)
 	sun.light_color = Color("ffe6bf")
 	sun.light_energy = .52
@@ -17,64 +23,67 @@ func _ready():
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
 	var sky := ProceduralSkyMaterial.new()
-	sky.sky_top_color = Color("488dd1")
-	sky.sky_horizon_color = Color("ffeac6")
+	sky.sky_top_color = Color("414574")
+	sky.sky_horizon_color = Color("ffaf74")
 	env.sky.sky_material = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("c6daff")
 	env.ambient_light_energy = .38
 	env.fog_enabled = true
-	env.fog_density = .009
-	env.fog_light_color = Color("b1d5e4")
+	env.fog_density = .014
+	env.fog_light_color = Color("c6a09a")
 	world.environment = env
 	add_child(world)
 	add_child(arm)
 	arm.spring_length = 5.2
 	arm.margin = .18
-	var camera := Camera3D.new()
+	camera = Camera3D.new()
 	camera.fov = 63
 	arm.add_child(camera)
-	if not "--probe" in OS.get_cmdline_user_args() and get_window().has_focus():
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	var layer := CanvasLayer.new()
-	add_child(layer)
-	var panel := ColorRect.new()
-	panel.color = Color("102538df")
-	panel.position = Vector2(22,22)
-	panel.size = Vector2(274,107)
-	layer.add_child(panel)
-	status.position = Vector2(16,10)
-	status.modulate = Color("ffdb93")
-	status.text = tr("CONNECT")
-	panel.add_child(status)
-	for i in 2:
-		var bar := ColorRect.new()
-		bar.position = Vector2(16,46+i*25)
-		bar.size = Vector2(242,21)
-		bar.color = Color("ac394a" if i==0 else "2369a1")
-		panel.add_child(bar)
-		var caption := Label.new()
-		caption.text = "  "+tr("HEALTH" if i==0 else "MANA")+"   100 / 100"
-		bar.add_child(caption)
-	var hint := Label.new()
-	hint.text = tr("KEYS")
-	hint.position = Vector2(26,671)
-	hint.add_theme_constant_override("outline_size",6)
-	layer.add_child(hint)
+	add_child(showcase)
+	add_child(preview)
+	var hero=load("res://assets/Courier.glb").instantiate()
+	preview.add_child(hero)
+	hero.position=Vector3(1,.03,7)
+	hero.rotation.y=-.66
+	preview.add_child(sparks)
+	sparks.position=Vector3(0,1.3,6)
+	sparks.amount=145
+	sparks.lifetime=7
+	sparks.emission_shape=CPUParticles3D.EMISSION_SHAPE_BOX
+	sparks.emission_box_extents=Vector3(6,1.6,4)
+	sparks.gravity=Vector3(.04,.04,0)
+	sparks.initial_velocity_max=.23
+	sparks.mesh=SphereMesh.new()
+	sparks.mesh.radius=.014
+	sparks.mesh.height=.028
+	var gold=StandardMaterial3D.new()
+	gold.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	gold.albedo_color=Color("ffdf86")
+	sparks.mesh.material=gold
+	showcase.fov=39
+	menu(true)
+
+func menu(enabled):
+	preview.visible=enabled
+	if enabled: showcase.make_current()
+	else: camera.make_current()
+
+func _process(_dt):
+	if preview.visible:
+		var t=Time.get_ticks_msec()*.00018
+		showcase.position=Vector3(-.2+.65*sin(t),1.2+.14*cos(t),10.45)
+		showcase.look_at(Vector3(-.26,1.26,6))
 
 func _input(event):
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		yaw -= event.relative.x*.003
-		pitch = clampf(pitch-event.relative.y*.003,-1.15,.12)
-	if event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	if event is InputEventMouseButton and event.pressed:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
+		yaw-=event.relative.x*sensitivity
+		pitch=clampf(pitch-event.relative.y*sensitivity,-1.15,.12)
 
 func follow(p: Vector3):
-	arm.position = p+Vector3.UP*1.52
-	arm.rotation = Vector3(pitch,yaw,0)
+	arm.position=p+Vector3.UP*1.52
+	arm.rotation=Vector3(pitch,yaw,0)
 
 func direction():
-	var raw := Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
-	return raw.normalized().rotated(-yaw)
+	var keys=[KEY_RIGHT,KEY_LEFT,KEY_DOWN,KEY_UP] if arrows else [KEY_D,KEY_A,KEY_S,KEY_W]
+	return Vector2(int(Input.is_key_pressed(keys[0]))-int(Input.is_key_pressed(keys[1])),int(Input.is_key_pressed(keys[2]))-int(Input.is_key_pressed(keys[3]))).normalized().rotated(-yaw)
