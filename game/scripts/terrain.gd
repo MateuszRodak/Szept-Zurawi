@@ -1,0 +1,75 @@
+extends Node3D
+
+var visible_world: bool
+var models := {}
+var rng := RandomNumberGenerator.new()
+
+func barrier(p: Vector3, size: Vector3):
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = size
+	body.add_child(shape)
+	body.position = p
+	add_child(body)
+
+func place(kind: String, p: Vector3, scale_factor: float, angle: float):
+	if not visible_world:
+		return
+	if not models.has(kind):
+		models[kind] = load("res://assets/" + kind + ".glb")
+	var item = models[kind].instantiate()
+	add_child(item)
+	item.position = p
+	item.rotation.y = angle
+	item.scale *= scale_factor
+
+func disc(p: Vector3, radius: float, height: float, color: Color, tip = false):
+	if not visible_world:
+		return
+	var item := MeshInstance3D.new()
+	var geo := CylinderMesh.new()
+	geo.radial_segments = 12
+	geo.bottom_radius = radius
+	geo.top_radius = 0.1 if tip else radius
+	geo.height = height
+	item.mesh = geo
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	item.material_override = mat
+	item.position = p
+	add_child(item)
+
+func build(render: bool):
+	visible_world = render
+	rng.seed = 783
+	barrier(Vector3(0,-1,0), Vector3(110,2,110))
+	disc(Vector3(0,-1,0),83,2,Color("63884a"))
+	disc(Vector3(0,0,0),6,0.04,Color("b08963"))
+	for i in range(-19,20):
+		disc(Vector3(sin(i*.6)*.6,0,i*1.6),2.1,0.025,Color("b08963"))
+	for sign_value in [-1,1]:
+		barrier(Vector3(49*sign_value,3,0),Vector3(1,8,100))
+		barrier(Vector3(0,3,49*sign_value),Vector3(100,8,1))
+		for z in [-9,0,9]:
+			var p := Vector3(sign_value*9,0,z)
+			place("Lodge",p,1,-sign_value*PI/2)
+			barrier(p+Vector3.UP*2, Vector3(4.6,4,5.3))
+	for i in 30:
+		var h := rng.randf_range(13,36)
+		disc(Vector3(0,h*.45,65).rotated(Vector3.UP,i*TAU/30),19,h,Color("527784"),true)
+	for i in 1050:
+		var p := Vector3(rng.randf_range(-48,48),0,rng.randf_range(-48,48))
+		var s := rng.randf_range(.65,1.45)
+		if abs(p.x)<2.9 or (abs(p.x)<12 and abs(p.z)<13):
+			continue
+		var kind := "Fir" if i<335 else ("Stone" if i<420 else "Sunleaf")
+		place(kind,p,s,i*2.42)
+		if kind=="Fir":
+			barrier(p+Vector3.UP*2,Vector3(.58*s,4,.58*s))
+		elif kind=="Stone":
+			barrier(p+Vector3.UP*.43*s,Vector3(1.55,.86,1.55)*s)
+	for i in 85:
+		var p := Vector3(rng.randf_range(3,6.6)*(-1 if i%2 else 1),0,rng.randf_range(-12,12))
+		if p.length()>6 and abs(p.z)>1.3 and abs(abs(p.z)-9)>1.3:
+			place("Sunleaf",p,.85,i)

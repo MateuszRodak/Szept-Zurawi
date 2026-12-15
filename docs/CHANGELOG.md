@@ -1,1 +1,2 @@
 0 — zainstalowano narzędzia i wygenerowano 5 zestawów BLEND/GLB/PNG. Import GLB zakończony, scena wymaga skryptu valley.gd.
+1 — scena uruchomiona graficznie, sprawdzono zrzut. Test ruchu 160 taktów, wysokość 1,23 m, ściana x=6,35. Ponowny import bez błędów.
