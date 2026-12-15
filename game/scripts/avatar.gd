@@ -4,6 +4,9 @@ var phase := 0.0
 var limbs := []
 var model: Node3D
 var sword
+var weapon_id=-1
+var held
+var shield
 var trail
 var drawn=0.
 var beat=0.
@@ -17,10 +20,14 @@ func spawn(id: int, state: Array, local: bool):
 		var joint = model.find_child(part,true,false)
 		assert(joint != null, part)
 		limbs.append(joint)
-	sword=load("res://assets/Dawn.glb").instantiate()
+	sword=Node3D.new()
 	limbs[3].add_child(sword)
 	sword.position=Vector3(0,-.48,.06)
 	sword.rotation.x=1.1
+	shield=load("res://assets/items/i09.glb").instantiate()
+	limbs[2].add_child(shield)
+	shield.position=Vector3(0,-.8,.21)
+	shield.scale*=.75
 	trail=CPUParticles3D.new()
 	trail.local_coords=false
 	trail.emitting=false
@@ -59,20 +66,45 @@ func _process(delta):
 		if goal[3]:
 			angle = [.55,-.42,-.95,-.95][i]
 		limbs[i].rotation.x = lerp_angle(limbs[i].rotation.x,angle,alpha)
-	if goal.size()<11: return
-	sword.visible=goal[10]!=0
+	if goal.size()<14: return
+	if weapon_id!=goal[10]:
+		weapon_id=goal[10]
+		if held: held.queue_free()
+		if weapon_id:
+			held=load("res://assets/items/i%02d.glb"%weapon_id).instantiate()
+			sword.add_child(held)
+			trail.position.y={6:1.26,7:.43,8:.77}.get(weapon_id,.85)
+		drawn=0.
+	shield.visible=goal[12]==9
+	sword.visible=weapon_id!=0
 	var action=goal[5]
-	drawn=move_toward(drawn,1. if sword.visible else 0.,delta*2)
+	drawn=move_toward(drawn,1.,delta*2)
 	sword.rotation.x=lerpf(2.9,1.1,drawn)
-	trail.emitting=sword.visible and action not in [0,3,4]
-	beat=beat+delta if action else 0.
-	var swing_t=sin(minf(PI,beat*(4 if action==2 else 9)))
+	var wind=goal[13]
+	var spec=preload("res://scripts/catalog.gd").WEAPONS.get(weapon_id,[0,0,.8,.25])
+	var recovery=1.08-.61 if action==2 else spec[2]-.1-spec[3]
+	var prep=clampf(wind/(.61 if action==2 else spec[3]),0,1)
+	var follow=clampf(goal[11]/recovery,0,1)
+	var strike=action in [1,2]
+	trail.emitting=sword.visible and strike and ((wind>0 and wind<.1) or (wind<=0 and follow>.72))
 	model.rotation.z=lerp_angle(model.rotation.z,1.52 if goal[8]>0 else (-.25 if goal[9]>0 else 0.),alpha)
-	model.rotation.x=lerp_angle(model.rotation.x,beat*18 if action==3 else 0.,alpha)
-	limbs[3].rotation.z=0.
+	model.rotation.x=TAU*(1.-goal[11]/.44) if action==3 else lerp_angle(model.rotation.x,0.,alpha)
+	var side=1 if goal[6]==1 else -1
+	var angle=0.
 	if goal[7]:
+		limbs[2].rotation.x=-.8
 		limbs[3].rotation.x=-1.24
-		limbs[3].rotation.z=-.66
-	elif action and action!=3:
-		limbs[3].rotation.x=-.8-swing_t*(1.9 if action==2 or goal[6]==2 else .65)
-		limbs[3].rotation.z=(swing_t*1.8-.9)*(1 if goal[6]==1 else -1)
+		angle=-.66
+	elif strike:
+		var reach=1.-prep if wind>0 else follow
+		if weapon_id==7:
+			limbs[3].rotation.x=-1.55*reach
+			sword.position.z=.06+.35*reach
+		elif action==2 or weapon_id in [8,6] or goal[6]==2:
+			limbs[3].rotation.x=-(1.4+sin(prep*PI)*1.5)*follow
+			if weapon_id==6: limbs[2].rotation.x=limbs[3].rotation.x
+		else:
+			limbs[3].rotation.x=-1.5*reach
+			angle=(prep if wind>0 else follow-1.)*side*1.12
+	else: sword.position.z=.06
+	limbs[3].rotation.z=lerp_angle(limbs[3].rotation.z,angle,alpha)

@@ -15,11 +15,16 @@ func _ready():
 	collider.position.y = .93
 	add_child(collider)
 
+var facing=PI
+var override_move=null
+var stance=false
+
 func advance(delta: float):
 	if Time.get_ticks_msec()-last_input > 350:
 		command = Vector2.ZERO
 		jump = false
 	var move := command.limit_length() * (7 if sprint else 4)
+	if override_move!=null: move=override_move
 	velocity.x = move.x
 	velocity.z = move.y
 	if is_on_floor() and jump:
@@ -30,6 +35,7 @@ func advance(delta: float):
 	speed = Vector2(velocity.x,velocity.z).length()
 	if move.length()>.01:
 		heading = atan2(move.x,move.y)
+	if stance: heading=facing
 
 func state():
 	return [position,heading,speed,not is_on_floor()]

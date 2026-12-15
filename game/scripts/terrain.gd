@@ -1,11 +1,13 @@
 extends Node3D
 
+var routes
 var visible_world: bool
 var models := {}
 var flowers=[]
 var rng := RandomNumberGenerator.new()
 
 func barrier(p: Vector3, size: Vector3):
+	if routes: routes.add_box(p,size)
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	shape.shape = BoxShape3D.new()

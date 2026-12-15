@@ -1,206 +1,276 @@
-extends RefCounted
-
+extends "res://scripts/pack.gd"
 const NPC = ["Elder","Smith","Trader","Scout","Healer"]
 const PEOPLE = ["Mirost • Starszy","Ruta • Kowalka","Iwo • Kupiec","Żelis • Strażnik","Malwa • Uzdrowicielka"]
 const POS = [Vector3(1,0,1),Vector3(-5,0,-8),Vector3(5,0,-1),Vector3(2,0,-12),Vector3(-5,0,2)]
-const TEXT = ["Żurawie omijają północny trakt. Sprawdź, co spłoszyło ptaki.","Hartuję stal w wodzie spod ruin. Ostrze świtu kosztuje 20 sztuk złota.","Za pierwszy przedmiot z torby dam 4 złota. Mam też skórzane kaftany za 12.","Wilki polują na północy, gobliny na południu. Ruin szukaj na końcu północnej drogi.","Usiądź przy ogniu. Pozwól, że opatrzę twoje rany."]
+const TEXT=["Twoja sakwa nosi znak poczty. Żurawie zniknęły, a ich ostatni list wrócił do nas. Idź na północ za łuk.","Znak na klamrze? Gobliny przemykają z naszą pocztą na południe. Dobierz broń do rytmu swoich kroków.","Kupię znaleziska z traktu. Wybierz towar w torbie, sprawdź cenę i dopiero wtedy potwierdź.","Wilk skacze na wprost. Zejdź mu z drogi. Strażnicy na północy opuszczają gardę przed zamachem.","Opatrzę rany. Napar na drogę kupisz u Iwa. Podczas wyprawy użyj go klawiszem 2."]
 const FOES = ["Wolf","Goblin","Bones"]
 const NAMES = ["Wilk mgielny","Goblin tarniny","Strażnik ruin"]
-const QUEST = ["Witaj w wiosce","Zagrożenie w lesie","Goblińska plaga","Zapomniane ruiny","Pierwsza broń"]
-const HINT = ["Porozmawiaj z Mirostem","Pokonaj wilki na północy","Pokonaj gobliny na południu","Idź na północ do łuku","Odwiedź Rutę przy kuźni"]
-const ITEMS = ["","Kord kuriera","Kaftan","Ostrze świtu","Płaszcz mgły","Kieł żurawia"]
-const VALUE = [0,4,3,10,7,17]
-const SKILLS = ["Cięcie","Ciężki cios","Odskok","Odnowa","Łuk stali","Iskra","Rozdarcie","Puls","Rozbłysk","Sąd"]
-const CD = [.42,1.3,1.1,9.,2.,2.8,3.2,4.,5.,8.]
-const COST = [4,18,16,24,10,12,15,17,20,30]
-var users = {}
-var mobs = []
-var events = []
-var persistent = true
+const HP=[145,210,320]
+const WIND=[.45,.65,.9]
+const PERIOD=[2.1,2.4,2.8]
+const CHASE=[4.8,3.8,3.1]
+const RESPAWN=[[60,90],[90,150],[120,180]]
+const POWER=[13,17,23]
+const REACH=[2.6,2.15,2.8]
+const LEVEL=[1,3,5]
+var routes=preload("res://scripts/routes.gd").new()
+var mobs=[]
+var assists=[]
+var senses=[]
 
 func _init():
 	for i in 12:
-		var k = i/5
-		var p = Vector3([0,-4,4,-1,1][i%5],0,(-19-i%5*5) if k==0 else (18+i%5*5 if k==1 else -43))
-		if k==2: p.x = -3 if i==10 else 3
-		var hp = [55,76,110][k]
-		mobs.append({"kind":k,"p":p,"home":p,"hp":hp,"max":hp,"timer":0.0,"yaw":0.,"walk":false,"swing":0.})
+		var k=i/5
+		var point=[Vector2(0,-20),Vector2(-10,-24),Vector2(10,-25),Vector2(-15,-34),Vector2(13,-35),Vector2(0,20),Vector2(-10,26),Vector2(11,26),Vector2(-5,36),Vector2(7,39),Vector2(-4,-42),Vector2(6,-43)][i]
+		var p=Vector3(point.x,0,point.y)
+		mobs.append({"kind":k,"p":p,"home":p,"hp":HP[k],"max":HP[k],"yaw":0.,"walk":false,"wind":0.,"guard":false,"hit":0.,"fade":0.})
+		assists.append({})
+		senses.append({"timer":0.,"target":0,"return":false,"respawn":0.,"alert":0.,"retreat":0.,"used":false,"holds":0.,"idle":0.})
 
-func add(id,key,title):
-	var path = "user://hero-"+key.sha256_text()+".json"
-	var bag = []
-	bag.resize(30)
-	bag.fill(0)
-	var u = {"path":path,"title":title,"hp":100,"mp":100.,"sp":100.,"xp":0,"gold":0,"bag":bag,"gear":[1,0],"quests":[0,0,0,0,0],"cd":[0.,0.,0.,0.,0.,0.,0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[]}
-	if persistent and FileAccess.file_exists(path):
-		var saved = JSON.parse_string(FileAccess.get_file_as_string(path))
-		if saved is Dictionary:
-			for field in ["xp","gold","bag","gear","quests","title"]:
-				u[field] = saved[field]
-			for field in ["bag","gear","quests"]:
-				for i in u[field].size(): u[field][i] = int(u[field][i])
-	users[id] = u
+func setup():
+	for m in mobs:
+		var c=routes.free_cell(m.home)
+		m.home=Vector3(c.x,0,c.y)
+		m.p=m.home
 
-func save_user(id):
-	if not persistent: return
-	var u = users[id]
-	var f = FileAccess.open(u.path+".tmp",FileAccess.WRITE)
-	if not f: return
-	f.store_string(JSON.stringify({"xp":u.xp,"gold":u.gold,"gear":u.gear,"bag":u.bag,"quests":u.quests,"title":u.title}))
-	f.close()
-	DirAccess.rename_absolute(u.path+".tmp",u.path)
+func forward(angle):
+	return Vector3(sin(angle),0,cos(angle))
 
-func give(u,item):
-	var slot = u.bag.find(0)
-	if slot<0: return false
-	u.bag[slot] = item
-	return true
-
-func progress(id,index):
-	var u = users[id]
-	var cap = 5 if index in [1,2] else 1
-	if u.quests[index]>=cap: return
-	u.quests[index]+=1
-	if u.quests[index]==cap:
-		u.gold+=12
-		u.xp+=50
-		var item = [2,3,4,5,1][index]
-		var bonus = ITEMS[item] if give(u,item) else "pełna torba • +4 złota"
-		if bonus.begins_with("pełna"): u.gold+=4
-		events.append([id,QUEST[index]+" • +50 PD • +12 zł • "+bonus])
-	save_user(id)
+func facing(angle,v,threshold):
+	return forward(angle).dot(Vector3(v.x,0,v.z).normalized())>=threshold
 
 func action(id,body,op,a,b):
-	var u = users[id]
-	if u.dead>0: return
+	var u=users[id]
+	if u.hp<=0: return
 	if op=="talk" and a>=0 and a<5 and body.position.distance_to(POS[a])<3:
-		if a==0: progress(id,0)
-		if a==1: progress(id,4)
-		if a==4: u.hp=100
-		if b==1 and a in [1,2]:
-			var cost = 20 if a==1 else 12
-			if u.gold>=cost and give(u,3 if a==1 else 2):
-				u.gold-=cost
-				events.append([id,"Zakupiono • "+ITEMS[3 if a==1 else 2]])
-			else: events.append([id,"Brak złota lub miejsca"])
-		if b==2 and a==2:
-			for i in 30:
-				if u.bag[i]:
-					u.bag[i]=0
-					u.gold+=4
-					events.append([id,"Sprzedano • +4 zł"])
-					break
-		save_user(id)
-	if op=="swap" and a>=0 and b>=0 and a<32 and b<32:
-		var all = u.bag+u.gear
-		var tmp = all[a]
-		all[a]=all[b]
-		all[b]=tmp
-		if all[30] in [0,1,3,5] and all[31] in [0,2,4]:
-			u.bag=all.slice(0,30)
-			u.gear=all.slice(30)
-			save_user(id)
-	if op=="pickup":
-		for drop in u.loot:
-			if body.position.distance_to(drop[0])<3 and give(u,drop[1]):
-				events.append([id,"Zdobyto • "+ITEMS[drop[1]]])
-				u.loot.erase(drop)
-				save_user(id)
-				break
-	if op!="skill" or a<0 or a>=10 or u.lock>0 or u.cd[a]>0: return
-	var pool = "sp" if a<3 else "mp"
-	if u[pool]<COST[a]: return
-	u[pool]-=COST[a]
-	u.cd[a]=CD[a]
-	u.lock=.35 if a!=1 else .8
+		if a==0: progress(id,5 if u.chapter==5 else 0)
+		if a==1: progress(id,2)
+		if a==4:
+			u.hp=u.maxhp
+			note(id,"Malwa opatrzyła rany")
+	if op in ["sell","buy"]:
+		var shop=2 if op=="sell" else a
+		if shop in [1,2] and body.position.distance_to(POS[shop])<3: trade(id,op,a,b)
+	if op in ["swap","use"]: inventory(id,op,a,b)
+	if op=="pickup" and a>=0: collect(id,body.position,a)
+	if op!="skill" or a<0 or a>2 or u.lock>0 or u.cd[a]>0 or u.broken>0: return
+	if a==1 and u.level<2: return
+	var k=u.gear[0]
+	if not k and a!=2:
+		note(id,"Załóż broń w torbie • I")
+		return
+	var spec=C.WEAPONS.get(k,C.WEAPONS[1])
+	var cost=[spec[4],24,22][a]
+	if u.sp<cost:
+		note(id,"Odpocznij • za mało wytrzymałości")
+		return
+	u.sp-=cost
+	u.rest=.62 if a else .36
+	u.stance=2.
 	u.pose=a+1
 	u.block=false
+	u.cd[a]=[spec[2],3.8,2.3][a]
+	u.lock=[spec[2]-.1,1.08,.44][a]
 	if a==2:
 		u.roll=.32
+		u.dash=body.command.normalized() if body.command.length()>.1 else -Vector2(sin(body.facing),cos(body.facing))
 		return
-	if a==3:
-		u.hp=mini(100,u.hp+35)
-		return
-	u.combo = (u.combo%3+1) if a==0 and u.chain>0 else 1
-	u.chain=1.35
-	var reach = 2.9 if a<2 else 4.5
-	var target = -1
+	u.combo=(u.combo%3+1) if a==0 and u.chain>0 else 1
+	u.chain=1.65 if a==0 else 0.
+	u.attack={"wind":.61 if a else spec[3],"target":b,"dir":body.facing,"weapon":k,"heavy":a==1}
+	body.heading=body.facing
+
+func strike(id,body):
+	var u=users[id]
+	var swing=u.attack
+	u.attack={}
+	var k=swing.weapon
+	var spec=C.WEAPONS[k]
+	var target=-1
+	var best=spec[1]
 	for i in mobs.size():
-		var d = body.position.distance_to(mobs[i].p)
-		if mobs[i].hp>0 and d<reach:
-			target=i
-			reach=d
-	if b>=0 and b<mobs.size() and mobs[b].hp>0 and body.position.distance_to(mobs[b].p)<(2.9 if a<2 else 4.5):
-		target=b
-	if target<0: return
-	var m = mobs[target]
-	var v = m.p-body.position
-	body.heading=atan2(v.x,v.z)
-	var crit = randf()<.18
-	var dmg = (10+VALUE[u.gear[0]]+int(u.xp/100)+[0,20,0,0,10,12,14,18,22,32][a]+u.combo*3)*(2 if crit else 1)
+		if swing.target>=0 and i!=swing.target: continue
+		var m=mobs[i]
+		var v=m.p-body.position
+		if m.hp<=0 or v.length()>best or not facing(swing.dir,v,.65 if k==7 else .36): continue
+		if not routes.clear(body.position,m.p): continue
+		target=i
+		best=v.length()
+	if target<0:
+		u.chain=0.
+		note(id,"Chybienie • sprawdź kierunek i zasięg")
+		return
+	var m=mobs[target]
+	var crit=randf()<(.08 if 15 in u.gear else .06)
+	var base=(27 if swing.heavy else [12,14,17][u.combo-1])+spec[0]+u.power
+	var dmg=roundi(base*(1.5 if crit else 1.))
+	if m.guard and facing(m.yaw,body.position-m.p,.1):
+		if k==8 or swing.heavy:
+			senses[target].holds=0.
+			m.guard=false
+			note(id,"Garda przełamana")
+		else:
+			dmg=maxi(1,dmg/4)
+			note(id,"Garda • obejdź cel lub użyj ciężkiego ciosu")
 	m.hp=maxi(0,m.hp-dmg)
+	m.hit=.16
+	assists[target][id]=now
 	events.append([id,"",target,dmg,crit])
-	if m.hp==0:
-		m.timer=12.
-		u.xp+=20
-		u.gold+=5
-		if u.loot.size()<30: u.loot.append([m.p,1+m.kind+randi_range(0,2)])
-		events.append([id,"+20 PD   •   +5 zł   •   F  Zbierz łup"])
-		if m.kind<2: progress(id,m.kind+1)
+	if m.hp==0: defeat(target)
+
+func defeat(i):
+	var m=mobs[i]
+	var ai=senses[i]
+	var k=m.kind
+	ai.respawn=randf_range(RESPAWN[k][0],RESPAWN[k][1])
+	m.fade=1.
+	m.wind=0.
+	m.walk=false
+	m.guard=false
+	for id in assists[i]:
+		if not users.has(id) or now-assists[i][id]>12.: continue
+		var xp=[25,40,65][k]
+		var gold=[0,randi_range(2,6) if randf()<.65 else 0,randi_range(4,9)][k]
+		gain(id,xp,gold)
+		note(id,"+%d PD"%xp+("   •   +%d zł"%gold if gold else ""))
+		spawn_loot(id,m.p,C.roll(k))
+		progress(id,[1,3,4][k])
 		save_user(id)
+	assists[i].clear()
 
 func tick(dt,actors):
+	now+=dt
 	for id in users:
-		var u = users[id]
-		var body = actors[id]
-		for key in ["lock","chain","roll","flash","dead"]: u[key]=maxf(0,u[key]-dt)
-		for i in 10: u.cd[i]=maxf(0,u.cd[i]-dt)
+		var u=users[id]
+		var body=actors[id]
+		body.override_move=null
+		body.stance=false
+		for field in ["lock","chain","roll","flash","dead","rest","broken","stance"]: u[field]=maxf(0,u[field]-dt)
+		for j in 4: u.cd[j]=maxf(0,u.cd[j]-dt)
+		while u.loot.size() and u.loot[0][4]<=now: u.loot.pop_front()
 		if u.hp<=0:
 			body.command=Vector2.ZERO
 			body.jump=false
 			if u.dead<=0:
-				u.hp=100
+				u.hp=u.maxhp
+				u.sp=100.
 				body.position=Vector3(0,.1,4)
 			continue
 		if u.lock<=0: u.pose=0
-		if u.sp<1 or Time.get_ticks_msec()-body.last_input>350: u.block=false
-		if u.sp<2: body.sprint=false
-		u.mp=minf(100,u.mp+dt*4)
-		u.sp=clampf(u.sp+dt*(-6 if u.block else (-11 if body.sprint and body.command.length()>0 else 13)),0,100)
-		if u.roll>0:
-			if body.command.length()<.1: body.command=-Vector2(sin(body.heading),cos(body.heading))
-			body.sprint=true
-		if body.position.distance_to(Vector3(0,0,-41))<4: progress(id,3)
-	for i in mobs.size():
-		var m = mobs[i]
-		m.timer-=dt
-		m.swing=maxf(0,m.swing-dt)
-		if m.hp==0:
-			if m.timer<=0:
-				m.p=m.home
-				m.hp=m.max
-			continue
-		var goal = m.home+Vector3(sin(Time.get_ticks_msec()*.0007+i)*1.8,0,0)
-		var nearest = 7.+m.kind
-		var victim = null
+		if u.attack.size():
+			u.attack.wind-=dt
+			body.facing=u.attack.dir
+			if u.attack.wind<=0: strike(id,body)
+		u.block=u.guard and u.lock<=0 and u.broken<=0 and u.sp>=2 and Time.get_ticks_msec()-body.last_input<=350
+		body.stance=u.block or u.stance>0
+		if u.sp<2 or body.stance: body.sprint=false
+		if u.roll>0: body.override_move=u.dash*8.
+		elif u.block or u.lock>0: body.override_move=body.command*(1.4 if u.block else 1.95)
+		if u.block: u.sp-=dt*4
+		elif body.sprint and body.command.length()>.1:
+			u.sp-=dt*(7 if 12 in u.gear else 11)
+			u.rest=.35
+		elif u.rest<=0: u.sp+=dt*11
+		u.sp=clampf(u.sp,0,100)
+	for i in mobs.size(): brain(i,dt,actors)
+
+func hurt(m,victim,body):
+	var v=body.position-m.p
+	if routes.safe(body.position) or v.length()>REACH[m.kind] or not facing(m.yaw,v,.5) or not routes.clear(m.p,body.position): return
+	if victim.roll>.075: return
+	var damage=POWER[m.kind]
+	if victim.block and facing(body.facing,-v,.35):
+		victim.sp=maxf(0,victim.sp-10)
+		victim.rest=.65
+		if victim.sp==0: victim.broken=1.1
+		damage=ceili(damage*(.28 if 9 in victim.gear else .45))
+	victim.hp=maxi(0,victim.hp-maxi(1,damage-victim.armor))
+	victim.flash=.2
+	if victim.hp==0:
+		victim.dead=4.
+		victim.attack={}
+		victim.pose=0
+		victim.block=false
+
+func brain(i,dt,actors):
+	var m=mobs[i]
+	var ai=senses[i]
+	var k=m.kind
+	for field in ["timer","alert","retreat","holds"]: ai[field]=maxf(0,ai[field]-dt)
+	m.hit=maxf(0,m.hit-dt)
+	m.walk=false
+	if m.hp<=0:
+		m.fade=maxf(0,m.fade-dt)
+		ai.respawn-=dt
+		if ai.respawn<=0:
+			m.p=m.home
+			m.hp=m.max
+			ai.used=false
+			ai.target=0
+			ai["return"]=false
+		return
+	if m.wind>0:
+		m.wind=maxf(0,m.wind-dt)
+		if k==0 and m.wind<.16:
+			var leap=m.p+forward(m.yaw)*.08
+			if actors.has(ai.target) and leap.distance_to(actors[ai.target].position)>1.1 and routes.clear(m.p,leap,.18) and not routes.safe(leap): m.p=leap
+		if m.wind<=0 and actors.has(ai.target) and users[ai.target].hp>0:
+			hurt(m,users[ai.target],actors[ai.target])
+			if k==2: ai.holds=1.15
+		return
+	m.guard=ai.holds>0
+	var previous=ai.target
+	ai.target=0
+	var best=0.
+	if not ai["return"]:
 		for id in users:
-			var p = actors[id].position
-			var d = m.p.distance_to(p)
-			if abs(p.z)>14 and users[id].hp>0 and p.distance_to(m.home)<11 and d<nearest:
-				nearest=d
-				goal=p
-				victim=users[id]
-		var v = goal-m.p
-		v.y=0
-		m.walk=v.length()>(1.45 if victim else .12)
-		if v.length()>.1: m.yaw=atan2(v.x,v.z)
-		if victim and v.length()<1.25:
-			m.p-=(v.normalized() if v.length()>.01 else Vector3.FORWARD)*minf(1.25-v.length(),dt*10)
-		if m.walk: m.p+=v.normalized()*minf(v.length(),dt*(2.65 if victim else .85))
-		elif victim and m.timer<=0:
-			m.timer=1.45
-			m.swing=.44
-			if victim.roll>0: continue
-			victim.flash=.22
-			victim.hp=maxi(0,victim.hp-maxi(1,(11+5*m.kind)/(4 if victim.block else 1)-VALUE[victim.gear[1]]))
-			if victim.hp==0: victim.dead=4.
+			var p=actors[id].position
+			var d=p.distance_to(m.p)
+			if users[id].hp<=0 or routes.safe(p) or p.distance_to(m.home)>14: continue
+			var seen=id==previous or assists[i].has(id) or ai.alert>0
+			if not seen and (d>[7.,7.8,8.][k] or not routes.clear(m.p,p)): continue
+			var score=18-d+(3 if id==previous else 0)+(5 if assists[i].has(id) else 0)
+			if score>best:
+				best=score
+				ai.target=id
+	if previous and not ai.target: ai["return"]=true
+	var goal=m.home
+	var speed=3.
+	if not ai.target:
+		if ai["return"]:
+			if m.p.distance_to(m.home)<.45:
+				ai["return"]=false
+				ai.used=false
+				m.hp=m.max
+				assists[i].clear()
+		else:
+			goal.x+=1.2*sin(now*.56+i)
+			speed=.85
+	elif actors.has(ai.target):
+		goal=actors[ai.target].position
+		var v=goal-m.p
+		var d=v.length()
+		m.yaw=atan2(v.x,v.z)
+		speed=CHASE[k]
+		if k==1 and m.hp<m.max*.48 and not ai.used:
+			ai.used=true
+			ai.retreat=.78
+			for j in mobs.size():
+				if mobs[j].kind==1 and j!=i and mobs[j].p.distance_to(m.p)<13: senses[j].alert=2.
+		if ai.retreat>0:
+			goal=m.p-v.normalized()*2+Vector3(v.z,0,-v.x).normalized()*1.5
+		elif d<REACH[k]-.15 and routes.clear(m.p,goal):
+			if ai.timer<=0 and not m.guard:
+				m.wind=WIND[k]
+				ai.timer=PERIOD[k]
+			elif k==1 and ai.timer>.6:
+				goal=m.p+Vector3(v.z,0,-v.x).normalized()
+				speed=1.4
+			else: return
+			if m.wind>0: return
+	if goal.distance_to(m.p)<.09: return
+	var next=routes.step(m.p,goal,dt*speed)
+	if next.distance_to(m.home)>15: ai["return"]=true
+	if not ai.target: m.yaw=atan2(next.x-m.p.x,next.z-m.p.z)
+	m.walk=next.distance_to(m.p)>.001
+	m.p=next

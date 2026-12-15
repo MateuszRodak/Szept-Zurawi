@@ -1,7 +1,7 @@
 #!/bin/bash
 set -eu
 cd "$(dirname "$0")/.."
-./run_server.sh --probe >logs/gs 2>&1 &
+./run_server.sh --probe --gallery >logs/gs 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
 for i in {1..100}; do grep -q READY logs/gs && break; sleep .1; done

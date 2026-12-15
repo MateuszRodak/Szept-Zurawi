@@ -18,8 +18,12 @@ var yaw = 0.
 var target = -1
 var npc = -1
 var lines = ["Witaj na szlaku żurawi."]
-var toast = ""
-var ttl = 0.
+const C=preload("res://scripts/catalog.gd")
+var icons={}
+var messages=[]
+var confirm=[]
+var chat_time=5.
+
 var field: LineEdit
 var drag = -1
 var selected = "Nela"
@@ -86,8 +90,8 @@ func sound(key):
 	player.play()
 
 func notify(msg):
-	toast=msg
-	ttl=3.
+	messages.append([msg,4.])
+	if messages.size()>5: messages.pop_front()
 	sound("reward" if "+" in msg else "bell")
 
 func button(title,x,y,w,callable,primary=false,h=42):
@@ -158,6 +162,8 @@ func show_page(next):
 			remove_child(child)
 			child.queue_free()
 	mode=next
+	page=0
+	confirm=[]
 	cursor=false
 	drag=-1
 	fade=.22
@@ -193,10 +199,12 @@ func show_page(next):
 				if s.strip_edges()!="": root.chat.rpc_id(1,s)
 				show_page("hud"))
 		"talk":
-			if npc in [1,2]:
-				button("Kup",455,398,170,root.send.bind("talk",npc,1),true)
-				if npc==2: button("Sprzedaj",640,398,170,root.send.bind("talk",npc,2))
+			if npc in [1,2]: button("Obejrzyj towary",427,411,207,show_page.bind("shop"),true)
+			if npc==2: button("Sprzedaj",648,411,207,show_page.bind("sale"))
 			button("Do zobaczenia",480,475,320,show_page.bind("hud"))
+		"loot","shop","sale":
+			if next=="loot": button("R   Zbierz wszystko",381,572,246,root.send.bind("pickup",0,0),true)
+			button("Zamknij",650 if next=="loot" else 530,572,222,show_page.bind("hud"))
 		"offline":
 			button("Połącz ponownie",480,320,320,func(): get_tree().call_deferred("reload_current_scene"))
 			button("Wyjdź",480,380,320,get_tree().quit)
@@ -204,7 +212,9 @@ func show_page(next):
 		button("Wróć",535,572,210,show_page.bind("hud") if active and next!="settings" else back)
 
 func _process(dt):
-	ttl-=dt
+	chat_time-=dt
+	for line in messages: line[1]-=dt
+	while messages and messages[0][1]<=0: messages.pop_front()
 	fade=maxf(0,fade-dt)
 	modulate.a=1.-fade*3.
 	queue_redraw()
@@ -229,24 +239,6 @@ func portrait(p,r,c):
 	for side in [-1,1]: diamond(p+Vector2(.2*side,.06)*r,.095*r,GOLD)
 	draw_arc(p,r*.66,.63,2.52,20,Color("e1723d"),r*.26,true)
 
-func glyph(p,i,c):
-	var a=Vector2.from_angle(-.8 if i%2 else -2.35)
-	var b=a.orthogonal()
-	match i%5:
-		0,1:
-			draw_line(p-a*13,p+a*14,c,4,true)
-			draw_line(p-a*6-b*7,p-a*6+b*7,GOLD,3,true)
-			diamond(p+a*11,4,c)
-		2:
-			for d in [-5,3]: draw_polyline(PackedVector2Array([p+Vector2(d-4,-10),p+Vector2(d+5,0),p+Vector2(d-4,10)]),c,3,true)
-		3:
-			draw_line(p-Vector2(0,11),p+Vector2(0,11),c,6)
-			draw_line(p-Vector2(11,0),p+Vector2(11,0),c,6)
-		4:
-			draw_arc(p,11,0,5,20,c,3,true)
-			diamond(p,5,GOLD)
-	if i>=5: draw_arc(p,16,0,TAU,32,c,1,true)
-
 func _draw():
 	if not active:
 		for i in 170:
@@ -258,13 +250,13 @@ func _draw():
 			txt("Kurier   /   "+selected,0,635,16,WHITE,492)
 			diamond(Vector2(50,682),5,Color("67e8b3") if online else GOLD)
 			txt("Serwer lokalny  •  "+("online" if online else "łączenie…"),65,687,14,DIM)
-			txt("v 0.3.0",350,687,14,GOLD)
+			txt("v 0.4.0",350,687,14,GOLD)
 	if active and not stats.is_empty(): hud()
 	if mode not in ["home","hud","chat"]:
 		draw_rect(Rect2(0,0,1280,720),Color(0,.02,.05,.52))
 		panel(245,83,790,554,Color("071722f9"))
 		draw_line(Vector2(340,155),Vector2(940,155),Color("997647"))
-		txt({"pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":"Dolina Mgieł","quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
+		txt({"sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":"Dolina Mgieł","quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
 		match mode:
 			"credits":
 				draw_texture_rect(ICON,Rect2(480,215,320,110),false)
@@ -275,17 +267,21 @@ func _draw():
 				draw_multiline_string(ui,Vector2(355,330),R.TEXT[npc],HORIZONTAL_ALIGNMENT_CENTER,570,18)
 			"map": radar(Vector2(640,354),185,3.55)
 			"quests":
-				for i in 5:
-					txt(R.QUEST[i],316,197+i*73,21,GOLD,-1,true)
-					txt(R.HINT[i],316,224+i*73,16,DIM)
-					txt(count(i),887,212+i*73)
+				var i=stats.chapter
+				txt(R.QUEST[i],260,202,25,GOLD,760,true)
+				draw_multiline_string(ui,Vector2(330,247),R.STORY[i],HORIZONTAL_ALIGNMENT_CENTER,620,18)
+				txt(R.HINT[i],260,362,19,WHITE,760)
+				if i<6:
+					txt(count(i)+"   •   %d PD   •   %d zł"%[R.REWARD[i],R.COINS[i]],260,405,17,GOLD,760)
+					txt("Dalej   /   "+R.QUEST[i+1],260,462,17,DIM,760)
+				txt("Ukończono %d z 6 etapów"%i,260,512,15,DIM,760)
 			"hero","bag": inventory()
-	if ttl>0:
-		panel(360,80,560,40)
-		txt(toast,360,107,15,GOLD,560)
-
-func count(i):
-	return str(stats.quests[i])+" / "+str(5 if i in [1,2] else 1)
+			"shop","sale","loot": market_panel()
+	for j in messages.size():
+		var y=365+j*36 if mode=="hud" else 11+j*33
+		var x=807 if mode=="hud" else 796
+		panel(x,y,460,31)
+		txt(messages[j][0],x,y+21,13,GOLD,460)
 
 func radar(p,r,zoom):
 	draw_circle(p,r+2,GOLD)
@@ -298,7 +294,7 @@ func radar(p,r,zoom):
 		if spot.distance_to(p)<r-8: draw_circle(spot,3,Color("916f47"))
 	for pos in R.POS: diamond(p+Vector2(pos.x,pos.z)*zoom,4,GOLD)
 	for m in mobs:
-		if m.hp>0: draw_circle(p+Vector2(m.p.x,m.p.z)*zoom,3,Color("ff7662"))
+		if m.hp>0 and hero.distance_to(m.p)<13: draw_circle(p+Vector2(m.p.x,m.p.z)*zoom,3,Color("ff7662"))
 	diamond(p+Vector2(0,-41)*zoom,5,Color("ad88ff"))
 	for side in [-1,1]:
 		for z in [-9,0,9]:
@@ -321,114 +317,216 @@ func meter(x,y,w,h,amount,col,title):
 	draw_rect(Rect2(x,y,w,h),Color("cfb27599"),false,1)
 	if title!="": txt(title,x,y+h-3,12,WHITE,w)
 
+func count(i):
+	return "%d / %d"%[stats.quests[i],R.NEED[i]]
+
+func info(k):
+	return C.D[k]
+
+func color(k):
+	return RARE[info(k)[3]+1]
+
+func icon(k,p,w):
+	if not icons.has(k): icons[k]=load(C.file(k,"png"))
+	draw_texture_rect(icons[k],Rect2(p,Vector2(w,w)),false)
+
+func nearby():
+	var rows=[]
+	for d in stats.loot:
+		if hero.distance_to(d[0])<=2.5: rows.append(d)
+	rows.sort_custom(func(a,b): return a[3]<b[3])
+	return rows
+
+func market():
+	var list=[]
+	if mode=="loot":
+		for d in nearby(): list.append([d[1],d[2],d[3],d[4]])
+	elif mode=="sale":
+		for i in 30:
+			var k=stats.bag[i]
+			if k and C.price(k): list.append([k,stats.qty[i],i,0])
+	else:
+		for k in C.SHOP.get(npc,[]): list.append([k,1,k,0])
+	return list
+
+func row_at(p):
+	var index=floori((p.y-174)/58)
+	if index<0 or index>=6 or p.x<290 or p.x>990: return []
+	var list=market()
+	var offset=page*6+index
+	return list[offset] if offset<list.size() else []
+
+func market_panel():
+	var list=market()
+	page=clampi(page,0,maxi(0,(list.size()-1)/6))
+	var p=get_local_mouse_position()
+	if list.is_empty(): txt("Nic do zebrania" if mode=="loot" else "Brak towarów",245,331,21,DIM,790)
+	for j in mini(6,list.size()-page*6):
+		var row=list[j+page*6]
+		var y=174+j*58
+		var k=row[0]
+		var focus=Rect2(290,y,700,54).has_point(p)
+		panel(290,y,700,54,Color("214453") if focus else Color("102330"))
+		icon(k,Vector2(301,y+3),48)
+		txt(info(k)[0]+"  ×"+str(row[1]),368,y+22,16,color(k))
+		txt(C.TIER[info(k)[3]]+"   •   "+info(k)[5],368,y+43,13,DIM)
+		if mode=="loot":
+			txt("Pozostało %d s"%ceili(row[3]-stats.now),739,y+32,13,DIM)
+			txt("Podnieś",896,y+32,16,GOLD)
+		else:
+			txt("Poz. "+str(info(k)[2]),748,y+33,14,DIM)
+			txt(("Kup  %d zł"%info(k)[4]) if mode=="shop" else ("Sprzedaj  %d zł"%C.price(k)),824,y+33,15,GOLD,153)
+	txt("Strona %d / %d   •   kółko myszy"%[page+1,maxi(1,ceili(list.size()/6.))],295,553,14,DIM)
+	txt("Torba %d/30    •    %d zł"%[30-stats.bag.count(0),stats.gold],760,553,14,GOLD)
+	if confirm:
+		draw_rect(Rect2(255,157,770,403),Color("04101bea"))
+		var k=confirm[0]
+		draw_texture_rect(icons[k],Rect2(590,210,100,100),false)
+		txt("Sprzedać 1 × "+info(k)[0]+" za %d zł?"%C.price(k),245,350,21,color(k),790)
+		txt("Enter   Potwierdź             Esc   Anuluj",245,398,17,WHITE,790)
+
 func hud():
 	var s=stats
-	panel(24,22,295,99)
-	portrait(Vector2(71,70),37,Color("228f8b"))
-	txt(s.title,120,47,19,GOLD,-1,true)
-	txt("Poz. "+str(1+int(s.xp/100)),251,46,13)
-	for i in 3:
-		var v=[s.hp,s.mp,s.sp][i]
-		meter(120,54+i*20,184,16,v,["b23e51","2e71ba","328863"][i],str(int(v))+" / 100")
-	panel(25,129,111,29)
-	diamond(Vector2(41,143),7,GOLD)
-	txt(str(int(s.gold))+" zł",55,148,15,GOLD)
+	var idx=s.chapter
+	panel(19,19,291,93)
+	portrait(Vector2(64,65),34,Color("228f8b"))
+	txt(s.title.left(13),112,44,18,GOLD,-1,true)
+	txt("Poz. "+str(s.level),245,44,13)
+	meter(111,54,183,21,100.*s.hp/s.maxhp,"ac3946","HP   %d / %d"%[s.hp,s.maxhp])
+	meter(111,81,183,17,s.sp,"2f815f","WYT   %d / 100"%s.sp)
+	if s.broken>0: txt("Przełamana garda",32,135,17,GOLD)
 	radar(Vector2(1164,110),85,1.43)
 	panel(1052,204,208,32)
-	txt(tr("TOWN") if abs(hero.z)<14 else ("Północny trakt" if hero.z<0 else "Tarnina"),1052,226,16,GOLD,208,true)
-	var line=0
-	for i in 5:
-		if s.quests[i]<(5 if i in [1,2] else 1) and line<2:
-			panel(1006,254+line*62,254,55,Color("0c1a21cc"))
-			txt(R.QUEST[i],1016,275+line*62,15,GOLD)
-			txt(count(i),1212,275+line*62,13)
-			txt(R.HINT[i],1016,296+line*62,13)
-			line+=1
+	txt(tr("TOWN") if s.safe else ("Północny trakt" if hero.z<0 else "Tarnina"),1052,226,16,GOLD,208,true)
+	panel(959,256,301,89)
+	txt("J    /    "+R.QUEST[idx],974,282,17,GOLD,-1,true)
+	draw_multiline_string(ui,Vector2(974,306),R.HINT[idx]+("   "+count(idx) if idx<6 else ""),HORIZONTAL_ALIGNMENT_LEFT,275,14)
 	if target>=0 and target<mobs.size():
 		var m=mobs[target]
-		panel(496,20,288,53)
-		txt(R.NAMES[m.kind]+"  •  "+str(m.kind+1),496,42,16,GOLD,288)
-		meter(512,49,256,16,100.*m.hp/m.max,"b53745",str(m.hp)+" / "+str(m.max))
-	panel(17,523,327,111,Color("051420ac"))
-	txt("LOKALNY    /    Enter",30,546,13,GOLD)
-	for j in lines.size(): txt(lines[j],30,568+j*19,13,WHITE)
-	if npc>=0:
-		panel(488,542,304,36)
-		txt("[ E ]   "+R.PEOPLE[npc],488,566,16,GOLD,304)
-	for d in s.loot:
-		if hero.distance_to(d[0])<3: txt("[ F ]   "+R.ITEMS[d[1]],420,524,18,WHITE,440)
-	panel(345,634,590,77)
-	for i in 10:
-		var x=357+i*57
-		panel(x,642,52,48,Color("17323e"))
-		glyph(Vector2(x+26,664),i,[GOLD,Color("ff9170"),DIM,Color("72e398"),Color("74bffa")][i%5])
-		txt(str((i+1)%10),x+4,687,12)
-		if s.cd[i]>0:
-			draw_rect(Rect2(x,642,52,48),Color("000000ab"))
-			txt("%.1f"%s.cd[i],x,672,16,WHITE,52)
-		if Rect2(x,642,52,48).has_point(get_local_mouse_position()) and mode=="hud":
-			panel(x-54,594,176,35)
-			txt(R.SKILLS[i]+" • "+str(R.COST[i])+(" WYT" if i<3 else " MP"),x-54,617,13,GOLD,176)
-	meter(357,697,565,6,int(s.xp)%100,"c89749","")
-	panel(940,681,132,29)
-	txt("PD  "+str(int(s.xp)%100)+" / 100",949,701,13,GOLD)
-	panel(976,638,290,38)
-	txt("I  Torba   J  Zadania   M  Mapa   Alt  Kursor",976,662,13,WHITE,290)
-	if s.flash>0:
-		draw_rect(Rect2(7,7,1266,706),Color("81c9ffa8") if s.block else Color("be2c4388"),false,14)
+		panel(475,18,330,76)
+		txt(R.NAMES[m.kind]+"  •  Poz. "+str(R.LEVEL[m.kind]),475,41,17,GOLD,330)
+		meter(496,49,288,16,100.*m.hp/m.max,"b53745",str(m.hp)+" / "+str(m.max))
+		if m.wind>0: meter(496,71,288,16,100.*(1.-m.wind/R.WIND[m.kind]),"c45824","ATAK   •   Q  lub  PPM")
+		else: txt("GARDA" if m.guard else "%.1f m"%hero.distance_to(m.p),475,85,13,GOLD,330)
+	if mode=="chat" or chat_time>0:
+		panel(17,523,327,111,Color("051420ce"))
+		txt("LOKALNY    /    Enter",30,546,13,GOLD)
+		for j in lines.size(): txt(lines[j],30,568+j*19,13,WHITE)
+	if mode=="hud":
+		var list=nearby()
+		if list.size():
+			var row=list[0]
+			panel(424,497,432,77)
+			icon(row[1],Vector2(435,505),57)
+			txt(info(row[1])[0]+" ×%d"%row[2]+("   + %d poz."%(list.size()-1) if list.size()>1 else ""),505,525,16,color(row[1]))
+			txt("F   Wybierz łup      R   Zbierz w promieniu 2,5 m",505,554,14,WHITE)
+		elif npc>=0:
+			panel(488,542,304,36)
+			txt("[ E ]   "+R.PEOPLE[npc],488,566,16,GOLD,304)
+		elif s.safe and s.chapter==0:
+			panel(398,528,484,49)
+			txt("Kurierze, zanieś ostatni list Mirostowi.   E   Rozmawiaj",398,558,16,GOLD,484)
+	var bars=[["LPM","Cięcie",0],["PPM","Blok",-1],["Q","Unik",2]]
+	if s.level>=2: bars.append(["1","Ciężki",1])
+	if 17 in s.bag: bars.append(["2","Napar ×"+str(s.qty[s.bag.find(17)]),3])
+	var x=640-bars.size()*55
+	for entry in bars:
+		var j=entry[2]
+		panel(x,630,105,57,Color("1c3c39ed") if j<0 and s.block else INK)
+		txt(entry[0],x,651,14,GOLD,105)
+		var title=entry[1]
+		if j>=0 and s.cd[j]>.04: title="%.1f s"%s.cd[j]
+		txt(title,x,675,16,WHITE,105,true)
+		if cursor and Rect2(x,630,105,57).has_point(get_local_mouse_position()):
+			var weapon=C.WEAPONS.get(s.gear[0],C.WEAPONS[1])
+			var hint={-1:"Przodem do wroga • 10 WYT za cios",0:"Seria 3 cięć • %d WYT • %.2f m"%[weapon[4],weapon[1]],1:"Przełamuje gardę • 24 WYT • 3,8 s",2:"Krótka niewrażliwość • 22 WYT • 2,3 s",3:"Przywraca 40 HP • 15 s"}
+			panel(x-119,580,344,39)
+			txt(hint[j],x-119,606,15,GOLD,344)
+		x+=110
+	if s.level<C.XP.size():
+		var start=C.XP[s.level-1]
+		meter(370,696,540,6,100.*(s.xp-start)/(C.XP[s.level]-start),"d4ab63","")
+		txt("%d / %d PD"%[s.xp,C.XP[s.level]],370,717,12,WHITE,540)
+	panel(974,656,282,35)
+	txt("I  Torba   •   J  Szlak   •   M  Mapa   •   Alt  Opisy",974,679,12,DIM,282)
+	if s.flash>0: draw_rect(Rect2(7,7,1266,706),Color("81c9ffa8") if s.block else Color("be2c4388"),false,14)
 	if s.dead>0: txt("Odrodzenie za "+str(ceili(s.dead)),390,374,29,WHITE,500,true)
 
 func slot(i):
-	return Vector2(525+(i%6)*72,178+(i/6)*72) if i<30 else Vector2(319+(i-30)*84,414)
+	return Vector2(561+71*(i%6),176+69*(i/6)) if i<30 else Vector2(280+88*((i-30)%3),176+87*((i-30)/3))
 
 func index_at(p):
-	for i in 32:
-		if Rect2(slot(i),Vector2(64,64)).has_point(p): return i
+	for i in 41:
+		if Rect2(slot(i),Vector2(62,62)).has_point(p): return i
 	return -1
 
 func inventory():
 	var all=stats.bag+stats.gear
-	portrait(Vector2(395,263),70,Color("319696"))
-	txt(stats.title,270,367,24,GOLD,250,true)
-	txt("Poziom "+str(1+int(stats.xp/100)),270,391,16,WHITE,250)
-	for i in 32:
+	for i in 41:
 		if mode=="hero" and i<30: continue
 		var p=slot(i)
 		var k=all[i]
-		panel(p.x,p.y,64,64,Color("162b36"))
+		panel(p.x,p.y,62,62,Color("162b36"))
+		if i>=30: txt(C.SLOTS[i-30],p.x-10,p.y+78,12,DIM,82)
 		if k:
-			draw_rect(Rect2(p,Vector2(64,64)),RARE[k],false,2)
-			glyph(p+Vector2(32,32),4 if k in [2,4] else k,RARE[k])
-	txt("Broń        Pancerz",324,501,16,DIM)
+			draw_rect(Rect2(p,Vector2(62,62)),color(k),false,2)
+			icon(k,p+Vector2(3,3),56)
+			if i<30 and stats.qty[i]>1: txt(stats.qty[i],p.x+39,p.y+56,15,WHITE)
+	txt("%d zł    •    Torba %d / 30"%[stats.gold,30-stats.bag.count(0)],282,553,15,GOLD)
 	if mode=="hero":
-		for i in 4: txt(["Zdrowie   "+str(stats.hp),"Premia do ataku   +"+str(R.VALUE[all[30]]),"Pancerz   +"+str(R.VALUE[all[31]]),"Doświadczenie   "+str(int(stats.xp))][i],550,250+52*i,20)
-	else:
-		txt("Przeciągnij przedmiot do slotu lub kliknij dwukrotnie",505,558,15,DIM)
+		portrait(Vector2(757,238),54,Color("319696"))
+		txt(stats.title,560,334,25,GOLD,395,true)
+		var atk=stats.power+C.WEAPONS.get(all[30],[0])[0]
+		var labels=["Poziom %d    •    %d PD"%[stats.level,stats.xp],"Zdrowie   %d / %d"%[stats.hp,stats.maxhp],"Seria   %d / %d / %d"%[12+atk,14+atk,17+atk] if all[30] else "Załóż broń","Pancerz   +%d"%stats.armor,"Krytyk   %d%%"%(8 if 15 in all.slice(30) else 6)]
+		for i in labels.size(): txt(labels[i],560,369+i*37,17,WHITE,395)
+	else: txt("Dwuklik • załóż lub użyj     /     Przeciągnij, aby przenieść",551,550,14,DIM)
 	var p=get_local_mouse_position()
 	var i=index_at(p)
-	if drag>=0: glyph(p,all[drag],RARE[all[drag]])
+	if drag>=0: icon(all[drag],p-Vector2(26,26),52)
 	elif i>=0 and all[i]:
 		var k=all[i]
-		panel(p.x-112,p.y-78,260,68)
-		txt(R.ITEMS[k]+" • "+["","Zwykły","Niezwykły","Rzadki","Epicki","Legendarny"][k],p.x-98,p.y-52,14,RARE[k])
-		txt(("Pancerz" if k in [2,4] else "Atak")+"  +"+str(R.VALUE[k]),p.x-98,p.y-27,14)
+		var x=clampf(p.x+21,10,936)
+		var y=p.y-124
+		panel(x,y,332,126,Color("051220fb"))
+		txt(info(k)[0],x+13,y+25,18,color(k),-1,true)
+		txt(C.TIER[info(k)[3]]+"   •   Poz. "+str(info(k)[2]),x+13,y+47,14,DIM)
+		txt(info(k)[5],x+13,y+71,14)
+		txt("Źródło • "+info(k)[6],x+13,y+94,13,DIM)
+		txt("Sprzedaż  %d zł"%C.price(k) if C.price(k) else "Przesyłka • nie na sprzedaż",x+13,y+115,13,GOLD)
 
 func _input(e):
 	if e is InputEventKey and e.keycode==KEY_ALT and mode=="hud":
 		cursor=e.pressed
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if cursor else Input.MOUSE_MODE_CAPTURED
-	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and mode=="bag":
+	if mode in ["shop","loot","sale"] and e is InputEventMouseButton and e.pressed and not confirm:
+		if e.button_index==MOUSE_BUTTON_WHEEL_UP: page=maxi(0,page-1)
+		if e.button_index==MOUSE_BUTTON_WHEEL_DOWN: page+=1
+		if e.button_index==1:
+			var row=row_at(get_local_mouse_position())
+			if row:
+				if mode=="loot": root.send("pickup",row[2])
+				elif mode=="sale": confirm=row
+				else: root.send("buy",npc,row[0])
+	if mode=="bag" and e is InputEventMouseButton and e.button_index==1:
 		var i=index_at(get_local_mouse_position())
 		if e.pressed and i>=0:
 			var k=(stats.bag+stats.gear)[i]
 			if k and e.double_click:
-				var dest=stats.bag.find(0) if i>=30 else (31 if k in [2,4] else 30)
-				root.send("swap",i,dest)
+				drag=-1
+				if info(k)[1]==-1: root.send("use",i,k)
+				elif info(k)[1]>=0:
+					var dest=stats.bag.find(0) if i>=30 else 30+info(k)[1]
+					if dest<0: notify("Brak miejsca w torbie")
+					else: root.send("swap",i,dest)
 			elif k: drag=i
 		elif not e.pressed:
-			if drag>=0 and i>=0: root.send("swap",drag,i)
+			if drag>=0 and i>=0 and drag!=i: root.send("swap",drag,i)
 			drag=-1
 	if e is InputEventKey and e.pressed and not e.echo:
+		if confirm:
+			if e.keycode==KEY_ENTER: root.send("sell",confirm[2],confirm[0])
+			confirm=[]
+			return
 		if e.keycode==KEY_ESCAPE:
 			if mode=="offline": return
 			if active: show_page("pause" if mode=="hud" else "hud")
@@ -436,6 +534,7 @@ func _input(e):
 			get_viewport().set_input_as_handled()
 			return
 		if not active or mode in ["offline","chat"]: return
+		if mode=="loot" and e.keycode==KEY_R: root.send("pickup",0); return
 		var pages={KEY_I:"bag",KEY_J:"quests",KEY_C:"hero",KEY_M:"map",KEY_ENTER:"chat"}
 		if pages.has(e.keycode):
 			show_page("hud" if mode==pages[e.keycode] else pages[e.keycode])
@@ -447,12 +546,15 @@ func _input(e):
 				if npc>=0:
 					root.send("talk",npc)
 					show_page("talk")
-			KEY_F: root.send("pickup")
+			KEY_F:
+				if nearby(): show_page("loot")
+			KEY_R:
+				if nearby(): root.send("pickup",0)
 			KEY_Q: root.send("skill",2)
 			KEY_TAB: root.cycle()
-		if e.keycode>=KEY_0 and e.keycode<=KEY_9: root.send("skill",(e.keycode-KEY_0+9)%10)
-	if mode=="hud" and e is InputEventMouseButton and e.pressed and e.button_index==1:
-		if cursor:
-			for i in 10:
-				if Rect2(357+i*57,642,52,48).has_point(get_local_mouse_position()): root.send("skill",i)
-		elif Input.mouse_mode==Input.MOUSE_MODE_CAPTURED: root.send("skill",0)
+			KEY_1:
+				if stats.level>=2: root.send("skill",1)
+			KEY_2:
+				if 17 in stats.bag: root.send("use",stats.bag.find(17),17)
+	if mode=="hud" and e is InputEventMouseButton and e.pressed and e.button_index==1 and not cursor and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
+		root.send("skill",0)

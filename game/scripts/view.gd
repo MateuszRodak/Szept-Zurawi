@@ -80,9 +80,11 @@ func _input(event):
 		yaw-=event.relative.x*sensitivity
 		pitch=clampf(pitch-event.relative.y*sensitivity,-1.15,.12)
 
-func follow(p: Vector3):
-	arm.position=p+Vector3.UP*1.52
-	arm.rotation=Vector3(pitch,yaw,0)
+var shoulder=0.
+func follow(p: Vector3, fighting=false):
+	shoulder=lerpf(shoulder,.88 if fighting else 0.,.11)
+	arm.position=p+Vector3.UP*1.52+Vector3.RIGHT.rotated(Vector3.UP,yaw)*shoulder
+	arm.rotation=Vector3(pitch-shoulder*.19,yaw,0)
 
 func direction():
 	var keys=[KEY_RIGHT,KEY_LEFT,KEY_DOWN,KEY_UP] if arrows else [KEY_D,KEY_A,KEY_S,KEY_W]
