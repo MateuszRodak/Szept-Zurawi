@@ -25,3 +25,5 @@ for name,base in [('dusk',146.83),('trail',164.81)]:
 for name,hz,length,noise in [('bell',880,.34,0),('slash',140,.34,.92),('hit',83,.26,.49),('foot',62,.13,.85),('growl',66,.6,.35),('wind',50,5,1)]:
     compose(name,length,[(0,hz,length,.42)],noise)
 compose('reward',1.8,[(i*.11,h,1,.32) for i,h in enumerate([440,660,880,1320])])
+compose('fire',4,[(random.random()*4,82,.08,.28) for i in range(90)],.91)
+compose('birds',11,[(i,random.choice([1400,1750,2150]),.24,.3) for i in [1,1.13,1.45,3.8,4,8.9,9.1]],.03)

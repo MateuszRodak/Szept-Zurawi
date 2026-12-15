@@ -2,6 +2,7 @@ extends Node3D
 
 var visible_world: bool
 var models := {}
+var flowers=[]
 var rng := RandomNumberGenerator.new()
 
 func barrier(p: Vector3, size: Vector3):
@@ -23,6 +24,7 @@ func place(kind: String, p: Vector3, scale_factor: float, angle: float):
 	item.position = p
 	item.rotation.y = angle
 	item.scale *= scale_factor
+	if kind=="Sunleaf" and p.length()<24: flowers.append(item)
 
 func disc(p: Vector3, radius: float, height: float, color: Color, tip = false):
 	if not visible_world:
@@ -61,7 +63,7 @@ func build(render: bool):
 	for i in 1050:
 		var p := Vector3(rng.randf_range(-48,48),0,rng.randf_range(-48,48))
 		var s := rng.randf_range(.65,1.45)
-		if abs(p.x)<2.9 or (abs(p.x)<12 and abs(p.z)<13):
+		if Vector2(p.x-19,p.z-3).length()<6.1 or abs(p.x)<2.9 or (abs(p.x)<12 and abs(p.z)<13):
 			continue
 		var kind := "Fir" if i<335 else ("Stone" if i<420 else "Sunleaf")
 		place(kind,p,s,i*2.42)

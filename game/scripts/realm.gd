@@ -130,6 +130,8 @@ func action(id,body,op,a,b):
 		if mobs[i].hp>0 and d<reach:
 			target=i
 			reach=d
+	if b>=0 and b<mobs.size() and mobs[b].hp>0 and body.position.distance_to(mobs[b].p)<(2.9 if a<2 else 4.5):
+		target=b
 	if target<0: return
 	var m = mobs[target]
 	var v = m.p-body.position
@@ -192,7 +194,9 @@ func tick(dt,actors):
 		v.y=0
 		m.walk=v.length()>(1.45 if victim else .12)
 		if v.length()>.1: m.yaw=atan2(v.x,v.z)
-		if m.walk: m.p+=v.normalized()*dt*(2.65 if victim else .85)
+		if victim and v.length()<1.25:
+			m.p-=(v.normalized() if v.length()>.01 else Vector3.FORWARD)*minf(1.25-v.length(),dt*10)
+		if m.walk: m.p+=v.normalized()*minf(v.length(),dt*(2.65 if victim else .85))
 		elif victim and m.timer<=0:
 			m.timer=1.45
 			m.swing=.44

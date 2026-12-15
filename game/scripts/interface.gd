@@ -33,7 +33,7 @@ var root
 var page = 0
 var fade = 0.
 var probe = false
-var locked = false
+var cursor = false
 
 func _ready():
 	size=Vector2(1280,720)
@@ -157,6 +157,7 @@ func show_page(next):
 			remove_child(child)
 			child.queue_free()
 	mode=next
+	cursor=false
 	drag=-1
 	fade=.22
 	if not probe: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if next=="hud" else Input.MOUSE_MODE_VISIBLE
@@ -289,6 +290,8 @@ func radar(p,r,zoom):
 	draw_circle(p,r+2,GOLD)
 	draw_circle(p,r,Color("112f32ed"))
 	draw_arc(p,r-6,0,TAU,64,Color("7e9279"),1,true)
+	for ring in [1,2,3]:
+		draw_arc(p,r*ring*.24,0,TAU,48,Color("66847970"),1,true)
 	for j in range(-48,49):
 		var spot=p+Vector2(0,j)*zoom
 		if spot.distance_to(p)<r-8: draw_circle(spot,3,Color("916f47"))
@@ -296,10 +299,16 @@ func radar(p,r,zoom):
 	for m in mobs:
 		if m.hp>0: draw_circle(p+Vector2(m.p.x,m.p.z)*zoom,3,Color("ff7662"))
 	diamond(p+Vector2(0,-41)*zoom,5,Color("ad88ff"))
+	for side in [-1,1]:
+		for z in [-9,0,9]:
+			draw_rect(Rect2(p+Vector2(side*9,z)*zoom-Vector2(2,2)*zoom,Vector2(4,4)*zoom),Color("b66b4c"))
 	var here=p+Vector2(hero.x,hero.z)*zoom
 	var dir=Vector2.UP.rotated(-yaw)
 	draw_line(here,here+dir*13,WHITE,3)
 	diamond(here,5,Color("5af9df"))
+	for direction in [Vector2.LEFT,Vector2.RIGHT,Vector2.DOWN]:
+		var place=p+direction*(r-12)
+		txt("W" if direction.x<0 else ("E" if direction.x>0 else "S"),place.x-5,place.y+5,12,GOLD)
 	txt("N",p.x-6,p.y-r+18,14,GOLD)
 	if r>100:
 		txt("Północ • ruiny",278,220,15)
@@ -320,6 +329,7 @@ func hud():
 	for i in 3:
 		var v=[s.hp,s.mp,s.sp][i]
 		meter(120,54+i*20,184,16,v,["b23e51","2e71ba","328863"][i],str(int(v))+" / 100")
+	panel(25,129,111,29)
 	diamond(Vector2(41,143),7,GOLD)
 	txt(str(int(s.gold))+" zł",55,148,15,GOLD)
 	radar(Vector2(1164,110),85,1.43)
@@ -357,10 +367,14 @@ func hud():
 			txt("%.1f"%s.cd[i],x,672,16,WHITE,52)
 		if Rect2(x,642,52,48).has_point(get_local_mouse_position()) and mode=="hud":
 			panel(x-54,594,176,35)
-			txt(R.SKILLS[i]+" • "+str(R.COST[i]),x-54,617,14,GOLD,176)
+			txt(R.SKILLS[i]+" • "+str(R.COST[i])+(" WYT" if i<3 else " MP"),x-54,617,13,GOLD,176)
 	meter(357,697,565,6,int(s.xp)%100,"c89749","")
+	panel(940,681,132,29)
 	txt("PD  "+str(int(s.xp)%100)+" / 100",949,701,13,GOLD)
-	txt("I   Torba     J   Zadania     M   Mapa",1012,677,14,WHITE)
+	panel(976,638,290,38)
+	txt("I  Torba   J  Zadania   M  Mapa   Alt  Kursor",976,662,13,WHITE,290)
+	if s.flash>0:
+		draw_rect(Rect2(7,7,1266,706),Color("81c9ffa8") if s.block else Color("be2c4388"),false,14)
 	if s.dead>0: txt("Odrodzenie za "+str(ceili(s.dead)),390,374,29,WHITE,500,true)
 
 func slot(i):
@@ -395,10 +409,13 @@ func inventory():
 	elif i>=0 and all[i]:
 		var k=all[i]
 		panel(p.x-112,p.y-78,260,68)
-		txt(R.ITEMS[k],p.x-98,p.y-52,16,RARE[k])
+		txt(R.ITEMS[k]+" • "+["","Zwykły","Niezwykły","Rzadki","Epicki","Legendarny"][k],p.x-98,p.y-52,14,RARE[k])
 		txt(("Pancerz" if k in [2,4] else "Atak")+"  +"+str(R.VALUE[k]),p.x-98,p.y-27,14)
 
 func _input(e):
+	if e is InputEventKey and e.keycode==KEY_ALT and mode=="hud":
+		cursor=e.pressed
+		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if cursor else Input.MOUSE_MODE_CAPTURED
 	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and mode=="bag":
 		var i=index_at(get_local_mouse_position())
 		if e.pressed and i>=0:
@@ -433,4 +450,7 @@ func _input(e):
 			KEY_TAB: root.cycle()
 		if e.keycode>=KEY_0 and e.keycode<=KEY_9: root.send("skill",(e.keycode-KEY_0+9)%10)
 	if mode=="hud" and e is InputEventMouseButton and e.pressed and e.button_index==1:
-		if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED: root.send("skill",0)
+		if cursor:
+			for i in 10:
+				if Rect2(357+i*57,642,52,48).has_point(get_local_mouse_position()): root.send("skill",i)
+		elif Input.mouse_mode==Input.MOUSE_MODE_CAPTURED: root.send("skill",0)

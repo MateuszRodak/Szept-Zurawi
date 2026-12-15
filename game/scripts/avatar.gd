@@ -4,6 +4,8 @@ var phase := 0.0
 var limbs := []
 var model: Node3D
 var sword
+var trail
+var drawn=0.
 var beat=0.
 
 func spawn(id: int, state: Array, local: bool):
@@ -19,6 +21,21 @@ func spawn(id: int, state: Array, local: bool):
 	limbs[3].add_child(sword)
 	sword.position=Vector3(0,-.48,.06)
 	sword.rotation.x=1.1
+	trail=CPUParticles3D.new()
+	trail.local_coords=false
+	trail.emitting=false
+	trail.amount=38
+	trail.lifetime=.145
+	trail.gravity=Vector3.ZERO
+	trail.position.y=1.02
+	trail.mesh=SphereMesh.new()
+	trail.mesh.radius=.045
+	trail.mesh.height=.1
+	var glow=StandardMaterial3D.new()
+	glow.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color=Color("ffe7a7")
+	trail.mesh.material=glow
+	sword.add_child(trail)
 	if not local:
 		var tag := Label3D.new()
 		tag.text = state[4]
@@ -45,6 +62,9 @@ func _process(delta):
 	if goal.size()<11: return
 	sword.visible=goal[10]!=0
 	var action=goal[5]
+	drawn=move_toward(drawn,1. if sword.visible else 0.,delta*2)
+	sword.rotation.x=lerpf(2.9,1.1,drawn)
+	trail.emitting=sword.visible and action not in [0,3,4]
 	beat=beat+delta if action else 0.
 	var swing_t=sin(minf(PI,beat*(4 if action==2 else 9)))
 	model.rotation.z=lerp_angle(model.rotation.z,1.52 if goal[8]>0 else (-.25 if goal[9]>0 else 0.),alpha)

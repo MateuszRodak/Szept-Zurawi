@@ -12,7 +12,7 @@ var pitch := -.29
 
 func _ready():
 	sun = DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48,-34,0)
+	sun.rotation_degrees = Vector3(-37,-34,0)
 	sun.light_color = Color("ffe6bf")
 	sun.light_energy = .52
 	sun.shadow_enabled = true
@@ -72,8 +72,8 @@ func menu(enabled):
 func _process(_dt):
 	if preview.visible:
 		var t=Time.get_ticks_msec()*.00018
-		showcase.position=Vector3(-.2+.65*sin(t),1.2+.14*cos(t),10.45)
-		showcase.look_at(Vector3(-.26,1.26,6))
+		showcase.position=Vector3(-.2+.46*sin(t),1.2+.14*cos(t),10.88)
+		showcase.look_at(Vector3(-.26,1.08,6))
 
 func _input(event):
 	if event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:

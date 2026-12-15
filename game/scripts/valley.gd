@@ -11,6 +11,7 @@ const Realm = preload("res://scripts/realm.gd")
 const UI = preload("res://scripts/interface.gd")
 var realm=Realm.new()
 var hud
+var ambience
 var villagers=[]
 var beasts=[]
 var drops=[]
@@ -64,6 +65,9 @@ func _ready():
 		hud.probe=testing
 		layer.add_child(hud)
 		populate()
+		ambience=preload("res://scripts/atmosphere.gd").new()
+		add_child(ambience)
+		ambience.plants=terrain.flowers
 		multiplayer.connected_to_server.connect(connected)
 		multiplayer.connection_failed.connect(offline)
 		multiplayer.server_disconnected.connect(offline)
@@ -161,6 +165,7 @@ func _physics_process(delta):
 				if actors.has(event[0]): report.rpc_id(event[0],event)
 			realm.events.clear()
 		return
+	ambience.update(hud,delta)
 	if Input.is_key_pressed(KEY_F10):
 		get_tree().quit()
 	if network.get_connection_status()!=MultiplayerPeer.CONNECTION_CONNECTED:
@@ -197,7 +202,7 @@ func _physics_process(delta):
 		if elapsed>2.3 and walked.size()==2 and jumped.size()==2 and hud.lines.size()>=3:
 			print("PASS ",me," ",walked," ",jumped)
 			get_tree().quit()
-	var control=hud.mode=="hud"
+	var control=hud.mode=="hud" and not hud.cursor
 	intent.rpc_id(1,move if control else Vector2.ZERO,sprint and control,jump and control,control and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
 
 func connected():
@@ -223,7 +228,7 @@ func logout():
 	get_tree().reload_current_scene()
 
 func send(op,a=0,b=0):
-	if hud.active: request.rpc_id(1,op,a,b)
+	if hud.active: request.rpc_id(1,op,a,hud.target if op=="skill" else b)
 
 @rpc("any_peer","reliable")
 func request(op:String,a:int,b:int):
@@ -255,6 +260,7 @@ func report(event):
 	else:
 		hud.target=event[2]
 		hud.sound("hit")
+		burst(beasts[event[2]].position+Vector3.UP,Color("ffd982") if event[4] else Color("fff5d5"))
 		var tag=label3(beasts[event[2]],str(event[3])+(" !" if event[4] else ""),2.5)
 		tag.modulate=Color.ORANGE if event[4] else Color.WHITE
 		tag.font_size=75
@@ -287,6 +293,14 @@ func populate():
 		model.position=m.home
 		model.set_meta("tag",label3(model,"",2.32))
 		if m.kind==1: model.scale*=.79
+		var bar=label3(model,"━━━━━━",2.01)
+		bar.modulate=Color("f86d62")
+		bar.font_size=29
+		model.set_meta("bar",bar)
+		var player=model.find_child("AnimationPlayer",true,false)
+		model.set_meta("anim",player)
+		for anim in ["Walk","Idle","Strike"]:
+			player.get_animation(anim).loop_mode=Animation.LOOP_LINEAR
 		beasts.append(model)
 	for item in beasts+villagers: item.visible=false
 
@@ -294,8 +308,10 @@ func update_realm(s,mobs):
 	var me=visuals.get(multiplayer.get_unique_id())
 	if not me: return
 	if hud.stats.get("lock",0.)<=0 and s.lock>0: hud.sound("slash")
+	if hud.target>=0 and (mobs[hud.target].hp<=0 or mobs[hud.target].p.distance_to(me.position)>19): hud.target=-1
 	if hud.stats.get("flash",0.)<=0 and s.flash>0:
 		hud.sound("hit" if s.block else "growl")
+		if s.block: burst(me.position+Vector3.UP,Color("69cfff"))
 		view.camera.h_offset=.06
 		view.create_tween().tween_property(view.camera,"h_offset",0.,.17)
 	hud.stats=s
@@ -316,13 +332,17 @@ func update_realm(s,mobs):
 	for i in mobs.size():
 		var m=mobs[i]
 		var n=beasts[i]
+		if not m.hp and hud.mobs.size()>0 and n.rotation.z==0.: burst(n.position+Vector3.UP,Color("91e2c9"))
 		n.visible=m.hp>0 or m.timer>11
 		n.position=m.p
 		n.rotation.y=m.yaw
 		n.rotation.z=clampf((12-m.timer)*2,0,1.55) if m.hp==0 else 0
-		n.get_meta("tag").text=Realm.NAMES[m.kind]+"  •  "+str(m.kind+1)+"\n"+"━".repeat(ceili(10.*m.hp/m.max))+"   "+str(m.hp)
-		for part in ["LegL","LegR","ArmL","ArmR"]:
-			n.find_child(part,true,false).rotation.x=(sin(t*9)*.54*(1 if part in ["LegL","ArmR"] else -1) if m.walk else .04*sin(t*2))+(sin(m.swing*7)*1.6 if part.begins_with("Arm") else 0.)
+		n.get_meta("tag").text=Realm.NAMES[m.kind]+"  •  "+str(m.kind+1)+"    "+str(m.hp)+" / "+str(m.max)
+		n.get_meta("bar").text="━".repeat(ceili(10.*m.hp/m.max))
+		var player=n.get_meta("anim")
+		var action="Strike" if m.swing>0 else ("Walk" if m.walk else "Idle")
+		if player.current_animation!=action:
+			player.play(action,.09,2.1 if action=="Strike" else 1.)
 	while drops.size()>s.loot.size(): drops.pop_back().queue_free()
 	for i in s.loot.size():
 		if i>=drops.size(): drops.append(label3(self,"◆",0))
@@ -345,11 +365,13 @@ func photo(key):
 
 func gallery():
 	await photo("home")
+	if "--sizes" in args: await capture_sizes("menu")
 	hud.play()
 	await get_tree().create_timer(.5).timeout
 	if not hud.active:
 		get_tree().quit(1)
 		return
+	if "--sizes" in args: await capture_sizes("hud")
 	for page in ["hud","bag","quests","map","pause","settings"]:
 		hud.show_page(page)
 		await photo(page)
@@ -358,6 +380,7 @@ func gallery():
 func journey(p):
 	var move=Vector2.ZERO
 	var s=hud.stats
+	if clock%60==0: print("step ",stage," ",p)
 	if stage==0:
 		move=Vector2(1-p.x,1-p.z).normalized()
 		if hud.npc==0:
@@ -368,7 +391,9 @@ func journey(p):
 		stage=2
 	elif stage==2 and s.gear[1]==2:
 		move=Vector2(clampf(-p.x*2,-1,1),-1).normalized()
-		if p.z< -17: stage=3
+		if p.z< -17:
+			stage=3
+			photo("wolf")
 	elif stage==3:
 		if s.quests[1]>0:
 			stage=4
@@ -380,3 +405,47 @@ func journey(p):
 			get_tree().quit()
 		elif clock%12==0: send("pickup")
 	intent.rpc_id(1,move,true,false,false)
+
+func capture_sizes(prefix):
+	var viewport=SubViewport.new()
+	viewport.world_3d=get_viewport().world_3d
+	viewport.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+	add_child(viewport)
+	var cam=Camera3D.new()
+	viewport.add_child(cam)
+	var original=get_viewport().get_camera_3d()
+	cam.fov=original.fov
+	hud.get_parent().custom_viewport=viewport
+	for res in [Vector2i(1920,1080),Vector2i(2560,1440),Vector2i(3840,2160)]:
+		viewport.size=res
+		viewport.size_2d_override=Vector2i(1280,720)
+		viewport.size_2d_override_stretch=true
+		cam.global_transform=original.global_transform
+		await get_tree().create_timer(.25).timeout
+		await RenderingServer.frame_post_draw
+		var img=viewport.get_texture().get_image()
+		assert(img.get_size()==res)
+		img.save_png(ProjectSettings.globalize_path("res://../logs/"+prefix+str(res.x)+".png"))
+	hud.get_parent().custom_viewport=get_viewport()
+	viewport.queue_free()
+
+func burst(point,color):
+	if not hud.options[7]: return
+	var sparks=CPUParticles3D.new()
+	sparks.one_shot=true
+	sparks.amount=25
+	sparks.explosiveness=.98
+	sparks.gravity=Vector3.DOWN*6
+	sparks.lifetime=.48
+	sparks.spread=180
+	sparks.initial_velocity_min=1.
+	sparks.initial_velocity_max=3.
+	sparks.mesh=BoxMesh.new()
+	sparks.mesh.size=Vector3(.034,.12,.034)
+	var material=StandardMaterial3D.new()
+	material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color=color
+	sparks.mesh.material=material
+	sparks.position=point
+	sparks.finished.connect(sparks.queue_free)
+	add_child(sparks)
