@@ -81,14 +81,20 @@ func _process(_dt):
 		showcase.look_at(Vector3(-.26,1.08,6))
 
 var zoom=5.2
-var shoulder=0.
-func follow(p: Vector3, fighting=false):
+func _input(event):
+	if Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED: return
+	if event is InputEventMouseMotion:
+		yaw-=event.relative.x*sensitivity
+		pitch=clampf(pitch-event.relative.y*sensitivity,-1.15,.12)
+	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		zoom=clampf(zoom+(.55 if event.button_index==MOUSE_BUTTON_WHEEL_DOWN else -.55),2.1,8.5)
+
+func follow(p: Vector3):
 	var blend=1.-exp(-12.*get_process_delta_time())
 	arm.spring_length=lerpf(arm.spring_length,zoom,blend)
-	shoulder=lerpf(shoulder,1.14 if fighting else 0.,blend)
-	var target=p+Vector3.UP*1.52+Vector3.RIGHT.rotated(Vector3.UP,yaw)*shoulder
+	var target=p+Vector3.UP*1.52
 	arm.position=target if arm.position.distance_to(target)>3 else arm.position.lerp(target,blend)
-	arm.rotation=Vector3(clampf(pitch-shoulder*.41,-1.23,.12),yaw,0)
+	arm.rotation=Vector3(pitch,yaw,0)
 
 func direction():
 	var keys=[KEY_RIGHT,KEY_LEFT,KEY_DOWN,KEY_UP] if arrows else [KEY_D,KEY_A,KEY_S,KEY_W]

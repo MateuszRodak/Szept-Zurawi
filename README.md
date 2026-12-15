@@ -2,7 +2,7 @@
 Kubuntu x86_64. Po sklonowaniu uruchom ./setup.sh i ./import.sh. Wymagane Bash, curl, unzip, tar, xz, Python 3 i Git. Narzędzia trafiają do .local. Diagnostyka przez tools/check.sh. Zasoby są już w repozytorium.
 
 ## Uruchomienie lokalne
-W katalogu ~/MMORPG uruchom ./run_server.sh i poczekaj na READY. W osobnym terminalu z tego samego katalogu wykonaj ./run_client.sh. Powtórz dla drugiego gracza. Wybierz Graj. Esc otwiera menu bez zatrzymania świata, Alt pokazuje szczegóły. WASD porusza względem kamery, Shift przyspiesza, spacja skacze, F10 zamyka klienta. Serwer zatrzymasz przez Ctrl+C. Opcja ./run_client.sh --en tłumaczy nazwę osady, nowe panele pozostają polskie.
+W katalogu ~/MMORPG uruchom ./run_server.sh i poczekaj na READY. W osobnym terminalu z tego samego katalogu wykonaj ./run_client.sh. Powtórz dla drugiego gracza. Wybierz Graj. Esc otwiera menu bez zatrzymania świata, Alt udostępnia kursor. WASD porusza względem kamery, Shift przyspiesza, spacja skacze, F10 zamyka klienta. Serwer zatrzymasz przez Ctrl+C. Opcja ./run_client.sh --en tłumaczy nazwę osady, nowe panele pozostają polskie.
 
 ## Narzędzia
 - ./run_editor.sh otwiera edytor.
@@ -14,10 +14,10 @@ W katalogu ~/MMORPG uruchom ./run_server.sh i poczekaj na READY. W osobnym termi
 ## Dolina Mgieł • 0.4
 Uruchom skrót Szept Żurawi na pulpicie. Każdy klient wybiera własną postać. Podejdź do Mirosta na placu i wciśnij E. J pokazuje etap wyprawy, M mapę.
 
-- Obracaj się w stronę celu. Tab wybiera przeciwnika. Kliknięcie tła wykonuje cięcie, PPM osłania od przodu wyłącznie z założoną tarczą, Q wykonuje unik. Od poziomu 2 użyj 1 do ciężkiego ataku. Pod 2 jest wybrany zapas.
+- Obracaj się w stronę celu. Tab wybiera przeciwnika. LPM wykonuje zamach, PPM osłania od przodu wyłącznie z założoną tarczą, Q wykonuje unik. Od poziomu 2 użyj 1 do ciężkiego ataku. Pod 2 jest wybrany zapas.
 - F otwiera okno pobliskich łupów. Kliknij konkretną pozycję lub zbierz wszystko przez R. Sakiewki znikają po dwóch minutach.
 - I otwiera torbę. Dwuklik zakłada wyposażenie lub zużywa przedmiot. C pokazuje statystyki. U kupca zaznacz towar i potwierdź sprzedaż klawiszem Enter.
-- Enter otwiera czat. Alt pokazuje szczegóły. Otwarcie panelu nie zatrzymuje walki.
+- Enter otwiera czat. Alt udostępnia kursor. Otwarcie panelu nie zatrzymuje walki.
 
 ## 0.5 • The Living Valley
 Kreator pozwala zmieniać proporcje, twarz, włosy, oczy, skórę i kaftan. Przeciągnij postać i użyj kółka do zbliżenia. Podgląd w wyborze korzysta z ostatnich lokalnych danych po zalogowaniu. Kółko steruje też kamerą w świecie.
@@ -29,7 +29,9 @@ Od poziomu 2 na środku placu naciśnij C i wybierz drogę. Strażnik oszczędza
 ## Pierwsza służba • 0.5.1
 W kreatorze możesz losować imię, cały wygląd lub pojedyncze cechy. Na placu podejdź do Mirosta, a potem dostarcz list Żelisowi przy północnej bramie. Załóż kaftan w torbie. Opcjonalna próba obok Żelisa uczy reakcji na złoty sygnał. Esc → Pomoc i samouczek pozwala wyłączyć i wznowić podpowiedzi bez cofania fabuły. Alt wyświetla dodatkowe informacje.
 
-## 0.5.2 • Jeden wybrany cel
-Kursor jest widoczny. Przeciągnij tło lewym przyciskiem, aby obrócić kamerę. Kliknij przeciwnika, potem „Atakuj”, lub użyj dwukliku poza wioską. X, Esc, ręczny ruch, skok lub otwarcie panelu zatrzymują serię. Podejście działa do 19 m i kończy się także po utracie celu. Ikona broni wykonuje pojedynczy atak. Przytrzymaj ikonę tarczy lub PPM do obrony. Q przerywa automatyczne cięcie unikiem, a 1 zleca ciężki cios po zakończeniu bieżącego.
+## Sterowanie i walka
+Ruszaj myszą, by obrócić kamerę. Rolka zmienia odległość. W grze kursor jest przechwycony. Przytrzymaj Alt, aby korzystać z ikon. Otwarcie panelu zwalnia kursor, powrót do gry przywraca kamerę.
+
+LPM wykonuje zamach wyposażoną bronią, również w powietrze. Tab tylko zmienia wskazanie przeciwnika. W F9 możesz włączyć opcję „Automatyczny atak”. Domyślnie jest wyłączona. Trafienie ręcznym podstawowym atakiem rozpoczyna serię na trafionym przeciwniku. Samodzielnie wybierasz kierunek i utrzymujesz dystans. Obrócenie się plecami, przeszkoda lub zbyt duża odległość wstrzymują kolejne ciosy. X, Esc lub otwarcie panelu kończy serię. Po śmierci celu kolejna walka wymaga nowego trafienia LPM.
 
 Na dole po prawej są panele. K pozwala przypisać napar lub chleb do slotu 2. B otwiera warsztat po jego odblokowaniu w pobliżu Ruty. F9 otwiera ustawienia. Zapasów użyjesz także klikając je w torbie. Nowe postacie dostają dwa napary od Żelisa. Pierwsze użycie i dotarcie do etapu ruin pozwalają warzyć kolejne u Malwy. Podpowiedzi są zapamiętywane lokalnie dla każdej postaci. Esc → Pomoc i samouczek pozwala je zresetować.

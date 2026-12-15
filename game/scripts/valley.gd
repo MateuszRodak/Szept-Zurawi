@@ -120,7 +120,9 @@ func join(id):
 				realm.mobs[i].p=Vector3(35,0,35)
 				realm.mobs[i].home=Vector3(35,0,35)
 	if testing and "--focus-test" in args:
-		body.position=realm.mobs[0].home+Vector3.BACK*9.
+		body.position=realm.mobs[0].home+Vector3.BACK*2.
+		realm.senses[0].timer=20.
+		realm.mobs[0].wind=40.
 		var hero=realm.users[id]
 		hero.hp=72
 		hero.chapter=1
@@ -226,7 +228,7 @@ func _physics_process(delta):
 	var me := multiplayer.get_unique_id()
 	if not hud.active or not visuals.has(me):
 		return
-	view.follow(visuals[me].position,hud.target>=0)
+	view.follow(visuals[me].position)
 	var move: Vector2 = view.direction()
 	var sprint := Input.is_key_pressed(KEY_SHIFT)
 	var jump := Input.is_key_pressed(KEY_SPACE)
@@ -268,7 +270,7 @@ func connected():
 	elif testing: enter.rpc_id(1,str(multiplayer.get_unique_id()),"Kurier")
 
 @rpc("any_peer","reliable")
-func enter(key:String,title:String,look:int=0):
+func enter(key:String,title:String,look:int=0,automatic:bool=false):
 	if not server or key.length()>64 or title.length()>14 or title.is_empty(): return
 	var id=multiplayer.get_remote_sender_id()
 	if actors.has(id): return
@@ -280,6 +282,7 @@ func enter(key:String,title:String,look:int=0):
 		report.rpc_id(id,[id,"Nie można odczytać zapisu • zachowano oryginał"])
 		return
 	if realm.users[id].look<0: realm.users[id].look=clampi(look,0,16383)
+	realm.set_auto(realm.users[id],automatic)
 	join(id)
 
 func logout():
@@ -292,17 +295,22 @@ func send(op,a=0,b=0):
 		var actor=visuals[multiplayer.get_unique_id()]
 		actor.gesture="Gather" if op=="pickup" else "Greet"
 		actor.gesture_time=.8
-	if hud.active: request.rpc_id(1,op,a,hud.target if op=="skill" else b)
+	if hud.active: request.rpc_id(1,op,a,b,view.yaw+PI)
 
 @rpc("any_peer","reliable")
-func request(op:String,a:int,b:int):
+func request(op:String,a:int,b:int,angle:float):
 	var id=multiplayer.get_remote_sender_id()
 	if not server or not actors.has(id): return
-	if op=="focus":
-		realm.focus_on(id,actors[id],a)
+	if op=="auto_mode":
+		realm.set_auto(realm.users[id],a==1)
 		return
+	if op=="stop_series":
+		realm.stop_series(realm.users[id])
+		return
+	if not is_finite(angle): return
 	if clock-last_action.get(id,-5)<3: return
 	last_action[id]=clock
+	if op=="skill": actors[id].facing=wrapf(angle,-PI,PI)
 	realm.action(id,actors[id],op,a,b)
 
 @rpc("any_peer","reliable")
@@ -327,7 +335,7 @@ func report(event):
 		if hud.mode=="connecting": hud.show_page("home")
 		hud.notify(event[1])
 	else:
-		if hud.target<0 or hud.target==event[2]: hud.target=event[2]
+		if hud.target<0: hud.target=event[2]
 		hud.sound("hit",[.82,1.,1.32][hud.mobs[event[2]].kind if event[2]<hud.mobs.size() else 1])
 		burst(beasts[event[2]].position+Vector3.UP,Color("ffd982") if event[4] else Color("fff5d5"))
 		var tag=label3(beasts[event[2]],str(event[3])+(" !" if event[4] else ""),2.5)
@@ -392,8 +400,6 @@ func update_realm(s,mobs):
 	if hud.stats.get("flash",0.)<=0 and s.flash>0:
 		hud.sound("hit" if s.block else "growl")
 		if s.block: burst(me.position+Vector3.UP,Color("69cfff"))
-		view.camera.h_offset=.06
-		view.create_tween().tween_property(view.camera,"h_offset",0.,.17)
 	hud.stats=s
 	hud.mobs=mobs
 	hud.hero=me.position
@@ -473,26 +479,7 @@ func update_realm(s,mobs):
 		var road=absf(me.position.x-.63*sin(me.position.z*.38))<1.6 or me.position.length()<5.4
 		hud.sound("foot",(1.12 if road else .8)*randf_range(.96,1.04))
 
-func pick_enemy(screen):
-	var cam=view.camera
-	var best=-1
-	var distance=INF
-	for i in hud.mobs.size():
-		var m=hud.mobs[i]
-		var point=m.p+Vector3.UP*(.66 if m.kind==0 else .96)
-		if m.hp<=0 or cam.is_position_behind(point) or m.p.distance_to(hud.hero)>19: continue
-		var height=cam.unproject_position(point).distance_to(cam.unproject_position(point+Vector3.UP))
-		var offset=cam.unproject_position(point)-screen
-		offset.y*=.82 if m.kind==0 else .63
-		var d=cam.global_position.distance_to(point)
-		if offset.length()>maxf(14.,height*(.84 if m.kind==0 else .61)) or d>=distance: continue
-		if not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(cam.global_position,point)).is_empty(): continue
-		best=i
-		distance=d
-	return best
-
 func cycle():
-	hud.stop_focus()
 	var found=[]
 	for i in hud.mobs.size():
 		if hud.mobs[i].hp>0 and hud.mobs[i].p.distance_to(hud.hero)<17: found.append(i)
@@ -720,32 +707,58 @@ func check_markets():
 	return true
 
 func focus_test():
-	var p=view.camera.unproject_position(hud.mobs[0].p+Vector3.UP*.66)
-	var e=InputEventMouseButton.new()
-	e.position=p
-	e.button_index=1
-	e.pressed=true
-	hud._input(e)
-	assert(hud.target==0 and hud.auto_target()<0)
-	e.double_click=true
-	hud._input(e)
+	assert(hud.active and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED)
+	var key=InputEventKey.new()
+	key.pressed=true
+	key.keycode=KEY_F9
+	hud._input(key)
+	assert(hud.mode=="settings" and Input.mouse_mode==Input.MOUSE_MODE_VISIBLE)
+	for child in hud.get_children():
+		if child is Button and child.text.begins_with("Automatyczny atak"):
+			child.pressed.emit()
+			break
+	assert(hud.auto_enabled)
+	await photo("auto_settings")
+	key.keycode=KEY_ESCAPE
+	hud._input(key)
+	await get_tree().create_timer(.25).timeout
+	assert(hud.stats.auto_enabled and hud.stats.focus==-1 and hud.stats.pose==0)
+	var motion=InputEventMouseMotion.new()
+	motion.relative=Vector2(PI/view.sensitivity,0)
+	view._input(motion)
+	assert(abs(view.yaw+PI)<.01)
+	var click=InputEventMouseButton.new()
+	click.position=Vector2(640,360)
+	click.pressed=true
+	click.button_index=MOUSE_BUTTON_LEFT
+	hud._input(click)
+	await get_tree().create_timer(.23).timeout
+	assert(hud.stats.pose==1 and hud.target==-1)
+	await get_tree().create_timer(.8).timeout
+	assert(hud.mobs[0].hp==145 and hud.stats.focus==-1 and hud.stats.pose==0)
+	motion.relative=-motion.relative
+	view._input(motion)
+	hud._input(click)
+	await get_tree().create_timer(1.38).timeout
+	assert(hud.stats.focus==0 and hud.mobs[0].hp<127)
+	var before=hud.hero
+	var angle=view.yaw
+	key.keycode=KEY_TAB
+	hud._input(key)
+	assert(view.yaw==angle)
+	motion.relative=Vector2(PI/view.sensitivity,0)
+	view._input(motion)
+	await get_tree().create_timer(1.).timeout
+	assert(hud.stats.pose==0 and hud.hero.distance_to(before)<.1 and hud.stats.focus==0)
+	key.keycode=KEY_I
+	hud._input(key)
+	assert(Input.mouse_mode==Input.MOUSE_MODE_VISIBLE)
+	hud._input(click)
+	var prior=view.yaw
+	view._input(motion)
 	await get_tree().create_timer(.3).timeout
-	assert(hud.stats.focus==0)
-	hud.stop_focus()
-	await get_tree().create_timer(.18).timeout
-	assert(hud.stats.focus<0)
-	await click_panel(Vector2(640,116))
-	assert(hud.stats.focus==0)
-	await photo("pursuit")
-	var item=hud.buttons().filter(func(entry):return entry[0]=="drink")[0]
-	await click_panel(item[6].get_center())
-	assert(hud.count_item(17)==1 and hud.stats.cd[3]>0.)
-	await photo("autocombat")
-	for i in 160:
-		if hud.mobs[0].hp==0: break
-		await get_tree().create_timer(.1).timeout
-	assert(hud.mobs[0].hp==0 and hud.stats.focus<0)
-	await click_panel(hud.buttons()[0][6].get_center())
-	assert(hud.mode=="bag")
-	print("PASS select, double-click, interrupt, approach, potion, kill, no retarget, navigation")
+	assert(hud.stats.pose==0 and hud.stats.focus==-1 and view.yaw==prior)
+	hud._input(key)
+	assert(Input.mouse_mode==Input.MOUSE_MODE_CAPTURED)
+	print("PASS setting, captured mouse, empty swing, hit without Tab, repeat, turn, panel and return")
 	get_tree().quit()

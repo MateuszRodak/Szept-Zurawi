@@ -39,49 +39,39 @@ func forward(angle):
 func facing(angle,v,threshold):
 	return forward(angle).dot(Vector3(v.x,0,v.z).normalized())>=threshold
 
-func focus_on(id,body,index):
-	var u=users[id]
+# Only an actual manual hit can arm a series. Never accept a target from the client.
+func stop_series(u):
 	u.focus=-1
 	u.queued=-1
-	u.stuck=0.
-	if index<0 or index>=mobs.size() or not u.gear[0] or u.hp<=0: return
-	var m=mobs[index]
-	if m.hp>0 and body.position.distance_to(m.p)<=19. and not routes.safe(body.position):
-		u.focus=index
+	if not u.attack.is_empty():
+		u.attack.arm_series=false
+		if u.attack.get("automatic",false): u.attack.clear()
 
-func pursue(id,body,u,dt):
-	var m=mobs[u.focus]
-	var delta=m.p-body.position
-	if m.hp<=0 or u.hp<=0 or not u.gear[0] or delta.length()>19. or body.command.length_squared()>.001 or body.jump or routes.safe(body.position) or Time.get_ticks_msec()-body.last_input>350:
-		u.focus=-1
-		u.queued=-1
+func set_auto(u,enabled):
+	u.auto_enabled=enabled
+	if not enabled: stop_series(u)
+
+func can_hit(body,angle,m,k):
+	var offset=m.p-body.position
+	return m.hp>0 and offset.length()<=C.WEAPONS[k][1] and not routes.safe(body.position) and facing(angle,offset,.65 if k==7 else .36) and routes.clear(body.position,m.p)
+
+func continue_series(id,body,u):
+	var i=u.focus
+	if not u.auto_enabled or i>=mobs.size() or not C.WEAPONS.has(u.gear[0]):
+		stop_series(u)
 		return
-	if u.roll>0 or u.broken>0: return
-	if u.attack.is_empty(): body.facing=atan2(delta.x,delta.z)
-	if u.lock>0: return
-	body.stance=true
-	if u.block or u.guard and u.gear[2]==9: return
+	var m=mobs[i]
+	if m.hp<=0 or senses[i]["return"] or m.home.distance_to(body.position)>14. or Time.get_ticks_msec()-body.last_input>350:
+		stop_series(u)
+		return
+	if u.lock>0 or u.roll>0 or u.broken>0 or u.block or (u.guard and u.gear[2]==9) or u.outside>0 or not u.attack.is_empty(): return
 	var spec=C.WEAPONS[u.gear[0]]
-	if delta.length()>spec[1]-.18 or not routes.clear(body.position,m.p):
-		var next=routes.step(body.position,m.p,.35)
-		var heading=Vector2(next.x-body.position.x,next.z-body.position.z)
-		u.stuck=u.stuck+dt if body.speed<.18 else 0.
-		if u.stuck>1.8:
-			u.focus=-1
-			u.queued=-1
-			note(id,"Brak przejścia")
-			return
-		if heading.length()>.001:
-			body.facing=atan2(heading.x,heading.y)
-			body.override_move=heading.normalized()*clampf((delta.length()-spec[1]+.65)*4.,1.4,4.)
-		return
-	u.stuck=0.
 	if u.queued==1:
 		u.queued=-1
-		action(id,body,"skill",1,u.focus,true)
+		action(id,body,"skill",1,-1,true)
 		return
-	if u.cd[0]<=0 and u.sp>=spec[4] and u.outside<=0:
-		action(id,body,"skill",0,u.focus)
+	if u.cd[0]>0 or u.sp<spec[4] or not can_hit(body,body.facing,m,u.gear[0]): return
+	action(id,body,"skill",0,-1,true)
 
 func action(id,body,op,a,b,from_queue=false):
 	var u=users[id]
@@ -130,21 +120,10 @@ func action(id,body,op,a,b,from_queue=false):
 		if a!=2 or u.focus<0 or u.pose!=1 or u.sp<(16 if u.pathway==2 else 22): return
 		u.attack={}
 		u.chain=0.
-	if a==2 and u.focus>=0:
-		var offset=mobs[u.focus].p-body.position
-		body.facing=atan2(offset.x,offset.z)
-		u.queued=-1
+	if a==2: u.queued=-1
 	if a==1 and u.level<2: return
-	if a==1 and u.focus>=0:
-		var toward=mobs[u.focus].p-body.position
-		body.facing=atan2(toward.x,toward.z)
-		b=u.focus
 	var k=u.gear[0]
 	var practice=a==0 and u.chapter==1 and u.trained==0 and u.practice<=0 and body.position.distance_to(POS[3])<=2.4 and routes.safe(body.position)
-	if a!=2 and not practice and u.outside>0 and not routes.safe(body.position): return
-	if a!=2 and not practice and routes.safe(body.position):
-		note(id,"Wioska • walka za bramą")
-		return
 	if not k and a!=2:
 		note(id,"Załóż broń w torbie • I")
 		return
@@ -171,7 +150,10 @@ func action(id,body,op,a,b,from_queue=false):
 		return
 	u.combo=(u.combo%3+1) if a==0 and u.chain>0 else 1
 	u.chain=1.65 if a==0 else 0.
-	u.attack={"practice":practice,"wind":.61 if a else spec[3],"target":b,"dir":body.facing,"weapon":k,"heavy":a==1}
+	var automatic=from_queue and a==0
+	u.attack={"practice":practice,"automatic":automatic,"arm_series":u.auto_enabled and not from_queue and a==0,
+		"harmless":routes.safe(body.position) or u.outside>0,
+		"wind":.61 if a else spec[3],"target":u.focus if automatic else -1,"dir":body.facing,"weapon":k,"heavy":a==1}
 	body.heading=body.facing
 
 func strike(id,body):
@@ -184,6 +166,7 @@ func strike(id,body):
 			u.practice=1.65
 		else: note(id,"Stań przodem do Żelisa")
 		return
+	if swing.get("harmless",false): return
 	var k=swing.weapon
 	var spec=C.WEAPONS[k]
 	var target=-1
@@ -192,13 +175,11 @@ func strike(id,body):
 		if swing.target>=0 and i!=swing.target: continue
 		var m=mobs[i]
 		var v=m.p-body.position
-		if routes.safe(body.position) or m.hp<=0 or v.length()>best or not facing(swing.dir,v,.65 if k==7 else .36): continue
-		if not routes.clear(body.position,m.p): continue
+		if v.length()>best or not can_hit(body,swing.dir,m,k): continue
 		target=i
 		best=v.length()
 	if target<0:
 		u.chain=0.
-		note(id,"Chybienie • sprawdź kierunek i zasięg")
 		return
 	var m=mobs[target]
 	var crit=randf()<(.08 if 15 in u.gear else .06)
@@ -214,6 +195,8 @@ func strike(id,body):
 			note(id,"Garda • obejdź cel lub użyj ciężkiego ciosu")
 	m.hp=maxi(0,m.hp-dmg)
 	m.hit=.16
+	if swing.get("arm_series",false) and u.auto_enabled and m.hp>0:
+		u.focus=target
 	senses[target]["return"]=false
 	senses[target].lost=0.
 	senses[target].heal=0.
@@ -227,9 +210,7 @@ func defeat(i):
 	var ai=senses[i]
 	var k=m.kind
 	for u in users.values():
-		if u.focus==i:
-			u.focus=-1
-			u.queued=-1
+		if u.focus==i: stop_series(u)
 	ai.target=0
 	ai.lost=0.
 	ai.idle=0.
@@ -267,8 +248,7 @@ func tick(dt,actors):
 		for j in 4: u.cd[j]=maxf(0,u.cd[j]-dt)
 		while u.loot.size() and u.loot[0][4]<=now: u.loot.pop_front()
 		if u.hp<=0:
-			u.focus=-1
-			u.queued=-1
+			stop_series(u)
 			body.command=Vector2.ZERO
 			body.jump=false
 			if u.dead<=0:
@@ -283,10 +263,10 @@ func tick(dt,actors):
 			if u.attack.wind<=0: strike(id,body)
 		u.block=u.gear[2]==9 and u.guard and u.lock<=0 and u.broken<=0 and u.sp>=2 and Time.get_ticks_msec()-body.last_input<=350
 		body.stance=u.block or u.stance>0
-		if u.focus>=0: pursue(id,body,u,dt)
-		if u.sp<2 or body.stance: body.sprint=false
+		if u.focus>=0: continue_series(id,body,u)
+		if u.sp<2 or u.block: body.sprint=false
 		if u.roll>0: body.override_move=u.dash*(10. if u.pathway==2 else 8.)
-		elif u.block or u.lock>0: body.override_move=body.command*(1.4 if u.block else 1.95)
+		elif u.block: body.override_move=body.command*1.4
 		if u.block: u.sp-=dt*4
 		elif body.sprint and body.command.length()>.1:
 			u.sp-=dt*(7 if 12 in u.gear else 11)
@@ -312,6 +292,7 @@ func hurt(m,victim,body):
 	victim.hp=maxi(0,victim.hp-maxi(1,damage-victim.armor))
 	victim.flash=.2
 	if victim.hp==0:
+		stop_series(victim)
 		victim.dead=4.
 		victim.attack={}
 		victim.pose=0
@@ -367,7 +348,10 @@ func brain(i,dt,actors):
 		ai.lost=2.4
 	if ai.lost>0:
 		ai.lost=maxf(0.,ai.lost-dt)
-		if ai.lost<=0: ai["return"]=true
+		if ai.lost<=0:
+			ai["return"]=true
+			for courier in users.values():
+				if courier.focus==i: stop_series(courier)
 		return
 	var goal=m.home
 	var speed=3.

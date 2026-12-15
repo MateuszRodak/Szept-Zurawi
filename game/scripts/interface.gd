@@ -38,6 +38,7 @@ var page = 0
 var fade = 0.
 var probe = false
 var cursor = false
+var auto_enabled=false
 
 var look=0
 var records={}
@@ -57,6 +58,7 @@ func _ready():
 	records=config.get_value("game","records",{})
 	profiles=config.get_value("game","profiles",{})
 	selected=config.get_value("game","selected",selected)
+	auto_enabled=config.get_value("game","auto_attack",false)
 	options=config.get_value("game","options",options)
 	if not profiles.has(selected):
 		profiles[selected]=Crypto.new().generate_random_bytes(24).hex_encode()
@@ -72,6 +74,7 @@ func store():
 	config.set_value("game","profiles",profiles)
 	config.set_value("game","selected",selected)
 	config.set_value("game","options",options)
+	config.set_value("game","auto_attack",auto_enabled)
 	config.save("user://display.cfg")
 
 func apply_options():
@@ -158,6 +161,12 @@ func choose(title):
 	store()
 	show_page("home")
 
+func toggle_auto():
+	auto_enabled=not auto_enabled
+	if active: root.send("auto_mode",int(auto_enabled))
+	store()
+	show_page("settings")
+
 func change_option(i):
 	options[i]=(options[i]+1)%VALUES[i].size()
 	apply_options()
@@ -166,14 +175,12 @@ func change_option(i):
 
 func play():
 	if not online: return
-	root.enter.rpc_id(1,profiles[selected],selected,records.get(selected,[0])[0])
+	root.enter.rpc_id(1,profiles[selected],selected,records.get(selected,[0])[0],auto_enabled)
 	show_page("connecting")
 
 func show_page(next):
-	if active and mode=="hud" and next!="hud": stop_focus()
-	if next=="hud": focus_time=0.
+	if active and online and mode=="hud" and next!="hud": root.send("stop_series")
 	raising=false
-	orbit=false
 	tip_key=""
 	if initialized and next in ["bag","map","quests","loot","talk"]: learned("done_"+next)
 	for child in get_children():
@@ -188,7 +195,7 @@ func show_page(next):
 	cursor=false
 	drag=-1
 	fade=.22
-	if not probe: Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+	if not probe or "--focus-test" in root.args: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if next=="hud" else Input.MOUSE_MODE_VISIBLE
 	var track="trail" if active else "dusk"
 	if not probe and (not music.stream or not music.stream.resource_path.ends_with(track+".wav")):
 		music.stream=load("res://sound/"+track+".wav")
@@ -230,6 +237,7 @@ func show_page(next):
 			button("Domyślny",450,504,157,reset_look)
 			button("Utwórz",760,572,218,func(): create_hero(field.text),true)
 		"settings":
+			button("Automatyczny atak  •  "+("Wł." if auto_enabled else "Wył."),465,527,350,toggle_auto,false,36)
 			for i in SETTINGS.size():
 				button(SETTINGS[i]+"  •  "+VALUES[i][options[i]],293+355*(i%2),190+59*(i/2),336,change_option.bind(i))
 		"chat":
@@ -435,17 +443,17 @@ func guide():
 			var movement=hint_once("move","Pierwsza służba kuriera  ·  WASD — rusz na plac")
 			if movement: return movement
 		if not lessons.has("camera") and npc<0 and not stats.delivery:
-			var camera_tip=hint_once("camera","Przeciągnij widok lewym przyciskiem myszy.")
+			var camera_tip=hint_once("camera","Rozejrzyj się myszą.")
 			if camera_tip: return camera_tip
 		return hint_once("quests",objective()+"   ·   J — dziennik",9.)
 	if stats.chapter==1 and stats.safe and not stats.trained:
 		if 2 in stats.bag and stats.gear[1]!=2: return hint_once("bag","I  ·  Otwórz torbę i załóż kaftan od Żelisa")
-		if npc==3: return hint_once("lesson","Stań przy Żelisie i kliknij ikonę broni, aby rozpocząć próbę.")
+		if npc==3: return hint_once("lesson","Stań przy Żelisie i naciśnij LPM, aby rozpocząć próbę.")
 	if stats.hp<stats.maxhp and not stats.tonic_known and 17 in stats.bag:
 		var medicine=hint_once("medicine","Napar Malwy odnawia 40 HP. Kliknij fiolkę w torbie lub na pasku.")
 		if medicine: return medicine
 	if stats.chapter==1 and not stats.safe and not lessons.has("attack"):
-		return hint_once("fight","Kliknij wilka, by go wybrać. Dwuklik rozpoczyna autoatak.")
+		return hint_once("fight","Zwróć się ku wilkowi i wykonaj zamach lewym przyciskiem myszy.")
 	if stats.chapter==2 and npc!=1: return hint_once("smith","Odwiedź kuźnię Ruty na północnym zachodzie.")
 	return ""
 
@@ -458,7 +466,6 @@ func _process(dt):
 			lessons=config.get_value("guides",profiles[selected],{} if stats.chapter==0 else {"skip":true})
 		if mode=="hud":
 			tip_age+=dt
-			focus_time-=dt
 			if root.view.direction().length_squared()>.1: learned("move")
 			if stats.trained: learned("done_dodge")
 			if absf(yaw-initial_yaw)>.07: learned("camera")
@@ -523,7 +530,7 @@ func _draw():
 			txt("Kurier   /   "+selected,0,635,16,WHITE,492)
 			diamond(Vector2(50,682),5,Color("67e8b3") if online else GOLD)
 			txt("Serwer lokalny  •  "+("online" if online else "łączenie…"),65,687,14,DIM)
-			txt("v 0.5.2",350,687,14,GOLD)
+			txt("v 0.5.3",350,687,14,GOLD)
 	if active and not stats.is_empty() and mode in ["hud","chat"]: hud()
 	if mode not in ["home","hud","chat"]:
 		draw_rect(Rect2(0,0,1280,720),Color(0,.02,.05,.52))
@@ -539,7 +546,7 @@ func _draw():
 				for j in skills.size(): txt(skills[j],260,210+j*44,18,WHITE,760)
 				txt("Wybierz zapas do szybkiego użycia" if 17 in stats.bag or 18 in stats.bag else "Brak zapasów w torbie",260,406,16,GOLD,760)
 			"help":
-				var lines_help=["WASD • ruch      Przeciągnij LPM • widok      Kółko • odległość","E • rozmowa      J • dziennik      M • mapa i znacznik","I • torba      Dwuklik • załóż lub użyj      C • postać","Klik • cel     Dwuklik • autoatak     X / ruch • przerwij","F • obejrzyj łup      R • zbierz wszystko","Q • unik     1 • ciężki cios     2 • zapas     K • umiejętności","Klik w tło lub broń • cios ręczny     B • warsztat u Ruty"]
+				var lines_help=["WASD • ruch      Mysz • widok      Kółko • odległość","E • rozmowa      J • dziennik      M • mapa i znacznik","I • torba      Dwuklik • załóż lub użyj      C • postać","LPM • zamach     Tab • wybór     X • przerwij serię","F • obejrzyj łup      R • zbierz wszystko","Q • unik     1 • ciężki cios     2 • zapas     K • umiejętności","Alt • kursor     F9 • ustawienia autoataku     B • warsztat"]
 				if stats.gear[2]==9: lines_help.append("PPM • osłoń się tarczą od przodu")
 				for j in lines_help.size(): txt(lines_help[j],266,202+j*36,16,WHITE,748)
 			"credits":
@@ -717,10 +724,6 @@ func hud():
 		meter(496,49,288,16,100.*m.hp/m.max,"b53745",str(m.hp)+" / "+str(m.max))
 		if m.wind>0: meter(496,71,288,16,100.*(1.-m.wind/R.WIND[m.kind]),"c45824","ATAK")
 		else: txt("GARDA" if m.guard else "%.1f m"%hero.distance_to(m.p),475,85,13,GOLD,330)
-		if not s.safe and s.gear[0]:
-			var over=Rect2(568,99,144,34).has_point(get_local_mouse_position())
-			panel(568,99,144,34,Color("674134") if auto_target()==target else (Color("32615b") if over else INK))
-			txt("Przerwij" if auto_target()==target else "Atakuj",568,122,16,GOLD,144,true)
 	if mode=="chat" or chat_time>0:
 		panel(17,523,327,111,Color("051420ce"))
 		txt("LOKALNY    /    Enter",30,546,13,GOLD)
@@ -805,14 +808,13 @@ func _input(e):
 		if mouse_hud(e):
 			get_viewport().set_input_as_handled()
 			return
-		if mode=="hud" and e is InputEventMouseButton and e.pressed and e.button_index in [4,5]:
-			root.view.zoom=clampf(root.view.zoom+(.55 if e.button_index==5 else -.55),2.1,8.5)
 	if mode=="map" and e is InputEventMouseButton and e.pressed and e.button_index in [1,2]:
 		var point=(get_local_mouse_position()-Vector2(640,354))/3.55
 		if point.abs().x<=48 and point.abs().y<=48:
 			pin=point if e.button_index==1 else null
 	if e is InputEventKey and e.keycode==KEY_ALT and mode=="hud":
 		cursor=e.pressed
+		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if cursor else Input.MOUSE_MODE_CAPTURED
 
 	if mode in ["shop","loot","sale"] and e is InputEventMouseButton and e.pressed and not confirm:
 		if e.button_index==MOUSE_BUTTON_WHEEL_UP: page=maxi(0,page-1)
@@ -846,8 +848,8 @@ func _input(e):
 			return
 		if e.keycode==KEY_ESCAPE:
 			if mode=="offline": return
-			if mode=="hud" and auto_target()>=0:
-				stop_focus()
+			if mode=="hud" and stats.get("focus",-1)>=0:
+				root.send("stop_series")
 				return
 			if active: show_page("pause" if mode=="hud" else "hud")
 			elif mode not in ["offline","connecting"]: back()
@@ -871,7 +873,7 @@ func _input(e):
 				if nearby(): show_page("loot")
 			KEY_R:
 				if nearby(): root.send("pickup",0)
-			KEY_X: stop_focus()
+			KEY_X: root.send("stop_series")
 			KEY_Q:
 				learned("done_dodge")
 				root.send("skill",2)
@@ -896,14 +898,8 @@ func dialogue():
 	return R.TEXT[npc]
 
 var raising=false
-var orbit=false
-var press_point=Vector2.ZERO
-var dragged=false
-var clicked_enemy=-1
 var art={}
 var quick=17
-var pending_focus=-1
-var focus_time=0.
 const NAV=[["bag","Ekwipunek","I"],["hero","Postać","C"],["quests","Dziennik","J"],["map","Mapa","M"],["skills","Umiejętności","K"],["forge","Warsztat Ruty","B"],["settings","Ustawienia","F9"]]
 
 func count_item(k):
@@ -918,23 +914,6 @@ func set_quick(item):
 		config.set_value("quick",profiles[selected],item)
 		store()
 
-func auto_target():
-	return pending_focus if focus_time>0 else stats.get("focus",-1)
-
-func stop_focus():
-	if auto_target()>=0: root.send("focus",-1)
-	pending_focus=-1
-	focus_time=.2
-
-func engage():
-	if target<0 or stats.safe or not stats.gear[0]: return
-	if auto_target()==target:
-		stop_focus()
-	else:
-		pending_focus=target
-		focus_time=.22
-		root.send("focus",target)
-
 func buttons():
 	var result=[]
 	for nav in NAV:
@@ -947,7 +926,7 @@ func buttons():
 	var options=[]
 	if not s.safe or s.practice>0 or (s.chapter==1 and npc==3 and not s.trained):
 		if s.gear[0]:
-			options.append(["cut",s.gear[0],"Pojedynczy atak   ·   LPM",s.cd[0]/C.WEAPONS[s.gear[0]][2],0,""])
+			options.append(["cut",s.gear[0],"Zamach   ·   LPM   ·   "+("Seria aktywna" if s.focus>=0 else ("Autoatak po trafieniu" if auto_enabled else "Autoatak wyłączony")),s.cd[0]/C.WEAPONS[s.gear[0]][2],0,""])
 			if s.level>=2: options.append(["heavy","heavy","Ciężki atak   ·   1",s.cd[1]/3.8,0,"1"])
 		if s.gear[2]==9: options.append(["guard",9,"Przytrzymaj, aby osłonić się   ·   PPM",0.,0,""])
 		options.append(["dodge","dodge","Unik   ·   Q",s.cd[2]/2.3,0,""])
@@ -964,8 +943,8 @@ func strips():
 	var center=0.
 	for entry in buttons():
 		var rect=entry[6]
-		var over=rect.has_point(mouse)
-		var chosen=mode==entry[0] or (entry[0]=="guard" and stats.block) or (entry[0]=="cut" and auto_target()>=0) or (entry[0]=="heavy" and stats.queued==1)
+		var over=(mode!="hud" or cursor) and rect.has_point(mouse)
+		var chosen=mode==entry[0] or (entry[0]=="guard" and stats.block) or (entry[0]=="cut" and stats.focus>=0) or (entry[0]=="heavy" and stats.queued==1)
 		var pressed=over and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 		var pos=rect.position
 		var size_px=rect.size.x
@@ -998,9 +977,7 @@ func strips():
 
 func trigger(key):
 	match key:
-		"cut":
-			stop_focus()
-			root.send("skill",0)
+		"cut": root.send("skill",0)
 		"guard": raising=true
 		"dodge": root.send("skill",2)
 		"heavy": root.send("skill",1)
@@ -1009,21 +986,13 @@ func trigger(key):
 		_: show_page("hud" if mode==key else key)
 
 func mouse_hud(e):
-	if e is InputEventMouseMotion and orbit:
-		if press_point.distance_to(e.position)>4: dragged=true
-		if dragged:
-			root.view.yaw-=e.relative.x*root.view.sensitivity
-			root.view.pitch=clampf(root.view.pitch-e.relative.y*root.view.sensitivity,-1.15,.12)
-		return true
-	if not e is InputEventMouseButton: return false
-	if e.button_index!=1: return false
+	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT: return false
 	if not e.pressed:
 		raising=false
-		if orbit:
-			orbit=false
-			if mode=="hud" and not dragged and auto_target()<0: root.send("skill",0)
-			return true
 		return false
+	if mode=="hud" and not cursor:
+		if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED: trigger("cut")
+		return true
 	for entry in buttons():
 		if entry[6].has_point(e.position):
 			trigger(entry[0])
@@ -1036,9 +1005,6 @@ func mouse_hud(e):
 			root.send("talk",npc)
 			show_page("talk")
 			return true
-	if target>=0 and not stats.safe and stats.gear[0] and Rect2(568,99,144,34).has_point(e.position):
-		engage()
-		return true
 	if nearby() and Rect2(424,497,432,77).has_point(e.position):
 		show_page("loot")
 		return true
@@ -1052,15 +1018,4 @@ func mouse_hud(e):
 	if Rect2(955,254,310,78).has_point(e.position) and (cursor or stats.chapter>0 and not stats.safe and target<0):
 		show_page("quests")
 		return true
-	var index=root.pick_enemy(e.position)
-	if index>=0:
-		if auto_target()>=0 and auto_target()!=index: stop_focus()
-		target=index
-		if e.double_click and clicked_enemy==index and auto_target()!=index: engage()
-		clicked_enemy=index
-		return true
-	clicked_enemy=-1
-	press_point=e.position
-	orbit=true
-	dragged=false
-	return true
+	return false
