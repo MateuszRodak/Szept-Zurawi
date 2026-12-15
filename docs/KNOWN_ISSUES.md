@@ -1,0 +1,2 @@
+# Ograniczenia
+Paski zdrowia i many mają wartości demonstracyjne. Brak kont, zapisu, czatu, menu i mechanik RPG. Identyfikatory kurierów są tymczasowe. Po utracie połączenia uruchom klienta ponownie. Animacja segmentowa bez szkieletu, faza kroku lokalna. Kolizje uproszczone, domy bez wnętrz, obrzeża ograniczone niewidoczną ścianą. Brak kolizji gracz–gracz w geometrii kamery klienta. Test automatyczny podaje wektor ruchu zamiast fizycznych klawiszy i nie sprawdza czułości myszy. Brak testów pod obciążeniem. PCK wymaga silnika.

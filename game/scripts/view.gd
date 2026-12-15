@@ -34,7 +34,8 @@ func _ready():
 	var camera := Camera3D.new()
 	camera.fov = 63
 	arm.add_child(camera)
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if not "--probe" in OS.get_cmdline_user_args() and get_window().has_focus():
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var panel := ColorRect.new()

@@ -1,0 +1,4 @@
+# Jedna strefa
+Valley.tscn ma ten sam układ RPC na obu końcach. Tryb --server uruchamia bezokienkowy proces Godot z ENet na 127.0.0.1 UDP 31875, limit 16 połączeń. Test używa 31876. Terrain odtwarza przeszkody z ustalonego ziarna bez modeli na serwerze.
+Klient przesyła kierunek, bieg i skok kanałem 1. Nadawcę ustala Godot. Serwer odrzuca niefinitywne lub za długie wektory i nadmiarowe komendy w takcie. Po 350 ms bez wejścia zatrzymuje ruch. Motor symuluje grawitację i kolizje w 60 Hz. Co trzeci takt kanał 2 przenosi pełny stan. Avatar interpoluje pozycję i obrót, odtwarza gesty lokalnie. Odłączenie usuwa ciało i reprezentację z następnej migawki.
+Dalszy podział na regiony wymaga filtrowania migawek według odległości, stabilnego ID postaci i osobnej warstwy zapisu po stronie serwera. Numer połączenia nie jest tożsamością gracza.

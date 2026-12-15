@@ -1,2 +1,3 @@
 0 — zainstalowano narzędzia i wygenerowano 5 zestawów BLEND/GLB/PNG. Import GLB zakończony, scena wymaga skryptu valley.gd.
 1 — scena uruchomiona graficznie, sprawdzono zrzut. Test ruchu 160 taktów, wysokość 1,23 m, ściana x=6,35. Ponowny import bez błędów.
+2 — 15.12.2026. Pierwsze kryterium multiplayer spełnione. Po poprawie typu Vector2 i konfliktu X11 NO GRAB ./run_tests.sh przeszedł bez błędów. Serwer odnotował dwa JOIN i dwa LEFT, oba klienty potwierdziły ruch, animację i skok obu awatarów. Sprawdzono oba obrazy docs/client-a.png i docs/client-b.png. ./build.sh oraz start serwera z PCK zakończone powodzeniem. Procesy testowe zakończone. Pozostałe prace w NEXT_STEPS.md.

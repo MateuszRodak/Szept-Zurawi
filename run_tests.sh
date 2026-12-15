@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+mkdir -p logs
+./import.sh >logs/import 2>&1
+if grep ERROR logs/import; then exit 1; fi
+.local/godot --headless --path game -s scripts/check_motion.gd
+./run_multiplayer_test.sh
