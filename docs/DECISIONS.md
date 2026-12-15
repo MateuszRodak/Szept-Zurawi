@@ -1,0 +1,2 @@
+# Decyzje
+Kubuntu 24.04.3, Ryzen 3 2200G 4C/4T, 5,7 GiB RAM, 390 GiB wolnego dysku. amdgpu i Mesa 25.2.8, RX 6500 XT 4 GB oraz Vega 8, RADV Vulkan 1.4.318, OpenGL 4.6. Compatibility 720p, MSAA 2× i limit 60 FPS ze względu na pamięć przy dwóch procesach klienta. Godot 4.8 stable i Blender 4.5.18 LTS lokalnie z kontrolą SHA-256. Python 3.12.3 z SQLite 3.45.1 oraz Git 2.43 systemowe. Małe źródła skompresowane w Git, LFS niedostępny, rozważyć przy teksturach.

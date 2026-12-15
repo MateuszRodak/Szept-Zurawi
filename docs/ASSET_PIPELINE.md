@@ -1,0 +1,2 @@
+# Produkcja
+./generate_assets.sh uruchamia blender/scripts/forge.py w tle, zapisuje źródła w blender/models, GLB w game/assets i podglądy Cycles w blender/previews. Następnie Godot importuje GLB. Przed regeneracją zapisz własne zmiany w Git, pliki generowane są zastępowane. Oś Z Blendera przechodzi w Y Godot. Początek w podstawie. Zachowaj nazwy ArmL, ArmR, LegL, LegR. Materiały jednobarwne bez map UV. Podglądy mają osobne światło poza eksportem.

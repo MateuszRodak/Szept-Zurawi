@@ -1,0 +1,7 @@
+.local/
+.godot/
+logs/
+builds/
+*.blend[0-9]*
+*.sqlite*
+__pycache__/

@@ -1,0 +1,6 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+mkdir -p blender/{models,previews} game/assets
+.local/blender -b --factory-startup --python-exit-code 1 -P blender/scripts/forge.py
+./import.sh
