@@ -49,17 +49,19 @@ func combat():
 	var player=other.users[7]
 	p.position=Vector3(0,0,-18)
 	var wolf=other.mobs[0]
+	wolf.p=Vector3(0,0,-20)
+	player.gear[2]=9
 	wolf.yaw=0.
 	player.block=true
 	other.hurt(wolf,player,p)
-	check(player.hp==114 and player.sp==90,"directional guard")
+	check(player.hp==116 and player.sp==90,"directional guard")
 	p.facing=0.
 	other.hurt(wolf,player,p)
-	check(player.hp==101,"unprotected back")
+	check(player.hp==103,"unprotected back")
 	player.block=false
 	other.action(7,p,"skill",2,0)
 	other.hurt(wolf,player,p)
-	check(player.hp==101 and player.sp==68,"dodge window")
+	check(player.hp==103 and player.sp==68,"dodge window")
 	player.roll=0
 	player.hp=1
 	other.hurt(wolf,player,p)
@@ -128,6 +130,8 @@ func campaign():
 	p.position=r.POS[0]
 	r.action(7,p,"talk",0,0)
 	r.action(7,p,"talk",0,0)
+	p.position=r.POS[3]
+	r.action(7,p,"talk",3,0)
 	check(u.gold==7 and u.xp==50 and u.bag[0]==2,"letter once")
 	r.action(7,p,"swap",0,30)
 	check(u.gear[0]==1,"reject invalid gear")

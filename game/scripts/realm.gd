@@ -21,11 +21,11 @@ var senses=[]
 func _init():
 	for i in 12:
 		var k=i/5
-		var point=[Vector2(0,-20),Vector2(-10,-24),Vector2(10,-25),Vector2(-15,-34),Vector2(13,-35),Vector2(0,20),Vector2(-10,26),Vector2(11,26),Vector2(-5,36),Vector2(7,39),Vector2(-4,-42),Vector2(6,-43)][i]
+		var point=[Vector2(0,-25),Vector2(-10,-24),Vector2(10,-25),Vector2(-15,-34),Vector2(13,-35),Vector2(0,20),Vector2(-10,26),Vector2(11,26),Vector2(-5,36),Vector2(7,39),Vector2(-4,-42),Vector2(6,-43)][i]
 		var p=Vector3(point.x,0,point.y)
 		mobs.append({"kind":k,"p":p,"home":p,"hp":HP[k],"max":HP[k],"yaw":0.,"walk":false,"wind":0.,"guard":false,"hit":0.,"fade":0.})
 		assists.append({})
-		senses.append({"timer":0.,"target":0,"return":false,"respawn":0.,"alert":0.,"retreat":0.,"used":false,"holds":0.,"idle":0.})
+		senses.append({"lost":0.,"heal":0.,"timer":0.,"target":0,"return":false,"respawn":0.,"alert":0.,"retreat":0.,"used":false,"holds":0.,"idle":0.})
 
 func setup():
 	for m in mobs:
@@ -42,6 +42,14 @@ func facing(angle,v,threshold):
 func action(id,body,op,a,b):
 	var u=users[id]
 	if u.hp<=0: return
+	if op=="training" and a in [0,1]:
+		u.practice=0.
+		u.trained=a
+		save_user(id)
+		return
+	if op=="brew" and u.chapter>=4 and body.position.distance_to(POS[4])<3:
+		produce(id,[17,2,[25]],3,"Malwa")
+		return
 	if op=="craft" and body.position.distance_to(POS[1])<3:
 		forge(id,a)
 		return
@@ -51,7 +59,11 @@ func action(id,body,op,a,b):
 		note(id,PATHS[a])
 		return
 	if op=="talk" and a>=0 and a<5 and body.position.distance_to(POS[a])<3:
-		if a==0: progress(id,5 if u.chapter==5 else 0)
+		if a==0 and u.chapter==0 and not u.delivery:
+			u.delivery=1
+			save_user(id)
+		elif a==3 and u.chapter==0 and u.delivery: progress(id,0)
+		elif a==0 and u.chapter==5: progress(id,5)
 		if a==1:
 			progress(id,2)
 			if not u.gear[0] and not u.bag.any(func(k): return k in C.WEAPONS and C.D[k][2]<=u.level):
@@ -69,7 +81,9 @@ func action(id,body,op,a,b):
 	if op!="skill" or a<0 or a>2 or u.lock>0 or u.cd[a]>0 or u.broken>0: return
 	if a==1 and u.level<2: return
 	var k=u.gear[0]
-	if a!=2 and routes.safe(body.position):
+	var practice=a==0 and u.chapter==1 and u.trained==0 and u.practice<=0 and body.position.distance_to(POS[3])<=2.4 and routes.safe(body.position)
+	if a!=2 and not practice and u.outside>0 and not routes.safe(body.position): return
+	if a!=2 and not practice and routes.safe(body.position):
 		note(id,"Wioska • walka za bramą")
 		return
 	if not k and a!=2:
@@ -88,18 +102,29 @@ func action(id,body,op,a,b):
 	u.cd[a]=[spec[2],3.8,2.3][a]
 	u.lock=[spec[2]-.1,1.08,.44][a]
 	if a==2:
+		if u.practice>0 and u.practice<.47:
+			u.trained=1
+			u.practice=0.
+			save_user(id)
+			note(id,"Żelis • W samą porę. Możesz ruszać na trakt.")
 		u.roll=.32
 		u.dash=body.command.normalized() if body.command.length()>.1 else -Vector2(sin(body.facing),cos(body.facing))
 		return
 	u.combo=(u.combo%3+1) if a==0 and u.chain>0 else 1
 	u.chain=1.65 if a==0 else 0.
-	u.attack={"wind":.61 if a else spec[3],"target":b,"dir":body.facing,"weapon":k,"heavy":a==1}
+	u.attack={"practice":practice,"wind":.61 if a else spec[3],"target":b,"dir":body.facing,"weapon":k,"heavy":a==1}
 	body.heading=body.facing
 
 func strike(id,body):
 	var u=users[id]
 	var swing=u.attack
 	u.attack={}
+	if swing.get("practice",false):
+		if u.trained: return
+		if body.position.distance_to(POS[3])<=2.5 and facing(swing.dir,POS[3]-body.position,.28):
+			u.practice=1.65
+		else: note(id,"Stań przodem do Żelisa")
+		return
 	var k=swing.weapon
 	var spec=C.WEAPONS[k]
 	var target=-1
@@ -130,6 +155,10 @@ func strike(id,body):
 			note(id,"Garda • obejdź cel lub użyj ciężkiego ciosu")
 	m.hp=maxi(0,m.hp-dmg)
 	m.hit=.16
+	senses[target]["return"]=false
+	senses[target].lost=0.
+	senses[target].heal=0.
+	senses[target].idle=0.
 	assists[target][id]=now
 	events.append([id,"",target,dmg,crit])
 	if m.hp==0: defeat(target)
@@ -138,6 +167,9 @@ func defeat(i):
 	var m=mobs[i]
 	var ai=senses[i]
 	var k=m.kind
+	ai.target=0
+	ai.lost=0.
+	ai.idle=0.
 	ai.respawn=randf_range(RESPAWN[k][0],RESPAWN[k][1])
 	m.fade=1.
 	m.wind=0.
@@ -149,7 +181,10 @@ func defeat(i):
 		var gold=[0,randi_range(2,6) if randf()<.65 else 0,randi_range(4,9)][k]
 		gain(id,xp,gold)
 		note(id,"+%d PD"%xp+("   •   +%d zł"%gold if gold else ""))
-		spawn_loot(id,m.p,C.roll(k))
+		var drops=C.roll(k)
+		if k==0 and users[id].chapter==1 and users[id].quests[1]==0 and not drops.any(func(entry): return entry[0]==19):
+			drops.append([19,1])
+		spawn_loot(id,m.p,drops)
 		progress(id,[1,3,4][k])
 		save_user(id)
 	assists[i].clear()
@@ -161,6 +196,10 @@ func tick(dt,actors):
 		var body=actors[id]
 		body.override_move=null
 		body.stance=false
+		u.outside=.6 if routes.safe(body.position) else maxf(0,u.outside-dt)
+		if u.practice>0:
+			u.practice=maxf(0,u.practice-dt)
+			if u.practice<=0: note(id,"Żelis • Spróbuj ponownie. Unik na złoty sygnał.")
 		for field in ["lock","chain","roll","flash","dead","rest","broken","stance"]: u[field]=maxf(0,u[field]-dt)
 		for j in 4: u.cd[j]=maxf(0,u.cd[j]-dt)
 		while u.loot.size() and u.loot[0][4]<=now: u.loot.pop_front()
@@ -177,7 +216,7 @@ func tick(dt,actors):
 			u.attack.wind-=dt
 			body.facing=u.attack.dir
 			if u.attack.wind<=0: strike(id,body)
-		u.block=u.guard and u.lock<=0 and u.broken<=0 and u.sp>=2 and Time.get_ticks_msec()-body.last_input<=350
+		u.block=u.gear[2]==9 and u.guard and u.lock<=0 and u.broken<=0 and u.sp>=2 and Time.get_ticks_msec()-body.last_input<=350
 		body.stance=u.block or u.stance>0
 		if u.sp<2 or body.stance: body.sprint=false
 		if u.roll>0: body.override_move=u.dash*(10. if u.pathway==2 else 8.)
@@ -195,7 +234,7 @@ func hurt(m,victim,body):
 	if routes.safe(body.position) or v.length()>REACH[m.kind] or not facing(m.yaw,v,.5) or not routes.clear(m.p,body.position): return
 	if victim.roll>.075: return
 	var damage=POWER[m.kind]
-	if victim.block and facing(body.facing,-v,.35):
+	if victim.gear[2]==9 and victim.block and facing(body.facing,-v,.35):
 		victim.sp=maxf(0,victim.sp-(6 if victim.pathway==1 else 10))
 		victim.rest=.65
 		if victim.pathway==1 and 9 in victim.gear:
@@ -203,7 +242,7 @@ func hurt(m,victim,body):
 			senses[index].timer+=.85
 			senses[index].retreat=.54
 		if victim.sp==0: victim.broken=1.1
-		damage=ceili(damage*(.28 if 9 in victim.gear else .45))
+		damage=ceili(damage*.28)
 	victim.hp=maxi(0,victim.hp-maxi(1,damage-victim.armor))
 	victim.flash=.2
 	if victim.hp==0:
@@ -242,18 +281,28 @@ func brain(i,dt,actors):
 	var previous=ai.target
 	ai.target=0
 	var best=0.
-	if not ai["return"]:
+	if not ai["return"] or m.p.distance_to(m.home)<12.:
 		for id in users:
 			var p=actors[id].position
 			var d=p.distance_to(m.p)
 			if users[id].hp<=0 or routes.safe(p) or p.distance_to(m.home)>14: continue
-			var seen=id==previous or assists[i].has(id) or ai.alert>0
+			var seen=id==previous or now-assists[i].get(id,-100.)<4. or ai.alert>0
 			if not seen and (d>[7.,7.8,8.][k] or not routes.clear(m.p,p)): continue
 			var score=18-d+(3 if id==previous else 0)+(5 if assists[i].has(id) else 0)
 			if score>best:
 				best=score
 				ai.target=id
-	if previous and not ai.target: ai["return"]=true
+	if ai.target:
+		ai.lost=0.
+		ai.idle=0.
+		ai.heal=0.
+		ai["return"]=false
+	elif previous:
+		ai.lost=2.4
+	if ai.lost>0:
+		ai.lost=maxf(0.,ai.lost-dt)
+		if ai.lost<=0: ai["return"]=true
+		return
 	var goal=m.home
 	var speed=3.
 	if not ai.target:
@@ -261,9 +310,15 @@ func brain(i,dt,actors):
 			if m.p.distance_to(m.home)<.45:
 				ai["return"]=false
 				ai.used=false
-				m.hp=m.max
+				ai.idle=0.
+				ai.heal=0.
 				assists[i].clear()
 		else:
+			ai.idle+=dt
+			if ai.idle>=4. and m.hp<m.max:
+				ai.heal+=dt*m.max*.065
+				m.hp=mini(m.max,m.hp+int(ai.heal))
+				ai.heal-=int(ai.heal)
 			goal.x+=1.2*sin(now*.56+i)
 			speed=.85
 	elif actors.has(ai.target):
@@ -304,7 +359,13 @@ const PLANS=[[14,3,[19,20]],[11,4,[19]],[9,6,[23,19]],[15,9,[23,24]],[16,12,[25,
 func forge(id,index):
 	if index<0 or index>=PLANS.size(): return
 	var u=users[id]
-	var recipe=PLANS[index]
+	if u.chapter<3:
+		note(id,"Porozmawiaj z Rutą po zabezpieczeniu traktu")
+		return
+	produce(id,PLANS[index],1,"Ruta")
+
+func produce(id,recipe,amount,owner):
+	var u=users[id]
 	var item=recipe[0]
 	if u.level<C.D[item][2] or u.gold<recipe[1]:
 		note(id,"Sprawdź poziom i koszt pracy")
@@ -316,11 +377,11 @@ func forge(id,index):
 			note(id,"Brakuje • "+C.D[ingredient][0])
 			return
 		take(draft,place)
-	if not give(draft,item):
+	if not give(draft,item,amount):
 		note(id,"Zwolnij miejsce w torbie")
 		return
 	u.gold-=recipe[1]
 	u.bag=draft.bag
 	u.qty=draft.qty
 	save_user(id)
-	note(id,"Ruta wykonała • "+C.D[item][0])
+	note(id,owner+" • "+C.D[item][0]+" ×"+str(amount))

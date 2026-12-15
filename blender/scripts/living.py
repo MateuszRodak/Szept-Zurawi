@@ -1,6 +1,6 @@
 from pathlib import Path
 exec(Path(__file__).with_name('couriers.py').read_text().split('def finish_body')[0])
-from mathutils import Euler
+from mathutils import Euler, Matrix
 start()
 skin='c68261';hair='402438';eye='47a594';coat='157375';trim='eab864';boot='432538';linen='eed3a0'
 s=b.context.scene
@@ -32,6 +32,7 @@ for d,k in sides:
     for i in range(5):
         y=-.076+i*.019
         bone('Digit%d'%i+k,(d*.295,y,.802),(d*.27,y-.01,.748),'Hand'+k)
+bone('Grip',(-.282,-.065,.798),(-.282,-.065,.918),'HandR')
 b.ops.object.mode_set(mode='OBJECT')
 rig.show_in_front=True
 objects=[]
@@ -155,22 +156,31 @@ for action in 'Idle Walk Run Sprint Back Left Right Turn Jump Fall Land Dodge Gu
                 if action=='Dodge':dx=.12*pulse;a['Chest']=(.2*v,-.65*v,0)
                 if action=='Death':a['Hips']=(-1.54*v,0,0);dz=-.759*v;leg=shin=0
             elif action=='Guard':
-                arm=-.75;el=-1.42;leg=-.32;shin=.54;dz=-.045;a['Chest']=(.17,0,-.4)
+                arm=-.88 if d>0 else -.24;el=-.69 if d>0 else -.34
+                wide=.13 if d>0 else .19
+                leg=-.32;shin=.54;dz=-.045;a['Chest']=(.095,0,-.18)
             elif action=='Hurt':a['Chest']=(-.51*pulse,.12*pulse,.15*pulse)
             elif action in ['Greet','Draw','Sheathe'] and d<0:
                 arm=-1.33*pulse;el=-1.13*pulse;wide=.36*w
             elif action in ['Slash','Reverse','Thrust','Cleave','Great','Heavy']:
                 # Frame 13 is contact. Lead with the pelvis, then follow through.
                 prep=sin(min(1,t*2)*pi);strike=sin(pi*t)**4
-                turn=(-1 if action=='Reverse' else 1)*(prep-.72*max(0,-w))
-                scale=1.22 if action in ['Great','Heavy'] else .84
-                a['Hips']=(0,0,.32*turn);a['Chest']=(.24*strike,0,.55*turn*scale)
-                leg=-.29*pulse+d*.21*strike;shin=.4*pulse;dz=-.04*pulse
+                sign=-1 if action=='Reverse' else 1
+                arc=sign*(sin(t*2*pi)*pulse)
+                across=action in ['Slash','Reverse']
+                heavy=action in ['Great','Heavy','Cleave']
+                a['Hips']=(.055*strike,.032*arc,-.37*arc)
+                a['Spine']=(.09*strike,0,-.21*arc)
+                a['Chest']=(.09*strike-.12*prep,.095*arc,-.31*arc)
+                a['Head']=(-.13*strike,0,.54*arc)
+                leg=-.38*pulse+d*.21*strike;shin=.52*pulse;dz=-.062*pulse;dx=-.048*arc
                 if d<0 or action=='Great':
-                    arm=-1.21*strike-(2.56 if action in ['Cleave','Great','Heavy'] else .53)*prep
-                    el=-.25-.77*prep
-                    wide=.61*turn if action in ['Slash','Reverse'] else d*.36*strike if action=='Great' else .04
-                    if action=='Thrust':arm=-1.48*strike+.52*prep;el=-.09-.98*prep
+                    arm=-1.06*strike-(2.22 if heavy else .84)*prep-.35*max(0,-w)
+                    el=-.25-.64*prep-.16*max(0,-w)
+                    wide=.68*arc if across else d*(.42*strike+.36*prep) if action=='Great' else .04
+                    if action=='Thrust':arm=-1.28*strike+.32*prep;el=-.13-.91*prep
+                    a['Collar'+k]=(-.08*pulse,0,-.14*arc)
+                    a['Hand'+k]=(.14*prep-.16*strike,.21*arc,.16*arc)
                 else:arm=.41*strike;wide=-.42*pulse
             a.update({'Thigh'+k:(leg,ab,0),'Shin'+k:(shin,0,0),'Foot'+k:(foot,0,0),'Arm'+k:(arm,wide,0),'Elbow'+k:(el,0,0)})
         for key,angles in a.items():
@@ -178,6 +188,62 @@ for action in 'Idle Walk Run Sprint Back Left Right Turn Jump Fall Land Dodge Gu
             p.rotation_quaternion=q.inverted()@Euler(angles).to_quaternion()@q
             p.keyframe_insert(data_path='rotation_quaternion',frame=frame)
         p=rig.pose.bones['Hips'];p.location=(dx,dz,0);p.keyframe_insert(data_path='location',frame=frame)
+    # Sample the animated prop path in rig space, then bake its moving frame.
+    frames=[]
+    for f in range(1,26):
+        s.frame_set(f)
+        t=(f-1)/24
+        hand=rig.pose.bones['HandR']
+        origin=hand.matrix@hand.bone.matrix_local.inverted()@Vector((-.282,-.065,.798))
+        arc=sin(2*pi*t)*sin(pi*t)
+        if action in ['Slash','Reverse']:
+            axis=Vector(((-1 if action=='Slash' else 1)*arc*1.63,-1,.19+.42*arc))
+        elif action in ['Cleave','Great','Heavy']:
+            axis=Vector((-.13,-1,1.9*arc+.15))
+        elif action=='Thrust':axis=Vector((.12,-1,.08))
+        else:
+            axis=hand.matrix.to_3x3()@hand.bone.matrix_local.to_3x3().inverted()@Vector((-.18,-1,.13))
+        frames.append((origin,axis.normalized()))
+    last=None
+    for j,(origin,axis) in enumerate(frames):
+        s.frame_set(j+1)
+        def tip(n):
+            pos,v=frames[max(0,min(n,24))]
+            return pos+v*.78
+        edge=Vector((0,0,-1))
+        if action in ['Slash','Reverse','Cleave','Heavy','Great']:
+            tangent=tip(j+1)-tip(j-1)
+            weight=max(0,min(1,(6-abs(j-12))*.4))
+            fallback=Vector((1 if action=='Slash' else -1,0,0)) if action in ['Slash','Reverse'] else edge
+            edge=fallback.lerp(tangent.normalized(),weight)
+        normal=edge.cross(axis).normalized()
+        basis=Matrix((axis.cross(normal),axis,normal)).transposed()
+        grip=rig.pose.bones['Grip']
+        parent=grip.parent
+        rest=parent.matrix@parent.bone.matrix_local.inverted()@grip.bone.matrix_local
+        q=rest.to_quaternion().inverted()@basis.to_quaternion()
+        if last and q.dot(last)<0:q.negate()
+        last=q.copy()
+        grip.rotation_quaternion=q
+        grip.keyframe_insert(data_path='rotation_quaternion',frame=j+1)
+        if action=='Great':
+            # Bake the support hand to the moving prop with a two-link arm solve.
+            target=origin-axis*.104
+            upper,lower,palm=[rig.pose.bones[n+'L'] for n in ('Arm','Elbow','Hand')]
+            shoulder=upper.head.copy()
+            arm_len=upper.length
+            fore_len=lower.length+.064
+            unit=(target-shoulder).normalized()
+            dist=min(arm_len+fore_len-.001,max(.12,(target-shoulder).length))
+            reach=(dist**2+arm_len**2-fore_len**2)/(2*dist)
+            pole=Vector((1,.16,-.6))
+            elbow=shoulder+unit*reach+(pole-unit*pole.dot(unit)).normalized()*max(0,arm_len**2-reach**2)**.5
+            for joint,dest in [(upper,elbow),(lower,target),(palm,target)]:
+                delta=(joint.tail-joint.head).rotation_difference(dest-joint.head)
+                joint.matrix=Matrix.Translation(joint.head)@delta.to_matrix().to_4x4()@joint.matrix.to_quaternion().to_matrix().to_4x4()
+                joint.keyframe_insert(data_path='rotation_quaternion',frame=j+1)
+                b.context.view_layer.update()
+rig.animation_data.action=b.data.actions['Idle']
 s.frame_set(1)
 b.ops.wm.save_as_mainfile(filepath=str(root/'blender/models/Reed.blend'),compress=True)
 b.ops.export_scene.gltf(filepath=str(root/'game/assets/Reed.glb'),export_format='GLB',export_yup=True)

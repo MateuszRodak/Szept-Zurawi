@@ -1,7 +1,9 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-for kind in wolf goblin guardian; do
+if (( $# == 0 )); then set -- wolf goblin guardian; fi
+for kind in "$@"; do
+    case "$kind" in wolf|goblin|guardian) ;; *) exit 2 ;; esac
     ./run_server.sh --probe "--$kind" > "logs/$kind-server" 2>&1 &
     pid=$!
     trap 'kill "$pid" 2>/dev/null || true' EXIT

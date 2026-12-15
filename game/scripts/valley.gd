@@ -119,7 +119,7 @@ func join(id):
 			if i!=5*trial:
 				realm.mobs[i].p=Vector3(35,0,35)
 				realm.mobs[i].home=Vector3(35,0,35)
-	if testing and "--gallery" in args:
+	if testing and "--gallery" in args and "--intro" not in args:
 		body.position=Vector3(4,.1,0)
 		realm.users[id].gold=22
 		realm.spawn_loot(id,Vector3(body.position.x,0,1.3),[[19,2],[20,1]])
@@ -391,15 +391,22 @@ func update_realm(s,mobs):
 	hud.yaw=view.yaw
 	hud.npc=-1
 	var t=Time.get_ticks_msec()*.001
+	var nearest=2.85
 	for i in 5:
 		var n=villagers[i]
 		n.visible=true
 		var close=n.position.distance_to(me.position)<2.9
-		if close: hud.npc=i
+		var distance=n.position.distance_to(me.position)
+		if distance<nearest:
+			hud.npc=i
+			nearest=distance
 		n.position.y=.018*sin(t*2+i)
 		n.find_child("ArmR",true,false).rotation.x=(1.1+.3*sin(t*6)) if close else .08*sin(t*2)
-		n.get_meta("tag").text=("!   " if (i==0 and s.chapter in [0,5]) or (i==1 and s.chapter==2) else "")+Realm.PEOPLE[i]
-	if hud.mode in ["talk","shop","sale"] and hud.npc<0: hud.show_page("hud")
+		var objective=(i==0 and (s.chapter==5 or (s.chapter==0 and not s.delivery))) or (i==3 and s.chapter==0 and s.delivery) or (i==1 and s.chapter==2)
+		n.get_meta("tag").text=("◆  " if objective else "")+(Realm.PEOPLE[i].split(" •")[0] if close else "")
+		if i==3 and s.practice>0:
+			n.find_child("ArmR",true,false).rotation.x=-1.9 if s.practice>.47 else -.35
+	if hud.mode in ["talk","shop","sale","forge"] and hud.npc<0: hud.show_page("hud")
 	for i in mobs.size():
 		var m=mobs[i]
 		var n=beasts[i]
@@ -413,6 +420,9 @@ func update_realm(s,mobs):
 		if m.wind>0 and hud.target<0 and m.p.distance_to(me.position)<4: hud.target=i
 		n.get_meta("tag").text=Realm.NAMES[m.kind]+"  •  "+str(Realm.LEVEL[m.kind])+"    "+str(m.hp)+" / "+str(m.max)
 		var bar=n.get_meta("bar")
+		var show_label=i!=hud.target and me.position.distance_to(m.p)<8. and m.hp>0
+		n.get_meta("tag").visible=show_label
+		bar.visible=show_label and (m.wind>0 or m.hp<m.max)
 		bar.text=("!   %.1f s"%m.wind if m.wind>0 else ("GARDA" if m.guard else "━".repeat(ceili(10.*m.hp/m.max))))
 		bar.modulate=Color("ffb747") if m.wind>0 else (Color("90cbff") if m.guard else Color("f86d62"))
 		var player=n.get_meta("anim")
@@ -470,6 +480,31 @@ func gallery():
 		await get_tree().create_timer(.4).timeout
 		print("RETURN ",hud.mode," ",hud.online)
 		get_tree().quit(0 if hud.mode=="home" and hud.online else 1)
+		return
+	if "--intro" in args:
+		hud.show_page("create")
+		hud.random_name()
+		hud.random_look()
+		for i in 7:
+			var before=hud.look
+			hud.random_feature(i)
+			assert(hud.look!=before)
+		hud.reset_look()
+		assert(hud.look==0)
+		hud.random_look()
+		await photo("newcomer")
+		hud.create_hero(hud.field.text)
+		hud.play()
+		await get_tree().create_timer(1.).timeout
+		await photo("arrival")
+		hud.show_page("help")
+		await photo("handbook")
+		hud.tutorial(true)
+		assert(hud.lessons.has("skip"))
+		hud.tutorial(false)
+		assert(not hud.lessons.has("skip"))
+		print("PASS creator, introduction and help")
+		get_tree().quit()
 		return
 	await photo("home")
 	if "--sizes" in args: await capture_sizes("menu")
@@ -536,6 +571,9 @@ func journey(p):
 		if hud.npc==0:
 			send("talk",0)
 			stage=1
+	elif stage==1 and s.chapter==0 and s.delivery:
+		move=Vector2(2-p.x,-12-p.z).normalized()
+		if hud.npc==3: send("talk",3)
 	elif stage==1 and s.chapter==1:
 		send("swap",s.bag.find(2),31)
 		stage=2

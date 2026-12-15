@@ -1,14 +1,14 @@
 extends RefCounted
 const C=preload("res://scripts/catalog.gd")
-const SAVE_FIELDS=["xp","gold","bag","qty","gear","quests","title","chapter","look","pathway"]
+const SAVE_FIELDS=["xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained"]
 var users={}
 var events=[]
 var persistent=true
 var next_drop=0
 var now=0.
-const QUEST=["List bez adresu","Ślady na trakcie","Złamana klamra","Zasadzka tarniny","Sygnał z ruin","Ostatnia pieczęć","Szlak otwarty"]
-const HINT=["Oddaj list Mirostowi na placu","Północ • pokonaj dwa wilki","Odwiedź Rutę na pn. zachodzie","Południe • pokonaj 3 gobliny","Pokonaj strażnika na północy","Oddaj pióro Mirostowi","Wróć do ruin lub handluj"]
-const STORY=["Jesteś kurierem. Twój list wrócił bez adresu. Mirost rozpozna pieczęć.","Na ścieżce zniknęły żurawie. Wilki krążą wokół porzuconych sakw. Oczyść północny trakt.","Na klamrze z sakwy widnieje znak Ruty. Pokaż ślad kowalce i wybierz wyposażenie.","Gobliny przejęły pocztę. Odbij południową drogę, aby ustalić, dokąd niosły pieczęć.","Pieczęć przyciąga mgłę. Za północnym łukiem strażnicy ukrywają ostatnie pióro. Obchodź ich gardę.","Pióro drży jak igła kompasu. Starszy wie, dokąd prowadzi szlak.","Pióro wskazuje przełęcz. Pierwszy odcinek szlaku żurawi jest znów bezpieczny."]
+const QUEST=["Ostatni lot poczty","Ślady na trakcie","Złamana klamra","Zasadzka tarniny","Sygnał z ruin","Ostatnia pieczęć","Szlak otwarty"]
+const HINT=["Odszukaj Mirosta na placu","Północ • pokonaj dwa wilki","Odwiedź Rutę na pn. zachodzie","Południe • pokonaj 3 gobliny","Pokonaj strażnika na północy","Oddaj pióro Mirostowi","Wróć do ruin lub handluj"]
+const STORY=["Pierwsza służba w Dolinie Mgieł. Zamiast stada żurawi nadleciał jeden ptak z listem. Dostarcz go na północny posterunek. Mirost zna adresata.","W liście jest szkic rozbitego wozu pocztowego. Dwa wilki odcięły drogę do porzuconych sakw. Otwórz trakt dla Żelisa.","Na klamrze z sakwy widnieje znak Ruty. Pokaż ślad kowalce i wybierz wyposażenie.","Gobliny przejęły pocztę. Odbij południową drogę, aby ustalić, dokąd niosły pieczęć.","Pieczęć przyciąga mgłę. Za północnym łukiem strażnicy ukrywają ostatnie pióro. Obchodź ich gardę.","Pióro drży jak igła kompasu. Starszy wie, dokąd prowadzi szlak.","Pióro wskazuje przełęcz. Pierwszy odcinek szlaku żurawi jest znów bezpieczny."]
 const NEED=[1,2,1,3,1,1]
 const REWARD=[50,60,100,100,210,90]
 const COINS=[7,12,16,24,32,28]
@@ -18,7 +18,7 @@ func note(id,msg):
 
 func add(id,key,title):
 	var path="user://hero-"+key.sha256_text()+".json"
-	var u={"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[0,0,0,0,0,0],"chapter":0,"cd":[0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
+	var u={"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[0,0,0,0,0,0],"chapter":0,"cd":[0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
 	for field in ["bag","qty","gear"]:
 		u[field].resize(C.SLOTS.size() if field=="gear" else 30)
 		u[field].fill(0)
@@ -126,7 +126,7 @@ func progress(id,index):
 		note(id,"%s  •  +%d PD  +%d zł"%[QUEST[index],REWARD[index],COINS[index]])
 		u.chapter+=1
 		while u.chapter<6 and u.quests[u.chapter]>=NEED[u.chapter]: u.chapter+=1
-		note(id,HINT[u.chapter])
+		if index==0: note(id,"Otrzymano kaftan gońca")
 	save_user(id)
 
 func spawn_loot(id,p,items):
@@ -156,7 +156,7 @@ func collect(id,p,token):
 func inventory(id,op,a,b):
 	var u=users[id]
 	if op=="swap" and a>=0 and b>=0 and a<41 and b<41 and a!=b:
-		if u.lock>0 or u.block: return
+		if u.lock>0 or (u.block and 32 not in [a,b]): return
 		var all=u.bag+u.gear
 		var qty=u.qty.duplicate()
 		for item in u.gear: qty.append(int(item!=0))
@@ -179,6 +179,9 @@ func inventory(id,op,a,b):
 		u.bag=all.slice(0,30)
 		u.qty=qty.slice(0,30)
 		u.gear=all.slice(30)
+		if u.gear[2]!=9:
+			u.block=false
+			u.guard=false
 		recalc(u)
 		save_user(id)
 	if op=="use" and a>=0 and a<30 and u.bag[a]==b and b in [17,18]:

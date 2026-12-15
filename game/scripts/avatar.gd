@@ -22,10 +22,17 @@ func spawn(id: int, state: Array, local: bool):
 	for key in ["ThighL","ThighR","ElbowL","ElbowR"]:
 		limbs.append(socket(key,Vector3.ZERO))
 	sword=Node3D.new()
-	socket("HandR",Vector3(-.295,.802,.05)).add_child(sword)
-	sword.rotation.x=1.1
-	shield=load("res://assets/items/i09.glb").instantiate()
-	socket("ElbowL",Vector3(.32,.54,.25)).add_child(shield)
+	var grip=BoneAttachment3D.new()
+	rig.add_child(grip)
+	grip.bone_name="Grip"
+	grip.add_child(sword)
+	sword.position.y=.06
+	shield=Node3D.new()
+	var disc=load("res://assets/items/i09.glb").instantiate()
+	shield.add_child(disc)
+	var strap=socket("HandL",Vector3(.29,.80,.10))
+	strap.add_child(shield)
+	disc.position.y=-.54
 	shield.scale*=.68
 	trail=CPUParticles3D.new()
 	trail.local_coords=false
@@ -119,11 +126,14 @@ func customize(value):
 			if j>=0:
 				var copy=mat.duplicate()
 				copy.albedo_color=Color(PALETTE[j][(value>>(2*j))&3])
+				if j==1 and goal.size()>14 and 10 in goal[14]:
+					copy.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+					copy.albedo_color.a=0.
 				mesh.set_surface_override_material(i,copy)
 
 func _process(delta):
 	if goal.size()<15: return
-	if goal.size()>15 and costume!=goal[15]: customize(goal[15])
+	if goal.size()>15 and (costume!=goal[15] or (10 in worn)!=(10 in goal[14])): customize(goal[15])
 	var alpha=1-exp(-16*delta)
 	var travel=(goal[0]-position).rotated(Vector3.UP,-goal[1])
 	var turn=absf(angle_difference(rotation.y,goal[1]))
@@ -147,7 +157,8 @@ func _process(delta):
 	sword.visible=weapon_id!=0
 	var action=goal[5]
 	drawn=move_toward(drawn,1.,delta*2)
-	sword.rotation.x=lerpf(2.9,1.1,drawn)
+	shield.rotation.x=lerp_angle(shield.rotation.x,-1.69 if goal[7] else -.35,alpha)
+	shield.rotation.y=lerp_angle(shield.rotation.y,.16 if goal[7] else 1.15,alpha)
 	var wind=goal[13]
 	var spec=preload("res://scripts/catalog.gd").WEAPONS.get(weapon_id,[0,0,.8,.25])
 	var recovery=1.08-.61 if action==2 else spec[2]-.1-spec[3]
@@ -159,11 +170,11 @@ func _process(delta):
 	if goal[8]>0: animate("Death",elapsed/.73)
 	elif action==3: animate("Dodge",1.-goal[11]/.44)
 	elif strike:
-		var key={6:"Great",7:"Thrust",8:"Cleave"}.get(weapon_id,["Slash","Reverse","Cleave"][goal[6]%3])
-		if action==2: key="Heavy"
+		var key={6:"Great",7:"Thrust",8:"Cleave"}.get(weapon_id,["Cleave","Slash","Reverse"][goal[6]%3])
+		if action==2 and weapon_id!=6: key="Heavy"
 		animate(key,.5*(1.-prep) if wind>0 else 1.-.5*follow)
 	elif goal[9]>0: animate("Hurt",elapsed/.23)
-	elif goal[7]: animate("Guard",.5)
+	elif goal[7] and shield.visible: animate("Guard",.5)
 	elif goal[3]: animate("Jump" if travel.y>0 else "Fall",.5)
 	elif landing>0: animate("Land",1.-landing/.23)
 	elif speed>.2:

@@ -93,10 +93,10 @@ var shoulder=0.
 func follow(p: Vector3, fighting=false):
 	var blend=1.-exp(-12.*get_process_delta_time())
 	arm.spring_length=lerpf(arm.spring_length,zoom,blend)
-	shoulder=lerpf(shoulder,.69 if fighting else 0.,blend)
+	shoulder=lerpf(shoulder,1.14 if fighting else 0.,blend)
 	var target=p+Vector3.UP*1.52+Vector3.RIGHT.rotated(Vector3.UP,yaw)*shoulder
 	arm.position=target if arm.position.distance_to(target)>3 else arm.position.lerp(target,blend)
-	arm.rotation=Vector3(clampf(pitch-shoulder*.38,-1.23,.12),yaw,0)
+	arm.rotation=Vector3(clampf(pitch-shoulder*.41,-1.23,.12),yaw,0)
 
 func direction():
 	var keys=[KEY_RIGHT,KEY_LEFT,KEY_DOWN,KEY_UP] if arrows else [KEY_D,KEY_A,KEY_S,KEY_W]
