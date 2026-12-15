@@ -28,7 +28,7 @@ func place(kind: String, p: Vector3, scale_factor: float, angle: float):
 	item.position = p
 	item.rotation.y = angle
 	item.scale *= scale_factor
-	if kind=="Fir": trees.append(item)
+	if kind in ["Birch","Alder","Fir"]: trees.append(item)
 	if kind=="Sunleaf" and p.length()<24: flowers.append(item)
 
 func disc(p: Vector3, radius: float, height: float, color: Color, tip = false):
@@ -51,10 +51,7 @@ func build(render: bool):
 	visible_world = render
 	rng.seed = 783
 	barrier(Vector3(0,-1,0), Vector3(110,2,110))
-	disc(Vector3(0,-1,0),83,2,Color("63884a"))
-	disc(Vector3(0,0,0),6,0.04,Color("b08963"))
-	for i in range(-19,20):
-		disc(Vector3(sin(i*.6)*.6,0,i*1.6),2.1,0.025,Color("b08963"))
+	meadow()
 	for sign_value in [-1,1]:
 		barrier(Vector3(49*sign_value,3,0),Vector3(1,8,100))
 		barrier(Vector3(0,3,49*sign_value),Vector3(100,8,1))
@@ -72,7 +69,9 @@ func build(render: bool):
 		if Vector2(p.x-19,p.z-3).length()<6.1 or abs(p.x)<2.9 or (abs(p.x)<12 and abs(p.z)<13):
 			continue
 		var kind := "Fir" if i<335 else ("Stone" if i<420 else "Sunleaf")
-		place(kind,p,s,i*2.42)
+		p.y=elevation(p.x,p.z)
+		var species=["Birch","Alder","Fir","Fir","Fir"][i%5] if kind=="Fir" else ("Fern" if kind=="Sunleaf" and i%3==0 else kind)
+		place(species,p,s,i*2.42)
 		if kind=="Fir":
 			barrier(p+Vector3.UP*2,Vector3(.58*s,4,.58*s))
 		elif kind=="Stone":
@@ -81,6 +80,12 @@ func build(render: bool):
 		var p := Vector3(rng.randf_range(3,6.6)*(-1 if i%2 else 1),0,rng.randf_range(-12,12))
 		if p.length()>6 and abs(p.z)>1.3 and abs(abs(p.z)-9)>1.3:
 			place("Sunleaf",p,.85,i)
+	for side in [-1,1]:
+		var site=Vector3(side*3.6,0,side*10.6)
+		place("Shrine",site,1.,-side*.82)
+		barrier(site+Vector3.UP*.94,Vector3(1.34,1.88,.55))
+		place("Birch",Vector3(side*5.95,0,side*6.2),.85,side*1.7)
+		barrier(Vector3(side*5.95,2,side*6.2),Vector3(.56,4,.56))
 	for stand in [["Kiln",-5.98,-8.25],["FruitExchange",5.99,-1.15],["Apothecary",-5.99,2.38]]:
 		var anchor = Vector3(stand[1],0,stand[2])
 		place(stand[0],anchor,.82,-signf(anchor.x)*PI/2)
@@ -97,14 +102,84 @@ func _process(_delta):
 	var camera=get_viewport().get_camera_3d()
 	if not camera: return
 	var p=camera.global_position
-	var end=p-camera.global_basis.z*5.
+	var end=p-camera.global_basis.z*8.6
 	var hide=[]
 	for tree in trees:
 		if p.distance_squared_to(tree.position)>160: continue
 		var point=Geometry3D.get_closest_point_to_segment(tree.position+Vector3.UP*2.7*tree.scale.x,p,end)
-		if Vector2(point.x-tree.position.x,point.z-tree.position.z).length()<1.71*tree.scale.x:
+		if Vector2(point.x-tree.position.x,point.z-tree.position.z).length()<2.95*tree.scale.x+.24:
 			hide.append(tree)
 			if tree.visible: tree.visible=false
 	for tree in obscured:
 		if tree not in hide: tree.visible=true
 	obscured=hide
+
+func elevation(x,z):
+	return smoothstep(30.,54.,absf(x))*(5.+2.*sin(.24*z+.07*x)+1.6*cos(.45*x+.13*z))
+
+func meadow():
+	var terrain=SurfaceTool.new()
+	terrain.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for z in range(-60,61):
+		for x in range(-60,61):
+			terrain.add_vertex(Vector3(x,elevation(x,z),z))
+			if x<60 and z<60:
+				var base=(x+60)+(z+60)*121
+				for n in [0,1,121,121,1,122]: terrain.add_index(base+n)
+	terrain.generate_normals()
+	var land=MeshInstance3D.new()
+	land.mesh=terrain.commit()
+	add_child(land)
+	land.create_trimesh_collision()
+	land.visible=visible_world
+	if not visible_world: return
+	var earth=ShaderMaterial.new()
+	earth.shader=Shader.new()
+	earth.shader.code="""shader_type spatial;
+	varying vec2 p;
+	void vertex(){p=VERTEX.xz;}
+	float hash(vec2 v){return fract(sin(dot(v,vec2(12.9898,78.233)))*4375.55);}
+	float noise(vec2 v){
+		vec2 f=smoothstep(vec2(0.),vec2(1.),fract(v));vec2 i=floor(v);
+		return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1)),f.x),f.y);}
+	void fragment(){
+		float n=noise(p*.46)*.51+noise(p*2.)*.28+noise(p*16.)*.21;
+		float road=min(length(p)-5.35,abs(p.x-.63*sin(p.y*.38))-1.61);
+		road=min(road,max(abs(p.y-9.*round(p.y/9.))-.86,max(abs(p.x)-7.,abs(p.y)-10.)));
+		vec3 moss=mix(vec3(.045,.109,.066),vec3(.35,.44,.134),n);
+		vec3 clay=mix(vec3(.23,.115,.073),vec3(.57,.376,.19),n);
+		ALBEDO=mix(clay,moss,smoothstep(-.28,.51,road+n*1.25-.64));
+		ROUGHNESS=.96;
+	}"""
+	land.material_override=earth
+	var blades=SurfaceTool.new()
+	blades.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var random=RandomNumberGenerator.new()
+	random.seed=441
+	for i in 14500:
+		var x=random.randf_range(-48,48)
+		var z=random.randf_range(-48,48)
+		if abs(x-.63*sin(z*.38))<2.1 or Vector2(x,z).length()<5.8 or Vector2(x-19,z-3).length()<6: continue
+		if abs(x)<7 and abs(z)<11 and abs(z-9*round(z/9.))<1.2: continue
+		var height=random.randf_range(.085,.29)*(1.+.45*sin(x*1.4)*cos(z*.7))
+		var pt=Vector3(x,elevation(x,z),z)
+		for j in 5:
+			var dir=Vector3.RIGHT.rotated(Vector3.UP,j*2.4+x)
+			for offset in [dir*.09,dir*.15,dir*.25+Vector3.UP*height]:
+				blades.set_uv(Vector2(offset.y,0))
+				blades.add_vertex(pt+offset)
+	var grass=MeshInstance3D.new()
+	grass.mesh=blades.commit()
+	var mat=ShaderMaterial.new()
+	mat.shader=Shader.new()
+	mat.shader.code="""shader_type spatial;
+	render_mode cull_disabled;
+	varying float shade;
+	void vertex(){
+		shade=sin(VERTEX.x*.65+VERTEX.z*.4);
+		VERTEX.x+=UV.x*.34*sin(TIME*1.85+VERTEX.z+VERTEX.x*.6);
+		NORMAL=vec3(0.,1.,0.);}
+	void fragment(){ALBEDO=mix(vec3(.035,.106,.039),vec3(.39,.52,.112),clamp(UV.x*2.6+.2+shade*.19,0.,1.));}"""
+	grass.material_override=mat
+	grass.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(grass)

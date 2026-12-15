@@ -42,6 +42,14 @@ func facing(angle,v,threshold):
 func action(id,body,op,a,b):
 	var u=users[id]
 	if u.hp<=0: return
+	if op=="craft" and body.position.distance_to(POS[1])<3:
+		forge(id,a)
+		return
+	if op=="pathway" and a in [1,2] and u.level>=2 and routes.safe(body.position) and u.lock<=0:
+		u.pathway=a
+		save_user(id)
+		note(id,PATHS[a])
+		return
 	if op=="talk" and a>=0 and a<5 and body.position.distance_to(POS[a])<3:
 		if a==0: progress(id,5 if u.chapter==5 else 0)
 		if a==1:
@@ -68,7 +76,7 @@ func action(id,body,op,a,b):
 		note(id,"Załóż broń w torbie • I")
 		return
 	var spec=C.WEAPONS.get(k,C.WEAPONS[1])
-	var cost=[spec[4],24,22][a]
+	var cost=[spec[4],24,16 if u.pathway==2 else 22][a]
 	if u.sp<cost:
 		note(id,"Odpocznij • za mało wytrzymałości")
 		return
@@ -172,7 +180,7 @@ func tick(dt,actors):
 		u.block=u.guard and u.lock<=0 and u.broken<=0 and u.sp>=2 and Time.get_ticks_msec()-body.last_input<=350
 		body.stance=u.block or u.stance>0
 		if u.sp<2 or body.stance: body.sprint=false
-		if u.roll>0: body.override_move=u.dash*8.
+		if u.roll>0: body.override_move=u.dash*(10. if u.pathway==2 else 8.)
 		elif u.block or u.lock>0: body.override_move=body.command*(1.4 if u.block else 1.95)
 		if u.block: u.sp-=dt*4
 		elif body.sprint and body.command.length()>.1:
@@ -188,8 +196,12 @@ func hurt(m,victim,body):
 	if victim.roll>.075: return
 	var damage=POWER[m.kind]
 	if victim.block and facing(body.facing,-v,.35):
-		victim.sp=maxf(0,victim.sp-10)
+		victim.sp=maxf(0,victim.sp-(6 if victim.pathway==1 else 10))
 		victim.rest=.65
+		if victim.pathway==1 and 9 in victim.gear:
+			var index=mobs.find(m)
+			senses[index].timer+=.85
+			senses[index].retreat=.54
 		if victim.sp==0: victim.broken=1.1
 		damage=ceili(damage*(.28 if 9 in victim.gear else .45))
 	victim.hp=maxi(0,victim.hp-maxi(1,damage-victim.armor))
@@ -285,3 +297,30 @@ func brain(i,dt,actors):
 	if not ai.target: m.yaw=atan2(next.x-m.p.x,next.z-m.p.z)
 	m.walk=next.distance_to(m.p)>.001
 	if next.distance_to(m.home)<=15: m.p=next
+
+const PATHS=["Bez specjalizacji","Strażnik Szlaku","Tropiciel Mgły"]
+const PLANS=[[14,3,[19,20]],[11,4,[19]],[9,6,[23,19]],[15,9,[23,24]],[16,12,[25,24]]]
+
+func forge(id,index):
+	if index<0 or index>=PLANS.size(): return
+	var u=users[id]
+	var recipe=PLANS[index]
+	var item=recipe[0]
+	if u.level<C.D[item][2] or u.gold<recipe[1]:
+		note(id,"Sprawdź poziom i koszt pracy")
+		return
+	var draft={"bag":u.bag.duplicate(),"qty":u.qty.duplicate()}
+	for ingredient in recipe[2]:
+		var place=draft.bag.find(ingredient)
+		if place<0:
+			note(id,"Brakuje • "+C.D[ingredient][0])
+			return
+		take(draft,place)
+	if not give(draft,item):
+		note(id,"Zwolnij miejsce w torbie")
+		return
+	u.gold-=recipe[1]
+	u.bag=draft.bag
+	u.qty=draft.qty
+	save_user(id)
+	note(id,"Ruta wykonała • "+C.D[item][0])

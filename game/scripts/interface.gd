@@ -39,12 +39,22 @@ var fade = 0.
 var probe = false
 var cursor = false
 
+var look=0
+var records={}
+var mannequin
+var lens
+var pin=null
+var fitting
+var headshot=null
+var portrait_key=-1
+
 func _ready():
 	size=Vector2(1280,720)
 	mouse_filter=MOUSE_FILTER_IGNORE
 	serif.font_names=["URW Palladio L","DejaVu Serif"]
 	ui.font_names=["DejaVu Sans"]
 	if not probe: config.load("user://display.cfg")
+	records=config.get_value("game","records",{})
 	profiles=config.get_value("game","profiles",{})
 	selected=config.get_value("game","selected",selected)
 	options=config.get_value("game","options",options)
@@ -58,6 +68,7 @@ func _ready():
 
 func store():
 	if probe: return
+	config.set_value("game","records",records)
 	config.set_value("game","profiles",profiles)
 	config.set_value("game","selected",selected)
 	config.set_value("game","options",options)
@@ -80,11 +91,12 @@ func apply_options():
 	if not options[1]:
 		get_window().size=[Vector2i(1280,720),Vector2i(1920,1080),Vector2i(2560,1440),Vector2i(3840,2160)][options[0]]
 
-func sound(key):
+func sound(key,pitch=1.):
 	if not options[9] or probe: return
 	var player=AudioStreamPlayer.new()
 	add_child(player)
 	player.stream=load("res://sound/"+key+".wav")
+	player.pitch_scale=pitch
 	player.volume_db=linear_to_db(options[9]*.13)
 	player.finished.connect(player.queue_free)
 	player.play()
@@ -138,6 +150,7 @@ func create_hero(value):
 		notify("Wpisz nowe imię (2–14 znaków). Limit 8 postaci.")
 		return
 	profiles[title]=Crypto.new().generate_random_bytes(24).hex_encode()
+	records[title]=[look,[1,0,0,0,0,0,0,0,0,0,0],1,"Świerkowa Przystań"]
 	choose(title)
 
 func choose(title):
@@ -153,7 +166,7 @@ func change_option(i):
 
 func play():
 	if not online: return
-	root.enter.rpc_id(1,profiles[selected],selected)
+	root.enter.rpc_id(1,profiles[selected],selected,records.get(selected,[0])[0])
 	show_page("connecting")
 
 func show_page(next):
@@ -161,6 +174,7 @@ func show_page(next):
 		if child is Control:
 			remove_child(child)
 			child.queue_free()
+	mannequin=null
 	mode=next
 	page=0
 	confirm=[]
@@ -183,14 +197,22 @@ func show_page(next):
 			button("Wróć do menu głównego",480,450,320,root.logout)
 			button("Wyjdź z gry",480,502,320,get_tree().quit)
 		"select":
+			studio(660,169,324,359)
+			inspect_profile(selected)
 			var i=0
 			for title in profiles:
-				button(title,480,171+i*47,320,choose.bind(title),title==selected)
+				var pick=button(title,302,171+i*47,302,choose.bind(title),title==selected)
+				pick.mouse_entered.connect(inspect_profile.bind(title))
 				i+=1
 		"create":
-			text_input(480,285,320,14,create_hero)
+			look=0
+			studio(648,166,355,393)
+			text_input(304,182,302,14,create_hero)
+			for i in 7:
+				var btn=button(option_label(i),304,232+i*37,302,cycle_look.bind(i),false,33)
+				btn.name="Look"+str(i)
 			field.placeholder_text="Imię kuriera"
-			button("Utwórz",480,346,320,func(): create_hero(field.text),true)
+			button("Utwórz",304,494,302,func(): create_hero(field.text),true)
 		"settings":
 			for i in SETTINGS.size():
 				button(SETTINGS[i]+"  •  "+VALUES[i][options[i]],293+355*(i%2),190+59*(i/2),336,change_option.bind(i))
@@ -200,18 +222,125 @@ func show_page(next):
 				show_page("hud"))
 		"talk":
 			if npc in [1,2]: button("Obejrzyj towary",427,411,207,show_page.bind("shop"),true)
+			if npc==1: button("Warsztat",648,411,207,show_page.bind("forge"))
 			if npc==2: button("Sprzedaj",648,411,207,show_page.bind("sale"))
 			button("Do zobaczenia",480,475,320,show_page.bind("hud"))
+		"forge":
+			for i in R.PLANS.size():
+				var plan=R.PLANS[i]
+				button("Wykonaj",818,186+i*72,148,root.send.bind("craft",i))
+			button("Zamknij",530,572,222,show_page.bind("hud"))
+		"hero":
+			if stats.level>=2 and root.terrain and abs(hero.x)<5 and abs(hero.z)<10:
+				for i in [1,2]:
+					button(R.PATHS[i],272+(i-1)*238,572,220,root.send.bind("pathway",i))
 		"loot","shop","sale":
 			if next=="loot": button("R   Zbierz wszystko",381,572,246,root.send.bind("pickup",0,0),true)
 			button("Zamknij",650 if next=="loot" else 530,572,222,show_page.bind("hud"))
 		"offline":
 			button("Połącz ponownie",480,320,320,func(): get_tree().call_deferred("reload_current_scene"))
 			button("Wyjdź",480,380,320,get_tree().quit)
+	if next in ["hero","bag"]:
+		studio(12,122,222,450)
+		mannequin.goal[14]=PackedByteArray(stats.gear)
+		mannequin.goal[15]=stats.get("look",0)
 	if next in ["select","create","credits","settings","hero","bag","map","quests"]:
-		button("Wróć",535,572,210,show_page.bind("hud") if active and next!="settings" else back)
+		button("Wróć",773 if next=="hero" else 535,572,210,show_page.bind("hud") if active and next!="settings" else back)
+
+func update_face():
+	var value=stats.get("look",0)
+	if portrait_key==value: return
+	portrait_key=value
+	if headshot: headshot.queue_free()
+	headshot=SubViewport.new()
+	headshot.size=Vector2i(160,160)
+	headshot.own_world_3d=true
+	headshot.transparent_bg=true
+	add_child(headshot)
+	var actor=preload("res://scripts/avatar.gd").new()
+	headshot.add_child(actor)
+	actor.spawn(0,[Vector3.ZERO,-.22,0,false,"",0,0,false,0,0,0,0,0,0,PackedByteArray(),value],true)
+	actor.customize(value)
+	actor.set_process(false)
+	var camera=Camera3D.new()
+	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
+	camera.size=.51
+	camera.position=Vector3(0,1.635,3)
+	headshot.add_child(camera)
+	var key=DirectionalLight3D.new()
+	key.rotation_degrees=Vector3(-24,28,0)
+	key.light_energy=1.6
+	headshot.add_child(key)
+	headshot.render_target_update_mode=SubViewport.UPDATE_ONCE
+	faces["Courier"]=headshot.get_texture()
+
+func remember():
+	update_face()
+	if probe or not stats.has("gear"): return
+	var zone="Świerkowa Przystań" if abs(hero.z)<14 else ("Tarniny" if hero.z>0 else ("Ruiny" if hero.z< -33 else "Mglisty las"))
+	var entry=[stats.get("look",0),stats.gear.duplicate(),stats.level,zone]
+	if records.get(selected)!=entry:
+		records[selected]=entry
+		store()
+	if mannequin and mode in ["bag","hero"]: mannequin.goal[14]=PackedByteArray(stats.gear)
+
+func option_label(i):
+	var labels=["Cera","Włosy","Oczy","Kaftan","Sylwetka","Twarz","Fryzura"]
+	var names=[["Miód","Len","Miedź","Orzech"],["Kasztan","Rude","Złote","Czarne"],["Jadeit","Błękit","Bursztyn","Mech"],["Morski","Karmin","Indygo","Leśny"],["Regularna","Smukła","Barczysta"],["Owalna","Kanciasta"],["Krótka","Dłuższa"]]
+	return labels[i]+"   ›   "+names[i][(look>>(2*i))&3]
+
+func cycle_look(i):
+	var shift=2*i
+	look=(look&~(3<<shift))|(((((look>>shift)&3)+1)%(2 if i>4 else (3 if i==4 else 4)))<<shift)
+	get_node("Look"+str(i)).text=option_label(i)
+	mannequin.goal[15]=look
+
+func inspect_profile(title):
+	var entry=records.get(title,[0,[1,0,0,0,0,0,0,0,0,0,0],1,""])
+	mannequin.goal[14]=PackedByteArray(entry[1])
+	mannequin.goal[15]=entry[0]
+	fitting.text="Poz. %d  ·  %s"%[entry[2],entry[3]] if records.has(title) else "Dane po zalogowaniu"
+
+func studio(x,y,w,h):
+	var frame=SubViewportContainer.new()
+	frame.position=Vector2(x,y)
+	frame.size=Vector2(w,h)
+	add_child(frame)
+	var stage=SubViewport.new()
+	stage.size=Vector2i(w,h)
+	stage.transparent_bg=true
+	stage.own_world_3d=true
+	frame.add_child(stage)
+	lens=Camera3D.new()
+	lens.projection=Camera3D.PROJECTION_ORTHOGONAL
+	lens.size=2.27
+	lens.position=Vector3(0,1,4)
+	stage.add_child(lens)
+	for angle in [-38,138]:
+		var light=DirectionalLight3D.new()
+		light.rotation_degrees=Vector3(-28,angle,0)
+		light.light_energy=1.45 if angle<0 else .7
+		stage.add_child(light)
+	mannequin=preload("res://scripts/avatar.gd").new()
+	stage.add_child(mannequin)
+	mannequin.spawn(0,[Vector3.ZERO,-.26,0,false,"",0,0,false,0,0,0,0,0,0,PackedByteArray(),0],true)
+	fitting=Label.new()
+	fitting.position=Vector2(x,y+h)
+	fitting.size.x=w
+	fitting.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	fitting.text="Przeciągnij  ·  kółko myszy"
+	fitting.add_theme_font_size_override("font_size",13)
+	add_child(fitting)
+	frame.gui_input.connect(func(e):
+		if e is InputEventMouseMotion and e.button_mask&MOUSE_BUTTON_MASK_LEFT: mannequin.goal[1]+=e.relative.x*.015
+		if e is InputEventMouseButton and e.pressed and e.button_index in [4,5]:
+			lens.size=clampf(lens.size+(.22 if e.button_index==5 else -.22),.64,2.4)
+			lens.position.y=1.+(2.27-lens.size)*.4)
 
 func _process(dt):
+	if mannequin and mannequin.goal[14].size()>=3:
+		mannequin.goal[10]=mannequin.goal[14][0]
+		mannequin.goal[12]=mannequin.goal[14][2]
 	chat_time-=dt
 	for line in messages: line[1]-=dt
 	while messages and messages[0][1]<=0: messages.pop_front()
@@ -221,9 +350,18 @@ func _process(dt):
 
 func panel(x,y,w,h,col=INK):
 	var rect=Rect2(x,y,w,h)
-	draw_rect(rect,col)
-	draw_rect(rect,Color("be995aa0"),false,1)
-	for p in [rect.position,rect.end]: diamond(p,3,GOLD)
+	var style=StyleBoxFlat.new()
+	style.bg_color=col
+	style.set_corner_radius_all(7)
+	style.set_border_width_all(1)
+	style.border_color=Color("cba870b0")
+	style.shadow_size=5
+	style.shadow_color=Color("040d1655")
+	draw_style_box(style,rect)
+	if w>280 and h>110:
+		var mid=Vector2(x+w*.5,y)
+		draw_line(mid-Vector2(54,0),mid+Vector2(54,0),GOLD,2)
+		diamond(mid,5,GOLD)
 
 func diamond(p,r,c):
 	draw_colored_polygon(PackedVector2Array([p+Vector2.UP*r,p+Vector2.RIGHT*r,p+Vector2.DOWN*r,p+Vector2.LEFT*r]),c)
@@ -258,13 +396,13 @@ func _draw():
 			txt("Kurier   /   "+selected,0,635,16,WHITE,492)
 			diamond(Vector2(50,682),5,Color("67e8b3") if online else GOLD)
 			txt("Serwer lokalny  •  "+("online" if online else "łączenie…"),65,687,14,DIM)
-			txt("v 0.4.0",350,687,14,GOLD)
+			txt("v 0.5.0",350,687,14,GOLD)
 	if active and not stats.is_empty(): hud()
 	if mode not in ["home","hud","chat"]:
 		draw_rect(Rect2(0,0,1280,720),Color(0,.02,.05,.52))
 		panel(245,83,790,554,Color("071722f9"))
 		draw_line(Vector2(340,155),Vector2(940,155),Color("997647"))
-		txt({"sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":"Dolina Mgieł","quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
+		txt({"forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":"Dolina Mgieł","quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
 		match mode:
 			"credits":
 				draw_texture_rect(ICON,Rect2(480,215,320,110),false)
@@ -285,6 +423,17 @@ func _draw():
 				txt("Ukończono %d z 6 etapów"%i,260,512,15,DIM,760)
 				if i in [0,4,5]:
 					icon(26 if not i else 27,Vector2(607,281),60)
+			"forge":
+				for i in R.PLANS.size():
+					var recipe=R.PLANS[i]
+					var item=recipe[0]
+					var needs=[]
+					for k in recipe[2]: needs.append(info(k)[0])
+					var y=178+i*72
+					icon(item,Vector2(298,y),54)
+					txt(info(item)[0]+"  ·  poz. "+str(info(item)[2]),372,y+21,18,color(item))
+					txt(" + ".join(needs)+"  ·  %d zł"%recipe[1],372,y+47,14,DIM)
+				txt("W sakwie  ·  %d zł"%stats.gold,305,562,15,GOLD)
 			"hero","bag": inventory()
 			"shop","sale","loot": market_panel()
 	for j in messages.size():
@@ -297,11 +446,18 @@ func radar(p,r,zoom):
 	draw_circle(p,r+2,GOLD)
 	draw_circle(p,r,Color("112f32ed"))
 	draw_arc(p,r-6,0,TAU,64,Color("7e9279"),1,true)
-	for ring in [1,2,3]:
-		draw_arc(p,r*ring*.24,0,TAU,48,Color("66847970"),1,true)
+	for tree in root.terrain.trees:
+		var at=Vector2(tree.position.x,tree.position.z)*zoom
+		if at.length()<r-5: draw_circle(p+at,zoom*1.35,Color("305747"))
+	draw_circle(p+Vector2(19,3)*zoom,zoom*5.7,Color("498899"))
+	if pin!=null: diamond(p+pin*zoom,6,Color("fff1a8"))
+	if r>100: txt("LPM • znacznik   /   PPM • usuń",704,545,14,GOLD)
 	for j in range(-48,49):
 		var spot=p+Vector2(0,j)*zoom
 		if spot.distance_to(p)<r-8: draw_circle(spot,3,Color("916f47"))
+	if stats.chapter<6:
+		var goal=[R.POS[0],Vector3(0,0,-20),R.POS[1],Vector3(0,0,20),Vector3(0,0,-41),R.POS[0]][stats.chapter]
+		draw_arc(p+Vector2(goal.x,goal.z)*zoom,8,0,TAU,24,Color("ffdc6b"),2,true)
 	for pos in R.POS: diamond(p+Vector2(pos.x,pos.z)*zoom,4,GOLD)
 	for m in mobs:
 		if m.hp>0 and hero.distance_to(m.p)<13: draw_circle(p+Vector2(m.p.x,m.p.z)*zoom,3,Color("ff7662"))
@@ -471,6 +627,7 @@ func slot(i):
 
 func index_at(p):
 	for i in 41:
+		if mode=="hero" and i<30: continue
 		if Rect2(slot(i),Vector2(62,62)).has_point(p): return i
 	return -1
 
@@ -488,7 +645,10 @@ func inventory():
 			if i<30 and stats.qty[i]>1: txt(stats.qty[i],p.x+39,p.y+56,15,WHITE)
 	txt("%d zł    •    Torba %d / 30"%[stats.gold,30-stats.bag.count(0)],282,553,15,GOLD)
 	if mode=="hero":
-		portrait(Vector2(757,238),54)
+		txt(R.PATHS[stats.get("pathway",0)],544,210,22,GOLD,450,true)
+		txt("Strażnik • tańszy blok, tarcza opóźnia kolejny cios",540,248,14,WHITE,460)
+		txt("Tropiciel • dalszy unik za 16 WYT",540,271,14,WHITE,460)
+		txt("Zmienisz na placu od poziomu 2",540,298,13,DIM,460)
 		txt(stats.title,560,334,25,GOLD,395,true)
 		var atk=stats.power+C.WEAPONS.get(all[30],[0])[0]
 		var labels=["Poziom %d    •    %d PD"%[stats.level,stats.xp],"Zdrowie   %d / %d"%[stats.hp,stats.maxhp],"Seria   %d / %d / %d"%[12+atk,14+atk,17+atk] if all[30] else "Załóż broń","Pancerz   +%d"%stats.armor,"Krytyk   %d%%"%(8 if 15 in all.slice(30) else 6)]
@@ -500,15 +660,24 @@ func inventory():
 	elif i>=0 and all[i]:
 		var k=all[i]
 		var x=clampf(p.x+21,10,936)
-		var y=p.y-124
-		panel(x,y,332,126,Color("051220fb"))
+		var y=maxf(8,p.y-150)
+		panel(x,y,332,148,Color("051220fb"))
 		txt(info(k)[0],x+13,y+25,18,color(k),-1,true)
 		txt(C.TIER[info(k)[3]]+"   •   Poz. "+str(info(k)[2]),x+13,y+47,14,DIM)
 		txt(info(k)[5],x+13,y+71,14)
 		txt("Źródło • "+info(k)[6],x+13,y+94,13,DIM)
 		txt("Sprzedaż  %d zł"%C.price(k) if C.price(k) else "Przesyłka • nie na sprzedaż",x+13,y+115,13,GOLD)
 
+		if k in C.WEAPONS:
+			var now=C.WEAPONS.get(all[30],[0,0,0])
+			var alt=C.WEAPONS[k]
+			txt("Atak %+d    Zasięg %+.2f m    Czas %+.2f s"%[alt[0]-now[0],alt[1]-now[1],alt[2]-now[2]],x+12,y+137,13,GOLD)
+
 func _input(e):
+	if mode=="map" and e is InputEventMouseButton and e.pressed and e.button_index in [1,2]:
+		var point=(get_local_mouse_position()-Vector2(640,354))/3.55
+		if point.abs().x<=48 and point.abs().y<=48:
+			pin=point if e.button_index==1 else null
 	if e is InputEventKey and e.keycode==KEY_ALT and mode=="hud":
 		cursor=e.pressed
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if cursor else Input.MOUSE_MODE_CAPTURED

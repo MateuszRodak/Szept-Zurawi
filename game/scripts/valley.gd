@@ -3,6 +3,7 @@ const Motor = preload("res://scripts/motor.gd")
 const Avatar = preload("res://scripts/avatar.gd")
 const View = preload("res://scripts/view.gd")
 const Terrain = preload("res://scripts/terrain.gd")
+var terrain: Node3D
 var args := OS.get_cmdline_user_args()
 var view: View
 var actors := {}
@@ -48,7 +49,7 @@ var last_step=0
 
 func _ready():
 	localize()
-	var terrain := Terrain.new()
+	terrain = Terrain.new()
 	add_child(terrain)
 	if server: terrain.routes=realm.routes
 	terrain.build(not server)
@@ -192,7 +193,7 @@ func _physics_process(delta):
 			actors[id].advance(delta)
 			states[id] = actors[id].state()
 			var u=realm.users[id]
-			states[id].append_array([u.title,u.pose,u.combo,u.block,u.dead,u.flash,u.gear[0],u.lock,u.gear[2],u.attack.get("wind",0.),PackedByteArray(u.gear)])
+			states[id].append_array([u.title,u.pose,u.combo,u.block,u.dead,u.flash,u.gear[0],u.lock,u.gear[2],u.attack.get("wind",0.),PackedByteArray(u.gear),u.look])
 		if clock%3==0 and not states.is_empty():
 			for id in actors:
 				var data=realm.users[id].duplicate()
@@ -240,7 +241,7 @@ func _physics_process(delta):
 		jump = elapsed>.4 and elapsed<.55
 		for id in visuals:
 			var avatar = visuals[id]
-			if first[id].z-avatar.position.z>3 and abs(avatar.limbs[0].rotation.x)>.05:
+			if first[id].z-avatar.position.z>3 and avatar.clip in ["Walk","Run","Sprint"]:
 				walked[id] = true
 			if avatar.position.y>.7:
 				jumped[id] = true
@@ -261,7 +262,7 @@ func connected():
 	elif testing: enter.rpc_id(1,str(multiplayer.get_unique_id()),"Kurier")
 
 @rpc("any_peer","reliable")
-func enter(key:String,title:String):
+func enter(key:String,title:String,look:int=0):
 	if not server or key.length()>64 or title.length()>14 or title.is_empty(): return
 	var id=multiplayer.get_remote_sender_id()
 	if actors.has(id): return
@@ -272,6 +273,7 @@ func enter(key:String,title:String):
 	if not realm.add(id,key,title):
 		report.rpc_id(id,[id,"Nie można odczytać zapisu • zachowano oryginał"])
 		return
+	if realm.users[id].look<0: realm.users[id].look=clampi(look,0,16383)
 	join(id)
 
 func logout():
@@ -280,6 +282,10 @@ func logout():
 	get_tree().call_deferred("reload_current_scene")
 
 func send(op,a=0,b=0):
+	if hud.active and op in ["pickup","talk"] and visuals.has(multiplayer.get_unique_id()):
+		var actor=visuals[multiplayer.get_unique_id()]
+		actor.gesture="Gather" if op=="pickup" else "Greet"
+		actor.gesture_time=.8
 	if hud.active: request.rpc_id(1,op,a,hud.target if op=="skill" else b)
 
 @rpc("any_peer","reliable")
@@ -312,7 +318,7 @@ func report(event):
 		hud.notify(event[1])
 	else:
 		hud.target=event[2]
-		hud.sound("hit")
+		hud.sound("hit",[.82,1.,1.32][hud.mobs[event[2]].kind if event[2]<hud.mobs.size() else 1])
 		burst(beasts[event[2]].position+Vector3.UP,Color("ffd982") if event[4] else Color("fff5d5"))
 		var tag=label3(beasts[event[2]],str(event[3])+(" !" if event[4] else ""),2.5)
 		tag.modulate=Color.ORANGE if event[4] else Color.WHITE
@@ -381,6 +387,7 @@ func update_realm(s,mobs):
 	hud.stats=s
 	hud.mobs=mobs
 	hud.hero=me.position
+	hud.remember()
 	hud.yaw=view.yaw
 	hud.npc=-1
 	var t=Time.get_ticks_msec()*.001
@@ -444,7 +451,8 @@ func update_realm(s,mobs):
 	if hud.mode=="loot" and not hud.nearby(): hud.show_page("hud")
 	if me.goal[2]>1 and not me.goal[3] and clock-last_step>17:
 		last_step=clock
-		hud.sound("foot")
+		var road=absf(me.position.x-.63*sin(me.position.z*.38))<1.6 or me.position.length()<5.4
+		hud.sound("foot",(1.12 if road else .8)*randf_range(.96,1.04))
 
 func cycle():
 	var found=[]
@@ -465,9 +473,11 @@ func gallery():
 		return
 	await photo("home")
 	if "--sizes" in args: await capture_sizes("menu")
-	for page in ["select","create","credits"]:
+	for page in ["select","credits","create"]:
 		hud.show_page(page)
 		await photo(page)
+	for i in 7: hud.cycle_look(i)
+	await photo("custom")
 	hud.create_hero("Oliwa")
 	await get_tree().create_timer(.5).timeout
 	for btn in hud.get_children():
@@ -483,7 +493,7 @@ func gallery():
 		push_error("Trade or loot selection failed")
 		get_tree().quit(1)
 		return
-	for page in ["hud","bag","hero","quests","map","pause","settings"]:
+	for page in ["hud","bag","hero","forge","map"]:
 		hud.show_page(page)
 		await photo(page)
 	hud.show_page("pause")

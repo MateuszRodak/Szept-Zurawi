@@ -1,4 +1,4 @@
-# Następne prace
-1. Wspólny szkielet kuriera i mieszkańców z punktami mocowania sprzętu. Dopasować pozy obu dłoni do chwytu i faz trafienia.
-2. Dopracować ruch grup przeciwników w wąskich przejściach oraz zachowanie kamery przy stoiskach.
-3. Dodać zastosowania rzemieślnicze materiałów i dalszy trop po dostarczeniu pióra.
+# Po 0.5
+1. Dopracować kontakt stóp z podłożem, IK drugiej dłoni i dopasowanie ubrań. Rozdzielić animacje rozpoczęcia oraz zatrzymania biegu.
+2. Przenieść mieszkańców na szkielet humanoidalny. Rozwinąć wioskę i przejście przez strumień, zastąpić odległe stożki grzbietami.
+3. Dodać nagrania podłoży i materiałów, rozwój czynnych umiejętności obu dróg, nowe rezultaty pracy Ruty oraz dalszą historię pióra.

@@ -43,7 +43,10 @@ func _ready():
 	pond.material_override=mat
 	add_child(pond)
 	for key in ["wind","fire","birds"]:
-		var stream=AudioStreamPlayer.new()
+		var stream=AudioStreamPlayer3D.new()
+		stream.position={"wind":Vector3(0,9,0),"birds":Vector3(2,5,-12),"fire":Vector3(-3.65,1,4)}[key]
+		stream.unit_size={"wind":38.,"birds":17.,"fire":6.}[key]
+		stream.max_distance=82.
 		stream.stream=load("res://sound/"+key+".wav")
 		add_child(stream)
 		stream.finished.connect(stream.play)

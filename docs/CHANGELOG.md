@@ -7,3 +7,4 @@
 0.4 • Szlak kuriera, AStarGrid2D, fazy walki, łupy z identyfikatorami, handel i sloty, osobne rendery wyposażenia.
 0.4 • Bestiariusz, stroje mieszkańców, portrety, widoczne wyposażenie, osobny kanał ekwipunku i ścieżka migracji 0.3.
 0.4 — Dodano stragany Iwa i Malwy, kuźnię Ruty i bramę ruin. Źródła odtwarza ./generate_landmarks.sh.
+0.5 The Living Valley • Kurier ze szkieletem, kreator, kamera z zoomem, portret i torba 3D, teren i roślinność, mapa, warsztat i dwie drogi kuriera.
