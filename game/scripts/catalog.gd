@@ -23,10 +23,10 @@ const D=[
 ["Serce doliny",9,5,2,72,"+24 HP","Iwo / ruiny"],
 ["Zestaw opatrunkowy",-1,1,0,0,"30% HP • 2,5 s bez obrażeń • odnowienie 90 s","Żelis lub Malwa • wielorazowy"],
 ["Chleb z ziarnem",-1,1,0,4,"+20 najedzenia","Iwo lub Żelis"],
-["Wilcza skóra",-2,1,0,12,"Składnik rękawic i pasa u Ruty","Wilk"],
+["Wilcza skóra",-2,1,0,12,"Składnik rękawic i pasa u Ruty","Skórowanie wilka"],
 ["Ostry kieł",-2,1,0,9,"Towar • ozdoby pasów","Wilk"],
 ["Surowe mięso",-2,1,0,6,"Do pieczenia u Malwy","Wilk"],
-["Srebrne futro",-2,2,1,32,"Towar • cenny podszerstek","Wilk"],
+["Srebrne futro",-2,2,1,32,"Towar • cenny podszerstek","Skórowanie • poz. 2"],
 ["Odłamki metalu",-2,1,0,16,"Towar dla kuźni Ruty","Goblin / ruiny"],
 ["Fragment kości",-2,1,0,11,"Towar • rzeźbione guziki","Ruiny"],
 ["Kryształ mgły",-2,3,1,39,"Naszyjnik u Ruty","Ruiny"],
@@ -43,8 +43,40 @@ const D=[
 ["Zardzewiały relikt",-2,1,0,15,"Dawny oręż • handel","Ruiny"],
 ["Dawny grosz",-2,1,1,21,"Moneta kolekcjonerska • handel","Ruiny"],
 ["Krwawnik",-2,1,0,3,"Gulasz lub wymiana u Malwy","Kapliczka północna"],
-["Skrzydła Przełęczy",9,6,3,138,"+16 HP • Pancerz +1","Warsztat Ruty po otwarciu szlaku"]]
-const FOOD={18:20,28:10,29:25,30:35,31:50,32:65}
+["Skrzydła Przełęczy",9,6,3,138,"+16 HP • Pancerz +1","Warsztat Ruty po otwarciu szlaku"],
+["Ruda miedzi", -2, 1, 0, 6, "Wytop sztabek", "Zachodnie skały"],
+["Węgiel", -2, 1, 0, 6, "Paliwo hutnicze", "Kopalnia"],
+["Ruda żelaza", -2, 1, 1, 12, "Wytop żelaza", "Stara sztolnia"],
+["Ruda srebra", -2, 1, 2, 24, "Wytop srebra", "Głęboka sztolnia"],
+["Sosnowa kłoda", -2, 1, 0, 6, "Deski lub trzonki", "Leśna przecinka"],
+["Dębowa kłoda", -2, 1, 1, 15, "Mocne trzonki", "Zachodni obóz"],
+["Mięta", -2, 1, 0, 3, "Do zupy i ryb", "Brzegi wód"],
+["Borowik", -2, 1, 1, 6, "Do zupy i posiłków", "Zacieniony las"],
+["Czarne jagody", -2, 1, 2, 9, "Leśny posiłek", "Zarośnięte ruiny"],
+["Okoń", -2, 1, 0, 6, "Do pieczenia", "Staw na wschodzie"],
+["Pstrąg", -2, 1, 1, 15, "Do wędzenia", "Zakole strumienia"],
+["Wyprawiona skóra", -2, 1, 0, 18, "Wykończenie sprzętu", "Stół Ruty"],
+["Trzonek", -2, 1, 0, 9, "Do narzędzi i broni", "Stół Ruty"],
+["Deska", -2, 1, 0, 9, "Tarcze i naprawy", "Stół Ruty"],
+["Miedź", -2, 1, 0, 9, "Do okuć i narzędzi", "Piec Ruty"],
+["Żelazo", -2, 1, 1, 21, "Do zbroi i narzędzi", "Piec Ruty"],
+["Srebro", -2, 1, 2, 36, "Do biżuterii", "Piec Ruty"],
+["Pieczony okoń", -1, 1, 0, 12, "+32 najedzenia", "Palenisko Malwy"],
+["Zupa grzybowa", -1, 1, 0, 15, "+45 najedzenia", "Palenisko Malwy"],
+["Leśny posiłek", -1, 1, 0, 21, "+55 najedzenia", "Palenisko Malwy"],
+["Wędzony pstrąg", -1, 1, 1, 24, "+60 najedzenia", "Palenisko Malwy"],
+["Kilof ucznia", -4, 1, 0, 0, "Narzędzie pocztowe", "Stół Ruty"],
+["Siekiera ucznia", -4, 1, 0, 0, "Narzędzie pocztowe", "Stół Ruty"],
+["Sierp ucznia", -4, 1, 0, 0, "Narzędzie pocztowe", "Stół Ruty"],
+["Nóż garbarski ucznia", -4, 1, 0, 0, "Narzędzie pocztowe", "Stół Ruty"],
+["Wędka ucznia", -4, 1, 0, 0, "Narzędzie pocztowe", "Stół Ruty"],
+["Kilof mistrza", -4, 1, 1, 0, "Szybsza praca i dodatkowy urobek", "Stół Ruty"],
+["Siekiera mistrza", -4, 1, 1, 0, "Szybsza praca i dodatkowy urobek", "Stół Ruty"],
+["Sierp mistrza", -4, 1, 1, 0, "Szybsza praca i dodatkowy urobek", "Stół Ruty"],
+["Nóż garbarski mistrza", -4, 1, 1, 0, "Szybsza praca i dodatkowy urobek", "Stół Ruty"],
+["Wędka mistrza", -4, 1, 1, 0, "Szybsza praca i dodatkowy urobek", "Stół Ruty"],
+["Kirys przełęczy", 1, 5, 2, 112, "Pancerz +4", "Warsztat Ruty"]]
+const FOOD={57:32,58:45,59:55,60:60,18:20,28:10,29:25,30:35,31:50,32:65}
 const PATCH=Vector3(-3.6,0,-9.6)
 static func regen(value):
 	return 1. if value>=80 else (.5 if value>=50 else (.2 if value>=20 else 0.))
@@ -66,7 +98,7 @@ static func file(k,ext):
 	return "res://assets/items/i%02d."%k+ext
 static func roll(kind):
 	var items=[]
-	var odds=[{19:.27,20:.11,21:.24,22:.05,33:.05,34:.06},{35:.12,23:.2,29:.14,14:.03},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05}][kind]
+	var odds=[{20:.14,21:.35,33:.09,34:.09},{35:.12,23:.2,29:.14,14:.03},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05}][kind]
 	for k in odds:
 		if randf()<odds[k]: items.append([k,2 if k==23 and randf()<.3 else 1])
 	var die=randf()

@@ -201,6 +201,7 @@ func show_page(next):
 		music.stream=load("res://sound/"+track+".wav")
 		music.play()
 	match next:
+		"trades": trade_controls()
 		"home":
 			button("G R A J",92,270,308,play,true,52).disabled=not online
 			for i in 4:
@@ -252,7 +253,10 @@ func show_page(next):
 				for i in 3:
 					button(["Upiecz mięso","Mięso + zioło","Oddaj 2 zioła"][i],461+174*i,419,164,root.send.bind("cook",i))
 			if npc==2: button("Sprzedaj",648,411,207,show_page.bind("sale"))
-			button("Do zobaczenia",480,475,320,show_page.bind("hud"))
+			if npc in [1,4]:
+				button("Stół i narzędzia" if npc==1 else "Kuchnia",324,475,245,open_trade.bind(2 if npc==1 else 3,0))
+			if npc!=0: button("Zlecenia",580,475,172,open_trade.bind(4,0))
+			button("Do zobaczenia",766,475,195,show_page.bind("hud"))
 		"skills":
 			var index=0
 			for item in [17]+C.FOOD.keys():
@@ -445,7 +449,13 @@ func hint_once(key,message,seconds=7.):
 	return message if tip_age<seconds else ""
 
 func guide():
-	if not initialized or lessons.has("skip"): return ""
+	if not initialized or lessons.has("skip") or stats.task: return ""
+	if hero.distance_to(T.BENCH)<1.55:
+		var bench_tip=hint_once("bench","E  ·  Odbierz narzędzia pocztowe przy stole Ruty.")
+		if bench_tip: return bench_tip
+	if closest_source()>=0 and npc<0:
+		var tutorial_tip=hint_once("resource","E  ·  Zbierz zasób. Narzędzia czekają przy stole Ruty.")
+		if tutorial_tip: return tutorial_tip
 	if stats.practice>0:
 		if stats.practice<.47: return hint_once("dodge","Q  ·  Teraz unik!")
 		return hint_once("signal","Zaczekaj na złoty sygnał Żelisa.")
@@ -476,6 +486,7 @@ func guide():
 
 func _process(dt):
 	if mode=="forge": update_forge()
+	if mode=="trades": update_trade_buttons()
 	if active and not stats.is_empty():
 		if not initialized:
 			initialized=true
@@ -549,15 +560,16 @@ func _draw():
 			txt("Kurier   /   "+selected,0,635,16,WHITE,492)
 			diamond(Vector2(50,682),5,Color("67e8b3") if online else GOLD)
 			txt("Serwer lokalny  •  "+("online" if online else "łączenie…"),65,687,14,DIM)
-			txt("v 0.5.5",350,687,14,GOLD)
+			txt("v 0.6.0",350,687,14,GOLD)
 	if active and not stats.is_empty() and mode in ["hud","chat"]: hud()
 	if mode not in ["home","hud","chat"]:
 		draw_rect(Rect2(0,0,1280,720),Color(0,.02,.05,.52))
 		if mode in ["bag","hero"]: panel(132,83,1016,554,Color("071722f9"))
 		else: panel(245,83,790,554,Color("071722f9"))
 		draw_line(Vector2(340,155),Vector2(940,155),Color("997647"))
-		txt({"skills":"Umiejętności i zapasy","help":"Poradnik kuriera","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":"Dolina Mgieł","quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
+		txt({"trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":"Dolina Mgieł","quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
 		match mode:
+			"trades": draw_trades()
 			"skills":
 				var skills=["Unik   ·   %d WYT   ·   2,3 s"%[16 if stats.pathway==2 else 22]]
 				if stats.gear[0]: skills.append("Cięcie   ·   "+info(stats.gear[0])[0]+"   ·   %.2f s"%C.WEAPONS[stats.gear[0]][2])
@@ -566,7 +578,7 @@ func _draw():
 				for j in skills.size(): txt(skills[j],260,210+j*44,18,WHITE,760)
 				txt("Wybierz zapas do szybkiego użycia" if stats.bag.any(func(k): return k==17 or k in C.FOOD) else "Brak zapasów w torbie",260,406,16,GOLD,760)
 			"help":
-				var lines_help=["WASD • ruch      Mysz • widok      Kółko • odległość","E • rozmowa      J • dziennik      M • mapa i znacznik","I • torba      Dwuklik • załóż lub użyj      C • postać","LPM • zamach     Tab • wybór     X • przerwij serię","F • obejrzyj łup      R • zbierz wszystko","Q • unik     1 • ciężki cios     2 • zapas     K • umiejętności","Alt • kursor     F9 • ustawienia autoataku     B • warsztat"]
+				var lines_help=["WASD • ruch      Mysz • widok      Kółko • odległość","E • rozmowa      J • dziennik      M • mapa i znacznik","I • torba      Dwuklik • załóż lub użyj      C • postać","LPM • zamach     Tab • wybór     X • przerwij serię","F • obejrzyj łup      R • zbierz wszystko","Q • unik     1 • ciężki cios     2 • zapas     K • umiejętności","Alt • kursor     F9 • ustawienia autoataku     B • warsztat","E • zbiór lub stół Ruty     Ikona kilofa • profesje"]
 				if stats.gear[2]==9: lines_help.append("PPM • osłoń się tarczą od przodu")
 				for j in lines_help.size(): txt(lines_help[j],266,202+j*36,16,WHITE,748)
 			"credits":
@@ -576,7 +588,7 @@ func _draw():
 			"talk":
 				portrait(Vector2(640,233),58,R.NPC[npc])
 				draw_multiline_string(ui,Vector2(355,330),dialogue(),HORIZONTAL_ALIGNMENT_CENTER,570,18)
-			"map": radar(Vector2(640,354),185,3.55)
+			"map": radar(Vector2(640,354),185,2.7)
 			"quests":
 				var i=stats.chapter
 				txt(R.QUEST[i],260,202,25,GOLD,760,true)
@@ -612,6 +624,11 @@ func radar(p,r,zoom):
 	draw_circle(p+Vector2(19,3)*zoom,zoom*5.7,Color("498899"))
 	if pin!=null: diamond(p+pin*zoom,6,Color("fff1a8"))
 
+	for dz in range(5,35):
+		var water=p+Vector2(23.+sin(dz*.46),dz)*zoom
+		if water.distance_to(p)<r-4: draw_circle(water,maxf(1.,zoom*1.1),Color("498899"))
+	draw_line(p+Vector2(-6,0)*zoom,p+Vector2(-49,0)*zoom,Color("916f47"),maxf(2.,zoom))
+	draw_line(p+Vector2(-49,-21)*zoom,p+Vector2(-49,29)*zoom,Color("916f47"),maxf(2.,zoom))
 	for j in range(-48,49):
 		var spot=p+Vector2(0,j)*zoom
 		if spot.distance_to(p)<r-8: draw_circle(spot,3,Color("916f47"))
@@ -635,6 +652,10 @@ func radar(p,r,zoom):
 	txt("N",p.x-6,p.y-r+18,14,GOLD)
 	if r>100:
 		txt("Północ • ruiny",278,220,15)
+		txt("Zachód • kopalnia",278,245,15)
+		txt("Wschód • łowiska",278,270,15)
+		for loc in [[-49,-11,40],[-44,15,44],[19,3,49],[23,22,50],[-50,31,48],[-4,-6,61]]:
+			icon(loc[2],p+Vector2(loc[0],loc[1])*zoom-Vector2(12,12),24)
 		for i in 5: txt(R.PEOPLE[i],275,308+i*28,13,GOLD)
 
 func meter(x,y,w,h,amount,col,title):
@@ -728,7 +749,7 @@ func hud():
 		txt("%s   •   %d%%"%[C.fullness(s.satiety),floori(s.satiety)],116,163,17,GOLD)
 		txt("Po walce   +%.1f%% HP/s"%C.regen(s.satiety)+("   •   przerwa" if s.peace>0 else ""),116,188,15)
 	elif s.broken>0: txt("Przełamana garda",32,154,17,GOLD)
-	radar(Vector2(1164,110),85,1.43)
+	radar(Vector2(1164,110),85,1.13)
 	if cursor: panel(1052,204,208,32)
 	if cursor: txt(tr("TOWN") if s.safe else ("Północny trakt" if hero.z<0 else "Tarnina"),1052,226,16,GOLD,208,true)
 	if cursor or idx>0 and not s.safe and target<0:
@@ -748,6 +769,7 @@ func hud():
 		txt("LOKALNY    /    Enter",30,546,13,GOLD)
 		for j in lines.size(): txt(lines[j],30,568+j*19,13,WHITE)
 	if mode=="hud":
+		work_hud()
 		var list=nearby()
 		if list.size():
 			var row=list[0]
@@ -782,7 +804,7 @@ func fits(k,i):
 
 func bonuses(gear):
 	var w=C.WEAPONS.get(gear[0],[0,0.,0.,0.,0])
-	return {"Atak":w[0]+int(11 in gear),"Zasięg (m)":w[1],"Odstęp (s)":w[2],"Zamach (s)":w[3],"Koszt WYT":w[4],"HP":12*int(14 in gear)+24*int(16 in gear)+16*int(39 in gear)+18*int(4 in gear),"Pancerz":2*int(2 in gear)+2*int(10 in gear)+int(13 in gear)+int(39 in gear),"Krytyk (pp.)":2*int(15 in gear),"Sprint (WYT/s)":-4*int(12 in gear),"Blok (%)":72*int(9 in gear)}
+	return {"Atak":w[0]+int(11 in gear),"Zasięg (m)":w[1],"Odstęp (s)":w[2],"Zamach (s)":w[3],"Koszt WYT":w[4],"HP":12*int(14 in gear)+24*int(16 in gear)+16*int(39 in gear)+18*int(4 in gear),"Pancerz":4*int(71 in gear)+2*int(2 in gear)+2*int(10 in gear)+int(13 in gear)+int(39 in gear),"Krytyk (pp.)":2*int(15 in gear),"Sprint (WYT/s)":-4*int(12 in gear),"Blok (%)":72*int(9 in gear)}
 
 func index_at(p):
 	for i in 41:
@@ -868,8 +890,8 @@ func _input(e):
 			get_viewport().set_input_as_handled()
 			return
 	if mode=="map" and e is InputEventMouseButton and e.pressed and e.button_index in [1,2]:
-		var point=(get_local_mouse_position()-Vector2(640,354))/3.55
-		if point.abs().x<=48 and point.abs().y<=48:
+		var point=(get_local_mouse_position()-Vector2(640,354))/2.7
+		if point.x>=-58 and point.x<=48 and point.abs().y<=48:
 			pin=point if e.button_index==1 else null
 	if e is InputEventKey and e.keycode==KEY_ALT and mode=="hud":
 		cursor=e.pressed
@@ -924,9 +946,15 @@ func _input(e):
 		if mode!="hud": return
 		match e.keycode:
 			KEY_E:
-				if npc>=0:
+				if hero.distance_to(T.BENCH)<1.55:
+					learned("done_bench")
+					open_trade(2,0)
+				elif npc>=0:
 					root.send("talk",npc)
 					show_page("talk")
+				elif closest_source()>=0:
+					learned("done_resource")
+					root.send("gather",closest_source())
 			KEY_F:
 				if nearby(): show_page("loot")
 			KEY_R:
@@ -950,14 +978,14 @@ func dialogue():
 	if npc==1 and stats.chapter in [2,3]: return "Z klamry odczytam znak napastników. Z wilczej skóry uszyję ci rękawice. W warsztacie sprawdzisz też pozostałe wzory."
 	if npc==0 and stats.chapter==6: return "Odcisk na piórze pasuje do listu. Żurawie nie zaginęły. Ktoś zawrócił je ku przełęczy. Dziękuję za ocalenie poczty."
 	if npc==0 and stats.chapter>1: return R.STORY[stats.chapter]
-	if npc==1 and stats.chapter<2: return "Mirost czeka na wiadomość z północy. Gdy droga będzie wolna, wróć z wilczą skórą. Nauczę cię szyć rękawice."
+	if npc==1 and stats.chapter<2: return "Na stole obok kuźni leżą narzędzia poczty. Weź te, których potrzebujesz. Jeśli ruszasz na wilki, zabierz nóż garbarski. Ze skóry uszyjemy rękawice."
 	if npc==1 and stats.chapter>3: return "Ciężki cios przełamie gardę. Przełom wymaga obu dłoni, a topór dobrze radzi sobie z tarczami."
 	return R.TEXT[npc]
 
 var raising=false
 var art={}
 var quick=17
-const NAV=[["bag","Ekwipunek","I"],["hero","Postać","C"],["quests","Dziennik","J"],["map","Mapa","M"],["skills","Umiejętności","K"],["forge","Warsztat Ruty","B"],["settings","Ustawienia","F9"]]
+const NAV=[["trades","Profesje",""],["bag","Ekwipunek","I"],["hero","Postać","C"],["quests","Dziennik","J"],["map","Mapa","M"],["skills","Umiejętności","K"],["forge","Warsztat Ruty","B"],["settings","Ustawienia","F9"]]
 
 func count_item(k):
 	var total=0
@@ -975,7 +1003,7 @@ func buttons():
 	var result=[]
 	for nav in NAV:
 		if nav[0]=="forge" and (npc!=1 or stats.chapter<3): continue
-		result.append([nav[0],nav[0],nav[1]+"   ·   "+nav[2],0.,0,""])
+		result.append([nav[0],61 if nav[0]=="trades" else nav[0],nav[1]+("   ·   "+nav[2] if nav[2] else ""),0.,0,""])
 	var x=1262-result.size()*49
 	for i in result.size(): result[i].append(Rect2(x+i*49,657,44,44))
 	if mode!="hud": return result
@@ -1138,7 +1166,7 @@ func draw_forge():
 			var have=count_item(m)
 			icon(m,Vector2(x,y+51),24)
 			var line=info(m)[0]+" %d/%d"%[have,need]
-			var size=12 if plan[1].size()>2 else 13
+			var size=11 if plan[1].size()>2 else 13
 			txt(line,x+26,y+69,size,Color("82d9af") if have>=need else Color("ff9f87"))
 			x+=36+ui.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
 		if i==0: txt("Stały wzór",830,y+76,12,DIM,140)
@@ -1157,3 +1185,173 @@ func draw_forge():
 	for m in Forge.RECIPES[item][1]:
 		if info(m)[6] not in sources: sources.append(info(m)[6])
 	txt("Materiały   ·   "+", ".join(sources),320,top+height-10,13,DIM)
+
+const T=preload("res://scripts/resources.gd")
+const TAB_NAMES=["Profesje","Obróbka","Narzędzia","Kuchnia","Zlecenia"]
+var trade_tab=0
+var trade_page=0
+var trade_rows=[]
+var trade_actions=[]
+var batch=1
+var source_list=T.sites()
+
+func closest_source():
+	if stats.is_empty() or not stats.has("spent"): return -1
+	var closest=-1
+	var distance=2.65
+	for n in stats.remains:
+		if stats.remains[n].distance_to(hero)<distance:
+			distance=stats.remains[n].distance_to(hero)
+			closest=n
+	if closest>=0: return closest
+	for n in source_list.size():
+		var length=source_list[n][1].distance_to(hero)
+		if length<distance and n not in stats.spent:
+			closest=n
+			distance=length
+	return closest
+
+func work_hud():
+	if stats.task:
+		var t=stats.task
+		var amount=clampf((stats.now-t.start)/t.duration,0,1)
+		icon(t.item,Vector2(491,584),42)
+		meter(542,600,206,11,100.*amount,"e4b75f" if t.job!=4 or amount<.74 else "54eac4","")
+		if t.job==4 and amount>=.74: txt("Branie!",557,593,16,GOLD,170)
+		return
+	if hero.distance_to(T.BENCH)<1.55:
+		panel(510,590,260,43)
+		icon(61,Vector2(519,593),36)
+		txt("Stół Ruty",560,617,16,GOLD)
+		return
+	var n=closest_source()
+	if n<0 or npc>=0: return
+	var item=19 if n>=1000 else source_list[n][0]
+	var spec=T.TYPES[item]
+	var name_text=info(item)[0] if item!=19 else "Skórowanie wilka"
+	var status=""
+	var pos=stats.remains[n] if n>=1000 else source_list[n][1]
+	var reach=T.reach(spec[0])
+	if n in stats.busy: status="Zajęte"
+	elif not stats.kit[spec[0]]: status=info(61+spec[0])[0]+" • stół Ruty"
+	elif T.rank(stats.skills[spec[0]])<spec[1]: status=T.JOBS[spec[0]]+" • poziom "+str(spec[1])
+	if status=="" and hero.distance_to(pos)>reach: status="Podejdź bliżej"
+	panel(496,583,288,50)
+	icon(item,Vector2(504,585),45)
+	txt(name_text,556,614 if status=="" else 604,16,GOLD)
+	if status!="": txt(status,556,623,13,DIM)
+
+func open_trade(tab,offset):
+	trade_tab=tab
+	trade_page=offset
+	batch=1
+	show_page("trades")
+
+func trade_controls():
+	trade_actions.clear()
+	for i in TAB_NAMES.size():
+		var tab=button(TAB_NAMES[i],267+150*i,161,142,open_trade.bind(i,0),false,35)
+		tab.disabled=trade_tab==i
+		if trade_tab==i: tab.add_theme_color_override("font_disabled_color",GOLD)
+	trade_rows=[]
+	var base=0
+	if trade_tab==1: trade_rows=T.MILL
+	if trade_tab==2:
+		base=T.MILL.size()+T.KITCHEN.size()
+		trade_rows=T.tools()
+	if trade_tab==3:
+		base=T.MILL.size()
+		trade_rows=T.KITCHEN
+	if trade_tab in [1,2,3]:
+		for i in mini(5,trade_rows.size()-5*trade_page):
+			var index=5*trade_page+i
+			trade_actions.append(button("",854,223+i*63,138,root_trade.bind(base+index),false,38))
+		button("Dalej" if trade_page==0 else "Wstecz",868,574,126,open_trade.bind(trade_tab,1-trade_page),false,37)
+		if trade_tab!=2:
+			button("−",280,575,42,change_batch.bind(-1),false,35)
+			button("+",394,575,42,change_batch.bind(1),false,35)
+	if trade_tab==4:
+		for i in 5: trade_actions.append(button("",812,220+i*66,180,send_order.bind(i),false,38))
+	button("Wróć",535,574,210,show_page.bind("hud"),false,38)
+	update_trade_buttons()
+
+func root_trade(index):
+	root.send("process",index,batch)
+
+func send_order(i):
+	root.send("order",i,npc)
+
+func change_batch(delta):
+	batch=clampi(batch+delta,1,10)
+	update_trade_buttons()
+
+func update_trade_buttons():
+	for i in trade_actions.size():
+		var btn=trade_actions[i]
+		if trade_tab==4:
+			var order=T.ORDERS[i]
+			var state=stats.orders[i]
+			btn.text=["Przyjmij","Dostarcz","Ukończono"][state]
+			btn.disabled=npc!=order[0] or state==2 or (state==1 and count_item(order[1])<order[2])
+			continue
+		var plan=trade_rows[5*trade_page+i]
+		var near=hero.distance_to(T.HEARTH if trade_tab==3 else T.BENCH)<2.7
+		var learned_tool=trade_tab==2 and stats.kit[plan[4]]>=plan[0]
+		var eligible=T.rank(stats.skills[plan[4]])>=plan[5]
+		btn.text="W zestawie" if learned_tool else ("Odbierz" if trade_tab==2 and not trade_page else "Wykonaj")
+		btn.disabled=learned_tool or not near or not eligible or not stats.task.is_empty() or stats.gold<plan[2]*batch or plan[1].any(func(k): return count_item(k)<plan[1].count(k)*batch)
+		btn.tooltip_text=T.JOBS[plan[4]]+" • poz. "+str(plan[5])+"   /   "+("Malwa" if trade_tab==3 else "Stół Ruty")
+		if not near: btn.tooltip_text="Podejdź do stanowiska • "+btn.tooltip_text
+
+func draw_trades():
+	if trade_tab==0:
+		for j in 5:
+			var y=209+j*65
+			var xp=stats.skills[j]
+			var rank=T.rank(xp)
+			panel(275,y,730,60)
+			icon(stats.kit[j] if stats.kit[j] else j+61,Vector2(285,y+3),53)
+			txt(T.JOBS[j]+"   "+str(rank),347,y+23,17,GOLD)
+			var part=xp-T.XP[rank-1]
+			var total=T.XP[rank]-T.XP[rank-1] if rank<4 else 1
+			meter(347,y+34,137,16,100.*part/total if rank<4 else 100.,"21786e","%d / %d PD"%[part,total] if rank<4 else "Mistrz")
+			txt(info(stats.kit[j])[0] if stats.kit[j] else "Odbierz u Ruty",504,y+23,14,WHITE)
+			txt(T.DIRECTIONS[j],504,y+46,13,DIM)
+			var unlock=T.UNLOCK[j].split(" • ")
+			txt(["Poz. 2 • "+unlock[0],"Poz. 3 • "+unlock[1],"Poz. 4 • dodatkowy zbiór","Pełna wydajność"][rank-1],775,y+34,14,GOLD)
+		txt("Bezpłatne narzędzia czekają na stole obok kuźni. Wybierz zakładkę Narzędzia.",270,556,15,DIM,740)
+	elif trade_tab==4:
+		for j in 5:
+			var o=T.ORDERS[j]
+			var y=209+j*66
+			panel(275,y,730,62)
+			icon(o[1],Vector2(282,y+4),53)
+			txt(o[4]+"   •   "+str(o[3])+" zł",350,y+24,16,GOLD)
+			txt(o[5]+"   %d/%d"%[count_item(o[1]),o[2]],350,y+47,14,WHITE)
+		txt("Zlecenie przyjmiesz i rozliczysz przy wskazanym mieszkańcu.",270,556,15,DIM,740)
+	else:
+		for i in trade_actions.size():
+			var plan=trade_rows[5*trade_page+i]
+			var y=210+i*63
+			panel(274,y,732,60)
+			icon(plan[0],Vector2(280,y+4),52)
+			txt(info(plan[0])[0]+" ×"+str(batch*plan[3]),341,y+22,16,GOLD)
+			txt(info(plan[0])[5],341,y+45,12,WHITE)
+			var x=569
+			if not plan[1]: txt("Z magazynu poczty",x,y+34,14,DIM)
+			var material_tip=""
+			for k in plan[1]:
+				icon(k,Vector2(x,y+5),32)
+				var have=count_item(k)
+				txt("%d/%d"%[have,batch],x+34,y+27,13,Color("80deb7") if have>=batch else Color("ff9880"))
+				if Rect2(x,y,72,41).has_point(get_local_mouse_position()): material_tip=info(k)[0]+" • "+info(k)[6]
+				x+=72
+			txt(material_tip if material_tip!="" else T.JOBS[plan[4]],568,y+52,12,GOLD if material_tip!="" else DIM)
+			txt("%d zł"%(plan[2]*batch),788,y+25,14,GOLD)
+			txt("Poz. "+str(plan[5]),788,y+46,12,DIM)
+		if trade_tab!=2: txt(str(batch),328,600,18,GOLD,60)
+		var where="Palenisko Malwy" if trade_tab==3 else "Stół Ruty • na południe od kuźni"
+		var station=T.HEARTH if trade_tab==3 else T.BENCH
+		if hero.distance_to(station)>2.7: where+="   ·   "+str(ceili(hero.distance_to(station)))+" m"
+		txt(where+"     /     %d zł     /     %d z 2"%[stats.gold,trade_page+1],272,550,15,DIM,740)
+		if stats.task: meter(457,559,366,7,100.*(stats.now-stats.task.start)/stats.task.duration,"dbb251","")

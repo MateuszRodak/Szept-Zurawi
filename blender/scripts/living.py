@@ -134,7 +134,7 @@ for poly in mesh.data.polygons:
             locks.data[i].co=(x*1.07,y+strength*.5,z-strength*1.52)
 exec(Path(__file__).with_name('wardrobe.py').read_text())
 rig.animation_data_create()
-for action in 'Idle Bandage Walk Run Sprint Back Left Right Turn Jump Fall Land Dodge Guard Hurt Death Greet Gather Draw Sheathe Slash Reverse Thrust Cleave Great Heavy'.split():
+for action in 'Idle Bandage Walk Run Sprint Back Left Right Turn Jump Fall Land Dodge Guard Hurt Death Greet Gather Draw Sheathe Slash Reverse Thrust Cleave Great Heavy Mine Chop Pick Skin CastLine TendLine Reel Work'.split():
     clip=b.data.actions.new(action);clip.use_fake_user=True
     rig.animation_data.action=clip
     for frame in range(1,26,2):
@@ -158,6 +158,25 @@ for action in 'Idle Bandage Walk Run Sprint Back Left Right Turn Jump Fall Land 
                 a['Spine']=(v*(.97 if action=='Gather' else .42),0,0)
                 if action=='Dodge':dx=.12*pulse;a['Chest']=(.2*v,-.65*v,0)
                 if action=='Death':a['Hips']=(-1.54*v,0,0);dz=-.759*v;leg=shin=0
+            elif action in ['Mine','Chop','Work']:
+                hit=sin(pi*t)**2
+                swing=sin(pi*t*2)
+                leg=-.29*hit;shin=.44*hit;foot=-.15*hit;dz=-.07*hit
+                arm=-.68-.71*swing-.16*(1-hit);el=-.64-.37*swing
+                if action=='Work':arm=-.52-.26*swing;el=-.65-.22*swing
+                wide=-d*.19
+                a['Spine']=(.04+.56*hit if action!='Work' else .18,0,.16*swing)
+                a['Hips']=(.046*hit,.02*swing,.11*swing)
+                a['Head']=(.12,0,-.08*swing)
+            elif action in ['Pick','Skin']:
+                leg=-1.24+.16*d;shin=1.84;foot=-.60;dz=-.39
+                a['Spine']=(.88+.09*w,0,.11*w);a['Head']=(.25,0,0)
+                arm=-.95+.13*w;el=-.28-.16*pulse;wide=-d*.12
+            elif action in ['CastLine','TendLine','Reel']:
+                cast=sin(pi*t) if action=='CastLine' else (rise if action=='Reel' else 0)
+                arm=-.41-.72*cast;el=-.81-.32*cast-.09*w;wide=-d*.22
+                a['Spine']=(.09-.13*cast,0,-.15*cast)
+                a['Head']=(.09+.05*w,0,0)
             elif action=='Bandage':
                 bend=sin(pi*t)**.38
                 arm=-(.55+.11*d)*bend;el=-1.24*bend
@@ -206,7 +225,15 @@ for action in 'Idle Bandage Walk Run Sprint Back Left Right Turn Jump Fall Land 
         hand=rig.pose.bones['HandR']
         origin=hand.matrix@hand.bone.matrix_local.inverted()@Vector((-.282,-.065,.798))
         arc=sin(2*pi*t)*sin(pi*t)
-        if action in ['Slash','Reverse']:
+        if action in ['Mine','Chop','Work']:
+            angle=(.66 if action=='Mine' else .46)*cos(2*pi*t)+.06
+            if action=='Work':angle=.32*cos(2*pi*t)
+            axis=Vector((.12,-cos(angle),sin(angle)))
+        elif action in ['CastLine','TendLine','Reel']:
+            lift=1.37*sin(pi*t)**2 if action=='CastLine' else (.92*t if action=='Reel' else .03*sin(2*pi*t))
+            axis=Vector((0,-cos(.35+lift),sin(.35+lift)))
+        elif action in ['Pick','Skin']:axis=Vector((.2*sin(t*2*pi),-.94,-.43))
+        elif action in ['Slash','Reverse']:
             axis=Vector(((-1 if action=='Slash' else 1)*arc*1.63,-1,.19+.42*arc))
         elif action in ['Cleave','Great','Heavy']:
             axis=Vector((-.13,-1,1.9*arc+.15))
@@ -236,7 +263,7 @@ for action in 'Idle Bandage Walk Run Sprint Back Left Right Turn Jump Fall Land 
         last=q.copy()
         grip.rotation_quaternion=q
         grip.keyframe_insert(data_path='rotation_quaternion',frame=j+1)
-        if action=='Great':
+        if action in ['Great','Mine','Chop','CastLine','TendLine','Reel']:
             # Bake the support hand to the moving prop with a two-link arm solve.
             target=origin-axis*.104
             upper,lower,palm=[rig.pose.bones[n+'L'] for n in ('Arm','Elbow','Hand')]

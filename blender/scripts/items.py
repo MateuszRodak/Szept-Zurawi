@@ -34,7 +34,9 @@ def jewel(x,z,y,c,r):
     gem(x,z,r*1.25,r*1.5,gold,y,r*.54)
     gem(x,z,r,r*1.26,c,y-r*.4,r*.5)
 exec(Path(__file__).with_name("supplies.py").read_text())
+exec(Path(__file__).with_name("riches.py").read_text())
 def make(i):
+    if i>=40:return riches(i)
     if i==39:
         # Crane pin on a double strand of hammered chain.
         for side in (-1,1):
@@ -140,10 +142,16 @@ def make(i):
     else:
         gem(0,.37,.442,.37,hide);band(0,.74,.19,.34,.26,hide)
         band(0,.646,.27,.25,.13,gold);jewel(0,.4,-.41,gold,.116)
-for i in ([39] if "--crane" in sys.argv else [17,18,21,*range(28,39)] if "--supplies" in sys.argv else range(40)):
+valley_ids=[*range(40,78),79,80,81,82]
+for i in (valley_ids if "--riches" in sys.argv else [39] if "--crane" in sys.argv else [17,18,21,*range(28,39)] if "--supplies" in sys.argv else [*range(40),*valley_ids]):
     b.ops.wm.read_factory_settings(use_empty=True)
     s=b.context.scene;s.unit_settings.system='METRIC'
     make(i)
+    if i>=40:
+        b.ops.object.select_all(action="SELECT")
+        b.context.view_layer.objects.active=list(s.objects)[0]
+        if len(s.objects)>1:b.ops.object.join()
+        b.ops.object.transform_apply(location=True,rotation=True,scale=True)
     b.context.view_layer.update()
     name='i%02d'%i
     b.context.preferences.filepaths.save_version=0

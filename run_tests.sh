@@ -7,6 +7,8 @@ if grep ERROR logs/import; then exit 1; fi
 .local/godot --headless --path game -s scripts/check_motion.gd
 .local/godot --headless --path game -s scripts/check_survival.gd
 .local/godot --headless --path game -s scripts/check_forge.gd
+.local/godot --headless --path game -s scripts/check_trades.gd
+.local/godot --headless --path game -s scripts/check_mastery.gd
 .local/godot --headless --path game -s scripts/check_realm.gd 2>&1 | tee logs/realm-test
 if grep ERROR logs/realm-test; then exit 1; fi
 ./run_multiplayer_test.sh

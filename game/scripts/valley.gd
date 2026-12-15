@@ -59,6 +59,7 @@ func _ready():
 	if server:
 		network.set_bind_ip(HOST)
 		realm.persistent=not testing
+		realm.load_world()
 		multiplayer.peer_disconnected.connect(leave)
 		error = network.create_server(port,16)
 	else:
@@ -119,7 +120,16 @@ func join(id):
 			if i!=5*trial:
 				realm.mobs[i].p=Vector3(35,0,35)
 				realm.mobs[i].home=Vector3(35,0,35)
-	if testing and "--forge-test" in args:
+	if testing and "--workshop" in args:
+		body.position=Realm.T.BENCH+Vector3(0,.1,1.28)
+		realm.give(realm.users[id],40,3)
+	elif testing and "--resources" in args:
+		body.position=realm.deposits[0][1]+Vector3(0,.1,1.42)
+		var hero=realm.users[id]
+		hero.kit=[61,62,63,64,65]
+		hero.gold=18
+		realm.give(hero,40,4)
+	elif testing and "--forge-test" in args:
 		body.position=Realm.POS[1]+Vector3.RIGHT*1.35
 		var hero=realm.users[id]
 		hero.chapter=6
@@ -155,6 +165,9 @@ func join(id):
 
 func leave(id):
 	if actors.has(id):
+		realm.stop_work(id)
+		for n in realm.carcasses.keys():
+			if realm.carcasses[n][1]==id: realm.carcasses.erase(n)
 		realm.save_user(id)
 		realm.users.erase(id)
 		actors[id].queue_free()
@@ -220,12 +233,12 @@ func _physics_process(delta):
 			actors[id].advance(delta)
 			states[id] = actors[id].state()
 			var u=realm.users[id]
-			states[id].append_array([u.title,u.pose,u.combo,u.block,u.dead,u.flash,u.gear[0],u.lock,u.gear[2],u.attack.get("wind",0.),PackedByteArray(u.gear),u.look,u.bandage])
+			states[id].append_array([u.title,u.pose,u.combo,u.block,u.dead,u.flash,u.gear[0],u.lock,u.gear[2],u.attack.get("wind",0.),PackedByteArray(u.gear),u.look,u.bandage,[] if not u.task else [u.task.job,u.task.tool,(realm.now-u.task.start)/u.task.duration,u.task.point,u.task.serial,u.task.item]])
 		if clock%3==0 and not states.is_empty():
 			for id in actors:
 				var data=realm.users[id].duplicate()
-				var personal={}
-				for field in ["offer","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
+				var personal=realm.resource_state(id)
+				for field in ["skills","kit","orders","offer","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
 					personal[field]=data[field]
 					data.erase(field)
 				if private_cache.get(id)!=personal:
@@ -412,6 +425,7 @@ func populate():
 		beasts.append(model)
 	for item in beasts+villagers: item.visible=false
 
+var work_stamp=[]
 func update_realm(s,mobs):
 	var me=visuals.get(multiplayer.get_unique_id())
 	if not me: return
@@ -420,7 +434,19 @@ func update_realm(s,mobs):
 	if hud.stats.get("flash",0.)<=0 and s.flash>0:
 		hud.sound("hit" if s.block else "growl")
 		if s.block: burst(me.position+Vector3.UP,Color("69cfff"))
+	if s.task:
+		var job=s.task.job
+		var progress=(s.now-s.task.start)/s.task.duration
+		var beat=floori(progress*3.+.5) if job!=4 else int(progress>.74)
+		var stamp=[s.task.serial,beat]
+		if beat>0 and stamp!=work_stamp and job in [0,1,4,5]:
+			work_stamp=stamp
+			hud.sound("splash" if job==4 else ("timber" if job==1 else "ore"),randf_range(.9,1.12))
+			if job!=5:
+				var pos=s.task.point+Vector3.UP*(.45 if job==0 else .18)
+				burst(pos,[Color("c9b8a1"),Color("e1a156"),Color.WHITE,Color.WHITE,Color("88dcea")][job])
 	hud.stats=s
+	terrain.refresh_sites(s.spent)
 	hud.mobs=mobs
 	hud.hero=me.position
 	hud.remember()
@@ -449,10 +475,10 @@ func update_realm(s,mobs):
 		var n=beasts[i]
 		if not m.hp and n.get_meta("alive",true): burst(n.position+Vector3.UP,Color("91e2c9"))
 		n.set_meta("alive",m.hp>0)
-		n.visible=m.hp>0 or m.fade>0
+		n.visible=m.hp>0 or m.fade>0 or s.remains.has(1000+i)
 		n.position=m.p
 		n.rotation.y=m.yaw
-		n.position.y=-.49*(1.-m.fade) if m.hp==0 else 0.
+		n.position.y=-.49*(1.-m.fade) if m.hp==0 and not s.remains.has(1000+i) else 0.
 		if m.wind>0 and m.kind==0: n.position.y+=.32*sin(PI*m.wind/Realm.WIND[0])
 		n.get_meta("tag").text=Realm.NAMES[m.kind]+"  •  "+str(Realm.LEVEL[m.kind])+"    "+str(m.hp)+" / "+str(m.max)
 		var bar=n.get_meta("bar")
@@ -516,6 +542,44 @@ func gallery():
 		await get_tree().create_timer(.4).timeout
 		print("RETURN ",hud.mode," ",hud.online)
 		get_tree().quit(0 if hud.mode=="home" and hud.online else 1)
+		return
+	if "--workshop" in args:
+		hud.play()
+		await get_tree().create_timer(1.7).timeout
+		var event=InputEventKey.new()
+		event.keycode=KEY_E
+		event.pressed=true
+		hud._input(event)
+		assert(hud.mode=="trades" and hud.trade_tab==2 and not hud.trade_actions[0].disabled)
+		hud.trade_actions[0].pressed.emit()
+		await get_tree().create_timer(1.95).timeout
+		assert(hud.stats.kit[0]==61 and hud.trade_actions[0].disabled)
+		hud.open_trade(1,0)
+		hud.change_batch(2)
+		hud.trade_actions[0].pressed.emit()
+		await photo("batch")
+		await get_tree().create_timer(1.82).timeout
+		assert(hud.count_item(54)==3 and hud.count_item(40)==0)
+		print("PASS workshop E, first tool, processing three units")
+		get_tree().quit()
+		return
+	if "--resources" in args:
+		hud.play()
+		await get_tree().create_timer(1.7).timeout
+		assert(hud.closest_source()==0)
+		var key=InputEventKey.new()
+		key.pressed=true
+		key.keycode=KEY_E
+		hud._input(key)
+		await photo("extract")
+		assert(hud.stats.task and hud.stats.task.job==0)
+		await get_tree().create_timer(3.55).timeout
+		assert(0 in hud.stats.spent and hud.stats.skills[0]==10 and hud.count_item(40)>=5)
+		for j in 5:
+			hud.open_trade(j,0)
+			await photo("trade"+str(j))
+		print("PASS resource E, ENet, profession XP, depletion and panels")
+		get_tree().quit()
 		return
 	if "--forge-test" in args:
 		hud.play()

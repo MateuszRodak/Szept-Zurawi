@@ -27,6 +27,7 @@ func spawn(id: int, state: Array, local: bool):
 	rig.add_child(grip)
 	grip.bone_name="Grip"
 	grip.add_child(sword)
+	grip.add_child(tool_mount)
 	sword.position.y=.06
 	shield=Node3D.new()
 	var disc=load("res://assets/items/i09.glb").instantiate()
@@ -155,8 +156,13 @@ func _process(delta):
 			trail.position.y={6:1.26,7:.43,8:.77}.get(weapon_id,.85)
 		drawn=0.
 	var healing=goal.size()>16 and goal[16]>0
-	sword.visible=not healing and weapon_id!=0
-	shield.visible=goal[12]==9 and not healing
+	var working=goal.size()>17 and not goal[17].is_empty()
+	tool_mount.visible=working
+	if float_mesh: float_mesh.visible=working and goal[17][0]==4
+	if line_mesh: line_mesh.visible=working and goal[17][0]==4
+	if catch_model: catch_model.visible=false
+	sword.visible=not working and not healing and weapon_id!=0
+	shield.visible=goal[12]==9 and not healing and not working
 	var action=goal[5]
 	drawn=move_toward(drawn,1.,delta*2)
 	shield.rotation.x=lerp_angle(shield.rotation.x,-1.69 if goal[7] else -.35,alpha)
@@ -177,6 +183,7 @@ func _process(delta):
 		animate(key,.5*(1.-prep) if wind>0 else 1.-.5*follow)
 	elif goal[9]>0: animate("Hurt",elapsed/.23)
 	elif goal[7] and shield.visible: animate("Guard",.5)
+	elif working: work_pose(goal[17])
 	elif healing: animate("Bandage",1.-goal[16]/2.5)
 	elif goal[3]: animate("Jump" if travel.y>0 else "Fall",.5)
 	elif landing>0: animate("Land",1.-landing/.23)
@@ -200,3 +207,60 @@ func dress(gear):
 	for part in model.find_children("Wear*","MeshInstance3D",true,false):
 		var code=int(str(part.name).substr(4))
 		part.visible=code in gear if code else 4 not in gear
+
+var tool_mount=Node3D.new()
+var work_tool=-1
+var catch_model: Node3D
+var float_mesh: MeshInstance3D
+var line_mesh: MeshInstance3D
+
+func work_pose(data):
+	var job=data[0]
+	var tool=data[1]
+	var t=clampf(data[2],0.,.9999)
+	if work_tool!=tool:
+		for old in tool_mount.get_children(): old.queue_free()
+		work_tool=tool
+		if tool:
+			var prop=load("res://assets/items/i%02d.glb"%tool).instantiate()
+			tool_mount.add_child(prop)
+	if job!=4:
+		animate(["Mine","Chop","Pick","Skin","","Work"][job],fmod(t*(2 if job==2 else 3),1.))
+		return
+	if t<.24: animate("CastLine",t/.24)
+	elif t<.77: animate("TendLine",(t-.24)/.53)
+	else: animate("Reel",(t-.77)/.23)
+	if not float_mesh:
+		float_mesh=MeshInstance3D.new()
+		float_mesh.mesh=SphereMesh.new()
+		float_mesh.scale=Vector3(.095,.12,.095)
+		float_mesh.material_override=StandardMaterial3D.new()
+		float_mesh.material_override.albedo_color=Color("f45c21")
+		add_child(float_mesh)
+		line_mesh=MeshInstance3D.new()
+		line_mesh.mesh=ImmediateMesh.new()
+		line_mesh.material_override=StandardMaterial3D.new()
+		line_mesh.material_override.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		line_mesh.material_override.albedo_color=Color("e7d6a8")
+		add_child(line_mesh)
+	var tip=to_local(tool_mount.to_global(Vector3(0,1.68,0)))
+	var surface=to_local(data[3]+Vector3.UP*(.12+.025*sin(42*t)))
+	surface.y+=.16*sin(clampf((t-.72)*20.,0.,1.)*PI)
+	var reach=smoothstep(.08,.27,t)*(1.-.72*smoothstep(.81,1.,t))
+	float_mesh.position=tip.lerp(surface,reach)
+	float_mesh.position.y+=.31*sin(PI*reach)
+	if t>.8 and data.size()>5:
+		if not catch_model or catch_model.get_meta("species")!=data[5]:
+			if catch_model: catch_model.queue_free()
+			catch_model=load("res://assets/items/i%02d.glb"%data[5]).instantiate()
+			catch_model.set_meta("species",data[5])
+			catch_model.scale=Vector3.ONE*.32
+			add_child(catch_model)
+		catch_model.visible=true
+		catch_model.position=float_mesh.position-Vector3.UP*.18
+		catch_model.rotation=Vector3(.15,1.1+.31*sin(76*t),1.25)
+	line_mesh.mesh.clear_surfaces()
+	line_mesh.mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+	line_mesh.mesh.surface_add_vertex(tip)
+	line_mesh.mesh.surface_add_vertex(float_mesh.position)
+	line_mesh.mesh.surface_end()

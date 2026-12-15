@@ -1,7 +1,7 @@
 extends RefCounted
 const C=preload("res://scripts/catalog.gd")
 const Forge=preload("res://scripts/forge.gd")
-const SAVE_FIELDS=["offer","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
+const SAVE_FIELDS=["skills","kit","orders","offer","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
 var users={}
 var events=[]
 var persistent=true
@@ -19,7 +19,7 @@ func note(id,msg):
 
 func add(id,key,title):
 	var path="user://hero-"+key.sha256_text()+".json"
-	var u={"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[0,0,0,0,0,0],"chapter":0,"cd":[0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
+	var u={"skills":[0,0,0,0,0],"kit":[0,0,0,0,0],"orders":[0,0,0,0,0],"task":{},"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[0,0,0,0,0,0],"chapter":0,"cd":[0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
 	for field in ["bag","qty","gear"]:
 		u[field].resize(C.SLOTS.size() if field=="gear" else 30)
 		u[field].fill(0)
@@ -36,6 +36,7 @@ func add(id,key,title):
 		if not resumed and not FileAccess.file_exists(path+".pre_survival") and DirAccess.copy_absolute(path,path+".pre_survival")!=OK: return false
 		for field in SAVE_FIELDS:
 			if not saved.has(field): continue
+			if field in ["skills","kit","orders"] and (not saved[field] is Array or saved[field].size()!=5): return false
 			if field=="offer":
 				if not saved.offer is Array or saved.offer.size() not in [0,Forge.COUNT]: return false
 				for value in saved.offer:
@@ -69,6 +70,8 @@ func add(id,key,title):
 				if kept: u.bag[i]=0
 				kept=true
 			if u.chapter and not kept: give(u,17)
+		for j in 5:
+			if u.kit[j] not in [0,61+j,66+j] or u.skills[j]<0 or u.orders[j] not in [0,1,2]: return false
 		for k in u.bag+u.gear:
 			if k<0 or k>=C.D.size(): return false
 		if u.chapter<0 or u.chapter>6 or u.gold<0 or u.xp<0: return false
@@ -92,7 +95,7 @@ func add(id,key,title):
 
 func recalc(u):
 	u.level=C.level(u.xp)
-	u.armor=2*int(2 in u.gear)+2*int(10 in u.gear)+int(13 in u.gear)+int(39 in u.gear)
+	u.armor=4*int(71 in u.gear)+2*int(2 in u.gear)+2*int(10 in u.gear)+int(13 in u.gear)+int(39 in u.gear)
 	u.maxhp=120+8*(u.level-1)+12*int(14 in u.gear)+24*int(16 in u.gear)+16*int(39 in u.gear)+18*int(4 in u.gear)
 	u.hp=mini(u.hp,u.maxhp)
 	u.power=u.level-1+int(11 in u.gear)

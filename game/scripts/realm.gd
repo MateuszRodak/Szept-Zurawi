@@ -1,4 +1,4 @@
-extends "res://scripts/pack.gd"
+extends "res://scripts/trades.gd"
 const NPC = ["Elder","Smith","Trader","Scout","Healer"]
 const PEOPLE = ["Mirost • Starszy","Ruta • Kowalka","Iwo • Kupiec","Żelis • Strażnik","Malwa • Uzdrowicielka"]
 const POS = [Vector3(1,0,1),Vector3(-5,0,-8),Vector3(5,0,-1),Vector3(2,0,-12),Vector3(-5,0,2)]
@@ -78,6 +78,12 @@ const MEALS=[[30,0,[21]],[31,0,[21,38]],[32,0,[38,38]]]
 func action(id,body,op,a,b,from_queue=false):
 	var u=users[id]
 	if u.hp<=0: return
+	if op in ["gather","process"]:
+		start_work(id,body,op,a,b,routes)
+		return
+	if op=="order":
+		commission(id,body,a,b,POS)
+		return
 	if op=="training" and a in [0,1]:
 		u.practice=0.
 		u.trained=a
@@ -139,6 +145,7 @@ func action(id,body,op,a,b,from_queue=false):
 	if u.sp<cost:
 		note(id,"Odpocznij • za mało wytrzymałości")
 		return
+	stop_work(id)
 	u.bandage=0.
 	u.sp-=cost
 	u.rest=.62 if a else .36
@@ -228,20 +235,24 @@ func defeat(i):
 	m.wind=0.
 	m.walk=false
 	m.guard=false
+	var skinner=0
 	for id in assists[i]:
 		if not users.has(id) or now-assists[i][id]>12.: continue
 		var xp=[25,40,65][k]
 		var gold=[0,randi_range(2,6) if randf()<.65 else 0,randi_range(4,9)][k]
 		gain(id,xp,gold)
 		note(id,"+%d PD"%xp+("   •   +%d zł"%gold if gold else ""))
+		if k==0 and users[id].kit[3] and (skinner==0 or assists[i][id]>assists[i][skinner]): skinner=id
 		var drops=C.roll(k)
 		spawn_loot(id,m.p,drops)
 		progress(id,[1,3,4][k])
 		save_user(id)
+	if skinner: carcasses[1000+i]=[m.p,skinner,now+52.]
 	assists[i].clear()
 
 func tick(dt,actors):
 	now+=dt
+	expire_resources()
 	for id in users:
 		var u=users[id]
 		var body=actors[id]
@@ -287,6 +298,7 @@ func tick(dt,actors):
 	for id in users:
 		var u=users[id]
 		if u.block: u.bandage=0.
+		work_tick(id,actors[id],routes)
 		sustain(id,dt)
 		if u.hp>0 and actors[id].position.distance_to(C.PATCH)<2.4 and u.harvest<=Time.get_unix_time_from_system():
 			spawn_loot(id,C.PATCH,[[38,2],[28,1]])
@@ -308,6 +320,7 @@ func hurt(m,victim,body):
 			senses[index].retreat=.54
 		if victim.sp==0: victim.broken=1.1
 		damage=ceili(damage*.28)
+	if victim.task: stop_work(users.find_key(victim))
 	victim.peace=5.
 	victim.bandage=0.
 	victim.hp=maxi(0,victim.hp-maxi(1,damage-victim.armor))

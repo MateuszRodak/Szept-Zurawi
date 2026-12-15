@@ -35,13 +35,34 @@ func _ready():
 	var mat=ShaderMaterial.new()
 	mat.shader=Shader.new()
 	mat.shader.code="""shader_type spatial;
+	render_mode cull_disabled;
+	varying vec2 world_xz;
+	void vertex(){ world_xz=(MODEL_MATRIX*vec4(VERTEX,1.)).xz; }
 	void fragment(){
-		float bands=sin(UV.y*240.+sin(UV.x*68.+TIME)*1.6+TIME*1.3);
-		ALBEDO=mix(vec3(.032,.19,.23),vec3(.16,.47,.48),smoothstep(.72,1.,bands));
-		ROUGHNESS=.22;
+		float bands=sin(world_xz.y*22.+sin(world_xz.x*3.+TIME)*1.6+TIME*1.3);
+		float light=sin(world_xz.x*4.-TIME)*.18+.32;
+		ALBEDO=mix(vec3(.032,.19,.23),vec3(.16,.47,.48),light+smoothstep(.88,1.,bands)*.52);
+		ROUGHNESS=.48;
 	}"""
 	pond.material_override=mat
 	add_child(pond)
+	var ribbon=SurfaceTool.new()
+	ribbon.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 121:
+		var z=4.+i*.25
+		var width=(1.34+.16*cos(z*.91))*smoothstep(0.,2.,34.1-z)
+		for edge in [-1,1]:
+			ribbon.set_normal(Vector3.UP)
+			ribbon.add_vertex(Vector3(23.+sin(z*.46)+width*edge,.043,z))
+		if i<120:
+			for corner in [0,2,1,1,2,3]: ribbon.add_index(2*i+corner)
+	var streambed=MeshInstance3D.new()
+	streambed.mesh=ribbon.commit()
+	streambed.material_override=mat
+	add_child(streambed)
+	fire(Vector3(-5.71,.89,2.4),.33)
+	fire(Vector3(-45.8,.22,16.9),.51)
+	for depth in [-9,-17,-22]: fire(Vector3(-50.65,1.4,depth),.57)
 	for key in ["wind","fire","birds"]:
 		var stream=AudioStreamPlayer3D.new()
 		stream.position={"wind":Vector3(0,9,0),"birds":Vector3(2,5,-12),"fire":Vector3(-3.65,1,4)}[key]

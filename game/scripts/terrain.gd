@@ -36,6 +36,7 @@ func place(kind: String, p: Vector3, scale_factor: float, angle: float):
 	for part in item.find_children("*","MeshInstance3D",true,false):
 		register_proxy(part,kind in ["Birch","Alder","Fir"])
 	if kind=="Sunleaf" and p.length()<24: flowers.append(item)
+	return item
 
 func disc(p: Vector3, radius: float, height: float, color: Color, tip = false):
 	if not visible_world:
@@ -56,21 +57,23 @@ func disc(p: Vector3, radius: float, height: float, color: Color, tip = false):
 func build(render: bool):
 	visible_world = render
 	rng.seed = 783
-	barrier(Vector3(0,-1,0), Vector3(110,2,110))
+	barrier(Vector3(0,-1,0), Vector3(122,2,110))
 	meadow()
+	valley_trails()
 	for sign_value in [-1,1]:
-		barrier(Vector3(49*sign_value,3,0),Vector3(1,8,100))
-		barrier(Vector3(0,3,49*sign_value),Vector3(100,8,1))
+		barrier(Vector3(-59 if sign_value<0 else 49,3,0),Vector3(1,8,100))
+		barrier(Vector3(-5,3,49*sign_value),Vector3(112,8,1))
 		for z in [-9,0,9]:
 			var p := Vector3(sign_value*9,0,z)
 			place("Lodge",p,1,-sign_value*PI/2)
 			barrier(p+Vector3.UP*2, Vector3(4.6,4,5.3))
 	for i in 30:
 		var h := rng.randf_range(13,36)
-		disc(Vector3(0,h*.45,65).rotated(Vector3.UP,i*TAU/30),19,h,Color("527784"),true)
+		disc(Vector3(0,h*.45,99).rotated(Vector3.UP,i*TAU/30),19,h,Color("527784"),true)
 	for i in 1050:
 		var p := Vector3(rng.randf_range(-48,48),0,rng.randf_range(-48,48))
 		var s := rng.randf_range(.65,1.45)
+		if protected_site(p): continue
 		if p.z< -33 and abs(p.x)<10 and i<420: continue
 		if Vector2(p.x-19,p.z-3).length()<6.1 or abs(p.x)<2.9 or (abs(p.x)<12 and abs(p.z)<13):
 			continue
@@ -166,7 +169,7 @@ func _physics_process(dt):
 		if state[0]==0: fading.erase(area)
 
 func elevation(x,z):
-	return smoothstep(30.,54.,absf(x))*(5.+2.*sin(.24*z+.07*x)+1.6*cos(.45*x+.13*z))
+	return smoothstep(30.,54.,absf(x))*(1. if x>0 else smoothstep(6.,14.,absf(z)-maxf(0.,-x-31.)*2.7))*(5.+2.*sin(.24*z+.07*x)+1.6*cos(.45*x+.13*z))
 
 func meadow():
 	var terrain=SurfaceTool.new()
@@ -197,6 +200,8 @@ func meadow():
 		float n=noise(p*.46)*.51+noise(p*2.)*.28+noise(p*16.)*.21;
 		float road=min(length(p)-5.35,abs(p.x-.63*sin(p.y*.38))-1.61);
 		road=min(road,max(abs(p.y-9.*round(p.y/9.))-.86,max(abs(p.x)-7.,abs(p.y)-10.)));
+		road=min(road,max(abs(p.y-0.42*sin(p.x*.62))-.92,max(p.x+5.,-p.x-49.)));
+		road=min(road,max(abs(p.x+49.+sin(p.y*.38))-.86,abs(p.y-5.)-29.));
 		vec3 moss=mix(vec3(.045,.109,.066),vec3(.35,.44,.134),n);
 		vec3 clay=mix(vec3(.23,.115,.073),vec3(.57,.376,.19),n);
 		ALBEDO=mix(clay,moss,smoothstep(-.28,.51,road+n*1.25-.64));
@@ -208,8 +213,9 @@ func meadow():
 	var random=RandomNumberGenerator.new()
 	random.seed=441
 	for i in 14500:
-		var x=random.randf_range(-48,48)
+		var x=random.randf_range(-58,48)
 		var z=random.randf_range(-48,48)
+		if (x< -11 and abs(z)<1.5) or (abs(x+49)<1.6 and z<32) or (z>5 and z<34 and abs(x-23.-sin(z*.46))<1.2): continue
 		if abs(x-.63*sin(z*.38))<2.1 or Vector2(x,z).length()<5.8 or Vector2(x-19,z-3).length()<6: continue
 		if abs(x)<7 and abs(z)<11 and abs(z-9*round(z/9.))<1.2: continue
 		var height=random.randf_range(.085,.29)*(1.+.45*sin(x*1.4)*cos(z*.7))
@@ -234,3 +240,118 @@ func meadow():
 	grass.material_override=mat
 	grass.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(grass)
+
+const T=preload("res://scripts/resources.gd")
+var sites=T.sites()
+var sources=[]
+var last_spent=null
+
+func protected_site(p):
+	if p.x< -41 and p.z<5: return true
+	if p.x< -41 and p.z>10 and p.z<37: return true
+	if p.x< -12 and absf(p.z)<2.2: return true
+	if p.z>7 and p.z<34 and absf(p.x-23.)<3.6: return true
+	for site in sites:
+		if p.distance_squared_to(site[1])<3.65: return true
+	return false
+
+func refresh_sites(spent):
+	if last_spent==spent: return
+	last_spent=spent
+	for i in sources.size():
+		var pair=sources[i]
+		pair[0].visible=i not in spent
+		if pair[1]: pair[1].visible=i in spent
+
+func valley_trails():
+	for i in sites.size():
+		var point=sites[i][1]
+		var spec=T.TYPES[sites[i][0]]
+		var job=spec[0]
+		var angle=i*2.39
+		var resource
+		var remnant
+		if job==0:
+			barrier(point+Vector3.UP*.15,Vector3(.78,.3,.78))
+			place("Stone",point,.62,angle)
+		if visible_world:
+			if job==4:
+				resource=Node3D.new()
+				add_child(resource)
+				resource.position=point+Vector3.UP*.065
+				for j in 3:
+					var ring=MeshInstance3D.new()
+					ring.mesh=TorusMesh.new()
+					ring.mesh.inner_radius=.14+.095*j
+					ring.mesh.outer_radius=.152+.095*j
+					ring.mesh.rings=32
+					ring.mesh.ring_segments=5
+					resource.add_child(ring)
+					ring.scale.z=.67
+					ring.position.x=.04*j
+					var tween=ring.create_tween().set_loops()
+					tween.tween_property(ring,"scale",Vector3(1.33,1.,.92),1.2+.22*j)
+					tween.tween_property(ring,"scale",Vector3(1.,1.,.67),1.)
+			else:
+				resource=models_for_site(spec[4],point,angle,1. if job!=2 else 1.35)
+				if job==1:
+					remnant=models_for_site(53,point,angle,.52)
+					remnant.scale.y=.12
+					remnant.visible=false
+			sources.append([resource,remnant])
+	place("items/i81",T.BENCH,1.,0.)
+	barrier(T.BENCH+Vector3.UP*.51,Vector3(1.59,1.02,.82))
+	for z in [-6,-11,-16,-21]:
+		var entry=Vector3(-49,0,z)
+		place("items/i79",entry,1.24,0.)
+		for side in [-1,1]:
+			barrier(entry+Vector3(2*side,1.5,0),Vector3(.44,3.,.46))
+	for j in 14:
+		var z=-5-j*1.55
+		for side in [-1,1]:
+			var p=Vector3(-49+side*7.7,-.28,z)
+			var wall=place("Stone",p,2.95+.19*sin(j),j*1.42)
+			if wall: wall.scale.y*=1.56
+			barrier(p+Vector3.UP*2,Vector3(4.5,4.,2.))
+		if j>1:
+			var roof=place("Stone",Vector3(-49,3.83,z),3.7,j*.63)
+			if roof:
+				roof.rotation.y=0.1*sin(j)
+				roof.scale*=Vector3(2.4,.51,1.25)
+	for j in 6:
+		place("Stone",Vector3(-55+j*2,.1,-26),3.,j)
+		barrier(Vector3(-55+j*2,1,-26),Vector3(2.,2.,2.))
+	for j in 7:
+		var p=Vector3(-17-j*4.6,-.14,-7.-sin(j)*1.3)
+		place("Stone",p,1.7+.6*sin(j),j)
+		barrier(p+Vector3.UP*.65,Vector3(2.3,1.3,2.1))
+	for p in [Vector3(-44,0,15),Vector3(-53,0,21)]:
+		place("items/i80",p,1.,.28)
+		barrier(p+Vector3.UP*.68,Vector3(2.1,1.36,1.67))
+	for j in 4:
+		var p=Vector3(-53+j*3,0,30+sin(j)*2)
+		place("items/i82",p,1.,0.)
+		for side in [-1,1]: barrier(p+Vector3(side,1,0),Vector3(.8,2,.8))
+	for p in [Vector3(-45.8,0,16.9),Vector3(-5.71,.64,2.4)]:
+		for j in 8:
+			var offset=Vector3(.34,0,0).rotated(Vector3.UP,j*PI/4.)
+			place("Stone",p+offset,.18,j)
+	for j in 21:
+		var z=6.+1.28*j
+		place("Fern",Vector3(23.+sin(z*.46)+(-1. if j%2 else 1.)*1.61,0,z),.58+.18*sin(j),j*1.83)
+	for j in 112:
+		var p=Vector3(-57+fmod(j*6.79,22.),0,7.+fmod(j*3.23,32.))
+		if abs(p.x+49+sin(p.z*.38))<1.6 or protected_site(p) or (p.z>12 and p.z<33 and p.x< -41): continue
+		p.y=elevation(p.x,p.z)
+		place(["Birch","Alder","Fir"][j%3],p,.84+.25*sin(j),j)
+		barrier(p+Vector3.UP*2,Vector3(.52,4,.52))
+
+func models_for_site(k,p,angle,scale_factor):
+	var key="items/i%d"%k
+	if not models.has(key): models[key]=load("res://assets/"+key+".glb")
+	var item=models[key].instantiate()
+	add_child(item)
+	item.position=p
+	item.scale*=scale_factor
+	item.rotation.y=angle
+	return item

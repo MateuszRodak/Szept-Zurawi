@@ -7,7 +7,7 @@ func safe(p):
 	return Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),village)
 
 func _init():
-	grid.region=Rect2i(-48,-48,97,97)
+	grid.region=Rect2i(-58,-48,107,97)
 	grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.update()
 	for x in range(-13,14):

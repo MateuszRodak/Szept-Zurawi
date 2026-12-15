@@ -1,0 +1,194 @@
+extends "res://scripts/pack.gd"
+const T=preload("res://scripts/resources.gd")
+var world_path="user://valley-resources-v1.json"
+var deposits=T.sites()
+var depleted={}
+var leases={}
+var carcasses={}
+var work_epoch=0
+
+func load_world():
+	if not persistent or not FileAccess.file_exists(world_path): return
+	var times=JSON.parse_string(FileAccess.get_file_as_string(world_path))
+	if times is Dictionary:
+		for key in times:
+			var left=times[key]-Time.get_unix_time_from_system()
+			if left>0: depleted[int(key)]=now+left
+
+func store_world():
+	if not persistent: return true
+	var times={}
+	for k in depleted: times[str(k)]=Time.get_unix_time_from_system()+depleted[k]-now
+	var f=FileAccess.open(world_path+".tmp",FileAccess.WRITE)
+	if not f: return false
+	var ok=f.store_buffer(JSON.stringify(times).to_utf8_buffer())
+	f.flush()
+	ok=ok and f.get_error()==OK
+	f.close()
+	return ok and DirAccess.rename_absolute(world_path+".tmp",world_path)==OK
+
+func stop_work(id):
+	var u=users[id]
+	if u.task.is_empty(): return
+	var n=u.task.node
+	if leases.get(n)==id: leases.erase(n)
+	u.task={}
+
+func target_site(id,n):
+	if n>=0 and n<deposits.size() and not depleted.has(n): return deposits[n]
+	if carcasses.has(n) and carcasses[n][1]==id and carcasses[n][2]>now: return [19,carcasses[n][0]]
+	return []
+
+func start_work(id,body,op,n,amount,nav):
+	var u=users[id]
+	if u.task or u.lock>0 or u.bandage>0 or u.block or u.focus>=0: return
+	if body.command.length()>.05:
+		note(id,"Zatrzymaj się na czas pracy")
+		return
+	var point
+	var duration
+	var item
+	var job
+	var tool=0
+	if op=="gather":
+		var site=target_site(id,n)
+		if site.is_empty(): return
+		item=site[0]
+		point=site[1]
+		var spec=T.TYPES[item]
+		job=spec[0]
+		var level=T.rank(u.skills[job])
+		if not u.kit[job]:
+			note(id,"Odbierz narzędzie przy stole Ruty")
+			return
+		if level<spec[1]:
+			note(id,T.JOBS[job]+" • wymagany poziom "+str(spec[1]))
+			return
+		if leases.has(n):
+			note(id,"Ktoś już tu pracuje")
+			return
+		tool=u.kit[job]
+		duration=spec[2]*(.82 if tool>=66 else 1.)*(1.-.04*(level-1))
+		amount=1
+	else:
+		if n<0 or n>=T.MILL.size()+T.KITCHEN.size()+10 or amount<1 or amount>10: return
+		var plan=T.recipe(n)
+		point=T.HEARTH if n>=T.MILL.size() and n<T.MILL.size()+T.KITCHEN.size() else T.BENCH
+		if not manufacture(u,n,amount):
+			note(id,"Sprawdź poziom profesji, składniki i miejsce w torbie")
+			return
+		item=plan[0]
+		job=5
+		duration=1.25+.21*amount
+	var radius=T.reach(job)
+	if body.position.distance_to(point)>radius or not reachable(nav,body.position,point):
+		note(id,"Podejdź bliżej od otwartej strony")
+		return
+	if job!=5: leases[n]=id
+	work_epoch+=1
+	u.task={"node":n,"item":item,"job":job,"tool":tool,"origin":body.position,"point":point,"amount":amount,"start":now,"duration":duration,"serial":work_epoch}
+	var delta=point-body.position
+	body.heading=atan2(delta.x,delta.z)
+
+func manufacture(u,n,count):
+	var plan=T.recipe(n)
+	var result=plan[0]
+	if T.rank(u.skills[plan[4]])<plan[5] or u.gold<plan[2]*count: return {}
+	var d=u.duplicate()
+	for field in ["bag","qty","kit"]: d[field]=u[field].duplicate()
+	if result in range(61,71):
+		if count!=1 or d.kit[plan[4]]>=result: return {}
+		d.kit[plan[4]]=result
+	for k in plan[1]:
+		for j in count:
+			var place=d.bag.find(k)
+			if place<0: return {}
+			take(d,place)
+	if result not in range(61,71) and not give(d,result,count*plan[3]): return {}
+	d.gold-=plan[2]*count
+	return d
+
+func commission(id,body,j,npc,positions):
+	var u=users[id]
+	if j<0 or j>=5: return
+	var offer=T.ORDERS[j]
+	if npc!=offer[0] or body.position.distance_to(positions[npc])>2.9 or u.orders[j]==2: return
+	var d=u.duplicate(true)
+	if d.orders[j]==0:
+		d.orders[j]=1
+	else:
+		for i in offer[2]:
+			var index=d.bag.find(offer[1])
+			if index<0:
+				note(id,"Potrzeba • "+C.D[offer[1]][0]+" ×"+str(offer[2]))
+				return
+			take(d,index)
+		d.orders[j]=2
+		d.gold+=offer[3]
+	if save_user(id,d):
+		u.merge(d,true)
+		note(id,offer[4]+("  +%d zł"%offer[3] if d.orders[j]==2 else " • przyjęto"))
+
+func work_tick(id,body,nav):
+	var u=users[id]
+	var t=u.task
+	if not t: return
+	if u.hp<=0 or u.lock>0 or u.block or u.bandage>0 or body.command.length()>.05 or body.jump or body.position.distance_to(t.origin)>.32 or body.position.distance_to(t.point)>2.7 or not reachable(nav,body.position,t.point):
+		stop_work(id)
+		return
+	if now<t.start+t.duration: return
+	var n=t.node
+	var j=t.job
+	var valid=leases.get(n)==id and not target_site(id,n).is_empty()
+	stop_work(id)
+	var d
+	var msg
+	if j==5:
+		d=manufacture(u,n,t.amount)
+		if not d:
+			note(id,"Sprawdź składniki, złoto i miejsce w torbie")
+			return
+		msg=C.D[t.item][0]+" ×"+str(t.amount*T.recipe(n)[3])
+	else:
+		if not valid or u.kit[j]!=t.tool: return
+		d=u.duplicate(true)
+		var rank_before=T.rank(u.skills[j])
+		var spec=T.TYPES[t.item]
+		var bonus=randf()<.08+.085*(rank_before-1)+(.2 if t.tool>=66 else 0.)
+		var amount=1+int(bonus)+int(rank_before==4 and spec[1]==1)
+		var fur=j==3 and rank_before>=2 and randf()<.2*rank_before
+		if not give(d,t.item,amount) or (fur and not give(d,22)):
+			note(id,"Brak miejsca w torbie")
+			return
+		var xp=8+2*spec[1]
+		d.skills[j]+=xp
+		msg=C.D[t.item][0]+" ×"+str(amount)+(" • futro" if fur else "")+"   +%d PD • "%xp+T.JOBS[j]
+		if T.rank(d.skills[j])!=rank_before: msg+=" "+str(T.rank(d.skills[j]))
+		if j!=3:
+			depleted[n]=now+spec[3]
+			if not store_world():
+				depleted.erase(n)
+				note(id,"Nie zapisano zbiorów")
+				return
+	if save_user(id,d):
+		u.merge(d,true)
+		if j==3: carcasses.erase(n)
+		note(id,msg)
+	elif j!=5 and j!=3:
+		depleted.erase(n)
+		store_world()
+
+func expire_resources():
+	for n in depleted.keys():
+		if depleted[n]<=now: depleted.erase(n)
+	for n in carcasses.keys():
+		if carcasses[n][2]<=now: carcasses.erase(n)
+
+func resource_state(id):
+	var remains={}
+	for n in carcasses:
+		if carcasses[n][1]==id: remains[n]=carcasses[n][0]
+	return {"spent":depleted.keys(),"remains":remains,"busy":leases.keys()}
+
+func reachable(nav,p,point):
+	return nav.clear(p,point.move_toward(p,.66))

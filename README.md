@@ -47,3 +47,19 @@ Dwuklik zakłada lub zdejmuje sprzęt. Podczas przeciągania podświetlają się
 Po zadaniu „Złamana klamra” otwórz warsztat w rozmowie z Rutą lub klawiszem B przy kuźni. Rękawice poczty są dostępne stale. Trzy pozostałe receptury należą do postaci. Zostaną z nią również po awansie, wykonaniu przedmiotu i wylogowaniu. Najedź na przedmiot, aby porównać statystyki i sprawdzić źródła materiałów.
 
 Odświeżenie kosztuje 3 zł na poziomach 1–3, 4 zł na poziomach 4–5 i 5 zł od poziomu 6. Zmienia się co najmniej jeden projekt. Pierwszą ofertę otrzymujesz za darmo. Po ukończeniu „Ostatniej pieczęci” na poziomie 6 możesz trafić na epickie Skrzydła Przełęczy.
+
+## 0.6.0 • Bogactwa Doliny
+
+Znajdź stół na południe od kuźni Ruty. Podejdź do niego, zatrzymaj się i naciśnij **E**. Wybierz bezpłatne narzędzie ucznia. Każde ma własne miejsce w zestawie profesji. Ikona kilofa na pasku otwiera panel profesji, receptur i zleceń. Przytrzymaj Alt, aby korzystać z kursora.
+
+| Profesja | Gdzie zacząć | Dalszy rozwój |
+|---|---|---|
+| Górnictwo | Miedź i węgiel na zachód od wioski | Żelazo i srebro w sztolni za zakrętem na północ |
+| Drwalstwo | Powalone sosny na południowy zachód od kuźni | Dębina w pobliżu opuszczonego obozu |
+| Zielarstwo | Mięta przy stawie na wschodzie | Grzyby w cieniu i jagody przy ruinach |
+| Skórowanie | Odbierz nóż przed polowaniem na wilki | Srebrne futro od drugiego poziomu |
+| Rybołówstwo | Kręgi na wodzie na wschód od wioski | Pstrągi w strumieniu płynącym na południe |
+
+Podejdź do zasobu i naciśnij E raz. Ruch i atak przerywają pracę. Przy łowieniu branie i wyciągnięcie ryby następują automatycznie. F nadal otwiera zwykłe łupy. Wilka może oskórować w ciągu 52 sekund ostatni z uprawnionych uczestników starcia posiadających nóż.
+
+Przy stole Ruty przetworzysz partie do 10 sztuk. Przy Malwie działa zakładka Kuchnia. Zlecenia przyjmiesz dobrowolnie u Ruty, Żelisa, Malwy i Iwa. Kupiec Iwo skupuje też nadwyżki. Narzędzia mistrza wymagają trzeciego poziomu profesji, materiałów i 5 zł. Stałe receptury narzędzi są niezależne od płatnego losowania.

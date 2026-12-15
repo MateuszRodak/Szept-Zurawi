@@ -19,3 +19,6 @@
 
 ## 0.5.5
 Warsztat Ruty ma stałą recepturę rękawic i trzy losowe projekty. Dodano płatne odświeżanie, porównanie sprzętu, liczniki składników oraz epicki naszyjnik Skrzydła Przełęczy. Modele, ikony i statystyki wcześniejszych przedmiotów pozostały bez zmian.
+
+## 0.6.0 • Bogactwa Doliny
+Pięć profesji i pięć dobrowolnych zleceń. Zachodni szlak ze sztolnią, obozem i ruinami, strumień i łowiska na wschodzie. Nowe surowce, dwa poziomy narzędzi, obróbka partiami, kuchnia, kirys oraz nowe składniki w recepturach Ruty. Skóry i futra pozyskuje się z wilków podczas skórowania.
