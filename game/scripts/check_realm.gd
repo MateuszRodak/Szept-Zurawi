@@ -94,7 +94,7 @@ func logistics():
 	r.collect(7,p.position,token)
 	check(u.loot.size()==3 and 22 in u.bag and not 19 in u.bag and u.qty[u.bag.find(22)]==1,"selected loot once")
 	r.collect(7,p.position,0)
-	check(u.loot.is_empty() and u.qty[u.bag.find(17)]==4,"nearby stacks")
+	check(u.loot.is_empty() and u.qty[u.bag.find(17)]==2,"nearby stacks")
 	for i in 30: r.give(u,1)
 	r.spawn_loot(7,p.position,[[24,1],[19,2]])
 	r.collect(7,p.position,0)

@@ -45,6 +45,11 @@ func _initialize():
 	r.action(1,p,"brew",0,0)
 	assert(25 in u.bag)
 	u.chapter=4
+	r.action(1,p,"brew",0,0)
+	assert(25 in u.bag and not u.tonic_known)
+	u.hp=60
+	r.action(1,p,"use",u.bag.find(17),17)
+	assert(u.hp==100 and u.tonic_known and u.cd[3]==15.)
 	var stock=u.qty[u.bag.find(17)]
 	r.action(1,p,"brew",0,0)
 	assert(25 not in u.bag and u.qty[u.bag.find(17)]==stock+3)

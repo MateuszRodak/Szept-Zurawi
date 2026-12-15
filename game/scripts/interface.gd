@@ -170,10 +170,17 @@ func play():
 	show_page("connecting")
 
 func show_page(next):
+	if active and mode=="hud" and next!="hud": stop_focus()
+	if next=="hud": focus_time=0.
+	raising=false
+	orbit=false
+	tip_key=""
+	if initialized and next in ["bag","map","quests","loot","talk"]: learned("done_"+next)
 	for child in get_children():
 		if child is Control:
 			remove_child(child)
 			child.queue_free()
+	first_delivery=next=="talk" and npc==3 and stats.get("delivery",0) and stats.get("chapter",-1)==0
 	mannequin=null
 	mode=next
 	page=0
@@ -181,7 +188,7 @@ func show_page(next):
 	cursor=false
 	drag=-1
 	fade=.22
-	if not probe: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if next=="hud" else Input.MOUSE_MODE_VISIBLE
+	if not probe: Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	var track="trail" if active else "dusk"
 	if not probe and (not music.stream or not music.stream.resource_path.ends_with(track+".wav")):
 		music.stream=load("res://sound/"+track+".wav")
@@ -232,10 +239,15 @@ func show_page(next):
 		"talk":
 			if npc in [1,2]: button("Obejrzyj towary",427,411,207,show_page.bind("shop"),true)
 			if npc==1 and stats.chapter>=2: button("Warsztat",648,411,207,show_page.bind("forge"))
-			if npc==4 and stats.chapter>=4:
+			if npc==4 and stats.tonic_known and stats.chapter>=4:
 				button("Uwarz 3 napary  ·  kryształ mgły + 2 zł",420,411,440,root.send.bind("brew"),true)
 			if npc==2: button("Sprzedaj",648,411,207,show_page.bind("sale"))
 			button("Do zobaczenia",480,475,320,show_page.bind("hud"))
+		"skills":
+			for item in [17,18]:
+				if item in stats.bag:
+					button(info(item)[0],324+322*(item-17),446,304,bind_supply.bind(item),item==quick)
+			button("Wróć",535,569,210,show_page.bind("hud"))
 		"forge":
 			for i in R.PLANS.size():
 				var plan=R.PLANS[i]
@@ -372,11 +384,8 @@ func studio(x,y,w,h):
 			lens.size=clampf(lens.size+(.22 if e.button_index==5 else -.22),.64,2.4)
 			lens.position.y=1.+(2.27-lens.size)*.4)
 
+var first_delivery=false
 var lessons={}
-var last_npc=-1
-var last_drop=-1
-var drop_age=0.
-var prompt_time=0.
 var tip_key=""
 var tip_age=0.
 var initial_yaw=0.
@@ -400,28 +409,44 @@ func objective():
 	if stats.chapter==0 and stats.delivery: return "Oddaj list Żelisowi przy północnej bramie"
 	return R.HINT[stats.chapter]
 
+func bind_supply(item):
+	set_quick(item)
+	show_page("skills")
+
 func hint_once(key,message,seconds=7.):
+	if not initialized or lessons.has("skip") or lessons.has("done_"+key): return ""
 	if tip_key!=key:
+		if lessons.has("seen_"+key): return ""
+		learned("seen_"+key)
 		tip_key=key
 		tip_age=0.
 	return message if tip_age<seconds else ""
 
 func guide():
-	if stats.practice>0 and not lessons.has("skip"): return "Q teraz • unik!" if stats.practice<.47 else "Obserwuj Żelisa. Zaczekaj na złoty sygnał."
-	if not lessons.has("skip"):
-		if not lessons.has("move") and stats.chapter==0 and not stats.delivery: return hint_once("move","Pierwsza służba kuriera  ·  WASD — rusz na plac")
-		if not lessons.has("camera") and not lessons.has("camera_hint") and npc<0 and not stats.delivery and stats.chapter==0 and (tip_key!="camera" or tip_age<6.): return hint_once("camera","Rozejrzyj się myszą. Szukaj złotego znaku nad Mirostem.")
-		if stats.chapter==0:
-			if npc==(3 if stats.delivery else 0): return hint_once("meet"+str(npc),"E  ·  "+("Oddaj list Żelisowi" if npc==3 else "Pokaż list Mirostowi"))
-			return hint_once("delivery"+str(stats.delivery),objective()+"   ·   J — dziennik",10.)
-		if stats.chapter==1 and stats.safe and not stats.trained:
-			if 2 in stats.bag and stats.gear[1]!=2: return hint_once("coat","I  ·  Otwórz torbę i załóż kaftan od Żelisa")
-			if npc==3 and hero.distance_to(R.POS[3])<=2.4: return hint_once("lesson","Stań przed Żelisem i użyj LPM, aby rozpocząć próbę.")
-			if npc==3: return hint_once("near","Podejdź nieco bliżej Żelisa")
-		if stats.chapter==1 and stats.safe and stats.trained: return hint_once("trail","Za północną bramą dwa wilki odcięły drogę do wozu.")
-		if stats.chapter==2 and npc!=1: return hint_once("smith","Zanieś klamrę do kuźni Ruty na północnym zachodzie.")
-		if stats.chapter==1 and not stats.safe and not lessons.has("attack"): return hint_once("fight","Podejdź do wilka i użyj LPM, gdy masz go przed sobą.")
-	if npc>=0 and prompt_time>0: return "E  ·  "+R.PEOPLE[npc].split(" •")[0]
+	if not initialized or lessons.has("skip"): return ""
+	if stats.practice>0:
+		if stats.practice<.47: return hint_once("dodge","Q  ·  Teraz unik!")
+		return hint_once("signal","Zaczekaj na złoty sygnał Żelisa.")
+	if npc>=0 and not lessons.has("done_talk"):
+		var meet=hint_once("talk","E  ·  Porozmawiaj z mieszkańcem")
+		if meet: return meet
+	if stats.chapter==0:
+		if not lessons.has("move") and not stats.delivery:
+			var movement=hint_once("move","Pierwsza służba kuriera  ·  WASD — rusz na plac")
+			if movement: return movement
+		if not lessons.has("camera") and npc<0 and not stats.delivery:
+			var camera_tip=hint_once("camera","Przeciągnij widok lewym przyciskiem myszy.")
+			if camera_tip: return camera_tip
+		return hint_once("quests",objective()+"   ·   J — dziennik",9.)
+	if stats.chapter==1 and stats.safe and not stats.trained:
+		if 2 in stats.bag and stats.gear[1]!=2: return hint_once("bag","I  ·  Otwórz torbę i załóż kaftan od Żelisa")
+		if npc==3: return hint_once("lesson","Stań przy Żelisie i kliknij ikonę broni, aby rozpocząć próbę.")
+	if stats.hp<stats.maxhp and not stats.tonic_known and 17 in stats.bag:
+		var medicine=hint_once("medicine","Napar Malwy odnawia 40 HP. Kliknij fiolkę w torbie lub na pasku.")
+		if medicine: return medicine
+	if stats.chapter==1 and not stats.safe and not lessons.has("attack"):
+		return hint_once("fight","Kliknij wilka, by go wybrać. Dwuklik rozpoczyna autoatak.")
+	if stats.chapter==2 and npc!=1: return hint_once("smith","Odwiedź kuźnię Ruty na północnym zachodzie.")
 	return ""
 
 func _process(dt):
@@ -429,18 +454,16 @@ func _process(dt):
 		if not initialized:
 			initialized=true
 			initial_yaw=yaw
+			quick=config.get_value("quick",profiles[selected],17)
 			lessons=config.get_value("guides",profiles[selected],{} if stats.chapter==0 else {"skip":true})
 		if mode=="hud":
 			tip_age+=dt
-			drop_age+=dt
-			prompt_time-=dt
-			if npc!=last_npc:
-				last_npc=npc
-				prompt_time=3.
+			focus_time-=dt
 			if root.view.direction().length_squared()>.1: learned("move")
-			if tip_key=="camera" and tip_age>=6.: learned("camera_hint")
+			if stats.trained: learned("done_dodge")
 			if absf(yaw-initial_yaw)>.07: learned("camera")
 			if stats.pose==1 and not stats.safe: learned("attack")
+			if stats.cd[3]>0: learned("done_medicine")
 
 	if mannequin and mannequin.goal[14].size()>=3:
 		mannequin.goal[10]=mannequin.goal[14][0]
@@ -500,16 +523,23 @@ func _draw():
 			txt("Kurier   /   "+selected,0,635,16,WHITE,492)
 			diamond(Vector2(50,682),5,Color("67e8b3") if online else GOLD)
 			txt("Serwer lokalny  •  "+("online" if online else "łączenie…"),65,687,14,DIM)
-			txt("v 0.5.1",350,687,14,GOLD)
+			txt("v 0.5.2",350,687,14,GOLD)
 	if active and not stats.is_empty() and mode in ["hud","chat"]: hud()
 	if mode not in ["home","hud","chat"]:
 		draw_rect(Rect2(0,0,1280,720),Color(0,.02,.05,.52))
 		panel(245,83,790,554,Color("071722f9"))
 		draw_line(Vector2(340,155),Vector2(940,155),Color("997647"))
-		txt({"help":"Poradnik kuriera","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":"Dolina Mgieł","quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
+		txt({"skills":"Umiejętności i zapasy","help":"Poradnik kuriera","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":"Dolina Mgieł","quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
 		match mode:
+			"skills":
+				var skills=["Unik   ·   %d WYT   ·   2,3 s"%[16 if stats.pathway==2 else 22]]
+				if stats.gear[0]: skills.append("Cięcie   ·   "+info(stats.gear[0])[0]+"   ·   %.2f s"%C.WEAPONS[stats.gear[0]][2])
+				if stats.level>=2 and stats.gear[0]: skills.append("Ciężki atak   ·   24 WYT   ·   3,8 s")
+				if stats.gear[2]==9: skills.append("Osłona   ·   72% redukcji od przodu")
+				for j in skills.size(): txt(skills[j],260,210+j*44,18,WHITE,760)
+				txt("Wybierz zapas do szybkiego użycia" if 17 in stats.bag or 18 in stats.bag else "Brak zapasów w torbie",260,406,16,GOLD,760)
 			"help":
-				var lines_help=["WASD • ruch      Mysz • widok      Kółko • odległość","E • rozmowa      J • dziennik      M • mapa i znacznik","I • torba      Dwuklik • załóż lub użyj      C • postać","LPM • cięcie      Q • unik w chwili ataku","F • obejrzyj łup      R • zbierz wszystko","Poziom 2 • ciężki cios pod 1      Napar pod 2","Warsztat Ruty otwiera się po zabezpieczeniu traktu."]
+				var lines_help=["WASD • ruch      Przeciągnij LPM • widok      Kółko • odległość","E • rozmowa      J • dziennik      M • mapa i znacznik","I • torba      Dwuklik • załóż lub użyj      C • postać","Klik • cel     Dwuklik • autoatak     X / ruch • przerwij","F • obejrzyj łup      R • zbierz wszystko","Q • unik     1 • ciężki cios     2 • zapas     K • umiejętności","Klik w tło lub broń • cios ręczny     B • warsztat u Ruty"]
 				if stats.gear[2]==9: lines_help.append("PPM • osłoń się tarczą od przodu")
 				for j in lines_help.size(): txt(lines_help[j],266,202+j*36,16,WHITE,748)
 			"credits":
@@ -551,6 +581,8 @@ func _draw():
 		panel(x,y,460,31)
 		txt(messages[j][0],x,y+21,13,GOLD,460)
 
+	if active and not stats.is_empty() and mode not in ["offline","connecting","chat"] and not confirm: strips()
+
 func radar(p,r,zoom):
 	draw_circle(p,r+2,GOLD)
 	draw_circle(p,r,Color("112f32ed"))
@@ -560,7 +592,7 @@ func radar(p,r,zoom):
 		if at.length()<r-5: draw_circle(p+at,zoom*1.35,Color("305747"))
 	draw_circle(p+Vector2(19,3)*zoom,zoom*5.7,Color("498899"))
 	if pin!=null: diamond(p+pin*zoom,6,Color("fff1a8"))
-	if r>100: txt("LPM • znacznik   /   PPM • usuń",704,545,14,GOLD)
+
 	for j in range(-48,49):
 		var spot=p+Vector2(0,j)*zoom
 		if spot.distance_to(p)<r-8: draw_circle(spot,3,Color("916f47"))
@@ -683,8 +715,12 @@ func hud():
 		portrait(Vector2(456,56),32,R.FOES[m.kind])
 		txt(R.NAMES[m.kind]+"  •  Poz. "+str(R.LEVEL[m.kind]),475,41,17,GOLD,330)
 		meter(496,49,288,16,100.*m.hp/m.max,"b53745",str(m.hp)+" / "+str(m.max))
-		if m.wind>0: meter(496,71,288,16,100.*(1.-m.wind/R.WIND[m.kind]),"c45824","ATAK   •   Q  lub  PPM" if s.gear[2]==9 else "ATAK   •   Q")
+		if m.wind>0: meter(496,71,288,16,100.*(1.-m.wind/R.WIND[m.kind]),"c45824","ATAK")
 		else: txt("GARDA" if m.guard else "%.1f m"%hero.distance_to(m.p),475,85,13,GOLD,330)
+		if not s.safe and s.gear[0]:
+			var over=Rect2(568,99,144,34).has_point(get_local_mouse_position())
+			panel(568,99,144,34,Color("674134") if auto_target()==target else (Color("32615b") if over else INK))
+			txt("Przerwij" if auto_target()==target else "Atakuj",568,122,16,GOLD,144,true)
 	if mode=="chat" or chat_time>0:
 		panel(17,523,327,111,Color("051420ce"))
 		txt("LOKALNY    /    Enter",30,546,13,GOLD)
@@ -696,10 +732,7 @@ func hud():
 			panel(424,497,432,77)
 			icon(row[1],Vector2(435,505),57)
 			txt(info(row[1])[0]+" ×%d"%row[2]+("   + %d poz."%(list.size()-1) if list.size()>1 else ""),505,525,16,color(row[1]))
-			if last_drop!=row[3]:
-				last_drop=row[3]
-				drop_age=0.
-			if drop_age<5. or cursor: txt("F   Wybierz łup      R   Zbierz w promieniu 2,5 m",505,554,14,WHITE)
+			txt(hint_once("loot","F  ·  Obejrzyj zawartość sakiewki"),505,554,14,WHITE)
 		else:
 			var tip=guide()
 			if tip!="":
@@ -707,37 +740,10 @@ func hud():
 				txt(tip,340,565,16,GOLD,600)
 		if s.practice>0 and not lessons.has("skip"):
 			meter(478,496,324,20,100.*s.practice/1.65,"e2a543" if s.practice<.47 else "6c8291","")
-	var bars=[]
-	if not s.safe or cursor or s.practice>0:
-		if s.gear[0]: bars.append(["LPM","Cięcie",0])
-		if s.gear[2]==9: bars.append(["PPM","Blok",-1])
-		bars.append(["Q","Unik",2])
-	if s.level>=2: bars.append(["1","Ciężki",1])
-	if 17 in s.bag: bars.append(["2","Napar ×"+str(s.qty[s.bag.find(17)]),3])
-	if s.safe and not cursor and s.practice<=0: bars.clear()
-	var x=640-bars.size()*55
-	for entry in bars:
-		var j=entry[2]
-		panel(x,630,105,57,Color("1c3c39ed") if j<0 and s.block else INK)
-		txt(entry[0],x,651,14,GOLD,105)
-		var title=entry[1]
-		if j>=0 and s.cd[j]>.04:
-			var cd=[C.WEAPONS.get(s.gear[0],C.WEAPONS[1])[2],3.8,2.3,15.][j]
-			draw_rect(Rect2(x+2,683,101*minf(1,s.cd[j]/cd),3),GOLD)
-			if s.cd[j]>.95: title="%.1f s"%s.cd[j]
-		txt(title,x,675,16,WHITE,105,true)
-		if cursor and Rect2(x,630,105,57).has_point(get_local_mouse_position()):
-			var weapon=C.WEAPONS.get(s.gear[0],C.WEAPONS[1])
-			var hint={-1:"Przodem do wroga • 10 WYT za cios",0:"Seria 3 cięć • %d WYT • %.2f m"%[weapon[4],weapon[1]],1:"Przełamuje gardę • 24 WYT • 3,8 s",2:"Krótka niewrażliwość • 22 WYT • 2,3 s",3:"Przywraca 40 HP • 15 s"}
-			panel(x-119,580,344,39)
-			txt(hint[j],x-119,606,15,GOLD,344)
-		x+=110
 	if cursor and s.level<C.XP.size():
 		var start=C.XP[s.level-1]
 		meter(370,696,540,6,100.*(s.xp-start)/(C.XP[s.level]-start),"d4ab63","")
 		txt("%d / %d PD"%[s.xp,C.XP[s.level]],370,717,12,WHITE,540)
-	if cursor: panel(974,656,282,35)
-	if cursor: txt("I  Torba   •   J  Szlak   •   M  Mapa   •   Alt  Opisy",974,679,12,DIM,282)
 	if s.flash>0: draw_rect(Rect2(7,7,1266,706),Color("81c9ffa8") if s.block else Color("be2c4388"),false,14)
 	if s.dead>0: txt("Odrodzenie za "+str(ceili(s.dead)),390,374,29,WHITE,500,true)
 
@@ -772,7 +778,7 @@ func inventory():
 		var atk=stats.power+C.WEAPONS.get(all[30],[0])[0]
 		var labels=["Poziom %d    •    %d PD"%[stats.level,stats.xp],"Zdrowie   %d / %d"%[stats.hp,stats.maxhp],"Seria   %d / %d / %d"%[12+atk,14+atk,17+atk] if all[30] else "Załóż broń","Pancerz   +%d"%stats.armor,"Krytyk   %d%%"%(8 if 15 in all.slice(30) else 6)]
 		for i in labels.size(): txt(labels[i],560,369+i*37,17,WHITE,395)
-	else: txt("Kliknij dwukrotnie kaftan, aby go założyć" if 2 in stats.bag and stats.chapter==1 else "Dwuklik • załóż lub użyj     /     Przeciągnij, aby przenieść",551,550,14,DIM)
+	else: txt(hint_once("equip","Dwuklik zakłada kaftan") if 2 in stats.bag and stats.chapter==1 else "",551,550,14,DIM)
 	var p=get_local_mouse_position()
 	var i=index_at(p)
 	if drag>=0: icon(all[drag],p-Vector2(26,26),52)
@@ -787,19 +793,27 @@ func inventory():
 		txt("Źródło • "+info(k)[6],x+13,y+94,13,DIM)
 		txt("Sprzedaż  %d zł"%C.price(k) if C.price(k) else "Przesyłka • nie na sprzedaż",x+13,y+115,13,GOLD)
 
+		if k in [17,18]:
+			txt("Masz %d  ·  Zakup %d zł  ·  Kliknij, aby użyć"%[count_item(k),info(k)[4]],x+12,y+137,13,GOLD)
 		if k in C.WEAPONS:
 			var now=C.WEAPONS.get(all[30],[0,0,0])
 			var alt=C.WEAPONS[k]
 			txt("Atak %+d    Zasięg %+.2f m    Czas %+.2f s"%[alt[0]-now[0],alt[1]-now[1],alt[2]-now[2]],x+12,y+137,13,GOLD)
 
 func _input(e):
+	if active and not stats.is_empty() and mode not in ["offline","connecting","chat"] and not confirm:
+		if mouse_hud(e):
+			get_viewport().set_input_as_handled()
+			return
+		if mode=="hud" and e is InputEventMouseButton and e.pressed and e.button_index in [4,5]:
+			root.view.zoom=clampf(root.view.zoom+(.55 if e.button_index==5 else -.55),2.1,8.5)
 	if mode=="map" and e is InputEventMouseButton and e.pressed and e.button_index in [1,2]:
 		var point=(get_local_mouse_position()-Vector2(640,354))/3.55
 		if point.abs().x<=48 and point.abs().y<=48:
 			pin=point if e.button_index==1 else null
 	if e is InputEventKey and e.keycode==KEY_ALT and mode=="hud":
 		cursor=e.pressed
-		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if cursor else Input.MOUSE_MODE_CAPTURED
+
 	if mode in ["shop","loot","sale"] and e is InputEventMouseButton and e.pressed and not confirm:
 		if e.button_index==MOUSE_BUTTON_WHEEL_UP: page=maxi(0,page-1)
 		if e.button_index==MOUSE_BUTTON_WHEEL_DOWN: page+=1
@@ -813,7 +827,7 @@ func _input(e):
 		var i=index_at(e.position)
 		if e.pressed and i>=0:
 			var k=(stats.bag+stats.gear)[i]
-			if k and e.double_click:
+			if k and e.double_click and k not in [17,18]:
 				drag=-1
 				if info(k)[1]==-1: root.send("use",i,k)
 				elif info(k)[1]>=0:
@@ -822,7 +836,8 @@ func _input(e):
 					else: root.send("swap",i,dest)
 			elif k: drag=i
 		elif not e.pressed:
-			if drag>=0 and i>=0 and drag!=i: root.send("swap",drag,i)
+			if drag>=0 and drag==i and i<30 and stats.bag[i] in [17,18]: root.send("use",i,stats.bag[i])
+			elif drag>=0 and i>=0 and drag!=i: root.send("swap",drag,i)
 			drag=-1
 	if e is InputEventKey and e.pressed and not e.echo:
 		if confirm:
@@ -831,13 +846,17 @@ func _input(e):
 			return
 		if e.keycode==KEY_ESCAPE:
 			if mode=="offline": return
+			if mode=="hud" and auto_target()>=0:
+				stop_focus()
+				return
 			if active: show_page("pause" if mode=="hud" else "hud")
 			elif mode not in ["offline","connecting"]: back()
 			get_viewport().set_input_as_handled()
 			return
 		if not active or mode in ["offline","chat"]: return
 		if mode=="loot" and e.keycode==KEY_R: root.send("pickup",0); return
-		var pages={KEY_I:"bag",KEY_J:"quests",KEY_C:"hero",KEY_M:"map",KEY_ENTER:"chat"}
+		var pages={KEY_K:"skills",KEY_F9:"settings",KEY_I:"bag",KEY_J:"quests",KEY_C:"hero",KEY_M:"map",KEY_ENTER:"chat"}
+		if npc==1 and stats.chapter>=3: pages[KEY_B]="forge"
 		if pages.has(e.keycode):
 			show_page("hud" if mode==pages[e.keycode] else pages[e.keycode])
 			get_viewport().set_input_as_handled()
@@ -852,26 +871,196 @@ func _input(e):
 				if nearby(): show_page("loot")
 			KEY_R:
 				if nearby(): root.send("pickup",0)
-			KEY_Q: root.send("skill",2)
+			KEY_X: stop_focus()
+			KEY_Q:
+				learned("done_dodge")
+				root.send("skill",2)
 			KEY_TAB: root.cycle()
 			KEY_1:
 				if stats.level>=2: root.send("skill",1)
-			KEY_2:
-				if 17 in stats.bag: root.send("use",stats.bag.find(17),17)
-	if mode=="hud" and e is InputEventMouseButton and e.pressed and e.button_index==1:
-		if cursor: return
-		if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED: root.send("skill",0)
+			KEY_2: trigger("drink")
 
 func dialogue():
-	if npc==4 and stats.chapter>=4: return "W ruinach znajdziesz kryształy mgły. Jeden wystarczy na trzy porcje naparu. Pokażę ci, jak je przygotować. Każda porcja leczy 40 HP."
+	if npc==4 and not stats.tonic_known: return "Napar Malwy odnawia 40 punktów zdrowia. Kolejną porcję możesz wypić po 15 sekundach. Gdy zabraknie ci zapasów, zajrzyj do Iwa."
+	if npc==4 and stats.tonic_known and stats.chapter>=4: return "W ruinach znajdziesz kryształy mgły. Jeden wystarczy na trzy porcje naparu. Pokażę ci, jak je przygotować. Każda porcja leczy 40 HP."
 	if npc==0 and stats.chapter==0: return "Pierwsza służba w dolinie? Ten list przyniósł ostatni żuraw. Zanieś go Żelisowi przy północnej bramie. Pozna pismo siostry."
 	if npc==3 and stats.chapter==0 and not stats.delivery: return "Witaj na służbie. Mirost czeka na placu, przy poczcie."
+	if first_delivery: return "Siostra utknęła na szlaku. Dostajesz kaftan i dwa napary Malwy z zapasów poczty. Każdy odnawia 40 HP. Kolejny wypijesz po 15 s."
 	if npc==3 and stats.chapter==1 and stats.trained: return "Idź za północny łuk. Dwa wilki odcięły moją siostrę od wioski. Otwórz drogę do jej wozu."
-	if npc==3 and stats.delivery and stats.chapter<=1 and lessons.has("skip"): return "Moja siostra jest przy rozbitym wozie. Weź kaftan i otwórz drogę za północną bramą."
-	if npc==3 and stats.delivery and stats.chapter<=1: return "To od mojej siostry! Jej wóz utknął na szlaku. Weź kaftan. Przećwiczymy unik, zanim ruszysz za bramę."
+	if npc==3 and stats.delivery and stats.chapter<=1: return "Na północnym trakcie wciąż są wilki. Jeśli chcesz, przed wyprawą możemy poćwiczyć unik."
 	if npc==1 and stats.chapter in [2,3]: return "Z klamry odczytam znak napastników. Z wilczej skóry uszyję ci rękawice. W warsztacie sprawdzisz też pozostałe wzory."
 	if npc==0 and stats.chapter==6: return "Odcisk na piórze pasuje do listu. Żurawie nie zaginęły. Ktoś zawrócił je ku przełęczy. Dziękuję za ocalenie poczty."
 	if npc==0 and stats.chapter>1: return R.STORY[stats.chapter]
 	if npc==1 and stats.chapter<2: return "Mirost czeka na wiadomość z północy. Gdy droga będzie wolna, wróć z wilczą skórą. Nauczę cię szyć rękawice."
 	if npc==1 and stats.chapter>3: return "Ciężki cios przełamie gardę. Przełom wymaga obu dłoni, a topór dobrze radzi sobie z tarczami."
 	return R.TEXT[npc]
+
+var raising=false
+var orbit=false
+var press_point=Vector2.ZERO
+var dragged=false
+var clicked_enemy=-1
+var art={}
+var quick=17
+var pending_focus=-1
+var focus_time=0.
+const NAV=[["bag","Ekwipunek","I"],["hero","Postać","C"],["quests","Dziennik","J"],["map","Mapa","M"],["skills","Umiejętności","K"],["forge","Warsztat Ruty","B"],["settings","Ustawienia","F9"]]
+
+func count_item(k):
+	var total=0
+	for i in stats.bag.size():
+		if stats.bag[i]==k: total+=stats.qty[i]
+	return total
+
+func set_quick(item):
+	quick=item
+	if not probe:
+		config.set_value("quick",profiles[selected],item)
+		store()
+
+func auto_target():
+	return pending_focus if focus_time>0 else stats.get("focus",-1)
+
+func stop_focus():
+	if auto_target()>=0: root.send("focus",-1)
+	pending_focus=-1
+	focus_time=.2
+
+func engage():
+	if target<0 or stats.safe or not stats.gear[0]: return
+	if auto_target()==target:
+		stop_focus()
+	else:
+		pending_focus=target
+		focus_time=.22
+		root.send("focus",target)
+
+func buttons():
+	var result=[]
+	for nav in NAV:
+		if nav[0]=="forge" and (npc!=1 or stats.chapter<3): continue
+		result.append([nav[0],nav[0],nav[1]+"   ·   "+nav[2],0.,0,""])
+	var x=1262-result.size()*49
+	for i in result.size(): result[i].append(Rect2(x+i*49,657,44,44))
+	if mode!="hud": return result
+	var s=stats
+	var options=[]
+	if not s.safe or s.practice>0 or (s.chapter==1 and npc==3 and not s.trained):
+		if s.gear[0]:
+			options.append(["cut",s.gear[0],"Pojedynczy atak   ·   LPM",s.cd[0]/C.WEAPONS[s.gear[0]][2],0,""])
+			if s.level>=2: options.append(["heavy","heavy","Ciężki atak   ·   1",s.cd[1]/3.8,0,"1"])
+		if s.gear[2]==9: options.append(["guard",9,"Przytrzymaj, aby osłonić się   ·   PPM",0.,0,""])
+		options.append(["dodge","dodge","Unik   ·   Q",s.cd[2]/2.3,0,""])
+	if count_item(quick)>0:
+		options.append(["drink",quick,info(quick)[0]+"   ·   "+info(quick)[5]+"   ·   2",s.cd[3]/15.,count_item(quick),"2"])
+	for i in options.size():
+		options[i].append(Rect2(640-options.size()*30+60*i,638,54,54))
+	result.append_array(options)
+	return result
+
+func strips():
+	var mouse=get_local_mouse_position()
+	var tooltip=""
+	var center=0.
+	for entry in buttons():
+		var rect=entry[6]
+		var over=rect.has_point(mouse)
+		var chosen=mode==entry[0] or (entry[0]=="guard" and stats.block) or (entry[0]=="cut" and auto_target()>=0) or (entry[0]=="heavy" and stats.queued==1)
+		var pressed=over and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+		var pos=rect.position
+		var size_px=rect.size.x
+		panel(pos.x,pos.y,size_px,size_px,Color("177568") if chosen else (Color("965c32") if pressed else (Color("386072") if over else INK)))
+		var pad=6 if pressed else (2 if over else 4)
+		var image_key=entry[1]
+		if image_key is int:
+			icon(image_key,pos+Vector2.ONE*pad,size_px-pad*2)
+		else:
+			if not art.has(image_key): art[image_key]=load("res://assets/hud/"+image_key+".png")
+			draw_texture_rect(art[image_key],rect.grow(-pad),false)
+		if entry[3]>0:
+			draw_rect(Rect2(pos,Vector2(size_px,size_px*clampf(entry[3],0,1))),Color("04091688"))
+			draw_arc(rect.get_center(),size_px*.46,-PI/2,TAU*(1-entry[3])-PI/2,40,GOLD,2,true)
+		if entry[3]>.075 and entry[0]=="drink": txt(str(ceili(stats.cd[3])),pos.x,pos.y+34,17,WHITE,size_px)
+		if entry[4]:
+			draw_circle(rect.end-Vector2(7,7),12,Color("061827"))
+			txt(entry[4],rect.end.x-19,rect.end.y-2,14,WHITE,24)
+		if entry[5]!="":
+			draw_circle(pos+Vector2(6,7),10,INK)
+			txt(entry[5],pos.x-3,pos.y+12,13,GOLD,18)
+		if over:
+			tooltip=entry[2]
+			center=rect.get_center().x
+	if tooltip:
+		var w=ui.get_string_size(tooltip,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+32
+		var x=clampf(center-w*.5,8,1272-w)
+		panel(x,587,w,35,Color("031624fb"))
+		txt(tooltip,x,610,14,WHITE,w)
+
+func trigger(key):
+	match key:
+		"cut":
+			stop_focus()
+			root.send("skill",0)
+		"guard": raising=true
+		"dodge": root.send("skill",2)
+		"heavy": root.send("skill",1)
+		"drink":
+			if quick in stats.bag: root.send("use",stats.bag.find(quick),quick)
+		_: show_page("hud" if mode==key else key)
+
+func mouse_hud(e):
+	if e is InputEventMouseMotion and orbit:
+		if press_point.distance_to(e.position)>4: dragged=true
+		if dragged:
+			root.view.yaw-=e.relative.x*root.view.sensitivity
+			root.view.pitch=clampf(root.view.pitch-e.relative.y*root.view.sensitivity,-1.15,.12)
+		return true
+	if not e is InputEventMouseButton: return false
+	if e.button_index!=1: return false
+	if not e.pressed:
+		raising=false
+		if orbit:
+			orbit=false
+			if mode=="hud" and not dragged and auto_target()<0: root.send("skill",0)
+			return true
+		return false
+	for entry in buttons():
+		if entry[6].has_point(e.position):
+			trigger(entry[0])
+			return true
+	if mode!="hud": return false
+	if npc>=0 and e.position.y>140 and e.position.y<495:
+		var at=root.view.camera
+		var point=R.POS[npc]+Vector3.UP
+		if not at.is_position_behind(point) and at.unproject_position(point).distance_to(e.position)<54:
+			root.send("talk",npc)
+			show_page("talk")
+			return true
+	if target>=0 and not stats.safe and stats.gear[0] and Rect2(568,99,144,34).has_point(e.position):
+		engage()
+		return true
+	if nearby() and Rect2(424,497,432,77).has_point(e.position):
+		show_page("loot")
+		return true
+	if Rect2(0,0,323,115).has_point(e.position):
+		show_page("hero")
+		return true
+	if e.position.distance_to(Vector2(1164,110))<86:
+		show_page("map")
+		return true
+	if target>=0 and Rect2(413,15,397,80).has_point(e.position): return true
+	if Rect2(955,254,310,78).has_point(e.position) and (cursor or stats.chapter>0 and not stats.safe and target<0):
+		show_page("quests")
+		return true
+	var index=root.pick_enemy(e.position)
+	if index>=0:
+		if auto_target()>=0 and auto_target()!=index: stop_focus()
+		target=index
+		if e.double_click and clicked_enemy==index and auto_target()!=index: engage()
+		clicked_enemy=index
+		return true
+	clicked_enemy=-1
+	press_point=e.position
+	orbit=true
+	dragged=false
+	return true

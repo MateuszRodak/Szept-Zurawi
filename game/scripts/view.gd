@@ -80,14 +80,6 @@ func _process(_dt):
 		showcase.position=Vector3(-.2+.46*sin(t),1.2+.14*cos(t),10.88)
 		showcase.look_at(Vector3(-.26,1.08,6))
 
-func _input(event):
-	if event is InputEventMouseButton and event.pressed and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
-		if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-			zoom=clampf(zoom+(.55 if event.button_index==MOUSE_BUTTON_WHEEL_DOWN else -.55),2.1,8.5)
-	if event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
-		yaw-=event.relative.x*sensitivity
-		pitch=clampf(pitch-event.relative.y*sensitivity,-1.15,.12)
-
 var zoom=5.2
 var shoulder=0.
 func follow(p: Vector3, fighting=false):

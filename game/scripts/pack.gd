@@ -1,6 +1,6 @@
 extends RefCounted
 const C=preload("res://scripts/catalog.gd")
-const SAVE_FIELDS=["xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained"]
+const SAVE_FIELDS=["xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","tonic_known"]
 var users={}
 var events=[]
 var persistent=true
@@ -18,7 +18,7 @@ func note(id,msg):
 
 func add(id,key,title):
 	var path="user://hero-"+key.sha256_text()+".json"
-	var u={"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[0,0,0,0,0,0],"chapter":0,"cd":[0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
+	var u={"queued":-1,"tonic_known":0,"focus":-1,"stuck":0.,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[0,0,0,0,0,0],"chapter":0,"cd":[0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
 	for field in ["bag","qty","gear"]:
 		u[field].resize(C.SLOTS.size() if field=="gear" else 30)
 		u[field].fill(0)
@@ -57,7 +57,6 @@ func add(id,key,title):
 			if (u.bag[i]==0)!=(u.qty[i]==0) or u.qty[i]<0 or u.qty[i]>C.stack(u.bag[i]): return false
 	else:
 		give(u,26)
-		give(u,17,2)
 	users[id]=u
 	recalc(u)
 	u.hp=u.maxhp
@@ -121,12 +120,14 @@ func progress(id,index):
 		if index in [0,5]:
 			var i=u.bag.find(26 if index==0 else 27)
 			if i>=0: take(u,i)
-		if index==0 and not give(u,2): u.gold+=18
+		if index==0:
+			if not give(u,2): u.gold+=18
+			if not give(u,17,2): u.gold+=14
 		gain(id,REWARD[index],COINS[index])
 		note(id,"%s  •  +%d PD  +%d zł"%[QUEST[index],REWARD[index],COINS[index]])
 		u.chapter+=1
 		while u.chapter<6 and u.quests[u.chapter]>=NEED[u.chapter]: u.chapter+=1
-		if index==0: note(id,"Otrzymano kaftan gońca")
+		if index==0: note(id,"Żelis • zapasy kurierskie w torbie" if 17 in u.bag else "Pełna torba • wypłacono równowartość naparów")
 	save_user(id)
 
 func spawn_loot(id,p,items):
@@ -134,7 +135,7 @@ func spawn_loot(id,p,items):
 	for entry in items:
 		next_drop+=1
 		u.loot.append([p,entry[0],entry[1],next_drop,now+120.])
-	if items.size(): note(id,"Sakiewka • %d poz.   F  Obejrzyj"%items.size())
+
 
 func collect(id,p,token):
 	var u=users[id]
@@ -190,7 +191,10 @@ func inventory(id,op,a,b):
 			return
 		if b==17 and u.hp<u.maxhp: u.hp=mini(u.maxhp,u.hp+40)
 		elif b==18 and u.sp<100: u.sp=minf(100,u.sp+45)
-		else: return
+		else:
+			note(id,"Zdrowie jest pełne" if b==17 else "Wytrzymałość jest pełna")
+			return
+		if b==17: u.tonic_known=1
 		take(u,a)
 		u.cd[3]=15.
 		save_user(id)

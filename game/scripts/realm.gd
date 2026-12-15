@@ -39,7 +39,51 @@ func forward(angle):
 func facing(angle,v,threshold):
 	return forward(angle).dot(Vector3(v.x,0,v.z).normalized())>=threshold
 
-func action(id,body,op,a,b):
+func focus_on(id,body,index):
+	var u=users[id]
+	u.focus=-1
+	u.queued=-1
+	u.stuck=0.
+	if index<0 or index>=mobs.size() or not u.gear[0] or u.hp<=0: return
+	var m=mobs[index]
+	if m.hp>0 and body.position.distance_to(m.p)<=19. and not routes.safe(body.position):
+		u.focus=index
+
+func pursue(id,body,u,dt):
+	var m=mobs[u.focus]
+	var delta=m.p-body.position
+	if m.hp<=0 or u.hp<=0 or not u.gear[0] or delta.length()>19. or body.command.length_squared()>.001 or body.jump or routes.safe(body.position) or Time.get_ticks_msec()-body.last_input>350:
+		u.focus=-1
+		u.queued=-1
+		return
+	if u.roll>0 or u.broken>0: return
+	if u.attack.is_empty(): body.facing=atan2(delta.x,delta.z)
+	if u.lock>0: return
+	body.stance=true
+	if u.block or u.guard and u.gear[2]==9: return
+	var spec=C.WEAPONS[u.gear[0]]
+	if delta.length()>spec[1]-.18 or not routes.clear(body.position,m.p):
+		var next=routes.step(body.position,m.p,.35)
+		var heading=Vector2(next.x-body.position.x,next.z-body.position.z)
+		u.stuck=u.stuck+dt if body.speed<.18 else 0.
+		if u.stuck>1.8:
+			u.focus=-1
+			u.queued=-1
+			note(id,"Brak przejścia")
+			return
+		if heading.length()>.001:
+			body.facing=atan2(heading.x,heading.y)
+			body.override_move=heading.normalized()*clampf((delta.length()-spec[1]+.65)*4.,1.4,4.)
+		return
+	u.stuck=0.
+	if u.queued==1:
+		u.queued=-1
+		action(id,body,"skill",1,u.focus,true)
+		return
+	if u.cd[0]<=0 and u.sp>=spec[4] and u.outside<=0:
+		action(id,body,"skill",0,u.focus)
+
+func action(id,body,op,a,b,from_queue=false):
 	var u=users[id]
 	if u.hp<=0: return
 	if op=="training" and a in [0,1]:
@@ -47,7 +91,7 @@ func action(id,body,op,a,b):
 		u.trained=a
 		save_user(id)
 		return
-	if op=="brew" and u.chapter>=4 and body.position.distance_to(POS[4])<3:
+	if op=="brew" and u.tonic_known and u.chapter>=4 and body.position.distance_to(POS[4])<3:
 		produce(id,[17,2,[25]],3,"Malwa")
 		return
 	if op=="craft" and body.position.distance_to(POS[1])<3:
@@ -78,8 +122,23 @@ func action(id,body,op,a,b):
 		if shop in [1,2] and body.position.distance_to(POS[shop])<3: trade(id,op,a,b)
 	if op in ["swap","use"]: inventory(id,op,a,b)
 	if op=="pickup" and a>=0: collect(id,body.position,a)
-	if op!="skill" or a<0 or a>2 or u.lock>0 or u.cd[a]>0 or u.broken>0: return
+	if op!="skill" or a<0 or a>2 or u.cd[a]>0 or u.broken>0: return
+	if not from_queue and u.focus>=0 and a==1 and u.level>=2:
+		u.queued=1
+		return
+	if u.lock>0:
+		if a!=2 or u.focus<0 or u.pose!=1 or u.sp<(16 if u.pathway==2 else 22): return
+		u.attack={}
+		u.chain=0.
+	if a==2 and u.focus>=0:
+		var offset=mobs[u.focus].p-body.position
+		body.facing=atan2(offset.x,offset.z)
+		u.queued=-1
 	if a==1 and u.level<2: return
+	if a==1 and u.focus>=0:
+		var toward=mobs[u.focus].p-body.position
+		body.facing=atan2(toward.x,toward.z)
+		b=u.focus
 	var k=u.gear[0]
 	var practice=a==0 and u.chapter==1 and u.trained==0 and u.practice<=0 and body.position.distance_to(POS[3])<=2.4 and routes.safe(body.position)
 	if a!=2 and not practice and u.outside>0 and not routes.safe(body.position): return
@@ -167,6 +226,10 @@ func defeat(i):
 	var m=mobs[i]
 	var ai=senses[i]
 	var k=m.kind
+	for u in users.values():
+		if u.focus==i:
+			u.focus=-1
+			u.queued=-1
 	ai.target=0
 	ai.lost=0.
 	ai.idle=0.
@@ -204,6 +267,8 @@ func tick(dt,actors):
 		for j in 4: u.cd[j]=maxf(0,u.cd[j]-dt)
 		while u.loot.size() and u.loot[0][4]<=now: u.loot.pop_front()
 		if u.hp<=0:
+			u.focus=-1
+			u.queued=-1
 			body.command=Vector2.ZERO
 			body.jump=false
 			if u.dead<=0:
@@ -218,6 +283,7 @@ func tick(dt,actors):
 			if u.attack.wind<=0: strike(id,body)
 		u.block=u.gear[2]==9 and u.guard and u.lock<=0 and u.broken<=0 and u.sp>=2 and Time.get_ticks_msec()-body.last_input<=350
 		body.stance=u.block or u.stance>0
+		if u.focus>=0: pursue(id,body,u,dt)
 		if u.sp<2 or body.stance: body.sprint=false
 		if u.roll>0: body.override_move=u.dash*(10. if u.pathway==2 else 8.)
 		elif u.block or u.lock>0: body.override_move=body.command*(1.4 if u.block else 1.95)

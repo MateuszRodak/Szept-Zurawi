@@ -119,7 +119,13 @@ func join(id):
 			if i!=5*trial:
 				realm.mobs[i].p=Vector3(35,0,35)
 				realm.mobs[i].home=Vector3(35,0,35)
-	if testing and "--gallery" in args and "--intro" not in args:
+	if testing and "--focus-test" in args:
+		body.position=realm.mobs[0].home+Vector3.BACK*9.
+		var hero=realm.users[id]
+		hero.hp=72
+		hero.chapter=1
+		realm.give(hero,17,2)
+	elif testing and "--gallery" in args and "--intro" not in args:
 		body.position=Vector3(4,.1,0)
 		realm.users[id].gold=22
 		realm.spawn_loot(id,Vector3(body.position.x,0,1.3),[[19,2],[20,1]])
@@ -253,7 +259,7 @@ func _physics_process(delta):
 			print("PASS ",me," ",walked," ",jumped)
 			get_tree().quit()
 	var control=hud.mode=="hud" and not hud.cursor
-	intent.rpc_id(1,move if control else Vector2.ZERO,sprint and control,jump and control,control and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT),view.yaw+PI)
+	intent.rpc_id(1,move if control else Vector2.ZERO,sprint and control,jump and control,control and (hud.raising or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)),view.yaw+PI)
 
 func connected():
 	hud.online=true
@@ -291,7 +297,11 @@ func send(op,a=0,b=0):
 @rpc("any_peer","reliable")
 func request(op:String,a:int,b:int):
 	var id=multiplayer.get_remote_sender_id()
-	if not server or not actors.has(id) or clock-last_action.get(id,-5)<3: return
+	if not server or not actors.has(id): return
+	if op=="focus":
+		realm.focus_on(id,actors[id],a)
+		return
+	if clock-last_action.get(id,-5)<3: return
 	last_action[id]=clock
 	realm.action(id,actors[id],op,a,b)
 
@@ -317,7 +327,7 @@ func report(event):
 		if hud.mode=="connecting": hud.show_page("home")
 		hud.notify(event[1])
 	else:
-		hud.target=event[2]
+		if hud.target<0 or hud.target==event[2]: hud.target=event[2]
 		hud.sound("hit",[.82,1.,1.32][hud.mobs[event[2]].kind if event[2]<hud.mobs.size() else 1])
 		burst(beasts[event[2]].position+Vector3.UP,Color("ffd982") if event[4] else Color("fff5d5"))
 		var tag=label3(beasts[event[2]],str(event[3])+(" !" if event[4] else ""),2.5)
@@ -417,7 +427,6 @@ func update_realm(s,mobs):
 		n.rotation.y=m.yaw
 		n.position.y=-.49*(1.-m.fade) if m.hp==0 else 0.
 		if m.wind>0 and m.kind==0: n.position.y+=.32*sin(PI*m.wind/Realm.WIND[0])
-		if m.wind>0 and hud.target<0 and m.p.distance_to(me.position)<4: hud.target=i
 		n.get_meta("tag").text=Realm.NAMES[m.kind]+"  •  "+str(Realm.LEVEL[m.kind])+"    "+str(m.hp)+" / "+str(m.max)
 		var bar=n.get_meta("bar")
 		var show_label=i!=hud.target and me.position.distance_to(m.p)<8. and m.hp>0
@@ -464,7 +473,26 @@ func update_realm(s,mobs):
 		var road=absf(me.position.x-.63*sin(me.position.z*.38))<1.6 or me.position.length()<5.4
 		hud.sound("foot",(1.12 if road else .8)*randf_range(.96,1.04))
 
+func pick_enemy(screen):
+	var cam=view.camera
+	var best=-1
+	var distance=INF
+	for i in hud.mobs.size():
+		var m=hud.mobs[i]
+		var point=m.p+Vector3.UP*(.66 if m.kind==0 else .96)
+		if m.hp<=0 or cam.is_position_behind(point) or m.p.distance_to(hud.hero)>19: continue
+		var height=cam.unproject_position(point).distance_to(cam.unproject_position(point+Vector3.UP))
+		var offset=cam.unproject_position(point)-screen
+		offset.y*=.82 if m.kind==0 else .63
+		var d=cam.global_position.distance_to(point)
+		if offset.length()>maxf(14.,height*(.84 if m.kind==0 else .61)) or d>=distance: continue
+		if not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(cam.global_position,point)).is_empty(): continue
+		best=i
+		distance=d
+	return best
+
 func cycle():
+	hud.stop_focus()
 	var found=[]
 	for i in hud.mobs.size():
 		if hud.mobs[i].hp>0 and hud.mobs[i].p.distance_to(hud.hero)<17: found.append(i)
@@ -480,6 +508,11 @@ func gallery():
 		await get_tree().create_timer(.4).timeout
 		print("RETURN ",hud.mode," ",hud.online)
 		get_tree().quit(0 if hud.mode=="home" and hud.online else 1)
+		return
+	if "--focus-test" in args:
+		hud.play()
+		await get_tree().create_timer(1.5).timeout
+		await focus_test()
 		return
 	if "--intro" in args:
 		hud.show_page("create")
@@ -685,3 +718,34 @@ func check_markets():
 	if 22 in hud.stats.bag or hud.stats.gold!=28: return false
 	print("PASS selected loot, collect remaining, purchase and confirmed sale")
 	return true
+
+func focus_test():
+	var p=view.camera.unproject_position(hud.mobs[0].p+Vector3.UP*.66)
+	var e=InputEventMouseButton.new()
+	e.position=p
+	e.button_index=1
+	e.pressed=true
+	hud._input(e)
+	assert(hud.target==0 and hud.auto_target()<0)
+	e.double_click=true
+	hud._input(e)
+	await get_tree().create_timer(.3).timeout
+	assert(hud.stats.focus==0)
+	hud.stop_focus()
+	await get_tree().create_timer(.18).timeout
+	assert(hud.stats.focus<0)
+	await click_panel(Vector2(640,116))
+	assert(hud.stats.focus==0)
+	await photo("pursuit")
+	var item=hud.buttons().filter(func(entry):return entry[0]=="drink")[0]
+	await click_panel(item[6].get_center())
+	assert(hud.count_item(17)==1 and hud.stats.cd[3]>0.)
+	await photo("autocombat")
+	for i in 160:
+		if hud.mobs[0].hp==0: break
+		await get_tree().create_timer(.1).timeout
+	assert(hud.mobs[0].hp==0 and hud.stats.focus<0)
+	await click_panel(hud.buttons()[0][6].get_center())
+	assert(hud.mode=="bag")
+	print("PASS select, double-click, interrupt, approach, potion, kill, no retarget, navigation")
+	get_tree().quit()

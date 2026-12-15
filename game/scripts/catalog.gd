@@ -21,7 +21,7 @@ const D=[
 ["Pas wędrowca",7,1,0,16,"+12 HP","Iwo"],
 ["Sygnet z fosy",8,3,1,38,"Krytyk +2 pp.","Iwo / ruiny"],
 ["Serce doliny",9,5,2,72,"+24 HP","Iwo / ruiny"],
-["Napar Malwy",-1,1,0,7,"Przywraca 40 HP • 15 s","Iwo / goblin / Malwa"],
+["Napar Malwy",-1,1,0,7,"Przywraca 40 HP • 15 s","Żelis • Iwo • goblin • Malwa"],
 ["Chleb z ziarnem",-1,1,0,4,"Odnawia 45 WYT • 15 s","Iwo"],
 ["Wilcza skóra",-2,1,0,12,"Składnik rękawic i pasa u Ruty","Wilk"],
 ["Ostry kieł",-2,1,0,9,"Towar • ozdoby pasów","Wilk"],

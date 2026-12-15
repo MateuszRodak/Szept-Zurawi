@@ -9,3 +9,4 @@
 0.4 — Dodano stragany Iwa i Malwy, kuźnię Ruty i bramę ruin. Źródła odtwarza ./generate_landmarks.sh.
 0.5 The Living Valley • Kurier ze szkieletem, kreator, kamera z zoomem, portret i torba 3D, teren i roślinność, mapa, warsztat i dwie drogi kuriera.
 0.5.1 • Pierwsza służba. Losowanie w kreatorze, dostawa do Żelisa, opcjonalna próba, pomoc i zapis wskazówek. Tarcza wymagana do bloku, czas utraty celu 2,4 s, regeneracja po powrocie i 4 s spokoju. Pierwsza skóra, warsztat po wizycie u Ruty, napary z kryształu u Malwy od etapu ruin.
+0.5.2 • Autoatak na jeden cel z podejściem serwerowym, przejęcie sterowania przez gracza, ikony z Blendera, osobne paski, trwałe podpowiedzi i napary z dostawy.
