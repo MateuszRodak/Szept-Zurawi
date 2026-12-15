@@ -204,7 +204,8 @@ func meadow():
 		road=min(road,max(abs(p.x+49.+sin(p.y*.38))-.86,abs(p.y-5.)-29.));
 		vec3 moss=mix(vec3(.045,.109,.066),vec3(.35,.44,.134),n);
 		vec3 clay=mix(vec3(.23,.115,.073),vec3(.57,.376,.19),n);
-		ALBEDO=mix(clay,moss,smoothstep(-.28,.51,road+n*1.25-.64));
+		float shaft=(1.-smoothstep(3.4,4.2,abs(p.x+49.)))*smoothstep(3.,7.,-p.y)*(1.-smoothstep(24.,26.,-p.y));
+		ALBEDO=mix(mix(clay,moss,smoothstep(-.28,.51,road+n*1.25-.64)),vec3(.11,.085,.075)*(.42+n),shaft);
 		ROUGHNESS=.96;
 	}"""
 	land.material_override=earth
@@ -215,6 +216,7 @@ func meadow():
 	for i in 14500:
 		var x=random.randf_range(-58,48)
 		var z=random.randf_range(-48,48)
+		if x< -44 and z< -4 and z> -26: continue
 		if (x< -11 and abs(z)<1.5) or (abs(x+49)<1.6 and z<32) or (z>5 and z<34 and abs(x-23.-sin(z*.46))<1.2): continue
 		if abs(x-.63*sin(z*.38))<2.1 or Vector2(x,z).length()<5.8 or Vector2(x-19,z-3).length()<6: continue
 		if abs(x)<7 and abs(z)<11 and abs(z-9*round(z/9.))<1.2: continue
@@ -252,7 +254,14 @@ func protected_site(p):
 	if p.x< -12 and absf(p.z)<2.2: return true
 	if p.z>7 and p.z<34 and absf(p.x-23.)<3.6: return true
 	for site in sites:
+		if p.distance_squared_to(site[1])<(12.25 if site[0]<=43 else 3.65): return true
+	return false
+
+func protected_grove(p):
+	for site in sites:
 		if p.distance_squared_to(site[1])<3.65: return true
+	for camp in [Vector3(-44,0,15),Vector3(-53,0,21)]:
+		if p.distance_to(camp)<2.6: return true
 	return false
 
 func refresh_sites(spent):
@@ -272,36 +281,60 @@ func valley_trails():
 		var resource
 		var remnant
 		if job==0:
-			barrier(point+Vector3.UP*.15,Vector3(.78,.3,.78))
-			place("Stone",point,.62,angle)
+			var normal=T.outward(point)
+			angle=atan2(normal.x,normal.z)
+			var height=4.2 if normal.x else 3.78
+			if not normal.x:
+				for side in [-1,1]:
+					var flank=point+Vector3(side*2.08,-.42,-1.37)
+					var stone=place("Stone",flank,1.91+.31*sin(i+side),angle+side*1.6)
+					if stone: stone.scale.y*=1.43
+					barrier(flank+Vector3.UP*1.13,Vector3(2.12,2.3,2.25))
+			barrier(point-normal*.94+Vector3.UP*height*.5,Vector3(2.1,height,2.1))
+		if sites[i][0] in [44,45,47]:
+			# Place deadwood and fungi in the shelter of the stand, off the track.
+			var grove=point+Vector3(-1.65 if point.x< -49 or point.x>23 else 1.65,0,1.52)
+			if abs(grove.x+49)>2. and abs(grove.x-23.)>2.7 and elevation(grove.x,grove.z)<.25 and not protected_grove(grove):
+				place("Alder" if sites[i][0]==45 else "Fir",grove,1.+.21*sin(i),angle)
+				barrier(grove+Vector3.UP*2,Vector3(.51,4,.51))
 		if visible_world:
 			if job==4:
 				resource=Node3D.new()
 				add_child(resource)
-				resource.position=point+Vector3.UP*.065
+				resource.position=point+Vector3.UP*(.035 if sites[i][0]==49 else .043)
 				for j in 3:
-					var ring=MeshInstance3D.new()
-					ring.mesh=TorusMesh.new()
-					ring.mesh.inner_radius=.14+.095*j
-					ring.mesh.outer_radius=.152+.095*j
-					ring.mesh.rings=32
-					ring.mesh.ring_segments=5
-					resource.add_child(ring)
-					ring.scale.z=.67
-					ring.position.x=.04*j
-					var tween=ring.create_tween().set_loops()
-					tween.tween_property(ring,"scale",Vector3(1.33,1.,.92),1.2+.22*j)
-					tween.tween_property(ring,"scale",Vector3(1.,1.,.67),1.)
+					var pivot=Node3D.new()
+					resource.add_child(pivot)
+					pivot.rotation.y=angle+j*2.18
+					var fish=models_for_site(sites[i][0],Vector3.ZERO,0.,.26-.03*j)
+					fish.reparent(pivot,false)
+					fish.position=Vector3(0,-.091+.008*j,.27+.075*j)
+					var glide=pivot.create_tween().set_loops()
+					glide.tween_property(pivot,"rotation:y",TAU,6.+j).as_relative()
+					var dive=fish.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+					dive.tween_property(fish,"position:y",-.125 if j else -.104,1.2+.22*j)
+					dive.tween_property(fish,"position:y",fish.position.y,1.6)
+			elif job==2:
+				resource=Node3D.new()
+				add_child(resource)
+				resource.position=point
+				for j in (4 if sites[i][0]==47 else 2):
+					var sprig=models_for_site(spec[4],Vector3.ZERO,angle+j,1.28-.17*j)
+					sprig.reparent(resource,false)
+					sprig.position=Vector3(.21*j,0,0).rotated(Vector3.UP,angle+j*2.4)
 			else:
-				resource=models_for_site(spec[4],point,angle,1. if job!=2 else 1.35)
-				if job==1:
-					remnant=models_for_site(53,point,angle,.52)
-					remnant.scale.y=.12
-					remnant.visible=false
+				var site=models_for_site(spec[4],point,angle,1. if job==0 else .86+.15*sin(i))
+				if job==0:
+					if point.z==-5.5: site.scale.y=.9
+					register_proxy(site.find_child("Bedrock",true,false),false)
+					resource=site.find_child("Vein",true,false)
+				else:
+					resource=site.find_child("Deadfall",true,false)
+					place("Fern",point+Vector3(.87,0,.39).rotated(Vector3.UP,angle),.64,angle)
 			sources.append([resource,remnant])
 	place("items/i81",T.BENCH,1.,0.)
 	barrier(T.BENCH+Vector3.UP*.51,Vector3(1.59,1.02,.82))
-	for z in [-6,-11,-16,-21]:
+	for z in [-6,-10,-14,-18,-22]:
 		var entry=Vector3(-49,0,z)
 		place("items/i79",entry,1.24,0.)
 		for side in [-1,1]:
@@ -321,7 +354,7 @@ func valley_trails():
 	for j in 6:
 		place("Stone",Vector3(-55+j*2,.1,-26),3.,j)
 		barrier(Vector3(-55+j*2,1,-26),Vector3(2.,2.,2.))
-	for j in 7:
+	for j in 6:
 		var p=Vector3(-17-j*4.6,-.14,-7.-sin(j)*1.3)
 		place("Stone",p,1.7+.6*sin(j),j)
 		barrier(p+Vector3.UP*.65,Vector3(2.3,1.3,2.1))

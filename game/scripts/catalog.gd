@@ -7,12 +7,12 @@ const D=[
 ["Sakiewka",-1,1,0,0,"",""],
 ["Kord kuriera",0,1,0,12,"Równy rytm • 2,45 m","Start"],
 ["Kaftan gońca",1,1,0,18,"Pancerz +2","Mirost"],
-["Ostrze świtu",0,4,2,86,"Atak +4 • 2,6 m","Ruta lub goblin"],
+["Ostrze świtu",0,4,2,86,"Jednoręczne","Ruta lub goblin"],
 ["Płaszcz mgły",10,5,2,94,"+18 HP • ochrona przed ruinami","Ruiny / Iwo"],
-["Kieł żurawia",0,6,4,320,"Atak +6 • 2,7 m","Dziedzictwo 0.3"],
-["Dwuręczny Przełom",0,4,1,68,"Atak +9 • 3 m • bez tarczy","Ruta"],
+["Kieł żurawia",0,6,4,320,"Jednoręczne","Dziedzictwo 0.3"],
+["Dwuręczny Przełom",0,4,1,68,"Zajmuje obie ręce","Ruta"],
 ["Sztylet zwiadowcy",0,2,0,24,"Szybkie pchnięcia • 1,95 m","Ruta / goblin"],
-["Topór tarniny",0,3,1,47,"Atak +5 • łamie gardę","Ruta / goblin"],
+["Topór tarniny",0,3,1,47,"Przełamuje gardę","Ruta / goblin"],
 ["Puklerz przewoźnika",2,2,1,26,"Umożliwia blok • redukcja 72%","Ruta"],
 ["Hełm wartownika",3,4,1,45,"Pancerz +2","Ruta / ruiny"],
 ["Rękawice poczty",4,2,0,16,"Atak +1","Ruta / goblin"],
@@ -44,7 +44,7 @@ const D=[
 ["Dawny grosz",-2,1,1,21,"Moneta kolekcjonerska • handel","Ruiny"],
 ["Krwawnik",-2,1,0,3,"Gulasz lub wymiana u Malwy","Kapliczka północna"],
 ["Skrzydła Przełęczy",9,6,3,138,"+16 HP • Pancerz +1","Warsztat Ruty po otwarciu szlaku"],
-["Ruda miedzi", -2, 1, 0, 6, "Wytop sztabek", "Zachodnie skały"],
+["Ruda miedzi", -2, 1, 0, 6, "Wytop sztabek", "Sztolnia i zachodnie skały"],
 ["Węgiel", -2, 1, 0, 6, "Paliwo hutnicze", "Kopalnia"],
 ["Ruda żelaza", -2, 1, 1, 12, "Wytop żelaza", "Stara sztolnia"],
 ["Ruda srebra", -2, 1, 2, 24, "Wytop srebra", "Głęboka sztolnia"],
@@ -83,8 +83,50 @@ static func regen(value):
 static func fullness(value):
 	return "Najedzony" if value>=80 else ("Syty" if value>=50 else ("Głodny" if value>=20 else "Bardzo głodny"))
 const SHOP={1:[7,9,11,8,6,10,3],4:[31,28],2:[28,18,29,14,12,13,15,16,4]}
-# damage offset, reach, interval, windup, stamina
-const WEAPONS={1:[0,2.45,.8,.25,7],3:[4,2.6,.8,.26,7],5:[6,2.7,.8,.24,7],6:[9,3.,1.12,.52,11],7:[-4,1.95,.58,.16,5],8:[5,2.35,.96,.4,9]}
+# First strike, reach, interval, windup, stamina, type.
+const WEAPONS={
+	1:[Vector2i(10,14),2.45,.8,.25,7,"Miecz jednoręczny"],
+	3:[Vector2i(13,19),2.6,.8,.26,7,"Miecz jednoręczny"],
+	5:[Vector2i(15,21),2.7,.8,.24,7,"Miecz jednoręczny"],
+	6:[Vector2i(16,26),3.,1.12,.52,11,"Miecz dwuręczny"],
+	7:[Vector2i(7,9),1.95,.58,.16,5,"Sztylet"],
+	8:[Vector2i(13,21),2.35,.96,.4,9,"Topór"]}
+
+static func damage_range(k,power=0,combo=1,heavy=false):
+	return WEAPONS[k][0]+Vector2i.ONE*(power+(15 if heavy else [0,2,5][combo-1]))
+
+static func span(k,power=0):
+	var v=damage_range(k,power)
+	return "%d–%d"%[v.x,v.y]
+
+# Cooldowns are decremented once per physics step in Realm.tick.
+static var intervals={}
+static func interval(k):
+	var hz=Engine.physics_ticks_per_second
+	if not intervals.has(hz): intervals[hz]={}
+	if not intervals[hz].has(k):
+		var remaining=WEAPONS[k][2]
+		var ticks=0
+		while remaining>0.:
+			remaining-=1./hz
+			ticks+=1
+		intervals[hz][k]=float(ticks)/hz
+	return intervals[hz][k]
+
+static func dps(k,power=0):
+	var v=damage_range(k,power)
+	return (v.x+v.y)*.5/interval(k)
+
+static func quantity(amount):
+	return " ×%d"%amount if amount>1 else ""
+
+static func named(k,amount):
+	return D[k][0]+quantity(amount)
+
+static func summary(k):
+	if not WEAPONS.has(k): return D[k][5]
+	return "%s obr. · %.2f s · %.1f DPS"%[span(k),interval(k),dps(k)]
+
 const XP=[0,100,260,480,750,1100]
 static func level(xp):
 	var result=1

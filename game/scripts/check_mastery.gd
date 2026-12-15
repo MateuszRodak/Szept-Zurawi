@@ -9,7 +9,7 @@ func _initialize():
 	assert(server.add(1,key,"Próba"))
 	var u=server.users[1]
 	var body=preload("res://scripts/motor.gd").new()
-	var silver=server.deposits.find([43,Vector3(-51,0,-20)])
+	var silver=server.deposits.find([43,Vector3(-53,0,-21)])
 	assert(silver>=0)
 	body.position=server.deposits[silver][1]+Vector3.RIGHT*1.35
 	u.kit[0]=61

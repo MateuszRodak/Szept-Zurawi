@@ -198,7 +198,8 @@ func strike(id,body):
 		return
 	var m=mobs[target]
 	var crit=randf()<(.08 if 15 in u.gear else .06)
-	var base=(27 if swing.heavy else [12,14,17][u.combo-1])+spec[0]+u.power
+	var bounds=C.damage_range(k,u.power,u.combo,swing.heavy)
+	var base=randi_range(bounds.x,bounds.y)
 	var dmg=roundi(base*(1.5 if crit else 1.))
 	if m.guard and facing(m.yaw,body.position-m.p,.1):
 		if k==8 or swing.heavy:
@@ -483,4 +484,4 @@ func produce(id,recipe,amount,owner):
 	u.bag=draft.bag
 	u.qty=draft.qty
 	save_user(id)
-	note(id,owner+" • "+C.D[item][0]+" ×"+str(amount))
+	note(id,owner+" • "+C.named(item,amount))

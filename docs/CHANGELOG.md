@@ -22,3 +22,7 @@ Warsztat Ruty ma stałą recepturę rękawic i trzy losowe projekty. Dodano pła
 
 ## 0.6.0 • Bogactwa Doliny
 Pięć profesji i pięć dobrowolnych zleceń. Zachodni szlak ze sztolnią, obozem i ruinami, strumień i łowiska na wschodzie. Nowe surowce, dwa poziomy narzędzi, obróbka partiami, kuchnia, kirys oraz nowe składniki w recepturach Ruty. Skóry i futra pozyskuje się z wilków podczas skórowania.
+
+## 0.6.1 — World Immersion & Itemization
+- Wydobycie ze ścian i wychodni, nowy ruch kilofa, poszycie leśne, powalone pnie, ławice ryb.
+- Licznik przedmiotu od dwóch sztuk. Porównanie sześciu broni z zakresem obrażeń i tempem. Serwer losuje obrażenia przed premiami serii, krytykiem i gardą.

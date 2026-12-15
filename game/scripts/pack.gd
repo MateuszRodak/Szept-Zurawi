@@ -193,7 +193,7 @@ func collect(id,p,token):
 			full=true
 			continue
 		u.loot.erase(d)
-		note(id,"+ %s ×%d"%[C.D[d[1]][0],d[2]])
+		note(id,"+ "+C.named(d[1],d[2]))
 	if full: note(id,"Brak miejsca • reszta pozostaje na ziemi")
 	if not found: note(id,"Łup wygasł lub jest za daleko")
 	if found: save_user(id)

@@ -443,7 +443,8 @@ func update_realm(s,mobs):
 			work_stamp=stamp
 			hud.sound("splash" if job==4 else ("timber" if job==1 else "ore"),randf_range(.9,1.12))
 			if job!=5:
-				var pos=s.task.point+Vector3.UP*(.45 if job==0 else .18)
+				var pos=s.task.point+Vector3.UP*(1.06 if job==0 else .18)
+				if job==0: pos+=Realm.T.outward(s.task.point)*.18
 				burst(pos,[Color("c9b8a1"),Color("e1a156"),Color.WHITE,Color.WHITE,Color("88dcea")][job])
 	hud.stats=s
 	terrain.refresh_sites(s.spent)
@@ -504,7 +505,7 @@ func update_realm(s,mobs):
 	for d in s.loot:
 		var point=d[0]
 		if not piles.has(point): piles[point]=[0,d[1]]
-		piles[point][0]+=1
+		piles[point][0]+=d[2]
 		if Realm.C.D[d[1]][3]>Realm.C.D[piles[point][1]][3]: piles[point][1]=d[1]
 	while drops.size()>piles.size(): drops.pop_back().queue_free()
 	var index=0
@@ -517,7 +518,7 @@ func update_realm(s,mobs):
 			drops.append(pouch)
 		drops[index].position=point+Vector3.UP*(.1+.05*sin(t*3))
 		var label=drops[index].get_meta("nameplate")
-		label.text=("Zbiory • " if point==Realm.C.PATCH else "Łup • ")+str(piles[point][0])
+		label.text=("Zbiory" if point==Realm.C.PATCH else "Łup")+Realm.C.quantity(piles[point][0])
 		label.modulate=hud.color(piles[point][1])
 		index+=1
 	if hud.mode=="loot" and not hud.nearby(): hud.show_page("hud")

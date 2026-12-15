@@ -14,17 +14,81 @@ def riches(i):
             v.co*=rng.uniform(.86,1.14)
             v.co.z=max(-.7,v.co.z)
         return o
-    if i in range(40,44) or i in range(72,76):
-        site=i>=72;k=i-(72 if site else 40)
+    def layer(name):
+        parts=[o for o in s.objects if o.name not in ('Bedrock','Remains')]
+        b.ops.object.select_all(action='DESELECT')
+        for o in parts:o.select_set(True)
+        b.context.view_layer.objects.active=parts[0]
+        b.ops.object.join()
+        b.ops.object.transform_apply(location=True,rotation=True,scale=True)
+        b.context.object.name=name
+    if 72<=i<=75:
+        k=i-72
+        rng=random.Random(i)
+        colors=[('ba5631','ed9551','40a290'),('181826','333749','50596a'),('9b4737','bd7143','746975'),('9fcdd8','d3fbfa','748eaf')][k]
+        # Irregular bedding and a receding crown, with a flatter exposed seam.
+        for j in range(6):
+            h=j*.71+.19
+            tilt=rng.uniform(-.22,.22)
+            outline=[(-1.19,h-.56),(-.28,h-.45),(.49,h-.58),(1.19,h-.47),(1.14,h+.56),(.19,h+.50),(-1.18,h+.62)]
+            o=cut(outline,rng.choice(['585766','494856','625965','50525c']),1,1)
+            for v in o.data.vertices:
+                v.co.z+=tilt*v.co.x
+                if v.co.y<1:
+                    v.co.y+=rng.uniform(-.12,.01) if j in (1,2) else rng.uniform(-.31,.10)+max(0,v.co.z-2.2)*.48
+                    if v.co.z>3:v.co.z+=rng.uniform(-.33,.25)
+            mod=o.modifiers.new('Weathering','BEVEL');mod.width=.14;mod.segments=1
+            b.ops.object.modifier_apply(modifier=mod.name)
+        for side in (-1,1):
+            for j in range(4):
+                o=stone(side*rng.uniform(.85,1.08),.18,j*.93+.27,.42,.71,rng.choice(['514e59','646171','444753']),k*8+j)
+                o.rotation_euler.y=side*rng.uniform(-.24,.42)
+        paths=[[(-.95,.68),(-.53,1.08),(-.24,1.01),(.12,1.28),(.42,1.23),(.86,1.68)],
+               [(-.24,1.01),(-.14,.73),(.32,.54)],[(.12,1.28),(-.14,1.63),(-.11,1.9)]]
+        paths=[[(x*(-1 if k%2 else 1),z+.11*math.sin(5*x+k)) for x,z in path] for path in paths]
+        for path in paths:
+            for (x,z),(u,v) in zip(path,path[1:]):
+                timber((x,-.078,z),(u,-.078,v),.115,'242231',.074)
+        layer('Bedrock')
+        for path in paths:
+            for (x,z),(u,v) in zip(path,path[1:]):
+                timber((x,-.16,z),(u,-.16,v),.057,colors[0],.024)
+                for j in range(5):
+                    a=j/5
+                    px=x+a*(u-x);pz=z+a*(v-z)+rng.uniform(-.05,.05)
+                    c=rng.choice(colors)
+                    if k==3:band(px,pz,.042,.014,rng.uniform(.09,.31),c,-.19,a=.38,n=5)
+                    else:gem(px,pz,rng.uniform(.04,.11),[.075,.125,.047][k],c,-.17,.085,a=-.49)
+        layer('Vein')
+        return
+    if i in (76,77):
+        rng=random.Random(i)
+        r=.19 if i==76 else .255
+        for j in range(19):
+            x=rng.uniform(-1,1);y=rng.uniform(-.36,.36)
+            timber((x,y,.028),(x+.19,y+.056,.04),.028,rng.choice([pine,bark,'594334']),.009)
+        layer('Remains')
+        for a,p,q in [(r,(-1.23,0,r),(.07,.08,r+.04)),(r*.88,(0,.08,r+.04),(1.17,.02,r*.74))]:
+            timber(p,q,a,bark if i==76 else '47312b',a*.8)
+            timber(p,q,a*.83,ash,a*.67).scale.z*=1.025
+            for j in range(7):
+                t=j*.87
+                d=Vector((0,math.cos(t),math.sin(t)))
+                timber(Vector(p)+d*a*.96,Vector(q)+d*a*.78,.023,rng.choice(['483329','885338','645537']),.015)
+        for j in range(5):
+            x=j*.39-.83;y=(-1)**j*.39
+            timber((x,0,r),(x+.16,y,r+.32),.072,bark,.025)
+            timber((x+.1,y*.7,r+.22),(x+.39,y,r+.33),.026,bark,.006)
+            gem(x,2*r,.21,.057,'6b8039',.04,.12)
+        layer('Deadfall')
+        return
+    if i in range(40,44):
+        k=i-40
         rng=random.Random(67+k)
-        if site:
-            for j in range(8):
-                r=.52 if j else 0
-                stone(r*math.sin(j),r*math.cos(j),.13,.37 if j else .62,.39 if j else .69,['565565','726370','4b515d'][j%3],j)
         for j in range([9,7,5,11][k]):
-            a=j*2.39;r=(.15+.04*j) if site else .25
+            a=j*2.39;r=.25
             x,y=r*math.cos(a),r*math.sin(a)
-            z=.65-r*.48 if site else .26
+            z=.26
             if k in [0,3]:
                 h=rng.uniform(.25,.55) if k else rng.uniform(.16,.33)
                 o=band(x,z,.09 if k else .14,.067 if k else .1,h,ore[k] if j%3 else ['ffad68',coal,steel,'62babc'][k],y,a=x*1.65,n=5)
@@ -32,14 +96,14 @@ def riches(i):
             else:
                 stone(x,y,z,.17 if k==1 else .23,.21 if k==1 else .14,ore[k] if j%2 else ('191d29' if k==1 else '83594b'),j)
                 if k==2:band(x,z+.1,.112,.09,.04,steel,y,a=.2,n=6)
-    elif i in [44,45,76,77]:
-        oak=i in [45,77];site=i>70
-        for j in range(1 if site else 3):
-            y=(j-1)*.27 if not site else 0
+    elif i in [44,45]:
+        oak=i==45
+        for j in range(3):
+            y=(j-1)*.27
             z=.19 if j!=2 else .41
             if j==2:y=-.135
-            r=.245 if site else .15
-            def pos(t):return (t*.85 if site else t*.41,y+t*.15,z+.035*t)
+            r=.15
+            def pos(t):return (t*.41,y+t*.15,z+.035*t)
             timber(pos(-1),pos(1),r,'523229' if oak else '975237')
             for n in range(9):
                 a=n*.698
@@ -47,17 +111,13 @@ def riches(i):
                 timber(Vector(pos(-.98))+delta,Vector(pos(.83+.015*n))+delta,.022,bark if n%2 else ('654637' if oak else 'be7642'))
             for side in (-1,1):
                 for l in range(5):timber(pos(side),pos(side*(1.008+.006*l)),r*(.94-l*.19),[ash,pine][l%2])
-            if site:
-                timber((.27,0,.24),(.48,.04,.62),.095,bark,.05)
-                for n in range(4): gem(-.34+.084*n,.38,.085,.025,'609047',-.14,.065)
     elif i in [46,47,48]:
         if i==47:
             for j,x in enumerate([-.21,.19,0]):
                 h=[.32,.24,.49][j]
-                timber((x,-.12+j*.09,0),(x*1.14,0,h),.064,white,.04)
-                gem(x*1.14,h,.2,.107,'ba5129' if j!=1 else 'd78532',0,.18)
+                timber((x,-.12+j*.09,0),(x*1.14,0,h),.085,'ebd5ac',.053)
+                gem(x*1.14,h,.2,.107,'834325' if j!=1 else 'aa652e',0,.18)
                 band(x*1.14,h-.026,.184,.18,.033,ash)
-                for n in range(6):gem(x*1.14+.125*math.sin(n),h+.08,.012,.014,white,.12*math.cos(n))
         for j in range(5 if i!=47 else 0):
             a=2.4*j;x=.23*math.sin(a);y=.2*math.cos(a);h=.48+.13*math.cos(a)
             timber((0,0,0),(x,y,h),.015,leaf,.008)

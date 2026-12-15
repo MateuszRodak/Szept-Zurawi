@@ -1,6 +1,6 @@
 extends RefCounted
 const JOBS=["Górnictwo","Drwalstwo","Zielarstwo","Skórowanie","Rybołówstwo"]
-const DIRECTIONS=["Wychodnie na zachodzie","Powalone pnie przy przecince","Brzegi stawu i leśne polany","Pokonany wilk na północy","Staw na wschodzie"]
+const DIRECTIONS=["Sztolnia na zachodzie","Powalone pnie przy przecince","Brzegi stawu i leśne polany","Pokonany wilk na północy","Staw na wschodzie"]
 const XP=[0,30,80,150]
 const UNLOCK=["Żelazo • Srebro","Dąb • Trzonki dębowe","Borowiki • Jagody","Futro • Lepszy uzysk","Pstrąg • Lepszy uzysk"]
 # Profession, required rank, seconds per action, replenishment seconds, world asset
@@ -10,17 +10,17 @@ const TYPES={
 	46:[2,1,1.6,125,46],47:[2,2,2.,185,47],48:[2,3,2.4,605,48],
 	19:[3,1,3.1,0,0],49:[4,1,5.,95,0],50:[4,2,6.,160,0]}
 const POINTS={
-	40:[[-15,1],[-18,4],[-22,0],[-27,3],[-31,-2],[-39,1],[-45,-4],[-50,-3]],
-	41:[[-19,-3],[-25,-4],[-35,3],[-41,-2],[-48,1],[-54,-5]],
-	42:[[-31,5],[-38,-4],[-43,-5],[-51,-9],[-51,-14],[-46,-18]],
-	43:[[-51,-20],[-46,-23],[-52,-19]],
-	44:[[-14,8],[-17,11],[-20,8],[-24,14],[-28,11],[-35,10],[-39,16],[-48,14],[14,12],[19,15],[27,12]],
-	45:[[-43,12],[-49,18],[-54,12],[-46,23]],
-	46:[[13,1],[16,8],[21,8],[25,5],[25,0],[22,-3],[17,-3],[22,13],[25,17]],
+	40:[[-17,-5.5],[-53,-5],[-45,-7],[-53,-9],[-45,-11],[-53,-13],[-45,-15],[-53,-17]],
+	41:[[-26,-5.5],[-45,-5],[-53,-7],[-45,-13],[-53,-15],[-45,-19]],
+	42:[[-36,-5.5],[-45,-9],[-53,-11],[-45,-17],[-53,-19],[-45,-21]],
+	43:[[-53,-21],[-45,-23],[-53,-23]],
+	44:[[-14,8],[-17,11],[-20,8],[-24,14],[-28,11],[-35,10],[-39,16],[-52,13],[14,12],[19,15],[27,12]],
+	45:[[-43,12],[-46,19],[-54,12],[-46,23]],
+	46:[[12.8,1],[16,7.5],[21,7.8],[25.5,4],[24.6,0],[22,-1.7],[17,-1.8],[21.2,13],[25.4,17]],
 	47:[[-22,10],[-32,14],[-39,12],[-44,19],[-52,15],[19,18],[26,22]],
 	48:[[-54,27],[-47,33],[-50,35],[6,-39]],
 	49:[[14,3],[19,6],[24,3],[19,0],[21,5],[16,1]],
-	50:[[22,11],[24,16],[22,22],[24,29]]}
+	50:[[22.06,11],[23.88,16],[22.36,22],[23.7,29]]}
 const BENCH=Vector3(-4,0,-5.7)
 const HEARTH=Vector3(-5,0,2)
 const ORDERS=[
@@ -61,3 +61,15 @@ static func recipe(index):
 
 static func reach(job):
 	return 2.7 if job>=4 else (1.85 if job in [0,1] else 1.55)
+
+static func outward(point):
+	if point.x==-53: return Vector3.RIGHT
+	if point.x==-45: return Vector3.LEFT
+	return Vector3.BACK
+
+static func mining_hint(position,point):
+	var offset=position-point
+	if offset.length()<1.21: return "Cofnij się na długość kilofa"
+	if offset.length()>1.48 or offset.normalized().dot(outward(point))<.86:
+		return "Stań bliżej, naprzeciw żyły"
+	return ""

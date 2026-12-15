@@ -80,6 +80,11 @@ func start_work(id,body,op,n,amount,nav):
 		item=plan[0]
 		job=5
 		duration=1.25+.21*amount
+	if job==0:
+		var hint=T.mining_hint(body.position,point)
+		if hint!="":
+			note(id,hint)
+			return
 	var radius=T.reach(job)
 	if body.position.distance_to(point)>radius or not reachable(nav,body.position,point):
 		note(id,"Podejdź bliżej od otwartej strony")
@@ -120,7 +125,7 @@ func commission(id,body,j,npc,positions):
 		for i in offer[2]:
 			var index=d.bag.find(offer[1])
 			if index<0:
-				note(id,"Potrzeba • "+C.D[offer[1]][0]+" ×"+str(offer[2]))
+				note(id,"Potrzeba • "+C.named(offer[1],offer[2]))
 				return
 			take(d,index)
 		d.orders[j]=2
@@ -148,7 +153,7 @@ func work_tick(id,body,nav):
 		if not d:
 			note(id,"Sprawdź składniki, złoto i miejsce w torbie")
 			return
-		msg=C.D[t.item][0]+" ×"+str(t.amount*T.recipe(n)[3])
+		msg=C.named(t.item,t.amount*T.recipe(n)[3])
 	else:
 		if not valid or u.kit[j]!=t.tool: return
 		d=u.duplicate(true)
@@ -162,7 +167,7 @@ func work_tick(id,body,nav):
 			return
 		var xp=8+2*spec[1]
 		d.skills[j]+=xp
-		msg=C.D[t.item][0]+" ×"+str(amount)+(" • futro" if fur else "")+"   +%d PD • "%xp+T.JOBS[j]
+		msg=C.named(t.item,amount)+(" • futro" if fur else "")+"   +%d PD • "%xp+T.JOBS[j]
 		if T.rank(d.skills[j])!=rank_before: msg+=" "+str(T.rank(d.skills[j]))
 		if j!=3:
 			depleted[n]=now+spec[3]

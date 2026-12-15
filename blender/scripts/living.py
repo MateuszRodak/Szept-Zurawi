@@ -163,9 +163,10 @@ for action in 'Idle Bandage Walk Run Sprint Back Left Right Turn Jump Fall Land 
                 swing=sin(pi*t*2)
                 leg=-.29*hit;shin=.44*hit;foot=-.15*hit;dz=-.07*hit
                 arm=-.68-.71*swing-.16*(1-hit);el=-.64-.37*swing
+                if action=='Mine':arm=-1.43-.29*cos(2*pi*t);el=-.81-.22*cos(2*pi*t)
                 if action=='Work':arm=-.52-.26*swing;el=-.65-.22*swing
                 wide=-d*.19
-                a['Spine']=(.04+.56*hit if action!='Work' else .18,0,.16*swing)
+                a['Spine']=(.04+(.14 if action=='Mine' else .56)*hit if action!='Work' else .18,0,.16*swing)
                 a['Hips']=(.046*hit,.02*swing,.11*swing)
                 a['Head']=(.12,0,-.08*swing)
             elif action in ['Pick','Skin']:
@@ -226,9 +227,9 @@ for action in 'Idle Bandage Walk Run Sprint Back Left Right Turn Jump Fall Land 
         origin=hand.matrix@hand.bone.matrix_local.inverted()@Vector((-.282,-.065,.798))
         arc=sin(2*pi*t)*sin(pi*t)
         if action in ['Mine','Chop','Work']:
-            angle=(.66 if action=='Mine' else .46)*cos(2*pi*t)+.06
+            angle=.93+.70*cos(2*pi*t) if action=='Mine' else .46*cos(2*pi*t)+.06
             if action=='Work':angle=.32*cos(2*pi*t)
-            axis=Vector((.12,-cos(angle),sin(angle)))
+            axis=Vector((.33 if action=="Mine" else .12,-cos(angle),sin(angle)))
         elif action in ['CastLine','TendLine','Reel']:
             lift=1.37*sin(pi*t)**2 if action=='CastLine' else (.92*t if action=='Reel' else .03*sin(2*pi*t))
             axis=Vector((0,-cos(.35+lift),sin(.35+lift)))
