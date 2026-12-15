@@ -3,3 +3,4 @@
 2 — ENet na pętli lokalnej, autorytatywna fizyka, migawki 20 Hz, test dwóch okien, eksport PCK.
 0.3.0 • Dolina Mgieł. Menu z profilami, HUD, pięć zadań, trzy rodzaje potworów, pięciu mieszkańców, ekwipunek, walka, czat i lokalny zapis JSON.
 0.3.0 • Animacje szkieletowe potworów, efekty trafień i otoczenia, Alt do obsługi paska umiejętności.
+0.3.0 • Naprawiono powrót z gry do menu i odizolowano profile testowe. Sprawdzono skrót KDE.

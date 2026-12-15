@@ -1,2 +1,5 @@
 # Produkcja
 ./generate_assets.sh uruchamia blender/scripts/forge.py w tle, zapisuje źródła w blender/models, GLB w game/assets i podglądy Cycles w blender/previews. Następnie Godot importuje GLB. Przed regeneracją zapisz własne zmiany w Git, pliki generowane są zastępowane. Oś Z Blendera przechodzi w Y Godot. Początek w podstawie. Zachowaj nazwy ArmL, ArmR, LegL, LegR. Materiały jednobarwne bez map UV. Podglądy mają osobne światło poza eksportem.
+
+## Dolina Mgieł
+./chapter_assets.sh generuje 10 dodatkowych kompletów w Blenderze, korzystając z funkcji forge.py i rig.py. Po nim wykonaj ./import.sh. Dla samych potworów użyj .local/blender -b --factory-startup --python-exit-code 1 -P blender/scripts/chapter.py -- --foes. Zachowaj nazwy animacji Idle, Strike, Walk i węzeł AnimationPlayer. Wszystkie potwory mają sztywną wagę 1 na segment. Model miecza Dawn zawiera klatki ruchu, runtime steruje ruchem ręki kuriera niezależnie. python3 tools/sound.py regeneruje WAV 22,05 kHz. Logo w game/assets/crest.svg, portrety i ikony rysuje interface.gd.

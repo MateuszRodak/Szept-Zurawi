@@ -40,7 +40,7 @@ func _ready():
 	mouse_filter=MOUSE_FILTER_IGNORE
 	serif.font_names=["URW Palladio L","DejaVu Serif"]
 	ui.font_names=["DejaVu Sans"]
-	config.load("user://display.cfg")
+	if not probe: config.load("user://display.cfg")
 	profiles=config.get_value("game","profiles",{})
 	selected=config.get_value("game","selected",selected)
 	options=config.get_value("game","options",options)
@@ -53,6 +53,7 @@ func _ready():
 	show_page("home")
 
 func store():
+	if probe: return
 	config.set_value("game","profiles",profiles)
 	config.set_value("game","selected",selected)
 	config.set_value("game","options",options)
@@ -197,7 +198,7 @@ func show_page(next):
 				if npc==2: button("Sprzedaj",640,398,170,root.send.bind("talk",npc,2))
 			button("Do zobaczenia",480,475,320,show_page.bind("hud"))
 		"offline":
-			button("Połącz ponownie",480,320,320,func(): get_tree().reload_current_scene())
+			button("Połącz ponownie",480,320,320,func(): get_tree().call_deferred("reload_current_scene"))
 			button("Wyjdź",480,380,320,get_tree().quit)
 	if next in ["select","create","credits","settings","hero","bag","map","quests"]:
 		button("Wróć",535,572,210,show_page.bind("hud") if active and next!="settings" else back)
@@ -429,11 +430,12 @@ func _input(e):
 			drag=-1
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode==KEY_ESCAPE:
+			if mode=="offline": return
 			if active: show_page("pause" if mode=="hud" else "hud")
 			elif mode not in ["offline","connecting"]: back()
 			get_viewport().set_input_as_handled()
 			return
-		if not active or mode=="chat": return
+		if not active or mode in ["offline","chat"]: return
 		var pages={KEY_I:"bag",KEY_J:"quests",KEY_C:"hero",KEY_M:"map",KEY_ENTER:"chat"}
 		if pages.has(e.keycode):
 			show_page("hud" if mode==pages[e.keycode] else pages[e.keycode])

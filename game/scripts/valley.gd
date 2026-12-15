@@ -81,6 +81,7 @@ func _ready():
 		print("READY ",HOST," ",port)
 
 func offline():
+	if not is_inside_tree() or not hud.is_inside_tree(): return
 	hud.online=false
 	hud.show_page("offline")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -224,8 +225,9 @@ func enter(key:String,title:String):
 	join(id)
 
 func logout():
+	multiplayer.server_disconnected.disconnect(offline)
 	network.close()
-	get_tree().reload_current_scene()
+	get_tree().call_deferred("reload_current_scene")
 
 func send(op,a=0,b=0):
 	if hud.active: request.rpc_id(1,op,a,hud.target if op=="skill" else b)
@@ -364,10 +366,23 @@ func photo(key):
 	get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../logs/"+key+".png"))
 
 func gallery():
+	if get_tree().has_meta("returned"):
+		await get_tree().create_timer(.4).timeout
+		print("RETURN ",hud.mode," ",hud.online)
+		get_tree().quit(0 if hud.mode=="home" and hud.online else 1)
+		return
 	await photo("home")
 	if "--sizes" in args: await capture_sizes("menu")
-	hud.play()
+	for page in ["select","create","credits"]:
+		hud.show_page(page)
+		await photo(page)
+	hud.create_hero("Oliwa")
 	await get_tree().create_timer(.5).timeout
+	for btn in hud.get_children():
+		if btn is Button and btn.text=="G R A J":
+			btn.pressed.emit()
+			break
+	await get_tree().create_timer(.75).timeout
 	if not hud.active:
 		get_tree().quit(1)
 		return
@@ -375,7 +390,13 @@ func gallery():
 	for page in ["hud","bag","quests","map","pause","settings"]:
 		hud.show_page(page)
 		await photo(page)
-	get_tree().quit()
+	hud.show_page("pause")
+	get_tree().set_meta("returned",true)
+	for btn in hud.get_children():
+		if btn is Button and btn.text=="Wróć do menu głównego":
+			btn.pressed.emit()
+			return
+	get_tree().quit(1)
 
 func journey(p):
 	var move=Vector2.ZERO

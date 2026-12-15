@@ -1,5 +1,5 @@
-# Kontynuacja
-1. Sprawdź ręcznie kamerę przy domach i zmianę aktywnego okna. Dodaj ekran ponownego łączenia oraz test wyjścia i powrotu jednego klienta.
-2. Domknij fazę 2 przez lokalny czat z ograniczeniem długości i częstotliwości. Sprawdź rozsyłanie do dwóch klientów.
-3. Zacznij fazę 3 od profilu lokalnego i serwerowego repozytorium SQLite. Przetestuj restart oraz próbę przypisania drugiej sesji do zajętej postaci.
-4. Zastąp paski HUD danymi z serwera. Dodaj rig kuriera i pierwszego leśnego stwora.
+# Następne prace
+1. Wprowadź nawigację stworzeń, test linii widzenia i testy walki dwóch klientów o jeden cel. Mierz wielkość migawek przy pełnych torbach.
+2. Przygotuj w Blenderze pełny szkielet kuriera, osobne sylwetki NPC i pancerze. Wprowadź animacje broni powiązane z momentem trafienia i oddzielne efekty 5–0.
+3. Dodaj przypinanie zadań, historię czatu, swobodne przypisywanie klawiszy, graficzny podgląd wyposażenia i lokalizację nowych tekstów.
+4. Dodaj wersjonowanie zapisów i migrację z JSON do SQLite, testy utraty połączenia, odtwarzanie stanu przy restarcie i identyfikację użytkowników przed rozszerzeniem zasięgu serwera.
