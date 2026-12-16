@@ -158,6 +158,18 @@ func join(id):
 		realm.users[id].skills=[150,172,6000,80,150]
 		realm.users[id].satiety=78.43
 		realm.users[id].bestiary=[0,137,500]
+	elif testing and "--bear" in args:
+		var test=realm.users[id]
+		test.kit[3]=64
+		test.bestiary[0]=201
+		var bear=realm.mobs[13]
+		bear.p=bear.home
+		bear.hp=1
+		body.position=bear.home+Vector3(0,.1,1.82)
+		realm.senses[13].timer=2.0
+		test.offer=[11,8,14]
+		realm.discover(test,[55],"bench",Realm.T.BENCH)
+		realm.discover(test,[42],"job:0",Vector3(-49,0,-18))
 	elif testing and "--book" in args:
 		realm.users[id].bestiary=[137,0,500]
 	elif testing and "--danger" in args:
@@ -327,7 +339,7 @@ func _physics_process(delta):
 			for id in actors:
 				var data=realm.users[id].duplicate()
 				var personal=realm.resource_state(id)
-				for field in ["quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","skills","kit","orders","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
+				for field in ["species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","skills","kit","orders","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
 					personal[field]=data[field]
 					data.erase(field)
 				if private_cache.get(id)!=personal:
@@ -464,12 +476,15 @@ func receive(msg):
 
 @rpc("authority","reliable")
 func report(event):
+	if event.size()==3 and event[1]=="discovery":
+		hud.notify("Odkryto źródło • "+Realm.C.D[event[2][0]][0],event[2])
+		return
 	if event.size()==2:
 		if hud.mode=="connecting": hud.show_page("home")
 		hud.notify(event[1])
 	else:
 		if hud.target<0: hud.target=event[2]
-		hud.sound("hit",[.82,1.,1.32,.68][hud.mobs[event[2]].kind if event[2]<hud.mobs.size() else 1])
+		hud.sound("hit",[.82,1.,1.32,.68,.65][hud.mobs[event[2]].kind if event[2]<hud.mobs.size() else 1])
 		burst(beasts[event[2]].position+Vector3.UP,Color("ffd982") if event[4] else Color("fff5d5"))
 		var tag=label3(beasts[event[2]],str(event[3])+(" !" if event[4] else ""),2.5)
 		tag.modulate=Color.ORANGE if event[4] else Color.WHITE
@@ -605,17 +620,17 @@ func update_realm(s,mobs):
 		n.position=m.p
 		n.rotation.y=m.yaw
 		n.position.y=terrain.elevation(m.p.x,m.p.z)
-		if m.hp==0 and m.kind!=0: n.position.y-=.49*(1.-m.fade)
+		if m.hp==0 and m.kind not in [0,4]: n.position.y-=.49*(1.-m.fade)
 		n.get_meta("area").show_attack(m,terrain)
 		if m.move_id>=0 and m.hp>0 and (m.wind>0 or m.recover>0):
 			var move=Realm.Threat.MOVES[m.move_id]
 			if m.wind>0 and n.get_meta("warning",-1)!=m.serial:
 				n.set_meta("warning",m.serial)
 				if me.position.distance_to(m.p)<8.:
-					hud.sound(["growl","slash","ore","ore"][m.kind],[1.,1.24,.71][Realm.Threat.TIER[m.move_id]])
+					hud.sound(["growl","slash","ore","ore","growl"][m.kind],[1.,1.24,.71][Realm.Threat.TIER[m.move_id]])
 			var release=clampf(1.-m.wind/move[2],0.,1.)
 			var extension=release if m.wind>0 else m.recover/move[3]
-			var travel=[.48,2.46,1.21,.38,.54,0.,.62,.76,1.34,.26,.69,0.][m.move_id]
+			var travel=[.48,2.46,1.21,.38,.54,0.,.62,.76,1.34,.26,.69,0.,.54,2.65,.72][m.move_id]
 			n.position+=Vector3(sin(m.yaw),0,cos(m.yaw))*travel*smoothstep(0.,1.,extension)
 			if m.move_id==1: n.position.y+=.37*sin(PI*release)
 		n.get_meta("tag").text=Realm.NAMES[m.kind]+"  •  "+str(Realm.LEVEL[m.kind])+"    "+str(m.hp)+" / "+str(m.max)
@@ -631,7 +646,7 @@ func update_realm(s,mobs):
 		if m.hit>0: action="Hurt"
 		if m.hp<=0: action="Fall"
 		var was=n.get_meta("clip","")
-		if m.hp==0 and m.kind==0:
+		if m.hp==0 and m.kind in [0,4]:
 			if was!="Fall":
 				n.set_meta("clip","Fall")
 				player.play("Fall",.08)
@@ -709,11 +724,11 @@ func gallery():
 		while hud.hero.z> -14: await get_tree().process_frame
 		stage=2
 		await photo("mine_deep")
-		while hud.mobs.back().wind<.6: await get_tree().process_frame
+		while hud.mobs[12].wind<.6: await get_tree().process_frame
 		view.pitch=-.48
 		await get_tree().create_timer(.12).timeout
-		assert(beasts.back().get_meta("area").visible)
-		assert(not hud.mobs.back().zone.is_empty())
+		assert(beasts[12].get_meta("area").visible)
+		assert(not hud.mobs[12].zone.is_empty())
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../logs/mine_wind.png"))
 		hud.select_family(2)
@@ -781,10 +796,13 @@ func gallery():
 		assert(hud.mode=="talk" and not hud.order_button.disabled)
 		hud.order_button.pressed.emit()
 		assert(hud.order_rows==[4])
+		assert(not hud.track_buttons[0].visible)
 		await photo("orders_vendor")
 		hud.trade_actions[0].pressed.emit()
 		await get_tree().create_timer(.6).timeout
 		assert(hud.order_flags(2)==2 and not hud.trade_actions[0].disabled)
+		await pointer_press(hud.track_buttons[0])
+		assert(hud.tracking().needs=={49:2})
 		hud.show_page("hud")
 		await photo("orders_ready")
 		hud._input(key)
@@ -792,6 +810,7 @@ func gallery():
 		await get_tree().create_timer(.2).timeout
 		hud.trade_actions[0].pressed.emit()
 		await photo("orders_done")
+		assert(not hud.tracking())
 		assert(hud.mode=="trades" and hud.order_flags(2)==1 and hud.stats.requests[4]!=49)
 		print("PASS trader order, delivery, badges, renewal")
 		get_tree().quit()
@@ -855,6 +874,29 @@ func gallery():
 		await get_tree().create_timer(.65).timeout
 		assert(hud.count_item(40)==27 and hud.stats.stock[40]==981)
 		print("PASS storage UI deposit, search and withdrawal")
+		get_tree().quit()
+		return
+	if "--bear" in args:
+		hud.play()
+		view.zoom=3.35
+		view.pitch=-.49
+		await get_tree().create_timer(1.3).timeout
+		await photo("bear_forest")
+		await photo("bear_paw")
+		send("skill",0)
+		await get_tree().create_timer(1.4).timeout
+		await photo("bear_body")
+		assert(hud.stats.species[4]==1 and hud.stats.bestiary[0]==202)
+		send("gather",1013)
+		await get_tree().create_timer(4.5).timeout
+		assert(hud.count_item(22)>0 and hud.stats.remains.is_empty())
+		hud.select_family(0)
+		hud.toggle_miner()
+		await photo("bear_book")
+		hud.set_tracking(8,[])
+		hud.show_page("map")
+		await photo("bear_map")
+		print("PASS bear, skin, mastery, tracker")
 		get_tree().quit()
 		return
 	if "--fall" in args:
@@ -1009,11 +1051,16 @@ func gallery():
 		assert(hud.stats.kit[0]==61 and hud.trade_actions[0].disabled)
 		hud.open_trade(1,0)
 		hud.change_batch(2)
+		await pointer_press(hud.track_buttons[0])
+		assert(hud.tracking().needs=={40:3})
 		hud.trade_actions[0].pressed.emit()
 		await photo("batch")
 		await get_tree().create_timer(1.82).timeout
 		assert(hud.count_item(54)==3 and hud.count_item(40)==0)
-		print("PASS workshop E, first tool, processing three units")
+		assert(hud.known(54).has("bench"))
+		await pointer_press(hud.track_buttons[0])
+		assert(not hud.tracking())
+		print("PASS workshop, batch tracking, discovery after processing")
 		get_tree().quit()
 		return
 	if "--resources" in args:

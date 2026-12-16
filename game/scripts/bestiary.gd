@@ -1,9 +1,10 @@
 extends RefCounted
 
 # Kind -> family. Variants reuse the same stable family index.
-const FAMILY=[0,1,2,2]
-const NAMES=["Wilki","Gobliny","Nieumarli"]
-const SPECIALTY=["Silny na wilki","Silny na gobliny","Silny na nieumarłych"]
+const FAMILY=[0,1,2,2,0]
+const SPECIES=["Wolf","Goblin","Bones","Foreman","Bear"]
+const NAMES=["Zwierzęta","Gobliny","Nieumarli"]
+const SPECIALTY=["Silny na zwierzęta","Silny na gobliny","Silny na nieumarłych"]
 const PORTRAITS=["Wolf","Goblin","Bones"]
 const XP=10
 const CAP=31

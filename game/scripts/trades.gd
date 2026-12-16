@@ -107,7 +107,7 @@ func stop_work(id):
 
 func target_site(id,n):
 	if n>=0 and n<deposits.size() and not depleted.has(n) and not hidden_ore.has(n): return deposits[n]
-	if carcasses.has(n) and carcasses[n][1]==id and carcasses[n][2]>now: return [19,carcasses[n][0]]
+	if carcasses.has(n) and carcasses[n][1]==id and carcasses[n][2]>now: return [C.SKIN[carcasses[n][3] if carcasses[n].size()>3 else 0],carcasses[n][0]]
 	return []
 
 func start_work(id,body,op,n,amount,nav):
@@ -319,7 +319,7 @@ func work_tick(id,body,nav):
 		var spec=T.TYPES[t.item]
 		var bonus=randf()<T.extra_chance(rank_before,t.tool)
 		var amount=1+int(bonus)+int(rank_before>=4 and spec[1]==1)
-		var fur=j==3 and rank_before>=2 and randf()<.2*mini(rank_before,4)
+		var fur=j==3 and t.item==19 and rank_before>=2 and randf()<.2*mini(rank_before,4)
 		if not give(d,t.item,amount) or (fur and not give(d,22)):
 			note(id,"Brak miejsca w torbie")
 			return
@@ -350,8 +350,30 @@ func work_tick(id,body,nav):
 				depleted.erase(n)
 				note(id,"Nie zapisano zbiorów")
 				return
+	var discovery=[]
+	if j==3:
+		var species=carcasses[n][3] if carcasses[n].size()>3 else 0
+		var materials=[t.item]
+		if t.item==19 and T.rank(u.skills[3],3)>=2: materials.append(22)
+		discovery=discover(d,materials,"skin:"+str(species),t.point)
+	elif j==5:
+		discovery=discover(d,[t.item],"hearth" if t.point==T.HEARTH else "bench",t.point)
+	else:
+		var source="job:"+str(j)
+		discovery=discover(d,[t.item],source,t.point)
+		# A second visit can reveal a different, real gathering site in sight.
+		if not discovery and randf()<.25:
+			var nearby=[]
+			for site in deposits:
+				if T.TYPES[site[0]][0]!=j or site[1].distance_to(t.point)>6.: continue
+				if d.knowledge.get(str(site[0]),{}).has(source): continue
+				if reachable(nav,t.point,site[1]): nearby.append(site)
+			if nearby:
+				var found=nearby.pick_random()
+				discovery=discover(d,[found[0]],source,found[1])
 	if save_user(id,d):
 		u.merge(d,true)
+		announce(id,discovery)
 		if j==3: carcasses.erase(n)
 		note(id,msg)
 		if j==0 and veins[n][0]>0 and u.kit[0]==t.tool:

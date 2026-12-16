@@ -84,3 +84,7 @@ Nowa animacja Mine z oburęcznym chwytem i efektami kontaktu. Wszystkie profesje
 - Kontynuacja cykli tej samej żyły z możliwością przerwania interakcją.
 - Odnawialne dostawy dla Ruty, Iwa i Malwy oraz polowania dla Żelisa.
 - Indywidualna jakość broni, uwzględniana przy trafieniach, porównywaniu i łączeniu.
+
+16.12.2026 • Wiedza o świecie
+- Wilki i niedźwiedzie dzielą mistrzostwo zwierząt. Dodano niedźwiedzia na południowo-zachodniej polanie, jego portret, ataki, łupy i skórowanie.
+- Odkrycia źródeł materiałów, śledzenie receptur i zleceń na HUD oraz przybliżone obszary na mapie. Odkrycia nie tworzą przedmiotów.

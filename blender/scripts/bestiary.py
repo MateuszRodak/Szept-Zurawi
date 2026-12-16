@@ -37,7 +37,7 @@ def ring(p,r,c,axis='y'):
     if axis=='x':o.rotation_euler=(0,pi/2,0)
 def seal(x,y,z,c):
     jewel(x,z,y,c,.052)
-def export(name,h):
+def export(name,h,custom=None):
     finish()
     scene=b.context.scene
     scene.unit_settings.system='METRIC'
@@ -66,8 +66,8 @@ def export(name,h):
     mesh.modifiers.new(name='Armature',type='ARMATURE').object=arm
     arm.animation_data_create()
     scene.frame_start=1;scene.frame_end=25
-    wolf=name=='Wolf'
-    clips=['Idle','Walk','Strike','Guard','Hurt','Fall',{'Wolf':'Pounce','Goblin':'Lunge','Bones':'Sweep','Foreman':'Bore'}[name],{'Wolf':'Maul','Goblin':'Cleave','Bones':'Pierce','Foreman':'Quake'}[name]]
+    wolf=name in ('Wolf','Bear')
+    clips=['Idle','Walk','Strike','Guard','Hurt','Fall',{'Wolf':'Pounce','Goblin':'Lunge','Bones':'Sweep','Foreman':'Bore','Bear':'Rush'}[name],{'Wolf':'Maul','Goblin':'Cleave','Bones':'Pierce','Foreman':'Quake','Bear':'Crush'}[name]]
     for title in clips:
         action=b.data.actions.new(title)
         action.use_fake_user=True
@@ -189,9 +189,12 @@ def export(name,h):
                 elif title=='Fall':
                     if k=='Spine':y=t*1.39
                     if k.startswith('Joint'):a=side*t*.6
+                if custom:
+                    a,y,z=custom(pose,title,t,side,draw,hit,(a,y,z),frame)
                 pose.rotation_mode='XYZ'
                 pose.rotation_euler=(a,y,z)
                 pose.keyframe_insert(data_path='rotation_euler',frame=frame)
+    if custom: arm.animation_data.action=b.data.actions["Idle"]
     scene.frame_set(1)
     b.ops.wm.save_as_mainfile(filepath=str(root/'blender/models'/(name+'.blend')),compress=True)
     b.ops.export_scene.gltf(filepath=str(root/'game/assets'/(name+'.glb')),export_format='GLB',export_yup=True)

@@ -2,7 +2,7 @@ extends RefCounted
 const C=preload("res://scripts/catalog.gd")
 const Forge=preload("res://scripts/forge.gd")
 const Book=preload("res://scripts/bestiary.gd")
-const SAVE_FIELDS=["quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","orders","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
+const SAVE_FIELDS=["species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","orders","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
 var users={}
 var events=[]
 var persistent=true
@@ -28,6 +28,10 @@ func add(id,key,title):
 		u[field]=[]
 		u[field].resize(41 if field=="quality" else 5)
 		u[field].fill(0)
+	u.species=[]
+	u.species.resize(Book.SPECIES.size())
+	u.species.fill(0)
+	u.knowledge={}
 	u.mastered=[]
 	u.mastered.resize(C.D.size())
 	u.mastered.fill(0)
@@ -52,6 +56,11 @@ func add(id,key,title):
 		for field in SAVE_FIELDS:
 			if not saved.has(field): continue
 			if field in ["requests","goals","payouts","tallies","tickets","skills","kit","orders"] and (not saved[field] is Array or saved[field].size()!=5): return false
+			if field=="knowledge":
+				if not saved.knowledge is Dictionary: return false
+				u.knowledge=saved.knowledge
+				continue
+			if field=="species" and (not saved.species is Array or saved.species.size()>u.species.size()): return false
 			if field=="quality" and (not saved.quality is Array or saved.quality.size()!=41): return false
 			if field=="ranks" and (not saved.ranks is Array or saved.ranks.size()!=41): return false
 			if field=="mastered":
@@ -104,6 +113,10 @@ func add(id,key,title):
 			if u.kit[j] not in [0,61+j,66+j] or u.skills[j]<0 or u.orders[j] not in [0,1,2]: return false
 		for k in u.bag+u.gear:
 			if k<0 or k>=C.D.size(): return false
+		if not saved.has("species"):
+			# Historical undead counts combine two species; never guess their split.
+			u.species[0]=u.bestiary[0]
+			u.species[1]=u.bestiary[1]
 		migrate=not saved.has("mastered")
 		var equipment=u.bag+u.gear
 		for i in equipment.size():
@@ -249,6 +262,28 @@ func progress(id,index):
 		issue_offer(u)
 		if index==0: note(id,"Żelis • zapasy kurierskie w torbie" if 17 in u.bag else "Pełna torba • odbierz zestaw u Malwy")
 	save_user(id)
+
+# Per material and source, retain only surveyed 12 m sectors. Never store an exact spawn.
+func survey_sector(point):
+	return "%d,%d"%[roundi(point.x/12.),roundi(point.z/12.)]
+
+func discover(u,items,source,point):
+	var sector=survey_sector(point)
+	var options=[]
+	for k in items:
+		if not C.material(k) and k not in C.FOOD: continue
+		var known=u.knowledge.get(str(k),{})
+		if known.has(source):
+			if sector not in known[source]: known[source].append(sector)
+		elif k not in options: options.append(k)
+	if not options: return []
+	var item=options.pick_random()
+	if not u.knowledge.has(str(item)): u.knowledge[str(item)]={}
+	u.knowledge[str(item)][source]=[sector]
+	return [item,source]
+
+func announce(id,discovery):
+	if discovery: events.append([id,"discovery",discovery])
 
 func spawn_loot(id,p,items):
 	var u=users[id]

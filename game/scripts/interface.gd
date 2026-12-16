@@ -172,8 +172,8 @@ func sound(key,pitch=1.):
 	player.finished.connect(player.queue_free)
 	player.play()
 
-func notify(msg):
-	messages.append([msg,4.])
+func notify(msg,discovery=[]):
+	messages.append([msg,4.,discovery])
 	if messages.size()>3: messages.pop_front()
 	sound("reward" if "+" in msg else "bell")
 
@@ -336,7 +336,13 @@ func show_page(next):
 				button("Kup zapasy",291,419,158,show_page.bind("shop"),true)
 				for i in 3:
 					var k=R.MEALS[i][0]
-					var meal_button=button(["Pieczyste","Gulasz","Zapas"][i]+" +"+str(C.FOOD[k]),461+174*i,419,164,root.send.bind("cook",i))
+					var meal_button=button(["Pieczyste","Gulasz","Zapas"][i]+" +"+str(C.FOOD[k]),453+184*i,419,148,root.send.bind("cook",i))
+					var mark=button("",603+184*i,419,31,track_meal.bind(i))
+					mark.icon=preload("res://assets/hud/bookmark.svg")
+					mark.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+					var chosen=config.get_value("tracking",selected,[])==["meal",i,1]
+					mark.modulate=GOLD if chosen else Color("92a6ae")
+					mark.tooltip_text="Zakończ śledzenie" if chosen else "Śledź składniki"
 					meal_button.icon=load(C.file(k,"png"))
 					meal_button.add_theme_constant_override("icon_max_width",29)
 					meal_button.tooltip_text=info(k)[0]+"  ·  "+C.summary(k)+"\n"+ingredients(k)
@@ -352,15 +358,15 @@ func show_page(next):
 			storage=preload("res://scripts/storage.gd").new()
 			storage.open(self)
 		"bestiary":
-			if family==2:
-				button("Strażnik ruin" if miner_page else "Sztygar Pustej Zmiany",697,565,304,toggle_miner)
+			if family in [0,2]:
+				button(("Wilk" if miner_page else "Niedźwiedź") if family==0 else ("Strażnik ruin" if miner_page else "Sztygar Pustej Zmiany"),697,565,304,toggle_miner)
 			for i in R.Book.NAMES.size():
 				var pick=button(R.Book.NAMES[i],280,183+107*i,219,select_family.bind(i),family==i,91)
 				pick.icon=load("res://assets/faces/"+R.Book.PORTRAITS[i]+".png")
 				pick.expand_icon=true
 				pick.add_theme_constant_override("icon_max_width",62)
 				pick.add_theme_font_size_override("font_size",17)
-			button("Wróć",393 if family==2 else 535,565,210,show_page.bind("hud"))
+			button("Wróć",393 if family in [0,2] else 535,565,210,show_page.bind("hud"))
 		"skills":
 			var index=0
 			for item in [17]+C.FOOD.keys():
@@ -421,6 +427,8 @@ func show_page(next):
 		fitting.hide()
 		mannequin.goal[14]=PackedByteArray(stats.gear)
 		mannequin.goal[15]=stats.get("look",0)
+	if next=="map" and tracking():
+		button("Zakończ śledzenie",823,569,203,clear_tracking,false,38)
 	if next in ["select","create","credits","settings","hero","bag","map","quests"]:
 		button("Wróć",773 if next=="hero" else (296 if next=="create" else 535),572,210,show_page.bind("hud") if active and next!="settings" else back)
 
@@ -752,7 +760,12 @@ func _draw():
 		var y=365+j*36 if mode=="hud" else 8+j*32
 		var x=807 if mode=="hud" else 796
 		panel(x,y,460,31)
-		txt(messages[j][0],x,y+21,13,GOLD,460)
+		if messages[j].size()>2 and messages[j][2]:
+			var discovery=messages[j][2]
+			icon(discovery[0],Vector2(x+6,y+2),27)
+			source_icon(discovery[1],Vector2(x+429,y+3))
+			txt(messages[j][0]+" · "+source_name(discovery[1]),x+34,y+21,13,Color("98e8d0"),392)
+		else: txt(messages[j][0],x,y+21,13,GOLD,460)
 
 	if active and not stats.is_empty() and mode not in ["offline","connecting","chat"] and not confirm: strips()
 
@@ -801,8 +814,18 @@ func radar(p,r,zoom):
 		txt("Północ • ruiny",278,220,15)
 		txt("Zachód • kopalnia",278,245,15)
 		txt("Wschód • łowiska",278,270,15)
-		for loc in [[-49,-11,40],[-44,15,44],[19,3,49],[23,22,50],[-50,31,48],[-4,-6,61]]:
-			icon(loc[2],p+Vector2(loc[0],loc[1])*zoom-Vector2(12,12),24)
+		var tracked=tracking()
+		if tracked:
+			draw_tracking(tracked,true)
+			for k in tracked.needs:
+				if track_count(tracked,k)>=tracked.needs[k]: continue
+				for sector in known_regions(k):
+					var coords=sector.split(",")
+					var center=p+Vector2(float(coords[0]),float(coords[1]))*12.*zoom
+					draw_circle(center,8.5*zoom,Color("ffd87330"))
+					draw_arc(center,8.5*zoom,0,TAU,36,GOLD,1.5,true)
+					if k<0: portrait(center,9,R.FOES[-k-1])
+					else: icon(k,center-Vector2(10,10),20)
 		for i in 5: txt(R.PEOPLE[i],275,308+i*28,13,GOLD)
 
 func meter(x,y,w,h,amount,col,title):
@@ -1005,8 +1028,8 @@ func hud():
 		txt("LOKALNY    /    Enter",30,546,13,GOLD)
 		for j in lines.size(): txt(lines[j],30,568+j*19,13,WHITE)
 	if mode=="hud":
-		var design=tracked_design()
-		if design and target<0 and not messages: draw_blueprint(design)
+		var tracked=tracking()
+		if tracked and not messages: draw_tracking(tracked,false)
 		work_hud()
 		var list=nearby()
 		if list.size():
@@ -1094,7 +1117,7 @@ func food_card(k,x,y,bag=false):
 	draw_rect(Rect2(x+18,y+98,364*stats.satiety/100.,11),GOLD)
 	txt("Niewykorzystane: "+C.points(meal[2]) if meal[2]>=.5 else "Pełna wartość posiłku",x+18,y+135,15,Color("ffb28e") if meal[2]>=.5 else DIM)
 	var recipe=ingredients(k)
-	txt(recipe if recipe else info(k)[6],x+18,y+159,13,DIM)
+	txt(recipe if recipe else sources_for(k),x+18,y+159,13,DIM)
 	txt(("Zakup  %d zł"%info(k)[4]) if mode=="shop" else ("Sprzedaż  %d zł"%C.price(k)),x+18,y+191,14,GOLD)
 	if bag: txt("Kliknij, aby zjeść" if meal[0]>0 else "Pełne najedzenie",x+222,y+191,14,WHITE)
 
@@ -1151,7 +1174,7 @@ func inventory():
 		var kind=C.SLOTS[dest] if dest>=0 else ("Żywność" if k in C.FOOD else ("Opatrunek" if k==17 else ("Zadanie" if dest==-3 else "Materiał")))
 		txt(C.TIER[info(k)[3]]+"  •  Poz. %d  •  "%info(k)[2]+kind,x+68,y+49,14,DIM)
 		txt(C.detail(k,stats.ranks[i]),x+13,y+79,14)
-		txt("Źródło • "+info(k)[6],x+13,y+101,13,DIM)
+		txt("Źródło • "+(sources_for(k) if C.material(k) else info(k)[6]),x+13,y+101,13,DIM)
 		txt("Sprzedaż  %d zł"%C.price(k) if C.price(k) else "Nie na sprzedaż",x+13,y+123,13,GOLD)
 		if k==17 and stats.cd[3]>0: txt("Gotowy za %d s"%ceili(stats.cd[3]),x+13,y+146,13,GOLD)
 		elif dest==-1: txt("Kliknij, aby użyć",x+13,y+146,13,GOLD)
@@ -1477,33 +1500,142 @@ func tracked_design():
 	if item in stats.get("offer",[]): return item
 	return 0
 
+func source_name(key):
+	if key=="bench": return "Stół Ruty"
+	if key=="hearth": return "Palenisko"
+	var id=int(key.get_slice(":",1))
+	if key.begins_with("job:"): return ["Złoża rud","Drzewa i pnie","Runo leśne","Skórowanie","Łowiska"][id] if id<5 else T.JOBS[id]
+	if key.begins_with("skin:"): return "Skórowanie · "+R.NAMES[id].get_slice(" ",0)
+	return R.NAMES[id]
+
+func source_icon(key,pos):
+	if key in ["bench","hearth"]: icon(61 if key=="bench" else 58,pos,24)
+	elif key.begins_with("job:"): icon(61+int(key.get_slice(":",1)),pos,24)
+	else: portrait(pos+Vector2(12,12),9,R.FOES[int(key.get_slice(":",1))])
+
+func known(k):
+	if k<0:
+		var areas=stats.knowledge.get("habitat:"+str(-k-1),[])
+		if areas: return {"mob:"+str(-k-1):areas}
+		return {}
+	return stats.get("knowledge",{}).get(str(k),{})
+
+func sources_for(k):
+	var names=[]
+	for key in known(k): names.append(source_name(key))
+	return ", ".join(names) if names else "Nieznane"
+
+func known_regions(k):
+	var regions=[]
+	for key in known(k):
+		for area in known(k)[key]:
+			if area not in regions: regions.append(area)
+		if key=="bench":
+			for recipe in T.MILL:
+				if recipe[0]!=k: continue
+				for ingredient in recipe[1]:
+					for places in known(ingredient).values():
+						for area in places:
+							if area not in regions: regions.append(area)
+	return regions
+
+func set_tracking(forge_id,entry):
+	config.set_value("blueprints",selected,forge_id)
+	config.set_value("tracking",selected,entry)
+	store()
+	queue_redraw()
+
+func clear_tracking():
+	set_tracking(0,[])
+	if mode=="map": show_page("map")
+
 func track_design(i):
 	if i>=shown_items.size(): return
 	var item=shown_items[i]
-	config.set_value("blueprints",selected,0 if tracked_design()==item else item)
-	store()
+	set_tracking(0 if tracked_design()==item else item,[])
 	update_forge()
-	queue_redraw()
 
-func draw_blueprint(item):
-	var plan=Forge.plan(stats,item)
-	panel(955,342,310,78)
-	icon(item,Vector2(965,350),31)
-	txt(C.title(item,plan[2]),1000,370,15,GOLD)
-	txt("%d zł"%plan[0],1198,371,13,GOLD)
-	var x=967
-	var seen=[]
-	for m in plan[1]:
-		if m in seen: continue
-		seen.append(m)
-		var have=available(m)
-		var need=plan[1].count(m)*plan[3]
-		icon(m,Vector2(x,382),30)
-		txt("%d/%d"%[have,need],x+32,404,13,Color("80deb7") if have>=need else Color("ff9980"))
-		if cursor and Rect2(x,382,89,30).has_point(get_local_mouse_position()):
-			panel(930,424,335,36)
-			txt(info(m)[0]+" · "+info(m)[6],932,448,13,GOLD,330)
-		x+=96
+func tracking():
+	var item=tracked_design()
+	var entry=config.get_value("tracking",selected,[])
+	var parts=[]
+	var multiplier=1
+	var title=""
+	if item:
+		var plan=Forge.plan(stats,item)
+		title=C.title(item,plan[2])
+		parts=plan[1]
+		multiplier=plan[3]
+	elif entry:
+		var i=entry[1]
+		if entry[0]=="order":
+			if stats.orders[i]!=1 or stats.tickets[i]!=entry[2]: return {}
+			var o=T.order(stats,i)
+			return {"title":o[4],"needs":{o[1]:o[2]},"delivery":o[1]>0,"order":i}
+		var meal=entry[0]=="meal"
+		var plan=R.MEALS[i] if meal else T.recipe(i)
+		title=info(plan[0])[0]
+		parts=plan[2] if meal else plan[1]
+		multiplier=entry[2]
+	else: return {}
+	var needs={}
+	for k in parts: needs[k]=needs.get(k,0)+multiplier
+	return {"title":title,"needs":needs,"delivery":false}
+
+func track_count(data,k):
+	return stats.tallies[data.order] if k<0 else available(k)
+
+func draw_tracking(data,on_map):
+	var x=823 if on_map else 955
+	var y=175 if on_map else 342
+	var width=216 if on_map else 310
+	if not on_map: panel(x,y,width,34+data.needs.size()*46)
+	txt(data.title,x+6,y+22,15,GOLD,width-12)
+	y+=30
+	for k in data.needs:
+		var have=track_count(data,k)
+		var goal=data.needs[k]
+		var complete=have>=goal
+		if k<0: portrait(Vector2(x+21,y+18),13,R.FOES[-k-1])
+		else: icon(k,Vector2(x+6,y+3),30)
+		var label=R.NAMES[-k-1] if k<0 else info(k)[0]
+		txt(label,x+40,y+14,12 if on_map else 13,WHITE,width-105)
+		txt("%d/%d"%[have,goal],x+width-73,y+14,12,Color("8ae5b6") if complete else Color("ffc19c"),73)
+		if complete:
+			txt("Odbierz z magazynu" if data.delivery and count_item(k)<goal else ("Rozlicz" if k<0 else "Zebrano"),x+41,y+33,12,GOLD)
+		elif not known(k):
+			txt("?   Nieznane",x+41,y+33,13,DIM)
+		else:
+			var j=0
+			for key in known(k):
+				source_icon(key,Vector2(x+40,y+17+j*26))
+				txt(source_name(key),x+68,y+33+j*26,12,Color("9ee3d5"),width-70)
+				if not on_map: break
+				j+=1
+			if on_map: y+=26*(j-1)
+			elif known(k).size()>1: txt("+%d"%(known(k).size()-1),x+width-24,y+34,12,GOLD)
+		y+=49 if on_map else 46
+
+var track_buttons=[]
+func track_meal(i):
+	var entry=["meal",i,1]
+	set_tracking(0,[] if config.get_value("tracking",selected,[])==entry else entry)
+	show_page("talk")
+
+func track_trade(i):
+	var entry=trade_entry(i)
+	if entry: set_tracking(0,[] if config.get_value("tracking",selected,[])==entry else entry)
+	update_trade_buttons()
+
+func trade_entry(i):
+	if trade_tab==4:
+		var j=order_rows[i]
+		if stats.orders[j]!=1: return []
+		return ["order",j,stats.tickets[j]]
+	var id=recipe_ids[i]
+	if not trade_rows[id][1]: return []
+	var base=[0,0,T.MILL.size()+T.KITCHEN.size(),T.MILL.size()][trade_tab]
+	return ["recipe",base+id,batch]
 
 var refresh: Button
 var craft_buttons=[]
@@ -1609,7 +1741,7 @@ func draw_forge():
 		txt(diff[j][0],320,top+47+20*j,14,Color("7be5b0") if diff[j][1] else Color("ff9283"))
 	var sources=[]
 	for m in Forge.RECIPES[item][1]:
-		if info(m)[6] not in sources: sources.append(info(m)[6])
+		if sources_for(m) not in sources: sources.append(sources_for(m))
 	txt("Materiały   ·   "+", ".join(sources),320,top+height-10,13,DIM)
 
 const T=preload("res://scripts/resources.gd")
@@ -1712,9 +1844,9 @@ func work_hud():
 		if drops: remind("drop"+str(drops[0][3]),"Obejrzyj łup","loot")
 		else: remind("")
 		return
-	var item=19 if n>=1000 else source_list[n][0]
+	var item=C.SKIN[mobs[n-1000].kind] if n>=1000 else source_list[n][0]
 	var spec=T.TYPES[item]
-	var name_text=info(item)[0] if item!=19 else "Skórowanie wilka"
+	var name_text=info(item)[0] if n<1000 else ("Skórowanie wilka" if item==19 else "Skórowanie niedźwiedzia")
 	var status=""
 	if n in stats.busy: status="Zajęte"
 	elif not stats.kit[spec[0]]: status=info(61+spec[0])[0]+" • stół Ruty"
@@ -1777,6 +1909,7 @@ func open_trade(tab,_offset=0):
 	show_page("trades")
 
 func trade_controls():
+	track_buttons.clear()
 	trade_actions.clear()
 	for i in TAB_NAMES.size():
 		var tab=button(TAB_NAMES[i],267+150*i,161,142,open_trade.bind(i,0),false,35)
@@ -1812,6 +1945,11 @@ func trade_controls():
 		for i in order_rows.size():
 			trade_actions.append(button("",812,220+i*66,180,send_order.bind(order_rows[i]),false,38))
 		configure_list(order_rows.size(),5,209,330)
+	for i in trade_actions.size():
+		var marker=button("",242,219,31,track_trade.bind(i),false,38)
+		marker.icon=preload("res://assets/hud/bookmark.svg")
+		marker.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		track_buttons.append(marker)
 	update_trade_buttons()
 
 func root_trade(index):
@@ -1829,8 +1967,15 @@ func update_trade_buttons():
 		var btn=trade_actions[i]
 		var row=i-first_row
 		btn.visible=row>=0 and row<5
+		var marker=track_buttons[i]
+		var entry=trade_entry(i)
+		marker.visible=btn.visible and not entry.is_empty()
+		var active_entry=config.get_value("tracking",selected,[])==entry
+		marker.modulate=GOLD if active_entry else Color("92a6ae")
+		marker.tooltip_text="Zakończ śledzenie" if active_entry else ("Śledź zlecenie" if trade_tab==4 else "Śledź składniki")
 		if not btn.visible: continue
 		btn.position.y=220+row*66 if trade_tab==4 else 223+row*63
+		marker.position.y=btn.position.y
 		if trade_tab==4:
 			var index=order_rows[i]
 			var order=T.order(stats,index)
@@ -2078,9 +2223,11 @@ func draw_bestiary():
 	var next=R.Book.threshold(rank+1)
 	var capped=rank==R.Book.CAP
 	panel(524,183,473,151,Color("122c36"))
-	portrait(Vector2(598,257),54,"Foreman" if miner_page else R.Book.PORTRAITS[family])
+	var kind=(4 if family==0 else 3) if miner_page else family
+	portrait(Vector2(598,257),54,R.FOES[kind])
+	txt("%s   ·   Poz. %d   ·   %d HP   ·   Pokonano %d"%[R.NAMES[kind],R.LEVEL[kind],R.HP[kind],stats.species[kind]],528,327,13,WHITE,463)
 	txt(R.Book.SPECIALTY[family],678,218,23,GOLD,-1,true)
-	txt("Poziom %d    •    Pokonano %d"%[rank,kills],678,245,16,WHITE)
+	txt("Poziom %d    •    Rodzina %d"%[rank,kills],678,245,16,WHITE)
 	var xp_label="Mistrzostwo" if capped else "%d / %d PD"%[kills*R.Book.XP-current,next-current]
 	meter(678,258,295,19,100. if capped else 100.*(kills*R.Book.XP-current)/(next-current),"28746b",xp_label)
 	txt("Obrażenia  +%d%%"%R.Book.bonus(rank),678,308,16,Color("92e1b5"))
@@ -2097,7 +2244,7 @@ func draw_bestiary():
 			txt(R.Book.ZONES[tier].capitalize(),588,y+30,16,WHITE)
 			txt("Od poz. %d"%required,857,y+30,15,DIM)
 			continue
-		var move=R.Threat.MINE_MOVES[tier] if miner_page else R.Threat.BY_FAMILY[family][tier]
+		var move=R.Threat.BEAR_MOVES[tier] if kind==4 else R.Threat.MINE_MOVES[tier] if kind==3 else R.Threat.BY_FAMILY[family][tier]
 		var shape=R.Threat.outline(move,Vector2.ZERO,PI)
 		for j in shape.size():
 			shape[j]=Vector2(556,y+(24 if move in [5,11] else 35))+shape[j]*6.4

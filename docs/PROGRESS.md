@@ -80,3 +80,5 @@ Sprawdzono check_temper, check_forge i check_herbs, wydobycie --living --seam (t
 ### Wydobycie ciągłe, zlecenia i jakość
 
 Sprawdzono check_seams, check_interactions, check_renewal, klienta ENet z --orders oraz --forge-test --upgrade-test i eksport Linux. Serwer zapamiętuje jakość w 41 pozycjach zgodnych z ranks, a łup niesie wylosowaną wartość do torby. Starsze egzemplarze zachowują bazowe obrażenia. Oferty odnawialne wykorzystują istniejące sloty zleceń po zakończeniu wprowadzenia u danego NPC. Postęp polowania liczy się od przyjęcia zlecenia.
+
+16.12.2026 • Zwierzęta i źródła materiałów. Zachowano indeks mistrzostwa wilków. Dawny wspólny licznik nieumarłych pozostaje w rodzinie, bez zgadywania podziału na gatunki. Wiedza w prywatnym zapisie postaci. Sprawdzono check_discovery.gd, scenariusze tools/reaction.sh --bear, --orders i --workshop, podglądy animacji Blendera oraz eksport ./build.sh. Do dalszej oceny w grze pozostaje balans starć z niedźwiedziem na różnych poziomach.

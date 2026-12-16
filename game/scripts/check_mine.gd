@@ -11,7 +11,7 @@ func run():
 	terrain.routes=r.routes
 	terrain.build(false)
 	r.setup()
-	var i=r.mobs.size()-1
+	var i=R.FOES.find("Foreman")
 	var m=r.mobs[i]
 	var ai=r.senses[i]
 	var visited={}

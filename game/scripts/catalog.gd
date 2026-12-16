@@ -26,7 +26,7 @@ const D=[
 ["Wilcza skóra",-2,1,0,12,"Składnik rękawic i pasa u Ruty","Skórowanie wilka"],
 ["Ostry kieł",-2,1,0,9,"Towar • ozdoby pasów","Wilk"],
 ["Surowe mięso",-2,1,0,6,"Do pieczenia u Malwy","Wilk"],
-["Srebrne futro",-2,2,1,32,"Towar • cenny podszerstek","Skórowanie • poz. 2"],
+["Srebrne futro",-2,2,1,32,"Towar • cenny podszerstek","Podszerstek na wyprawioną skórę"],
 ["Odłamki metalu",-2,1,0,16,"Towar dla kuźni Ruty","Goblin / ruiny"],
 ["Fragment kości",-2,1,0,11,"Towar • rzeźbione guziki","Ruiny"],
 ["Kryształ mgły",-2,3,1,39,"Naszyjnik u Ruty","Ruiny"],
@@ -202,9 +202,12 @@ static func stack(k):
 	return 20 if k!=17 and D[k][1] in [-1,-2] else 1
 static func file(k,ext):
 	return "res://assets/items/i%02d."%(83 if k==LONG_AXE else k)+ext
+const SKIN={0:19,4:22}
+const DROPS=[{20:.14,21:.35,33:.09,34:.09},{35:.12,23:.2,29:.14,14:.03},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05},{23:1.,43:1.},{21:.68,20:.25}]
 static func roll(kind):
+	if kind==3: return [[23,2],[43,1]]
 	var items=[]
-	var odds=[{20:.14,21:.35,33:.09,34:.09},{35:.12,23:.2,29:.14,14:.03},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05}][kind]
+	var odds=DROPS[kind]
 	for k in odds:
 		if randf()<odds[k]: items.append([k,2 if k==23 and randf()<.3 else 1])
 	var die=randf()
