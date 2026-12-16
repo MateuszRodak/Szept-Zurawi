@@ -256,3 +256,23 @@ func resource_state(id):
 
 func reachable(nav,p,point):
 	return nav.clear(p,point.move_toward(p,.66))
+
+# Only send inaccessible nearby interactions, using the same clearance as start_work.
+func obstructed_sites(id,p,nav):
+	var result=[]
+	for n in deposits.size():
+		var point=deposits[n][1]
+		if p.distance_squared_to(point)>8. or depleted.has(n): continue
+		var job=T.TYPES[deposits[n][0]][0]
+		if job==4:
+			var water=T.fishing_water(p)
+			if T.school(deposits,p,water)!=n: continue
+			point=water[1]
+		if not reachable(nav,p,point): result.append(n)
+		elif job==0:
+			var stand=point+T.outward(point)*1.41
+			stand.y=p.y
+			if not nav.clear(p,stand,.34): result.append(n)
+	for n in carcasses:
+		if carcasses[n][1]==id and not reachable(nav,p,carcasses[n][0]): result.append(n)
+	return result

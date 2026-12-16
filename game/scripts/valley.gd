@@ -148,7 +148,7 @@ func join(id):
 	elif testing and "--resources" in args:
 		body.position=realm.deposits[0][1]+Vector3(0,.1,1.42)
 		var hero=realm.users[id]
-		hero.kit=[61,62,63,64,65]
+		hero.kit=[0 if "--no-tool" in args else 61,62,63,64,65]
 		hero.gold=18
 		realm.give(hero,40,4)
 	elif testing and "--forge-test" in args:
@@ -267,13 +267,14 @@ func _physics_process(delta):
 			for id in actors:
 				var data=realm.users[id].duplicate()
 				var personal=realm.resource_state(id)
-				for field in ["ranks","smith_seq","skills","kit","orders","offer","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
+				for field in ["ranks","smith_seq","skills","kit","orders","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
 					personal[field]=data[field]
 					data.erase(field)
 				if private_cache.get(id)!=personal:
 					private_cache[id]=personal.duplicate(true)
 					pack_state.rpc_id(id,var_to_bytes(personal).compress(FileAccess.COMPRESSION_DEFLATE))
 				for field in ["path","attack","dash","guard","rest","stance","chain","roll"]: data.erase(field)
+				data.obstructed=realm.obstructed_sites(id,actors[id].position,realm.routes)
 				data.now=realm.now
 				data.safe=realm.routes.safe(actors[id].position)
 				snapshot.rpc_id(id,var_to_bytes([states,data,realm.mobs]).compress(FileAccess.COMPRESSION_DEFLATE))
@@ -695,12 +696,28 @@ func gallery():
 		hud.play()
 		await get_tree().create_timer(1.7).timeout
 		assert(hud.closest_source()==0)
+		if "--no-tool" in args:
+			await photo("blocked_site")
+			assert(hud.hint_object=="")
+			print("PASS unavailable site")
+			get_tree().quit()
+			return
+		if "--hints" in args:
+			hud.lessons={"skip":true}
+			await get_tree().create_timer(7.).timeout
+			assert(hud.hint_object=="site0" and not hud.hint_used)
+			await photo("site_hint")
 		var key=InputEventKey.new()
 		key.pressed=true
 		key.keycode=KEY_E
 		hud._input(key)
 		await photo("extract")
 		assert(hud.stats.task and hud.stats.task.job==0)
+		if "--hints" in args:
+			assert(hud.hint_object=="")
+			print("PASS delayed reminder and gather")
+			get_tree().quit()
+			return
 		await get_tree().create_timer(3.55).timeout
 		assert(0 in hud.stats.spent and hud.stats.skills[0]==10 and hud.count_item(40)>=5)
 		for j in 5:
@@ -710,6 +727,12 @@ func gallery():
 		get_tree().quit()
 		return
 	if "--forge-test" in args:
+		hud.records["Lipa"]=[563,[1,2,9,10,11,12,13,14,15,16,4],3,"Las"]
+		hud.profiles["Lipa"]="test"
+		hud.choose("Lipa")
+		await photo("selected_courier")
+		assert(view.courier.costume==563 and view.courier.worn[2]==9)
+		hud.choose("Nela")
 		hud.play()
 		await get_tree().create_timer(1.5).timeout
 		assert(hud.npc==1 and hud.stats.offer.size()==3)
@@ -741,11 +764,14 @@ func gallery():
 			print("PASS ENet smith upgrade")
 			get_tree().quit()
 			return
-		hud.bookmarks[1].pressed.emit()
+		hud.bookmarks[0].pressed.emit()
 		assert(hud.tracked_design()==hud.stats.offer[0])
 		hud.show_page("hud")
 		await photo("pinned07")
 		hud.show_page("forge")
+		hud.pins[0].pressed.emit()
+		await get_tree().create_timer(.45).timeout
+		assert(hud.stats.locks==1)
 		await photo("smith")
 		var before=hud.stats.offer
 		hud.refresh.pressed.emit()
@@ -755,7 +781,7 @@ func gallery():
 		hud.show_page("hud")
 		hud.show_page("forge")
 		await photo("smith_after")
-		assert(next==hud.shown_items.slice(1))
+		assert(next==hud.shown_items and next[0]==before[0] and hud.stats.locks==1)
 		print("PASS workshop button, ENet price and persistent panel")
 		get_tree().quit()
 		return

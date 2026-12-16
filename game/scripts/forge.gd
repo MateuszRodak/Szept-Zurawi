@@ -1,7 +1,7 @@
 extends RefCounted
 const C=preload("res://scripts/catalog.gd")
-const FIXED=[11]
 const COUNT=3
+const ALL_LOCKED=(1<<COUNT)-1
 const FEES=[3,3,3,4,4,5]
 # Relative weight per design. Legendary equipment is never eligible.
 const WEIGHTS=[100,44,12,1,0]
@@ -19,10 +19,15 @@ static func fee(level):
 	return FEES[clampi(level-1,0,FEES.size()-1)]
 
 static func draw(u):
+	var locks=u.get("locks",0)
+	if locks==ALL_LOCKED: return []
+	var pinned={}
+	for i in u.offer.size():
+		if locks & (1<<i): pinned[i]=u.offer[i]
 	var pool=[]
 	for k in RECIPES:
 		var item=C.D[k]
-		if k in FIXED or item[2]>u.level or RECIPES[k][2]>u.chapter or item[3]>=4: continue
+		if item[2]>u.level or RECIPES[k][2]>u.chapter or item[3]>=4: continue
 		if WEIGHTS[item[3]]>0: pool.append(k)
 	# Enumerate unordered sets so reordering alone cannot cost gold.
 	var chosen=[]
@@ -36,7 +41,13 @@ static func draw(u):
 				var c=pool[n]
 				if C.D[c][1] in [C.D[a][1],C.D[b][1]]: continue
 				if a in u.offer and b in u.offer and c in u.offer: continue
+				if not pinned.values().all(func(k): return k in [a,b,c]): continue
 				var weight=WEIGHTS[C.D[a][3]]*WEIGHTS[C.D[b][3]]*WEIGHTS[C.D[c][3]]
 				total+=weight
 				if randi_range(1,total)<=weight: chosen=[a,b,c]
+	if chosen.is_empty(): return []
+	for i in pinned:
+		var j=chosen.find(pinned[i])
+		chosen[j]=chosen[i]
+		chosen[i]=pinned[i]
 	return chosen

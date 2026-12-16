@@ -37,3 +37,7 @@ Pięć profesji i pięć dobrowolnych zleceń. Zachodni szlak ze sztolnią, oboz
 ### 2026-12-16
 - Wilki, gobliny i strażnicy sygnalizują po dwa ataki. Strefa pozostaje nieruchoma do kontaktu, po którym przeciwnik potrzebuje czasu na powrót do ruchu.
 - Umiejętności i podpowiedzi paska akcji czytają skróty z InputMap. Sprzedaż można zatwierdzić i anulować myszą. Warsztat i ulepszanie są dostępne bezpośrednio u Ruty.
+
+### 2026-12-16
+- W menu widać wybranego kuriera w ostatnio zapisanym stroju. Niedostępne zasoby mają czerwone oznaczenie i kłódkę. Przy dostępnych interakcjach może pojawić się krótkie przypomnienie.
+- Kłódki u Ruty zachowują projekty podczas odświeżania. Rękawice poczty dołączają do puli losowej.

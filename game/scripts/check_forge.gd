@@ -15,6 +15,7 @@ func _initialize():
 	# A pre-update v5 profile at the point where Ruta is already unlocked.
 	var data=JSON.parse_string(FileAccess.get_file_as_string(path))
 	data.erase("offer")
+	data.erase("locks")
 	data.erase("revision")
 	data.gold=40
 	data.chapter=3
@@ -53,25 +54,39 @@ func _initialize():
 	assert(restart.add(2,key,"Próba"))
 	u=restart.users[2]
 	assert(u.gold==40-cost and u.offer==second and u.revision==1)
+	u.offer=[11,12,14]
+	restart.action(2,body,"pin_design",11,1)
+	restart.action(2,body,"pin_design",11,1)
+	assert(u.locks==1 and u.revision==2 and u.gold==40-cost)
+	assert(restart.add(2,key,"Próba"))
+	u=restart.users[2]
+	assert(u.locks==1 and u.offer[0]==11)
+	restart.action(2,body,"pin_design",14,2)
+	restart.action(2,body,"pin_design",12,3)
+	restart.action(2,body,"reroll",cost,4)
+	assert(u.gold==40-cost and u.revision==4 and u.locks==7)
+	restart.action(2,body,"pin_design",12,4)
+	restart.action(2,body,"reroll",cost,5)
+	assert(u.gold==40-2*cost and u.offer[0]==11 and u.offer[2]==14 and u.offer[1]!=12)
 	assert(restart.give(u,19))
-	restart.action(2,body,"craft",11,1)
-	assert(11 in u.bag and 19 not in u.bag and u.gold==40-cost-4)
+	restart.action(2,body,"craft",11,6)
+	assert(11 in u.bag and 19 not in u.bag and u.gold==40-2*cost-4)
 	u.gold=0
-	restart.action(2,body,"reroll",cost,1)
-	assert(u.revision==1 and u.gold==0 and u.offer==second)
+	restart.action(2,body,"reroll",cost,6)
+	assert(u.revision==6 and u.gold==0 and u.locks==5)
 	u.xp=1100
 	u.chapter=6
 	u.gold=40
 	restart.recalc(u)
 	assert(restart.give(u,25,2) and restart.give(u,37,2))
-	restart.action(2,body,"craft",39,1)
+	restart.action(2,body,"craft",39,6)
 	assert(39 not in u.bag and u.gold==40)
 	u.offer=[39,8,14]
-	restart.action(2,body,"craft",39,1)
+	restart.action(2,body,"craft",39,6)
 	assert(39 in u.bag and 25 not in u.bag and 37 not in u.bag and u.gold==8)
 	restart.inventory(2,"swap",u.bag.find(39),39)
 	assert(u.gear[9]==39 and u.armor==1 and u.maxhp==176)
 	body.free()
 	DirAccess.remove_absolute(path)
-	print("PASS v5, first offer, write failure, range, cost, replay, reload, recipes, epic equipment")
+	print("PASS locks, v5, first offer, write failure, range, cost, replay, reload, recipes, epic equipment")
 	quit()

@@ -102,7 +102,7 @@ func action(id,body,op,a,b,from_queue=false):
 	if op=="upgrade":
 		if u.chapter>=2 and body.position.distance_to(POS[1])<3: upgrade(id,a,b)
 		return
-	if op in ["craft","reroll"] and body.position.distance_to(POS[1])<3:
+	if op in ["craft","reroll","pin_design"] and body.position.distance_to(POS[1])<3:
 		forge(id,op,a,b)
 		return
 	if op=="pathway" and a in [1,2] and u.level>=2 and routes.safe(body.position) and u.lock<=0:
@@ -471,9 +471,17 @@ func forge(id,op,item,revision):
 	var u=users[id]
 	if u.chapter<3 or u.offer.is_empty() or revision!=u.revision: return
 	if op=="craft":
-		if item not in Forge.FIXED and item not in u.offer: return
+		if item not in u.offer: return
 		var plan=Forge.RECIPES[item]
 		produce(id,[item,plan[0],plan[1]],1,"Ruta")
+		return
+	if op=="pin_design":
+		var index=u.offer.find(item)
+		if index<0: return
+		var copy=u.duplicate()
+		copy.locks^=1<<index
+		copy.revision+=1
+		if save_user(id,copy): u.merge(copy,true)
 		return
 	var cost=Forge.fee(u.level)
 	if item!=cost or u.gold<cost: return

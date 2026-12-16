@@ -50,17 +50,19 @@ var headshot=null
 var portrait_key=-1
 
 const DEFAULTS={"cut":MOUSE_BUTTON_LEFT,"guard":MOUSE_BUTTON_RIGHT,"heavy":KEY_1,"dodge":KEY_Q,"drink":KEY_2,"cycle":KEY_TAB,"stop":KEY_X}
+const INTERACT={"interact":KEY_E,"loot":KEY_F}
 func register_bindings():
-	for key in DEFAULTS:
+	var bindings=DEFAULTS.merged(INTERACT)
+	for key in bindings:
 		var action="courier_"+key
 		if InputMap.has_action(action): continue
 		var event
 		if key in ["cut","guard"]:
 			event=InputEventMouseButton.new()
-			event.button_index=DEFAULTS[key]
+			event.button_index=bindings[key]
 		else:
 			event=InputEventKey.new()
-			event.keycode=DEFAULTS[key]
+			event.keycode=bindings[key]
 		InputMap.add_action(action)
 		InputMap.action_add_event(action,event)
 
@@ -204,6 +206,7 @@ func play():
 	show_page("connecting")
 
 func show_page(next):
+	remind("")
 	if active and online and mode=="hud" and next!="hud": root.send("stop_series")
 	raising=false
 	tip_key=""
@@ -228,6 +231,7 @@ func show_page(next):
 	match next:
 		"trades": trade_controls()
 		"home":
+			apply_profile(root.view.courier,selected)
 			button("G R A J",92,270,308,play,true,52).disabled=not online
 			for i in 4:
 				button(["Wybór postaci","Stwórz postać","Ustawienia","Autorzy"][i],92,336+49*i,308,show_page.bind(["select","create","settings","credits"][i]))
@@ -303,7 +307,11 @@ func show_page(next):
 			craft_buttons.clear()
 			bookmarks.clear()
 			forge_pointer=false
-			for i in 1+Forge.COUNT:
+			pins.clear()
+			for i in Forge.COUNT:
+				var pin=button("",996,forge_y(i)+20,38,pin_design.bind(i))
+				pin.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+				pins.append(pin)
 				var work=button("",819,forge_y(i)+20,163,craft_row.bind(i))
 				work.add_theme_color_override("font_disabled_color",Color("83929a"))
 				craft_buttons.append(work)
@@ -314,7 +322,7 @@ func show_page(next):
 			refresh=button("",764,568,218,request_offer)
 			refresh.icon=preload("res://assets/hud/refresh.svg")
 			refresh.add_theme_constant_override("h_separation",10)
-			refresh.tooltip_text="Nowe trzy projekty. Rękawice pozostaną dostępne. Materiały nie wpływają na wynik."
+			refresh.tooltip_text="Losuj tylko odblokowane projekty. Materiały nie wpływają na wynik."
 			button("Zamknij",520,568,186,show_page.bind("hud"))
 			update_forge()
 		"hero":
@@ -408,10 +416,16 @@ func cycle_look(i):
 	get_node("Look"+str(i)).text=option_label(i)
 	mannequin.goal[15]=look
 
-func inspect_profile(title):
+func apply_profile(actor,title):
 	var entry=records.get(title,[0,[1,0,0,0,0,0,0,0,0,0,0],1,""])
-	mannequin.goal[14]=PackedByteArray(entry[1])
-	mannequin.goal[15]=entry[0]
+	actor.goal[14]=PackedByteArray(entry[1])
+	actor.goal[15]=entry[0]
+	actor.goal[10]=entry[1][0]
+	actor.goal[12]=entry[1][2]
+	return entry
+
+func inspect_profile(title):
+	var entry=apply_profile(mannequin,title)
 	fitting.text="Poz. %d  ·  %s"%[entry[2],entry[3]] if records.has(title) else "Dane po zalogowaniu"
 
 func studio(x,y,w,h):
@@ -486,21 +500,24 @@ func hint_once(key,message,seconds=7.):
 		learned("seen_"+key)
 		tip_key=key
 		tip_age=0.
-	return message if tip_age<seconds else ""
+	if tip_age>=seconds: return ""
+	if key in ["talk","resource","bench"] or (key=="loot" and hint_object.begins_with("drop")):
+		hint_used=true
+	return message
 
 func guide():
 	if not initialized or lessons.has("skip") or stats.task: return ""
 	if hero.distance_to(T.BENCH)<1.55:
-		var bench_tip=hint_once("bench","E  ·  Odbierz narzędzia pocztowe przy stole Ruty.")
+		var bench_tip=hint_once("bench",shortcut("interact")+"  ·  Odbierz narzędzia pocztowe przy stole Ruty.")
 		if bench_tip: return bench_tip
-	if closest_source()>=0 and npc<0 and not near_dispatch():
-		var tutorial_tip=hint_once("resource","E  ·  Zbierz zasób. Narzędzia czekają przy stole Ruty.")
+	if hint_object.begins_with("site"):
+		var tutorial_tip=hint_once("resource",shortcut("interact")+"  ·  Zbierz zasób. Narzędzia czekają przy stole Ruty.")
 		if tutorial_tip: return tutorial_tip
 	if stats.practice>0:
 		if stats.practice<.47: return hint_once("dodge",shortcut("dodge")+"  ·  Teraz unik!")
 		return hint_once("signal","Zaczekaj na złoty sygnał Żelisa.")
 	if npc>=0 and not lessons.has("done_talk"):
-		var meet=hint_once("talk","E  ·  Porozmawiaj z mieszkańcem")
+		var meet=hint_once("talk",shortcut("interact")+"  ·  Porozmawiaj z mieszkańcem")
 		if meet: return meet
 	if stats.chapter==0:
 		if not lessons.has("move") and not stats.delivery:
@@ -881,7 +898,7 @@ func hud():
 			panel(424,497,432,77)
 			icon(row[1],Vector2(435,505),57)
 			txt(C.named(row[1],row[2])+("   + %d poz."%(list.size()-1) if list.size()>1 else ""),505,525,16,color(row[1]))
-			txt(hint_once("loot","F  ·  Obejrzyj zawartość sakiewki"),505,554,14,WHITE)
+			txt(hint_once("loot",shortcut("loot")+"  ·  Obejrzyj zawartość sakiewki"),505,554,14,WHITE)
 		else:
 			var tip=guide()
 			if tip!="":
@@ -1081,23 +1098,22 @@ func _input(e):
 			get_viewport().set_input_as_handled()
 			return
 		if mode!="hud": return
-		match e.keycode:
-			KEY_E:
-				if hero.distance_to(T.BENCH)<1.55:
-					learned("done_bench")
-					open_trade(2,0)
-				elif npc>=0:
-					root.send("talk",npc)
-					show_page("talk")
-				elif near_dispatch():
-					root.send("dispatch")
-				elif closest_source()>=0:
-					learned("done_resource")
-					root.send("gather",closest_source())
-			KEY_F:
-				if nearby(): show_page("loot")
-			KEY_R:
-				if nearby(): root.send("pickup",0)
+		if e.is_action_pressed("courier_interact"):
+			hint_used=true
+			if hero.distance_to(T.BENCH)<1.55:
+				learned("done_bench")
+				open_trade(2,0)
+			elif npc>=0:
+				root.send("talk",npc)
+				show_page("talk")
+			elif near_dispatch():
+				root.send("dispatch")
+			elif closest_source()>=0:
+				learned("done_resource")
+				root.send("gather",closest_source())
+		elif e.is_action_pressed("courier_loot") and nearby():
+			show_page("loot")
+		elif e.keycode==KEY_R and nearby(): root.send("pickup",0)
 
 func dialogue():
 	if npc==1 and stats.get("dispatch",0)==0 and stats.chapter>=3:
@@ -1108,10 +1124,10 @@ func dialogue():
 	if first_delivery: return "Siostra utknęła na szlaku. Weź kaftan, chleb i opatrunek z zapasów poczty. Możesz go używać wielokrotnie. Po walce posiłek przyspieszy powrót do sił."
 	if npc==3 and stats.chapter==1 and stats.trained: return "Idź za północny łuk. Dwa wilki odcięły moją siostrę od wioski. Otwórz drogę do jej wozu."
 	if npc==3 and stats.delivery and stats.chapter<=1: return "Na północnym trakcie wciąż są wilki. Jeśli chcesz, przed wyprawą możemy poćwiczyć unik."
-	if npc==1 and stats.chapter in [2,3]: return "Z klamry odczytam znak napastników. Z wilczej skóry uszyję ci rękawice. W warsztacie sprawdzisz też pozostałe wzory."
+	if npc==1 and stats.chapter in [2,3]: return "Z klamry odczytam znak napastników. Sprawdź, jakie wzory mam dziś w warsztacie."
 	if npc==0 and stats.chapter==6: return "Odcisk na piórze pasuje do listu. Żurawie nie zaginęły. Ktoś zawrócił je ku przełęczy. Dziękuję za ocalenie poczty."
 	if npc==0 and stats.chapter>1: return R.STORY[stats.chapter]
-	if npc==1 and stats.chapter<2: return "Na stole obok kuźni leżą narzędzia poczty. Weź te, których potrzebujesz. Jeśli ruszasz na wilki, zabierz nóż garbarski. Ze skóry uszyjemy rękawice."
+	if npc==1 and stats.chapter<2: return "Na stole obok kuźni leżą narzędzia poczty. Weź te, których potrzebujesz. Jeśli ruszasz na wilki, zabierz nóż garbarski. Skóra przyda się do szycia."
 	if npc==1 and stats.chapter>3: return "Ciężki cios przełamie gardę. Przełom wymaga obu dłoni, a topór dobrze radzi sobie z tarczami."
 	return R.TEXT[npc]
 
@@ -1240,12 +1256,15 @@ func mouse_hud(e):
 	return false
 
 const Forge=preload("res://scripts/forge.gd")
+const LOCKED=preload("res://assets/hud/locked.svg")
+const OPEN_LOCK=preload("res://assets/hud/unlocked.svg")
+var pins=[]
 var bookmarks=[]
 var forge_pointer=false
 
 func tracked_design():
 	var item=config.get_value("blueprints",selected,0)
-	if item in Forge.FIXED or item in stats.get("offer",[]): return item
+	if item in stats.get("offer",[]): return item
 	return 0
 
 func track_design(i):
@@ -1283,27 +1302,34 @@ var shown_revision=-1
 var shown_fee=0
 
 func forge_y(i):
-	return 165 if i==0 else 282+(i-1)*89
+	return 217+i*106
 
 func craft_row(i):
 	if i<shown_items.size(): root.send("craft",shown_items[i],shown_revision)
+
+func pin_design(i):
+	if i<shown_items.size(): root.send("pin_design",shown_items[i],shown_revision)
 
 func request_offer():
 	root.send("reroll",shown_fee,shown_revision)
 
 func update_forge():
-	shown_items=Forge.FIXED+stats.offer
+	shown_items=stats.offer
 	shown_revision=stats.revision
 	shown_fee=Forge.fee(stats.level)
 	refresh.text="Odśwież   %d zł"%shown_fee
-	refresh.disabled=stats.gold<shown_fee or stats.offer.is_empty() or npc!=1
+	refresh.disabled=stats.gold<shown_fee or stats.offer.is_empty() or stats.locks==Forge.ALL_LOCKED or npc!=1
 	for i in craft_buttons.size():
 		var work=craft_buttons[i]
 		work.visible=i<shown_items.size()
 		bookmarks[i].visible=work.visible
+		pins[i].visible=work.visible
 		if not work.visible: continue
 		var k=shown_items[i]
 		var plan=Forge.RECIPES[k]
+		var locked=stats.locks & (1<<i)
+		pins[i].icon=LOCKED if locked else OPEN_LOCK
+		pins[i].tooltip_text="Odblokuj projekt" if locked else "Zachowaj przy odświeżaniu"
 		var tracked=k==tracked_design()
 		bookmarks[i].modulate=Color.WHITE if tracked else Color("979da6")
 		bookmarks[i].tooltip_text="Przestań śledzić" if tracked else "Śledź składniki • "+info(k)[0]
@@ -1313,8 +1339,8 @@ func update_forge():
 		work.tooltip_text="Brakuje materiałów" if missing else ("Za mało złota" if stats.gold<plan[0] else "Wykonaj • "+info(k)[0])
 
 func draw_forge():
-	txt("Projekty Ruty",288,272,17,GOLD,-1,true)
-	draw_line(Vector2(442,266),Vector2(992,266),Color("705d40"))
+	txt("Losowane projekty",288,191,17,GOLD,-1,true)
+	draw_line(Vector2(482,185),Vector2(992,185),Color("705d40"))
 	txt("W sakwie   %d zł"%stats.gold,297,597,17,GOLD)
 	var mouse=get_local_mouse_position()
 	var hover=-1
@@ -1342,7 +1368,7 @@ func draw_forge():
 			var size=11 if plan[1].size()>2 else 13
 			txt(line,x+26,y+69,size,Color("82d9af") if have>=need else Color("ff9f87"))
 			x+=36+ui.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
-		if i==0: txt("Stały wzór",830,y+76,12,DIM,140)
+		if stats.locks & (1<<i): draw_rect(Rect2(280,y,720,82),GOLD,false,1.5)
 	if tracked_design():
 		var marker=shown_items.find(tracked_design())
 		if marker>=0: draw_rect(Rect2(282,forge_y(marker)+4,5,74),GOLD)
@@ -1399,8 +1425,34 @@ func closest_source():
 			distance=length
 	return closest
 
+var hint_object=""
+var hint_started=0
+var hint_used=false
+
+func remind(id,label="",key="interact"):
+	if id!=hint_object:
+		hint_object=id
+		hint_started=Time.get_ticks_msec()
+		hint_used=false
+	if id=="" or hint_used: return
+	if stats.peace>0 or stats.lock>0 or stats.hp<=0 or stats.focus>=0 or stats.block or stats.bandage>0 or stats.task or cursor:
+		hint_started=Time.get_ticks_msec()
+		return
+	var elapsed=Time.get_ticks_msec()-hint_started
+	if elapsed>7500: hint_used=true
+	if elapsed<3000 or hint_used: return
+	var code=shortcut(key)
+	if code=="—": return
+	var width=maxf(32,ui.get_string_size(code,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+14)
+	var left=640-(width+165)/2
+	panel(left,449,width+165,39)
+	draw_rect(Rect2(left+7,455,width,27),GOLD,false,1.5)
+	txt(code,left+7,474,14,GOLD,width)
+	txt(label,left+width+10,474,15,WHITE,151)
+
 func work_hud():
 	if stats.task:
+		remind("")
 		var t=stats.task
 		var amount=clampf((stats.now-t.start)/t.duration,0,1)
 		icon(t.item,Vector2(491,584),42)
@@ -1408,16 +1460,25 @@ func work_hud():
 		if t.job==4 and amount>=.74: txt("Branie!",557,593,16,GOLD,170)
 		return
 	if hero.distance_to(T.BENCH)<1.55:
+		remind("bench","Narzędzia")
 		panel(510,590,260,43)
 		icon(61,Vector2(519,593),36)
 		txt("Stół Ruty",560,617,16,GOLD)
 		return
+	if npc>=0:
+		remind("npc%d"%npc,"Porozmawiaj")
+		return
 	if near_dispatch():
+		remind("dispatch","Odbierz meldunek")
 		panel(496,583,288,50)
 		txt("Skrzynia z pieczęcią poczty",500,614,16,GOLD,280)
 		return
 	var n=closest_source()
-	if n<0 or npc>=0: return
+	if n<0:
+		var drops=nearby()
+		if drops: remind("drop"+str(drops[0][3]),"Obejrzyj łup","loot")
+		else: remind("")
+		return
 	var item=19 if n>=1000 else source_list[n][0]
 	var spec=T.TYPES[item]
 	var name_text=info(item)[0] if item!=19 else "Skórowanie wilka"
@@ -1430,10 +1491,24 @@ func work_hud():
 	elif T.rank(stats.skills[spec[0]])<spec[1]: status=T.JOBS[spec[0]]+" • poziom "+str(spec[1])
 	if status=="" and spec[0]==0: status=T.mining_hint(hero,pos)
 	if status=="" and hero.distance_to(pos)>reach: status="Podejdź bliżej"
-	panel(496,583,288,50)
-	icon(item,Vector2(504,585),45)
-	txt(name_text,556,614 if status=="" else 604,16,GOLD)
-	if status!="": txt(status,556,623,13,DIM)
+	if status=="" and n in stats.get("obstructed",[]): status="Podejdź od otwartej strony"
+	if status=="" and not 0 in stats.bag:
+		var room=false
+		for i in stats.bag.size():
+			if stats.bag[i]==item and stats.qty[i]<C.stack(item): room=true
+		if not room: status="Brak miejsca w torbie"
+	if status=="" and stats.focus>=0: status="Trwa walka"
+	if status=="" and stats.bandage>0: status="Opatrywanie"
+	if status=="" and stats.block: status="Blokowanie"
+	var blocked=status!=""
+	if blocked: remind("")
+	else: remind("site%d"%n,["Wydobywaj","Pozyskaj drewno","Zbierz","Oskóruj","Łów ryby"][spec[0]])
+	panel(460,583,360,50,Color("3c2028ec") if blocked else Color("102330eb"))
+	icon(item,Vector2(468,585),45)
+	if blocked:
+		draw_texture(LOCKED,Vector2(789,596))
+		txt(status,520,624,14,Color("ffe0a6"))
+	txt(name_text,520,604 if blocked else 614,16,Color("ff9189") if blocked else GOLD)
 
 func open_trade(tab,offset):
 	trade_tab=tab

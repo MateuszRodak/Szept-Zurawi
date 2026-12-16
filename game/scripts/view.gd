@@ -6,6 +6,7 @@ var sparks=CPUParticles3D.new()
 var sensitivity=.003
 var arrows=false
 var showcase=Camera3D.new()
+var courier=preload("res://scripts/avatar.gd").new()
 var preview=Node3D.new()
 var yaw := 0.0
 var pitch := -.29
@@ -44,14 +45,9 @@ func _ready():
 	arm.add_child(camera)
 	add_child(showcase)
 	add_child(preview)
-	var hero=load("res://assets/Reed.glb").instantiate()
-	for part in hero.find_children("Wear*","MeshInstance3D",true,false): part.visible=part.name=="Wear00"
-	preview.add_child(hero)
-	var idle=hero.find_children("*","AnimationPlayer",true,false)[0]
-	idle.get_animation("Idle").loop_mode=Animation.LOOP_LINEAR
-	idle.play("Idle",-1,.4)
-	hero.position=Vector3(1,.03,7)
-	hero.rotation.y=-.66
+	preview.add_child(courier)
+	courier.spawn(0,[Vector3(1,.03,7),-.66,0,false,"",0,0,false,0,0,1,0,0,0,PackedByteArray(),0],true)
+	courier.rotation.y=-.66
 	preview.add_child(sparks)
 	sparks.position=Vector3(0,1.3,6)
 	sparks.amount=145
@@ -72,6 +68,7 @@ func _ready():
 
 func menu(enabled):
 	preview.visible=enabled
+	courier.set_process(enabled)
 	if enabled: showcase.make_current()
 	else: camera.make_current()
 

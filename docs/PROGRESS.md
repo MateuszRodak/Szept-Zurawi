@@ -32,3 +32,7 @@ Ulepszanie u Ruty • Dwa identyczne egzemplarze na tym samym stopniu, główny 
 ### 2026-12-16 — Czytelność walki
 Serwer ustala wielokąty zagrożenia na początku przygotowania i przesyła je klientom. Parametry i wybór ataku są w game/scripts/threat.gd. Nowe klipy pochodzą z blender/scripts/bestiary.py.
 Sprawdzono check_threat, check_focus, tools/focus.sh, eksport PCK oraz lokalne próby tools/reaction.sh z --wolf, --goblin i --guardian (każdy z --danger oraz wariantem z dodatkowym --near). We wszystkich sześciu przypadkach udało się uniknąć trafienia. Próby sprzedaży myszą i klawiaturą oraz otwarcia obu paneli Ruty przeszły. Nie badano opóźnień sieci zdalnej.
+
+### 2026-12-16 — Wybór kuriera, interakcje i blokady Ruty
+Menu używa Avatar i lokalnego zapisu wybranej postaci. Maska locks dotyczy indeksów trzech projektów, zmiany podnoszą revision. Starsze zapisy domyślnie mają zero blokad. Rękawice (11) nie są warunkiem kampanii.
+Sprawdzono check_forge (zapis, powtórzenie żądania, pełna blokada, wykonanie zablokowanego wzoru), check_focus i tools/focus.sh. Próby tools/reaction.sh z --forge-test, --resources --hints i --resources --no-tool przeszły. Obejrzano podgląd kuriera, warsztat i stany rudy. Eksport PCK udany.
