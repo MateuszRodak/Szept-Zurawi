@@ -64,7 +64,12 @@ func _ready():
 	add_child(streambed)
 	fire(Vector3(-5.71,.89,2.4),.33)
 	fire(Vector3(-45.8,.22,16.9),.51)
-	for depth in [-6,-10]: fire(Vector3(-50.83,1.65,depth),.57)
+	for depth in [-6,-10]:
+		var bracket=preload("res://assets/MineSconce.glb").instantiate()
+		add_child(bracket)
+		# Entrance-facing side of the sloped western post (1.24 scale).
+		bracket.position=Vector3(-50.94,1.62,depth+.234)
+		fire(bracket.position+Vector3(0,.37,.55),.39,true)
 	add_child(echo)
 	echo.stream=preload("res://sound/ore.wav")
 	echo.max_distance=18.
@@ -81,11 +86,11 @@ func _ready():
 		stream.play()
 		loops.append(stream)
 
-func fire(p,s):
+func fire(p,s,mounted=false):
 	var light=OmniLight3D.new()
-	light.position=p
+	light.position=p+(Vector3(.09,.1,.04) if mounted else Vector3.ZERO)
 	light.light_color=Color("ff942f")
-	light.omni_range=3.3
+	light.omni_range=4.2 if mounted else 3.3
 	light.shadow_enabled=false
 	add_child(light)
 	fires.append(light)
@@ -93,7 +98,7 @@ func fire(p,s):
 	fx.position=p
 	fx.amount=26
 	fx.emission_shape=CPUParticles3D.EMISSION_SHAPE_SPHERE
-	fx.emission_sphere_radius=.19*s
+	fx.emission_sphere_radius=(.12 if mounted else .19)*s
 	fx.gravity=Vector3(.1,2.3*s,0)
 	fx.lifetime=.89
 	fx.mesh=SphereMesh.new()

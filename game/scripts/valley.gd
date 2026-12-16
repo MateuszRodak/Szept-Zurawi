@@ -153,6 +153,11 @@ func join(id):
 		for k in range(19,57):
 			if Realm.C.material(k): stock_user.stock[k]=k*25
 		for k in [19,20,40,44,52,55,47,51,50]: realm.give(stock_user,k,k%11+1)
+	elif testing and "--sconces" in args:
+		body.position=Vector3(-49,.1,-4. if "--entrance" in args else -8.)
+		realm.users[id].skills=[150,172,6000,80,150]
+		realm.users[id].satiety=78.43
+		realm.users[id].bestiary=[0,137,500]
 	elif testing and "--book" in args:
 		realm.users[id].bestiary=[137,0,500]
 	elif testing and "--danger" in args:
@@ -204,6 +209,8 @@ func join(id):
 		realm.give(hero,23)
 		if "--upgrade-test" in args:
 			for k in [1,2,2,9,10,12,16,6]: realm.give(hero,k)
+			for i in 30:
+				if hero.bag[i]==2: hero.ranks[i]=2
 	elif testing and "--gear-test" in args:
 		body.position=Realm.POS[4]+Vector3.RIGHT*1.35
 		var hero=realm.users[id]
@@ -852,6 +859,25 @@ func gallery():
 		print("PASS skinning")
 		get_tree().quit()
 		return
+	if "--sconces" in args:
+		hud.play()
+		await get_tree().create_timer(1.7).timeout
+		view.yaw=.49
+		view.pitch=-.1
+		view.zoom=2.55
+		await photo("sconce_entry" if "--entrance" in args else "sconce_inside")
+		if "--entrance" in args:
+			hud.trigger("bestiary")
+			await photo("book_locked")
+			hud.select_family(1)
+			await photo("book_progress")
+			hud.open_trade(0)
+			await photo("herbal_progress")
+			hud.show_page("hero")
+			await photo("hero_food")
+		print("PASS mine view and panels")
+		get_tree().quit()
+		return
 	if "--book" in args:
 		hud.play()
 		await get_tree().create_timer(1.6).timeout
@@ -1025,6 +1051,12 @@ func gallery():
 		hud.show_page("forge")
 		if "--upgrade-test" in args:
 			hud.show_page("upgrade")
+			var tunic=hud.stats.bag.find(2)
+			hud.choose_upgrade(tunic)
+			hud.choose_upgrade(hud.stats.bag.rfind(2))
+			assert(not hud.upgrade_button.disabled and Realm.C.upgrade_chance(hud.stats.ranks[tunic])==80)
+			await photo("upgrade_rank2")
+			hud.choose_upgrade(tunic)
 			hud.choose_upgrade(30)
 			var copy_slot=hud.stats.bag.find(1)
 			hud.choose_upgrade(copy_slot)

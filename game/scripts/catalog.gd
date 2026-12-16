@@ -133,7 +133,10 @@ static func quantity(amount):
 static func named(k,amount):
 	return D[k][0]+quantity(amount)
 
-const CHANCES=[100,95,90,85]
+const CHANCES=[100,90,80,70]
+
+static func upgrade_chance(rank):
+	return CHANCES[rank] if rank>=0 and rank<CHANCES.size() else 0
 # Cumulative increments by rank. Slot order follows SLOTS.
 const STEPS={
 	"damage":[0,1,2,3,4], "armor":[0,1,1,2,2], "lining":[0,0,4,4,8],
@@ -227,4 +230,4 @@ static func meal(k,satiety):
 	return [gain,satiety+gain,FOOD[k]-gain]
 
 static func points(value):
-	return String.num(value,1).replace(".",",")
+	return str(roundi(value))

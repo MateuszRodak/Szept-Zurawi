@@ -1073,7 +1073,7 @@ func food_card(k,x,y,bag=false):
 	txt("Po posiłku  %s/100"%C.points(meal[1]),x+205,y+86,15,WHITE)
 	meter(x+18,y+98,364,11,meal[1],"64c09b","")
 	draw_rect(Rect2(x+18,y+98,364*stats.satiety/100.,11),GOLD)
-	txt("Niewykorzystane: "+C.points(meal[2]) if meal[2]>=.05 else "Pełna wartość posiłku",x+18,y+135,15,Color("ffb28e") if meal[2]>=.05 else DIM)
+	txt("Niewykorzystane: "+C.points(meal[2]) if meal[2]>=.5 else "Pełna wartość posiłku",x+18,y+135,15,Color("ffb28e") if meal[2]>=.5 else DIM)
 	var recipe=ingredients(k)
 	txt(recipe if recipe else info(k)[6],x+18,y+159,13,DIM)
 	txt(("Zakup  %d zł"%info(k)[4]) if mode=="shop" else ("Sprzedaż  %d zł"%C.price(k)),x+18,y+191,14,GOLD)
@@ -1108,7 +1108,7 @@ func inventory():
 		txt("Zmienisz na placu od poziomu 2",540,298,13,DIM,460)
 		txt(stats.title,560,334,25,GOLD,395,true)
 		var weapon=all[30]
-		var labels=["Poziom %d    •    %d PD"%[stats.level,stats.xp],"Zdrowie   %d / %d"%[stats.hp,stats.maxhp],"Pierwszy cios   %s   ·   %.1f DPS"%[C.span(weapon,stats.power),C.dps(weapon,stats.power)] if weapon else "Załóż broń","Pancerz   +%d"%stats.armor,"Krytyk   %d%%"%(stats.crit)]
+		var labels=["Poziom %d    •    %d PD"%[stats.level,stats.xp],"Zdrowie   %d / %d"%[stats.hp,stats.maxhp],"Pierwszy cios   %s   ·   %.1f DPS"%[C.span(weapon,stats.power),C.dps(weapon,stats.power)] if weapon else "Załóż broń","Pancerz   +%d"%stats.armor,"Krytyk   %d%%"%(stats.crit),"Najedzenie   "+C.points(stats.satiety)+"/100"]
 		for i in labels.size(): txt(labels[i],560,369+i*37,17,WHITE,395)
 	else: txt(hint_once("equip","Dwuklik zakłada kaftan") if 2 in stats.bag and stats.chapter==1 else "",551,550,14,DIM)
 	var p=get_local_mouse_position()
@@ -1694,7 +1694,7 @@ func work_hud():
 	var status=""
 	if n in stats.busy: status="Zajęte"
 	elif not stats.kit[spec[0]]: status=info(61+spec[0])[0]+" • stół Ruty"
-	elif T.rank(stats.skills[spec[0]])<spec[1]: status=T.JOBS[spec[0]]+" • poziom "+str(spec[1])
+	elif T.rank(stats.skills[spec[0]],spec[0])<spec[1]: status=T.JOBS[spec[0]]+" • poziom "+str(spec[1])
 	if status=="" and not 0 in stats.bag:
 		var room=false
 		for i in stats.bag.size():
@@ -1817,7 +1817,7 @@ func update_trade_buttons():
 		var plan=trade_rows[recipe_ids[i]]
 		var near=T.within(hero,T.HEARTH if trade_tab==3 else T.BENCH,5) and not stats.get("hearth_blocked" if trade_tab==3 else "bench_blocked",false)
 		var learned_tool=trade_tab==2 and stats.kit[plan[4]]>=plan[0]
-		var eligible=T.rank(stats.skills[plan[4]])>=plan[5]
+		var eligible=T.rank(stats.skills[plan[4]],plan[4])>=plan[5]
 		btn.text="W zestawie" if learned_tool else ("Odbierz" if trade_tab==2 and recipe_ids[i]<5 else "Wykonaj")
 		btn.disabled=learned_tool or not near or not eligible or not stats.task.is_empty() or stats.gold<plan[2]*batch or plan[1].any(func(k): return available(k)<plan[1].count(k)*batch)
 		btn.tooltip_text=T.JOBS[plan[4]]+" • poz. "+str(plan[5])+"   /   "+("Malwa" if trade_tab==3 else "Stół Ruty")
@@ -1828,17 +1828,23 @@ func draw_trades():
 		for j in 5:
 			var y=209+j*65
 			var xp=stats.skills[j]
-			var rank=T.rank(xp)
+			var rank=T.rank(xp,j)
 			panel(275,y,730,60)
 			icon(stats.kit[j] if stats.kit[j] else j+61,Vector2(285,y+3),53)
 			txt(T.JOBS[j]+"   "+str(rank),347,y+23,17,GOLD)
-			var part=xp-T.XP[rank-1]
-			var total=T.XP[rank]-T.XP[rank-1] if rank<4 else 1
-			meter(347,y+34,137,16,100.*part/total if rank<4 else 100.,"21786e","%d / %d PD"%[part,total] if rank<4 else "Mistrz")
+			var capped=rank==T.max_rank(j)
+			var start=T.threshold(j,rank)
+			var part=xp-start
+			var total=1 if capped else T.threshold(j,rank+1)-start
+			meter(347,y+34,137,16,100. if capped else 100.*part/total,"21786e","Maks. poziom" if capped else "%d / %d PD"%[part,total])
 			txt(info(stats.kit[j])[0] if stats.kit[j] else "Odbierz u Ruty",504,y+23,14,WHITE)
 			txt(T.DIRECTIONS[j],504,y+46,13,DIM)
 			var unlock=T.UNLOCK[j].split(" • ")
-			txt(["Poz. 2 • "+unlock[0],"Poz. 3 • "+unlock[1],"Poz. 4 • dodatkowy zbiór","Pełna wydajność"][rank-1],775,y+34,14,GOLD)
+			var benefit="Pełna wydajność"
+			if rank<4: benefit=["Poz. 2 • "+unlock[0],"Poz. 3 • "+unlock[1],"Poz. 4 • dodatkowy zbiór"][rank-1]
+			elif j==T.HERBALISM: benefit="Dodatkowa sztuka • %.1f%%"%(100*T.extra_chance(rank,stats.kit[j]))
+			txt(benefit,775,y+34,14,GOLD)
+
 		txt("Bezpłatne narzędzia czekają na stole obok kuźni. Wybierz zakładkę Narzędzia.",270,556,15,DIM,740)
 	elif trade_tab==4:
 		for j in range(first_row,mini(first_row+5,order_rows.size())):
@@ -1967,7 +1973,8 @@ func draw_upgrade():
 		draw_rect(rect,edge,false,2 if enabled else 1)
 	var line="Wybierz główny przedmiot"
 	if main_slot>=0:
-		line="Szansa powodzenia   %d%%"%C.CHANCES[stats.ranks[main_slot]]
+		var rank=stats.ranks[main_slot]
+		line="+%d → +%d   ·   Szansa %d%%"%[rank,rank+1,C.upgrade_chance(rank)]
 		line+="   ·   "+("Drugi egzemplarz przepada także przy porażce" if sacrifice>=0 else ("Wybierz kopię z torby" if matches else "Brak identycznej kopii w torbie"))
 	txt(line,264,552,15,GOLD,752)
 	if hover>=0:
@@ -1975,7 +1982,9 @@ func draw_upgrade():
 		var rank=stats.ranks[hover]
 		var x=clampf(mouse.x-142,256,719)
 		var y=mouse.y-85
-		panel(x,y,300,67,Color("04111dfc"))
+		var show_chance=info(k)[1]>=0 and rank<C.CHANCES.size()
+		panel(x,y,300,88 if show_chance else 67,Color("04111dfc"))
+		if show_chance: txt("Do +%d   ·   %d%%"%[rank+1,C.upgrade_chance(rank)],x,y+77,14,GOLD,300)
 		txt(C.title(k,rank)+(" · maksimum" if rank==C.CHANCES.size() else ""),x,y+25,15,color(k),300)
 		txt(C.detail(k,rank),x,y+50,13,WHITE,300)
 
@@ -2051,8 +2060,13 @@ func draw_bestiary():
 		var required=R.Book.UNLOCK[tier]
 		var known=rank>=required
 		var accent=Color("89e3bc") if known else DIM
-		var move=R.Threat.MINE_MOVES[tier] if miner_page else R.Threat.BY_FAMILY[family][tier]
 		panel(524,y,473,48,Color("153b3a") if known else Color("102330"))
+		if not known:
+			draw_texture(LOCKED,Vector2(544,y+13),GOLD)
+			txt(R.Book.ZONES[tier].capitalize(),588,y+30,16,WHITE)
+			txt("Od poz. %d"%required,857,y+30,15,DIM)
+			continue
+		var move=R.Threat.MINE_MOVES[tier] if miner_page else R.Threat.BY_FAMILY[family][tier]
 		var shape=R.Threat.outline(move,Vector2.ZERO,PI)
 		for j in shape.size():
 			shape[j]=Vector2(556,y+(24 if move in [5,11] else 35))+shape[j]*6.4
@@ -2061,7 +2075,7 @@ func draw_bestiary():
 		draw_polyline(shape,accent,1.4,true)
 		txt(R.Threat.LABELS[move],588,y+21,16,WHITE)
 		txt(R.Book.ZONES[tier].capitalize(),588,y+39,13,DIM)
-		draw_texture(OPEN_LOCK if known else LOCKED,Vector2(826,y+13),accent)
-		txt("Widoczne" if known else "Od poz. %d"%required,857,y+30,15,accent)
+		draw_texture(OPEN_LOCK,Vector2(826,y+13),accent)
+		txt("Widoczne",857,y+30,15,accent)
 	txt("Za udział w pokonaniu",278,521,14,DIM,222)
 	txt("przeciwnika  +10 PD",278,542,15,GOLD,222)

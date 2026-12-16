@@ -78,3 +78,9 @@ Wstecz w lewym górnym rogu cofa do poprzedniego widoku. Krzyżyk po prawej zamy
 Najedzenie rośnie co 10 punktów, od 10 do 100. Kolejne produkty to jabłko, chleb z ziarnem, suszone mięso, pieczyste, pieczony okoń, zupa grzybowa, gulasz z ziołami, posiłek podróżnika, leśny posiłek i wędzony pstrąg. Suszenie mięsa z miętą daje dwie porcje. Wędzenie pstrąga wymaga dwóch gałązek mięty i rybołówstwa na poziomie 3.
 
 Od poziomu 3 po odblokowaniu warsztatu wśród losowanych receptur może pojawić się Topór Przesieki. Wymaga 14 zł, dwóch sztabek żelaza, trzonka i wyprawionej skóry. Zablokuj recepturę kłódką przed odświeżaniem, jeśli planujesz ulepszanie. Możesz wytwarzać kolejne egzemplarze z tej samej receptury.
+
+### Mistrzostwo zielarskie i ulepszenia
+
+Zielarstwo zachowuje progi 0, 30, 80 i 150 PD. Dla poziomu L powyżej 4 potrzeba łącznie 150 + 90 × (L − 4) + 20 × (L − 4)² PD. Każdy poziom po czwartym dodaje punkt procentowy szansy na dodatkową sztukę i skraca zbiór o 0,5% bazowego czasu. Limit to 30 (16 010 PD). Pozostałe profesje mają nadal 4 poziomy. Po osiągnięciu limitu materiały wpadają normalnie, bez kolejnych PD.
+
+Ruta łączy dwa identyczne przedmioty o tym samym stopniu. Szanse kolejnych stopni od +1 do +4 wynoszą 100%, 90%, 80% i 70%. Główny egzemplarz pozostaje bezpieczny, drugi znika przy każdej próbie.

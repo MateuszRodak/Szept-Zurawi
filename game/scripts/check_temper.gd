@@ -3,7 +3,10 @@ const C=preload("res://scripts/catalog.gd")
 class Trial extends "res://scripts/realm.gd":
 	var win=true
 	var deny=false
-	func roll_upgrade(_chance): return win
+	var last_chance=0
+	func roll_upgrade(chance):
+		last_chance=chance
+		return win
 	func save_user(id,draft=null):
 		if deny: return false
 		return super.save_user(id,draft)
@@ -30,7 +33,7 @@ func _initialize():
 	r.action(1,body,"upgrade",(41+copy)*30+copy,seq)
 	assert(u.bag[copy]==1)
 	r.action(1,body,"upgrade",pair,seq)
-	assert(u.bag[copy]==0 and u.ranks[30]==1 and u.power==base+1)
+	assert(r.last_chance==100 and u.bag[copy]==0 and u.ranks[30]==1 and u.power==base+1)
 	assert(r.give(u,1))
 	r.action(1,body,"upgrade",pair,u.smith_seq)
 	assert(u.bag[copy]==1 and u.ranks[30]==1)
@@ -45,6 +48,7 @@ func _initialize():
 		assert(r.give(u,1))
 		u.ranks[copy]=rank
 		r.action(1,body,"upgrade",pair,u.smith_seq)
+		if rank<4: assert(r.last_chance==[100,90,80,70][rank])
 		assert(u.ranks[30]==mini(rank+1,4))
 		assert(u.bag[copy]==int(rank==4))
 	r.inventory(1,"swap",30,20)

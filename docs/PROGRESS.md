@@ -66,3 +66,9 @@ T.order_ids filtruje oferty rozmówcy i dziennik przyjętych zleceń w panelu pr
 Wspólne sterowanie powrotem i zamknięciem, przewijanie wierszy przez VScrollBar, oddzielne indeksy receptur po sortowaniu. Warsztat pozostaje w całości widoczny. Żywność ma dziesięć stopni. Topór Przesieki ma identyfikator 72 i pliki i83, ponieważ i72 to model złoża. Generator items.py przyjmuje --longaxe, living.py tworzy klipy Axe na szkielecie Reed. review_motion.py z --axe renderuje podgląd.
 
 Sprawdzono check_longaxe, check_intro, check_trades, check_seams, próbę graficzną tools/reaction.sh --provisions i eksport paczki. Skorygowano zasięg obu ramion po weryfikacji chwytu w Blenderze. Pomiar w Godot dotyczył jednej klatki ataku. Balans długich starć wymaga obserwacji podczas gry.
+
+### Zielarstwo, czytelność postępu i oświetlenie kopalni
+
+Zielarstwo 1–30 korzysta z istniejącego zapisu PD bez obcinania historycznych nadwyżek. Wszystkie profesje naliczają najwyżej PD brakujące do limitu. Szanse ulepszania są wspólne dla panelu i serwera. Średni koszt kolejnego poziomu to koszt poprzedniego pomnożony przez (1 + 1/p), bo powtarzanie wymaga tylko drugiego egzemplarza. Daje to 2, 4,22, 9,50 i 23,07 sztuki.
+
+Sprawdzono check_herbs, check_temper, --forge-test --upgrade-test, ujęcia --sconces z obu podpór (z opcją --entrance i bez), widok postaci, profesji i bestiariusza oraz eksport paczki. Nowa oprawa ma źródło blender/scripts/sconce.py.

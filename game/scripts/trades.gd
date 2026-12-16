@@ -132,7 +132,7 @@ func start_work(id,body,op,n,amount,nav):
 			var water=T.fishing_water(body.position)
 			if T.school(deposits,body.position,water)!=n: return
 			point=water[1]
-		var level=T.rank(u.skills[job])
+		var level=T.rank(u.skills[job],job)
 		if not u.kit[job]:
 			note(id,"Odbierz narzędzie przy stole Ruty")
 			return
@@ -143,7 +143,7 @@ func start_work(id,body,op,n,amount,nav):
 			note(id,"Ktoś już tu pracuje")
 			return
 		tool=u.kit[job]
-		duration=spec[2]*(.82 if tool>=66 else 1.)*(1.-.04*(level-1))
+		duration=spec[2]*(.82 if tool>=66 else 1.)*T.gather_time(level)
 		amount=1
 	else:
 		if n<0 or n>=T.MILL.size()+T.KITCHEN.size()+10 or amount<1 or amount>10: return
@@ -179,7 +179,7 @@ func start_work(id,body,op,n,amount,nav):
 func manufacture(u,n,count):
 	var plan=T.recipe(n)
 	var result=plan[0]
-	if T.rank(u.skills[plan[4]])<plan[5] or u.gold<plan[2]*count: return {}
+	if T.rank(u.skills[plan[4]],plan[4])<plan[5] or u.gold<plan[2]*count: return {}
 	var d=u.duplicate()
 	for field in ["bag","qty","kit","stock"]: d[field]=u[field].duplicate()
 	if result in range(61,71):
@@ -246,18 +246,20 @@ func work_tick(id,body,nav):
 	else:
 		if not valid or u.kit[j]!=t.tool: return
 		d=u.duplicate(true)
-		var rank_before=T.rank(u.skills[j])
+		var rank_before=T.rank(u.skills[j],j)
 		var spec=T.TYPES[t.item]
-		var bonus=randf()<.08+.085*(rank_before-1)+(.2 if t.tool>=66 else 0.)
-		var amount=1+int(bonus)+int(rank_before==4 and spec[1]==1)
+		var bonus=randf()<T.extra_chance(rank_before,t.tool)
+		var amount=1+int(bonus)+int(rank_before>=4 and spec[1]==1)
 		var fur=j==3 and rank_before>=2 and randf()<.2*rank_before
 		if not give(d,t.item,amount) or (fur and not give(d,22)):
 			note(id,"Brak miejsca w torbie")
 			return
-		var xp=8+2*spec[1]
-		d.skills[j]+=xp
-		msg=C.named(t.item,amount)+(" • futro" if fur else "")+"   +%d PD • "%xp+T.JOBS[j]
-		if T.rank(d.skills[j])!=rank_before: msg+=" "+str(T.rank(d.skills[j]))
+		var xp=T.award(d.skills,j,8+2*spec[1])
+		msg=C.named(t.item,amount)+(" • futro" if fur else "")
+		if xp>0:
+			msg+="   +%d PD • "%xp+T.JOBS[j]
+			var after=T.rank(d.skills[j],j)
+			if after!=rank_before: msg+=" "+str(after)
 		if j==0:
 			if not veins.has(n) or veins[n][0]<=0: return
 			veins[n][0]-=1

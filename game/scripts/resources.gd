@@ -60,10 +60,33 @@ const KITCHEN=[
 	[30,[21],0,1,3,1],[31,[21,38],0,1,2,1],[57,[49,46],0,1,4,1],
 	[58,[47,46],0,1,2,2],[59,[48,47,18],0,1,2,3],[60,[50,46,46],0,1,4,3],
 	[29,[21,46],0,2,2,1]]
-static func rank(xp):
+const HERBALISM=2
+const HERB_CAP=30
+
+static func max_rank(job):
+	return HERB_CAP if job==HERBALISM else XP.size()
+
+static func threshold(job,level):
+	if level<=XP.size(): return XP[level-1]
+	var n=level-XP.size()
+	return XP[-1]+90*n+20*n*n if job==HERBALISM else XP[-1]
+
+static func rank(xp,job=-1):
 	var result=1
-	while result<XP.size() and xp>=XP[result]: result+=1
+	while result<max_rank(job) and xp>=threshold(job,result+1): result+=1
 	return result
+
+static func gather_time(level):
+	return 1.-.04*mini(level-1,3)-.005*maxi(0,level-4)
+
+static func extra_chance(level,tool):
+	return .08+.085*mini(level-1,3)+.01*maxi(0,level-4)+(.2 if tool>=66 else 0.)
+
+static func award(skills,job,amount):
+	var room=maxi(0,threshold(job,max_rank(job))-skills[job])
+	var earned=mini(amount,room)
+	skills[job]+=earned
+	return earned
 
 static func sites():
 	var list=[]

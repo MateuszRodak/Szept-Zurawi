@@ -140,7 +140,7 @@ func upgrade(id,selection,sequence):
 	if rank>=C.CHANCES.size() or rank!=u.ranks[secondary] or C.D[k][1]<0: return
 	if u.qty[secondary]!=1 or (main<30 and u.qty[main]!=1): return
 	var draft=u.duplicate(true)
-	var success=roll_upgrade(C.CHANCES[rank])
+	var success=roll_upgrade(C.upgrade_chance(rank))
 	take(draft,secondary)
 	if success: draft.ranks[main]+=1
 	recalc(draft)
@@ -314,7 +314,7 @@ func inventory(id,op,a,b):
 			take(draft,a)
 			if save_user(id,draft):
 				u.merge(draft,true)
-				note(id,"+"+C.points(meal[0])+" najedzenia")
+				note(id,"+"+C.points(meal[0])+" najedzenia" if meal[0]>=.5 else "Pełne najedzenie")
 			return
 		else: return
 		save_user(id)
