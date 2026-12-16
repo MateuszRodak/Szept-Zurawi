@@ -88,3 +88,5 @@ Nowa animacja Mine z oburęcznym chwytem i efektami kontaktu. Wszystkie profesje
 16.12.2026 • Wiedza o świecie
 - Wilki i niedźwiedzie dzielą mistrzostwo zwierząt. Dodano niedźwiedzia na południowo-zachodniej polanie, jego portret, ataki, łupy i skórowanie.
 - Odkrycia źródeł materiałów, śledzenie receptur i zleceń na HUD oraz przybliżone obszary na mapie. Odkrycia nie tworzą przedmiotów.
+
+17.12.2026 • Wilki i niedźwiedzie mają osobne premie i widoczność stref. Ważone losowanie nowych broni daje 0,2% szans na jakość powyżej +80%, 0,01% powyżej +95% i 0,001% na +100%. Zapał bojowy od poziomu 3 daje +20% obrażeń przez 30 s za 30 WYT, odnowienie slotu 75 s.

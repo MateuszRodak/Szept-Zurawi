@@ -157,11 +157,15 @@ func join(id):
 		body.position=Vector3(-49,.1,-4. if "--entrance" in args else -8.)
 		realm.users[id].skills=[150,172,6000,80,150]
 		realm.users[id].satiety=78.43
-		realm.users[id].bestiary=[0,137,500]
+		realm.users[id].bestiary=[0,137,500,0]
+	elif testing and "--fervor" in args:
+		realm.users[id].xp=260
+		realm.users[id].peace=0.
+		realm.recalc(realm.users[id])
 	elif testing and "--bear" in args:
 		var test=realm.users[id]
 		test.kit[3]=64
-		test.bestiary[0]=201
+		test.bestiary[3]=201
 		var bear=realm.mobs[13]
 		bear.p=bear.home
 		bear.hp=1
@@ -171,7 +175,7 @@ func join(id):
 		realm.discover(test,[55],"bench",Realm.T.BENCH)
 		realm.discover(test,[42],"job:0",Vector3(-49,0,-18))
 	elif testing and "--book" in args:
-		realm.users[id].bestiary=[137,0,500]
+		realm.users[id].bestiary=[137,0,500,0]
 	elif testing and "--danger" in args:
 		if "--blind" not in args: realm.users[id].bestiary[trial]=201
 		if "--strong" in args: realm.mobs[5*trial].serial=3
@@ -886,12 +890,11 @@ func gallery():
 		send("skill",0)
 		await get_tree().create_timer(1.4).timeout
 		await photo("bear_body")
-		assert(hud.stats.species[4]==1 and hud.stats.bestiary[0]==202)
+		assert(hud.stats.species[4]==1 and hud.stats.bestiary[3]==202)
 		send("gather",1013)
 		await get_tree().create_timer(4.5).timeout
 		assert(hud.count_item(22)>0 and hud.stats.remains.is_empty())
-		hud.select_family(0)
-		hud.toggle_miner()
+		hud.select_family(3)
 		await photo("bear_book")
 		hud.set_tracking(8,[])
 		hud.show_page("map")
@@ -939,7 +942,7 @@ func gallery():
 		await get_tree().create_timer(1.6).timeout
 		hud.trigger("bestiary")
 		await photo("bestiary")
-		assert(hud.stats.bestiary==[137,0,500])
+		assert(hud.stats.bestiary==[137,0,500,0])
 		hud.select_family(2)
 		await photo("known")
 		print("PASS bestiary")
@@ -978,6 +981,23 @@ func gallery():
 		assert(not Realm.Threat.inside(m.zone,hud.hero))
 		assert(hud.stats.hp==hp and not beasts[index].get_meta("area").visible)
 		print("PASS telegraph and dodge ",m.move_id)
+		get_tree().quit()
+		return
+	if "--fervor" in args:
+		hud.play()
+		await get_tree().create_timer(1.3).timeout
+		hud.show_page("skills")
+		await photo("specials")
+		await pointer_press(hud.special_buttons[1])
+		await get_tree().create_timer(.3).timeout
+		assert(hud.stats.special==1)
+		hud.show_page("hud")
+		hud.trigger("heavy")
+		await photo("fervor")
+		assert(hud.stats.fervor>28 and hud.stats.cd[1]>73)
+		hud.select_family(3)
+		await photo("bear_split")
+		print("PASS special selection, buff and bear page")
 		get_tree().quit()
 		return
 	if "--interaction-test" in args:

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+<defs><radialGradient id="halo"><stop stop-color="#f78137"/><stop offset="1" stop-color="#602129"/></radialGradient><linearGradient id="fire" x2="0" y2="1"><stop stop-color="#ffe595"/><stop offset="1" stop-color="#e34922"/></linearGradient></defs>
+<circle cx="48" cy="48" r="44" fill="url(#halo)" stroke="#ffce78" stroke-width="3"/>
+<path d="M47 85Q7 76 25 30L34 50Q47 36 42 10Q66 27 60 49L74 34Q88 77 47 85Z" fill="url(#fire)" stroke="#ffe0a2" stroke-width="3"/>
+<path d="M47 81Q24 72 39 54L44 65L54 40Q53 58 62 63Q63 76 47 81" fill="#ffffcd"/>
+</svg>

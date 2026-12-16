@@ -106,7 +106,7 @@ static func damage_range(k,power=0,combo=1,heavy=false,quality=0):
 	# Apply quality before flat gear, combo and skill bonuses.
 	var base=WEAPONS[k][0]
 	var factor=1.+quality*.0015
-	return Vector2i(roundi(base.x*factor),roundi(base.y*factor))+Vector2i.ONE*(power+(15 if heavy else [0,2,5][combo-1]))
+	return Vector2i(roundi(base.x*factor),roundi(base.y*factor))+Vector2i.ONE*(power+(SPECIALS[0].bonus if heavy else [0,2,5][combo-1]))
 
 static func span(k,power=0,quality=0):
 	var v=damage_range(k,power,1,false,quality)
@@ -239,3 +239,33 @@ static func meal(k,satiety):
 
 static func points(value):
 	return str(roundi(value))
+
+# Mass per million, inclusive bounds. Bias each positive band toward its low end.
+const QUALITY_BANDS=[
+	[-100,-81,20000],[-80,-1,640000],[0,49,300000],
+	[50,80,38000],[81,95,1900],[96,99,90],[100,100,10]]
+static func roll_quality():
+	var ticket=randi_range(1,1000000)
+	for band in QUALITY_BANDS:
+		ticket-=band[2]
+		if ticket<=0:
+			if band[0]>=0:
+				# Linear taper within a band. The last few scores remain progressively rarer.
+				var width=band[1]-band[0]+1
+				var draw=randi_range(1,2*width*width)
+				for i in width:
+					draw-=3*width-1-2*i
+					if draw<=0: return band[0]+i
+			var value=randi_range(band[0],band[1])
+			if band[0]==-100: return maxi(value,randi_range(band[0],band[1]))
+			return value
+	return 0
+
+const FERVOR=1
+const SPECIALS=[
+	{"title":"Ciężki atak","icon":"heavy","level":2,"cost":24,"duration":0,"cooldown":3.8,"bonus":15},
+	{"title":"Zapał bojowy","icon":"fervor","level":3,"cost":30,"duration":30,"cooldown":75.,"bonus":20}]
+static func special_description(index):
+	var spec=SPECIALS[index]
+	if index==FERVOR: return "+%d%% obrażeń przez %d s"%[spec.bonus,spec.duration]
+	return "+%d obrażeń, łamie gardę"%spec.bonus

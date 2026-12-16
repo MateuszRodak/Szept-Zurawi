@@ -246,7 +246,9 @@ func play():
 	root.enter.rpc_id(1,profiles[selected],selected,records.get(selected,[0])[0],auto_enabled)
 	show_page("connecting")
 
+var special_buttons=[]
 func show_page(next):
+	special_buttons.clear()
 	if next!="trades" or mode!="trades":
 		tab_history.clear()
 		from_talk=mode=="talk" and next in ["shop","sale","upgrade","forge","trades"]
@@ -358,16 +360,24 @@ func show_page(next):
 			storage=preload("res://scripts/storage.gd").new()
 			storage.open(self)
 		"bestiary":
-			if family in [0,2]:
-				button(("Wilk" if miner_page else "Niedźwiedź") if family==0 else ("Strażnik ruin" if miner_page else "Sztygar Pustej Zmiany"),697,565,304,toggle_miner)
+			if family==2:
+				button(("Strażnik ruin" if miner_page else "Sztygar Pustej Zmiany"),697,565,304,toggle_miner)
 			for i in R.Book.NAMES.size():
-				var pick=button(R.Book.NAMES[i],280,183+107*i,219,select_family.bind(i),family==i,91)
+				var pick=button(R.Book.NAMES[i],280,183+93*i,225,select_family.bind(i),family==i,84)
 				pick.icon=load("res://assets/faces/"+R.Book.PORTRAITS[i]+".png")
 				pick.expand_icon=true
 				pick.add_theme_constant_override("icon_max_width",62)
 				pick.add_theme_font_size_override("font_size",17)
-			button("Wróć",393 if family in [0,2] else 535,565,210,show_page.bind("hud"))
+			button("Wróć",393 if family==2 else 535,565,210,show_page.bind("hud"))
 		"skills":
+			for i in C.SPECIALS.size():
+				var btn=button("",266+378*i,338,370,root.send.bind("assign_special",i),false,57)
+				btn.icon=special_icon(i)
+				btn.add_theme_constant_override("icon_max_width",40)
+				btn.add_theme_font_override("font",ThemeDB.fallback_font)
+				btn.add_theme_font_size_override("font_size",12)
+				special_buttons.append(btn)
+			refresh_specials()
 			var index=0
 			for item in [17]+C.FOOD.keys():
 				if item in stats.bag:
@@ -580,6 +590,25 @@ func objective():
 	if stats.chapter==0 and stats.delivery: return "Oddaj list Żelisowi przy północnej bramie"
 	return R.HINT[stats.chapter]
 
+func special_icon(i):
+	return preload("res://assets/hud/fervor.svg") if i==C.FERVOR else preload("res://assets/hud/heavy.png")
+
+func refresh_specials():
+	for i in special_buttons.size():
+		var btn=special_buttons[i]
+		var spec=C.SPECIALS[i]
+		var selected=stats.special==i
+		var locked=stats.level<spec.level
+		var busy=stats.peace>0 or stats.lock>0 or stats.focus>=0
+		var state=[selected,locked,busy,shortcut("heavy")]
+		if btn.get_meta("last_state",[])==state: continue
+		btn.set_meta("last_state",state)
+		btn.disabled=selected or locked or busy
+		var status="Na pasku · "+shortcut("heavy") if selected else ("Zablokowane" if locked else ("Po walce" if busy else "Przypisz"))
+		btn.text="%s · poz. %d · %s\n%s · %s s odnowy · %d WYT"%[spec.title,spec.level,status,C.special_description(i),spec.cooldown,spec.cost]
+		btn.add_theme_color_override("font_disabled_color",GOLD if selected else DIM)
+		btn.tooltip_text="Wspólny czas odnowienia slotu. Zmiana poza walką."
+
 func bind_supply(item):
 	set_quick(item)
 	show_page("skills")
@@ -633,6 +662,7 @@ func guide():
 	return ""
 
 func _process(dt):
+	if mode=="skills": refresh_specials()
 	if mode=="forge": update_forge()
 	if mode=="upgrade": sync_upgrade()
 	if mode in ["talk","trades"]: update_orders()
@@ -725,7 +755,7 @@ func _draw():
 			"skills":
 				draw_skills()
 			"help":
-				var lines_help=["WASD • ruch      Mysz • widok      Kółko • odległość","E • rozmowa      J • dziennik      M • mapa i znacznik","I • torba      Dwuklik • załóż lub użyj      C • postać","%s • zamach     %s • wybór     %s • przerwij serię"%[shortcut("cut"),shortcut("cycle"),shortcut("stop")],"F • obejrzyj łup      R • zbierz wszystko","%s • unik     %s • ciężki cios     %s • zapas     K • umiejętności"%[shortcut("dodge"),shortcut("heavy"),shortcut("drink")],"Alt • kursor     F9 • ustawienia autoataku     B • warsztat","E • zbiór lub stół Ruty     Ikona kilofa • profesje"]
+				var lines_help=["WASD • ruch      Mysz • widok      Kółko • odległość","E • rozmowa      J • dziennik      M • mapa i znacznik","I • torba      Dwuklik • załóż lub użyj      C • postać","%s • zamach     %s • wybór     %s • przerwij serię"%[shortcut("cut"),shortcut("cycle"),shortcut("stop")],"F • obejrzyj łup      R • zbierz wszystko","%s • unik     %s • umiejętność     %s • zapas     K • umiejętności"%[shortcut("dodge"),shortcut("heavy"),shortcut("drink")],"Alt • kursor     F9 • ustawienia autoataku     B • warsztat","E • zbiór lub stół Ruty     Ikona kilofa • profesje"]
 				if stats.gear[2]==9: lines_help.append(shortcut("guard")+" • osłoń się tarczą od przodu")
 				for j in lines_help.size(): txt(lines_help[j],266,202+j*36,16,WHITE,748)
 			"credits":
@@ -995,6 +1025,13 @@ func hud():
 	var s=stats
 	var idx=s.chapter
 	panel(19,19,291,112)
+	if s.fervor>0:
+		var badge=Rect2(318,24,39,39)
+		draw_texture_rect(special_icon(C.FERVOR),badge,false)
+		txt("%d s"%ceili(s.fervor),314,79,14,GOLD,48)
+		if cursor and badge.has_point(get_local_mouse_position()):
+			panel(364,25,298,48)
+			txt("Zapał bojowy · +%d%% obrażeń · %d s"%[C.SPECIALS[C.FERVOR].bonus,ceili(s.fervor)],377,55,15,GOLD)
 	portrait(Vector2(64,65),34)
 	txt(s.title.left(13),112,44,18,GOLD,-1,true)
 	txt("Poz. "+str(s.level),245,44,13)
@@ -1390,7 +1427,7 @@ func buttons():
 		var label=entry[2]+"   ·   "+shortcut(key)+"   ·   "+entry[3]
 		if key=="cut": label+="   ·   "+("Seria aktywna" if s.focus>=0 else ("Autoatak po trafieniu" if auto_enabled else "Autoatak wyłączony"))
 		var cooldown=entry[4]
-		var remaining=s.cd[entry[6]]/cooldown if cooldown>0 else 0.
+		var remaining=minf(1.,s.cd[entry[6]]/cooldown) if cooldown>0 else 0.
 		var amount=count_item(quick) if key=="drink" and quick!=17 else 0
 		options.append([key,entry[1],label,remaining,amount,shortcut(key) if key in ["heavy","drink"] else ""])
 	for i in options.size():
@@ -1412,7 +1449,9 @@ func strips():
 		panel(pos.x,pos.y,size_px,size_px,Color("177568") if chosen else (Color("965c32") if pressed else (Color("386072") if over else INK)))
 		var pad=6 if pressed else (2 if over else 4)
 		var image_key=entry[1]
-		if image_key is String and image_key=="bestiary":
+		if image_key is String and image_key=="fervor":
+			draw_texture_rect(special_icon(C.FERVOR),rect.grow(-pad),false)
+		elif image_key is String and image_key=="bestiary":
 			portrait(rect.get_center(),size_px*.35,"Wolf")
 		elif image_key is int:
 			icon(image_key,pos+Vector2.ONE*pad,size_px-pad*2)
@@ -1422,7 +1461,7 @@ func strips():
 		if entry[3]>0:
 			draw_rect(Rect2(pos,Vector2(size_px,size_px*clampf(entry[3],0,1))),Color("04091688"))
 			draw_arc(rect.get_center(),size_px*.46,-PI/2,TAU*(1-entry[3])-PI/2,40,GOLD,2,true)
-		if entry[3]>0 and entry[0]=="drink": txt(str(ceili(stats.cd[3])),pos.x,pos.y+34,17,WHITE,size_px)
+		if entry[3]>0 and entry[0] in ["drink","heavy"]: txt(str(ceili(stats.cd[3 if entry[0]=="drink" else 1])),pos.x,pos.y+34,17,WHITE,size_px)
 		if entry[4]>1:
 			draw_circle(rect.end-Vector2(7,7),12,Color("061827"))
 			txt(entry[4],rect.end.x-19,rect.end.y-2,14,WHITE,24)
@@ -2169,7 +2208,8 @@ func combat_entries(s):
 	var k=s.gear[0]
 	if k:
 		rows.append(["cut",k,"Cięcie","Seria 3 ciosów",C.WEAPONS[k][2],C.WEAPONS[k][4],0])
-		if s.level>=2: rows.append(["heavy","heavy","Ciężki atak","Łamie gardę",3.8,24,1])
+		var special=C.SPECIALS[s.special]
+		if s.level>=special.level: rows.append(["heavy",special.icon,special.title,C.special_description(s.special),special.cooldown,special.cost,1])
 	rows.append(["dodge","dodge","Unik","Unikasz ciosu",2.3,16 if s.pathway==2 else 22,2])
 	if s.gear[2]==9: rows.append(["guard",9,"Blok tarczą","Z przodu −%d%%"%s.reduction,0,6 if s.pathway==1 else 10,-1])
 	if count_item(quick)>0:
@@ -2179,7 +2219,7 @@ func combat_entries(s):
 	return rows
 
 func draw_skills():
-	var rows=combat_entries(stats)
+	var rows=combat_entries(stats).filter(func(row): return row[0]!="heavy")
 	for i in rows.size():
 		var entry=rows[i]
 		var x=266+378*(i%2)
@@ -2223,10 +2263,10 @@ func draw_bestiary():
 	var next=R.Book.threshold(rank+1)
 	var capped=rank==R.Book.CAP
 	panel(524,183,473,151,Color("122c36"))
-	var kind=(4 if family==0 else 3) if miner_page else family
+	var kind=3 if miner_page else R.Book.FAMILY.find(family)
 	portrait(Vector2(598,257),54,R.FOES[kind])
 	txt("%s   ·   Poz. %d   ·   %d HP   ·   Pokonano %d"%[R.NAMES[kind],R.LEVEL[kind],R.HP[kind],stats.species[kind]],528,327,13,WHITE,463)
-	txt(R.Book.SPECIALTY[family],678,218,23,GOLD,-1,true)
+	txt(R.Book.SPECIALTY[family],678,218,20,GOLD,-1,true)
 	txt("Poziom %d    •    Rodzina %d"%[rank,kills],678,245,16,WHITE)
 	var xp_label="Mistrzostwo" if capped else "%d / %d PD"%[kills*R.Book.XP-current,next-current]
 	meter(678,258,295,19,100. if capped else 100.*(kills*R.Book.XP-current)/(next-current),"28746b",xp_label)

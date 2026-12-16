@@ -82,6 +82,13 @@ const MEALS=[[30,0,[21]],[31,0,[21,38]],[32,0,[38,38]]]
 func action(id,body,op,a,b,from_queue=false):
 	var u=users[id]
 	if u.hp<=0: return
+	if op=="assign_special":
+		if a<0 or a>=C.SPECIALS.size() or u.level<C.SPECIALS[a].level or a==u.special: return
+		if u.peace>0 or u.lock>0 or u.focus>=0 or u.attack or u.queued>=0: return
+		var draft=u.duplicate()
+		draft.special=a
+		if save_user(id,draft): u.special=a
+		return
 	if op=="stop_mining":
 		if u.task and u.task.job==0 and u.task.node==a: stop_work(id)
 		return
@@ -135,7 +142,7 @@ func action(id,body,op,a,b,from_queue=false):
 			progress(id,2)
 			if not u.gear[0] and not u.bag.any(func(k): return k in C.WEAPONS and C.D[k][2]<=u.level):
 				u.gear[0]=1
-				u.quality[30]=randi_range(-100,100)
+				u.quality[30]=C.roll_quality()
 				note(id,"Ruta wydała służbowy kord")
 				save_user(id)
 		if a==4 and not u.herbal:
@@ -160,14 +167,15 @@ func action(id,body,op,a,b,from_queue=false):
 		u.attack={}
 		u.chain=0.
 	if a==2: u.queued=-1
-	if a==1 and u.level<2: return
+	var special=C.SPECIALS[u.special]
+	if a==1 and (u.level<special.level or u.fervor>0): return
 	var k=u.gear[0]
 	var practice=a==0 and u.chapter==1 and u.trained==0 and u.practice<=0 and body.position.distance_to(POS[3])<=2.4 and routes.safe(body.position)
 	if not k and a!=2:
 		note(id,"Załóż broń w torbie • I")
 		return
 	var spec=C.WEAPONS.get(k,C.WEAPONS[1])
-	var cost=[spec[4],24,16 if u.pathway==2 else 22][a]
+	var cost=[spec[4],special.cost,16 if u.pathway==2 else 22][a]
 	if u.sp<cost:
 		note(id,"Odpocznij • za mało wytrzymałości")
 		return
@@ -178,7 +186,17 @@ func action(id,body,op,a,b,from_queue=false):
 	u.stance=2.
 	u.pose=a+1
 	u.block=false
-	u.cd[a]=[spec[2],3.8,2.3][a]
+	u.cd[a]=[spec[2],special.cooldown,2.3][a]
+	if a==1:
+		var stamp=Time.get_unix_time_from_system()
+		u.special_ready=stamp+special.cooldown
+		if u.special==C.FERVOR:
+			u.fervor=float(special.duration)
+			u.fervor_end=stamp+special.duration
+			u.pose=4
+			u.lock=.55
+			save_user(id)
+			return
 	u.lock=[spec[2]-.1,C.heavy_lock(k),.44][a]
 	if a==2:
 		if u.practice>0 and u.practice<.47:
@@ -196,6 +214,10 @@ func action(id,body,op,a,b,from_queue=false):
 		"harmless":routes.safe(body.position) or u.outside>0,
 		"wind":C.heavy_wind(k) if a else spec[3],"target":u.focus if automatic else -1,"dir":body.facing,"weapon":k,"heavy":a==1}
 	body.heading=body.facing
+
+static func modified_damage(base,crit,fervor):
+	var multiplier=1.+C.SPECIALS[C.FERVOR].bonus*.01 if fervor>0 else 1.
+	return roundi(base*(1.5 if crit else 1.)*multiplier)
 
 func strike(id,body):
 	var u=users[id]
@@ -226,7 +248,7 @@ func strike(id,body):
 	var crit=randf()<u.crit*.01
 	var bounds=C.damage_range(k,u.power,u.combo,swing.heavy,u.quality[30])
 	var base=randi_range(bounds.x,bounds.y)
-	var dmg=roundi(base*(1.5 if crit else 1.))
+	var dmg=modified_damage(base,crit,u.fervor)
 	if m.guard and facing(m.yaw,body.position-m.p,.1):
 		if k==8 or swing.heavy:
 			senses[target].holds=0.
@@ -303,7 +325,7 @@ func tick(dt,actors):
 		if u.practice>0:
 			u.practice=maxf(0,u.practice-dt)
 			if u.practice<=0: note(id,"Żelis • Spróbuj ponownie. Unik na złoty sygnał.")
-		for field in ["lock","chain","roll","flash","dead","rest","broken","stance"]: u[field]=maxf(0,u[field]-dt)
+		for field in ["fervor","lock","chain","roll","flash","dead","rest","broken","stance"]: u[field]=maxf(0,u[field]-dt)
 		for j in 4: u.cd[j]=maxf(0,u.cd[j]-dt)
 		while u.loot.size() and u.loot[0][4]<=now: u.loot.pop_front()
 		if u.hp<=0:

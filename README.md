@@ -14,7 +14,7 @@ W katalogu ~/MMORPG uruchom ./run_server.sh i poczekaj na READY. W osobnym termi
 ## Dolina Mgieł • 0.4
 Uruchom skrót Szept Żurawi na pulpicie. Każdy klient wybiera własną postać. Podejdź do Mirosta na placu i wciśnij E. J pokazuje etap wyprawy, M mapę.
 
-- Obracaj się w stronę celu. Tab wybiera przeciwnika. LPM wykonuje zamach, PPM osłania od przodu wyłącznie z założoną tarczą, Q wykonuje unik. Od poziomu 2 użyj 1 do ciężkiego ataku. Pod 2 jest wybrany zapas.
+- Obracaj się w stronę celu. Tab wybiera przeciwnika. LPM wykonuje zamach, PPM osłania od przodu wyłącznie z założoną tarczą, Q wykonuje unik. Od poziomu 2 klawisz 1 uruchamia ciężki atak. Od poziomu 3 w zakładce Umiejętności (K) możesz poza walką zamienić go na Zapał bojowy. Slot zachowuje skrót i pozostały czas odnowienia. Pod 2 jest wybrany zapas.
 - F otwiera okno pobliskich łupów. Kliknij konkretną pozycję lub zbierz wszystko przez R. Sakiewki znikają po dwóch minutach.
 - I otwiera torbę. Dwuklik zakłada wyposażenie lub zużywa przedmiot. C pokazuje statystyki. U kupca zaznacz towar i potwierdź sprzedaż klawiszem Enter.
 - Enter otwiera czat. Alt udostępnia kursor. Otwarcie panelu nie zatrzymuje walki.

@@ -2,7 +2,7 @@ extends RefCounted
 const C=preload("res://scripts/catalog.gd")
 const Forge=preload("res://scripts/forge.gd")
 const Book=preload("res://scripts/bestiary.gd")
-const SAVE_FIELDS=["species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","orders","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
+const SAVE_FIELDS=["special","special_ready","fervor_end","species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","orders","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
 var users={}
 var events=[]
 var persistent=true
@@ -20,7 +20,7 @@ func note(id,msg):
 
 func add(id,key,title):
 	var path="user://hero-"+key.sha256_text()+".json"
-	var u={"stock":[],"stock_seq":0,"bestiary":Book.empty(),"dispatch":0,"skills":[0,0,0,0,0],"kit":[0,0,0,0,0],"orders":[0,0,0,0,0],"task":{},"locks":0,"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[0,0,0,0,0,0],"chapter":0,"cd":[0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
+	var u={"special":0,"special_ready":0.,"fervor_end":0.,"fervor":0.,"stock":[],"stock_seq":0,"bestiary":Book.empty(),"dispatch":0,"skills":[0,0,0,0,0],"kit":[0,0,0,0,0],"orders":[0,0,0,0,0],"task":{},"locks":0,"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[0,0,0,0,0,0],"chapter":0,"cd":[0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
 	for field in ["bag","qty","gear"]:
 		u[field].resize(C.SLOTS.size() if field=="gear" else 30)
 		u[field].fill(0)
@@ -85,7 +85,7 @@ func add(id,key,title):
 			elif u[field] is Array:
 				for i in mini(u[field].size(),saved[field].size()):
 					u[field][i]=int(saved[field][i])
-			elif field in ["satiety","ready_at","harvest"]: u[field]=float(saved[field])
+			elif field in ["special_ready","fervor_end","satiety","ready_at","harvest"]: u[field]=float(saved[field])
 			else: u[field]=str(saved[field]) if field=="title" else int(saved[field])
 		if not saved.has("chapter"):
 			# Preserve legacy possessions and progress. Start the new story at the first missing step.
@@ -113,6 +113,14 @@ func add(id,key,title):
 			if u.kit[j] not in [0,61+j,66+j] or u.skills[j]<0 or u.orders[j] not in [0,1,2]: return false
 		for k in u.bag+u.gear:
 			if k<0 or k>=C.D.size(): return false
+		if saved.get("bestiary",[]).size()==3:
+			var total=u.bestiary[0]
+			if u.species[4]>=0 and u.species[0]>=0 and u.species[0]+u.species[4]==total:
+				u.bestiary[0]=u.species[0]
+				u.bestiary[3]=u.species[4]
+			else:
+				u.species[0]=total
+				u.species[4]=0
 		if not saved.has("species"):
 			# Historical undead counts combine two species; never guess their split.
 			u.species[0]=u.bestiary[0]
@@ -132,12 +140,16 @@ func add(id,key,title):
 		for i in 30:
 			if (u.bag[i]==0)!=(u.qty[i]==0) or u.qty[i]<0 or u.qty[i]>C.stack(u.bag[i]): return false
 	else:
-		u.quality[30]=randi_range(-100,100)
+		u.quality[30]=C.roll_quality()
 		give(u,26)
 	users[id]=u
 	recalc(u)
 	if not resumed: u.hp=u.maxhp
 	elif u.hp<=0: u.dead=4.
+	if u.special<0 or u.special>=C.SPECIALS.size() or u.level<C.SPECIALS[u.special].level: u.special=0
+	var stamp=Time.get_unix_time_from_system()
+	u.cd[1]=maxf(0,u.special_ready-stamp)
+	u.fervor=maxf(0,u.fervor_end-stamp)
 	u.cd[3]=maxf(0,u.ready_at-Time.get_unix_time_from_system())
 	u.satiety=clampf(u.satiety,0.,100.)
 	var issued=issue_offer(u)
@@ -216,7 +228,7 @@ func give(u,k,qty=1,rolled=null):
 			if u.bag[i]!=pass_id: continue
 			var n=mini(qty,C.stack(k)-u.qty[i])
 			if n==0: continue
-			if k in C.WEAPONS: u.quality[i]=randi_range(-100,100) if rolled==null else rolled
+			if k in C.WEAPONS: u.quality[i]=C.roll_quality() if rolled==null else rolled
 			u.bag[i]=k
 			u.qty[i]+=n
 			qty-=n
@@ -289,7 +301,7 @@ func spawn_loot(id,p,items):
 	var u=users[id]
 	for entry in items:
 		next_drop+=1
-		u.loot.append([p,entry[0],entry[1],next_drop,now+120.,randi_range(-100,100) if entry[0] in C.WEAPONS else 0])
+		u.loot.append([p,entry[0],entry[1],next_drop,now+120.,C.roll_quality() if entry[0] in C.WEAPONS else 0])
 
 
 func collect(id,p,token):

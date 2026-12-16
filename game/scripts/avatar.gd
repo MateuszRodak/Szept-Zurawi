@@ -137,6 +137,7 @@ func customize(value):
 					copy.albedo_color.a=0.
 				mesh.set_surface_override_material(i,copy)
 
+var flare: OmniLight3D
 func _process(delta):
 	if goal.size()<15: return
 	if goal.size()>15 and (costume!=goal[15] or (10 in worn)!=(10 in goal[14])): customize(goal[15])
@@ -168,6 +169,13 @@ func _process(delta):
 	sword.visible=not working and not healing and weapon_id!=0
 	shield.visible=goal[12]==9 and not healing and not working
 	var action=goal[5]
+	if action==4 and not flare:
+		flare=OmniLight3D.new()
+		flare.light_color=Color("ffac4a")
+		flare.omni_range=2.3
+		flare.position=Vector3(0,1.3,.55)
+		add_child(flare)
+	if flare: flare.light_energy=2.6*sin(PI*clampf(goal[11]/.55,0.,1.)) if action==4 else 0.
 	drawn=move_toward(drawn,1.,delta*2)
 	shield.rotation.x=lerp_angle(shield.rotation.x,-1.69 if goal[7] else -.35,alpha)
 	shield.rotation.y=lerp_angle(shield.rotation.y,.16 if goal[7] else 1.15,alpha)
@@ -180,6 +188,10 @@ func _process(delta):
 	trail.emitting=sword.visible and strike and ((wind>0 and wind<.1) or (wind<=0 and follow>.72))
 	var speed=goal[2]
 	if goal[8]>0: animate("Death",elapsed/.73)
+	elif action==4:
+		var pulse=sin(PI*clampf(1.-goal[11]/.55,0.,1.))
+		if weapon_id==Gear.LONG_AXE: animate("AxeSmash",.36*pulse)
+		else: animate("Draw",.97-.55*pulse)
 	elif action==3: animate("Dodge",1.-goal[11]/.44)
 	elif strike:
 		var key={6:"Great",7:"Thrust",8:"Cleave"}.get(weapon_id,["Cleave","Slash","Reverse"][goal[6]%3])
