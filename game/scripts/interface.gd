@@ -297,13 +297,15 @@ func show_page(next):
 			storage=preload("res://scripts/storage.gd").new()
 			storage.open(self)
 		"bestiary":
+			if family==2:
+				button("Strażnik ruin" if miner_page else "Sztygar Pustej Zmiany",697,565,304,toggle_miner)
 			for i in R.Book.NAMES.size():
 				var pick=button(R.Book.NAMES[i],280,183+107*i,219,select_family.bind(i),family==i,91)
 				pick.icon=load("res://assets/faces/"+R.Book.PORTRAITS[i]+".png")
 				pick.expand_icon=true
 				pick.add_theme_constant_override("icon_max_width",62)
 				pick.add_theme_font_size_override("font_size",17)
-			button("Wróć",535,569,210,show_page.bind("hud"))
+			button("Wróć",393 if family==2 else 535,565,210,show_page.bind("hud"))
 		"skills":
 			var index=0
 			for item in [17]+C.FOOD.keys():
@@ -391,6 +393,8 @@ func remember():
 	update_face()
 	if probe or not stats.has("gear"): return
 	var zone="Świerkowa Przystań" if abs(hero.z)<14 else ("Tarniny" if hero.z>0 else ("Ruiny" if hero.z< -33 else "Mglisty las"))
+	if R.Threat.deep(hero): zone="Pusta Zmiana"
+	elif absf(hero.x+49)<5 and hero.z< -4: zone="Sztolnia poczty"
 	var entry=[stats.get("look",0),stats.gear.duplicate(),stats.level,zone]
 	if records.get(selected)!=entry:
 		records[selected]=entry
@@ -702,6 +706,8 @@ func radar(p,r,zoom):
 		if water.distance_to(p)<r-4: draw_circle(water,maxf(1.,zoom*1.1),Color("498899"))
 	draw_line(p+Vector2(-6,0)*zoom,p+Vector2(-49,0)*zoom,Color("916f47"),maxf(2.,zoom))
 	draw_line(p+Vector2(-49,-21)*zoom,p+Vector2(-49,29)*zoom,Color("916f47"),maxf(2.,zoom))
+	for branch in [Vector2(-49,-23),Vector2(-34,-15),Vector2(-49,-10.55)]:
+		draw_line(p+Vector2(-49,-15)*zoom,p+branch*zoom,Color("79bbb6"),maxf(2.,zoom))
 	for j in range(-48,49):
 		var spot=p+Vector2(0,j)*zoom
 		if spot.distance_to(p)<r-8: draw_circle(spot,3,Color("916f47"))
@@ -1139,7 +1145,7 @@ func _input(e):
 
 func dialogue():
 	if npc==1 and stats.get("dispatch",0)==0 and stats.chapter>=3:
-		return "Za trzecim łukiem zachodniej sztolni skręć w prawo. Górnicy zostawili tam skrzynię poczty. Przynieś mi meldunek, zapłacę dwanaście złotych."
+		return "Za drugim łukiem srebro obrosło sztygara. Górnicy porzucili wózek i uciekli. Za trzecim skręć w prawo. Za meldunek ze skrzyni dam 12 zł."
 	if npc==4: return "Syty szybciej odzyskasz siły po walce. Przy opatrywaniu unikaj ciosów. Upiekę mięso lub dodam zioła do gulaszu. Przynieś dwa krwawniki z łąki na wschód od północnej bramy, a dam ci prowiant."
 	if npc==0 and stats.chapter==0: return "Pierwsza służba w dolinie? Ten list przyniósł ostatni żuraw. Zanieś go Żelisowi przy północnej bramie. Pozna pismo siostry."
 	if npc==3 and stats.chapter==0 and not stats.delivery: return "Witaj na służbie. Mirost czeka na placu, przy poczcie."
@@ -1794,7 +1800,13 @@ func draw_skills():
 	txt("Przypisz zapas   ·   "+shortcut("drink") if stats.bag.any(func(k): return k==17 or k in C.FOOD) else "Brak zapasów w torbie",260,414,15,GOLD,760)
 
 var family=0
+var miner_page=false
+func toggle_miner():
+	miner_page=not miner_page
+	show_page("bestiary")
+
 func select_family(index):
+	miner_page=false
 	family=index
 	show_page("bestiary")
 
@@ -1805,7 +1817,7 @@ func draw_bestiary():
 	var next=R.Book.threshold(rank+1)
 	var capped=rank==R.Book.CAP
 	panel(524,183,473,151,Color("122c36"))
-	portrait(Vector2(598,257),54,R.Book.PORTRAITS[family])
+	portrait(Vector2(598,257),54,"Foreman" if miner_page else R.Book.PORTRAITS[family])
 	txt(R.Book.SPECIALTY[family],678,218,23,GOLD,-1,true)
 	txt("Poziom %d    •    Pokonano %d"%[rank,kills],678,245,16,WHITE)
 	var xp_label="Mistrzostwo" if capped else "%d / %d PD"%[kills*R.Book.XP-current,next-current]
@@ -1818,11 +1830,11 @@ func draw_bestiary():
 		var required=R.Book.UNLOCK[tier]
 		var known=rank>=required
 		var accent=Color("89e3bc") if known else DIM
-		var move=R.Threat.BY_FAMILY[family][tier]
+		var move=R.Threat.MINE_MOVES[tier] if miner_page else R.Threat.BY_FAMILY[family][tier]
 		panel(524,y,473,48,Color("153b3a") if known else Color("102330"))
 		var shape=R.Threat.outline(move,Vector2.ZERO,PI)
 		for j in shape.size():
-			shape[j]=Vector2(556,y+(24 if move==5 else 35))+shape[j]*6.4
+			shape[j]=Vector2(556,y+(24 if move in [5,11] else 35))+shape[j]*6.4
 		draw_colored_polygon(shape,Color(accent,.48))
 		shape.append(shape[0])
 		draw_polyline(shape,accent,1.4,true)

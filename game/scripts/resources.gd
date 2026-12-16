@@ -48,6 +48,9 @@ static func sites():
 	var list=[]
 	for k in POINTS:
 		for pos in POINTS[k]: list.append([k,Vector3(pos[0],0,pos[1])])
+	# Append sites to preserve depletion IDs of existing deposits.
+	list.append([43,Vector3(-37,0,-12)])
+	list.append([42,Vector3(-40,0,-18)])
 	return list
 
 static func tools():

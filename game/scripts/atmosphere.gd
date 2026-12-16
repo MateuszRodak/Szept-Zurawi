@@ -4,6 +4,8 @@ var effects=[]
 var plants=[]
 var loops=[]
 var time=0.
+var echo=AudioStreamPlayer3D.new()
+var drip=2.
 
 func _ready():
 	for x in [-1,1]:
@@ -62,7 +64,11 @@ func _ready():
 	add_child(streambed)
 	fire(Vector3(-5.71,.89,2.4),.33)
 	fire(Vector3(-45.8,.22,16.9),.51)
-	for depth in [-6,-14,-22]: fire(Vector3(-50.83,1.65,depth),.57)
+	for depth in [-6,-10]: fire(Vector3(-50.83,1.65,depth),.57)
+	add_child(echo)
+	echo.stream=preload("res://sound/ore.wav")
+	echo.max_distance=18.
+	echo.unit_size=5.
 	for key in ["wind","fire","birds"]:
 		var stream=AudioStreamPlayer3D.new()
 		stream.position={"wind":Vector3(0,9,0),"birds":Vector3(2,5,-12),"fire":Vector3(-3.65,1,4)}[key]
@@ -110,6 +116,15 @@ func fire(p,s):
 func update(hud,dt):
 	time+=dt
 	var volume=hud.options[9]*.25
+	var depth=clampf((-hud.hero.z-7.)/6.,0.,1.) if hud.hero.x< -32 and hud.hero.x> -54 and hud.hero.z> -25 else 0.
+	drip-=dt
+	if drip<=0 and depth>0:
+		echo.position=Vector3(-49,1,-21) if hud.hero.x> -45 else Vector3(-44,1,-15)
+		echo.volume_db=linear_to_db(maxf(.0001,volume*depth*.45))
+		echo.pitch_scale=randf_range(.35,.52)
+		echo.play()
+		drip=randf_range(5.,10.)
+	loops[0].pitch_scale=1.-depth*.53
 	var proximity=clampf(1.-hud.hero.distance_to(Vector3(-3.65,0,4))/9.,0.,1.)
 	for i in loops.size():
 		loops[i].volume_db=linear_to_db(maxf(.0001,volume*[.14,.55*proximity,.11][i]))

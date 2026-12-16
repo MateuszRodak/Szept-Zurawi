@@ -1,0 +1,85 @@
+extends SceneTree
+const R=preload("res://scripts/realm.gd")
+func _initialize():
+	run.call_deferred()
+
+func run():
+	var r=R.new()
+	r.persistent=false
+	var terrain=preload("res://scripts/terrain.gd").new()
+	root.add_child(terrain)
+	terrain.routes=r.routes
+	terrain.build(false)
+	r.setup()
+	var i=r.mobs.size()-1
+	var m=r.mobs[i]
+	var ai=r.senses[i]
+	var visited={}
+	for tick in 2400:
+		var old=m.p
+		r.brain(i,.025,{})
+		visited[r.leg]=true
+		assert(R.Threat.deep(m.p) and r.routes.clear(old,m.p,.15),str(m.p))
+	print("Patrol ",visited," last ",m.p)
+	assert(visited.size()==R.PATROL.size())
+	assert(r.add(1,"mine","Test"))
+	var u=r.users[1]
+	var body=preload("res://scripts/motor.gd").new()
+	root.add_child(body)
+	u.skills[0]=100
+	u.kit[0]=61
+	for n in r.deposits.size():
+		var pair=r.deposits[n]
+		if pair[0] not in [40,41,42,43]: continue
+		var point=pair[1]
+		body.position=point+R.T.outward(point)*1.41
+		assert(r.routes.clear(body.position,body.position,.34),str(point))
+		if pair[0]==43: assert(R.Threat.deep(body.position))
+		r.action(1,body,"gather",n,1)
+		assert(u.task and u.task.node==n,str(point))
+		r.stop_work(1)
+	for move in R.Threat.MINE_MOVES:
+		m.p=Vector3(-49,0,-12)
+		m.move_id=move
+		m.zone=R.Threat.area(move,m.p,0.,r.routes)
+		var hp=u.hp
+		body.position=Vector3(-49,0,-10.25)
+		assert(not R.Threat.inside(m.zone,body.position))
+		r.hurt(m,u,body)
+		assert(u.hp==hp and not r.can_hit(body,PI,m,1))
+		body.position.z=-11.1
+		assert(R.Threat.inside(m.zone,body.position))
+		r.hurt(m,u,body)
+		assert(u.hp<hp)
+	u.hp=120
+	m.p=Vector3(-49,0,-15)
+	body.position=Vector3(-49,0,-12)
+	r.brain(i,.01,{1:body})
+	assert(ai.target==1 and m.wind>0)
+	body.position.z=-9
+	for tick in 600: r.brain(i,.025,{1:body})
+	assert(ai.target==0 and m.walk and u.hp==120)
+	# A miner at the silver face is detected; the hit cancels the lease.
+	var seam=r.deposits.find([43,Vector3(-53,0,-21)])
+	body.position=Vector3(-51.59,0,-21)
+	m.p=Vector3(-49.6,0,-21)
+	ai.timer=0.
+	r.action(1,body,"gather",seam,1)
+	assert(u.task and r.leases.has(seam))
+	for tick in 100:
+		r.brain(i,.025,{1:body})
+		if not u.task: break
+	assert(u.hp<120 and not u.task and not r.leases.has(seam) and not r.depleted.has(seam))
+	r.assists[i][1]=r.now
+	m.hp=0
+	r.defeat(i)
+	assert(u.bestiary[2]==1 and ai.respawn>=240 and ai.respawn<=300)
+	r.action(1,body,"gather",seam,1)
+	assert(u.task)
+	r.now+=u.task.duration+.1
+	r.work_tick(1,body,r.routes)
+	assert(43 in u.bag and r.depleted.has(seam))
+	r.brain(i,ai.respawn+.01,{1:body})
+	assert(m.hp==350)
+	print("PASS patrol, mining reach, safe retreat, three shapes, undead XP, respawn")
+	quit()

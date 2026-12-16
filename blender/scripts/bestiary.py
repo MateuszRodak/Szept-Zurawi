@@ -67,7 +67,8 @@ def export(name,h):
     arm.animation_data_create()
     scene.frame_start=1;scene.frame_end=25
     wolf=name=='Wolf'
-    for title in ['Idle','Walk','Strike','Guard','Hurt','Fall',{'Wolf':'Pounce','Goblin':'Lunge','Bones':'Sweep'}[name],{'Wolf':'Maul','Goblin':'Cleave','Bones':'Pierce'}[name]]:
+    clips=['Idle','Walk','Strike','Guard','Hurt','Fall',{'Wolf':'Pounce','Goblin':'Lunge','Bones':'Sweep','Foreman':'Bore'}[name],{'Wolf':'Maul','Goblin':'Cleave','Bones':'Pierce','Foreman':'Quake'}[name]]
+    for title in clips:
         action=b.data.actions.new(title)
         action.use_fake_user=True
         arm.animation_data.action=action
@@ -150,6 +151,19 @@ def export(name,h):
                     if k=='ForeR':a=-1.52*draw
                     if k.startswith('Joint_Leg'):a=side*(.19*draw+.48*hit)
                     if k.startswith('Calf'):a=.37*draw
+                if name=='Foreman' and title in ['Bore','Quake','Strike']:
+                    slam=title=='Quake'
+                    if k=='Spine':
+                        a=(-.44 if slam else -.21)*draw+(.61 if slam else .29)*hit
+                        z=(.04 if slam else .64 if title=='Bore' else -.59)*(draw-hit)
+                    if k=='Neck':a=.25*draw-.31*hit
+                    if k.startswith('Joint_Arm'):
+                        if slam:a=-2.71*draw-.53*hit;y=side*.19*draw
+                        elif title=='Bore':a=(-.38*draw-1.47*hit) if side>0 else (-1.22*draw+.46*hit)
+                        else:a=-1.24*draw-1.14*hit;y=side*(1.16*draw-.56*hit)
+                    if k.startswith('Fore'):a=-.86*draw-.13*hit
+                    if k.startswith('Joint_Leg'):a=.33*side*hit-.26*draw
+                    if k.startswith('Calf'):a=.53*draw
                 if title=='Guard':
                     if k.startswith('Joint_Arm'):a=-1.05;y=side*.36
                     if k=='Neck':a=.23+.02*wave
@@ -192,6 +206,14 @@ def export(name,h):
     scene.render.resolution_x=scene.render.resolution_y=480
     scene.render.filepath=str(root/'blender/previews'/(name+'.png'))
     b.ops.render.render(write_still=True)
+    if name=='Foreman':
+        scene.render.film_transparent=True
+        scene.render.resolution_x=scene.render.resolution_y=192
+        cam.location=(.73,-3.,2.08)
+        cam.rotation_euler=(Vector((0,0,1.73))-cam.location).to_track_quat('-Z','Y').to_euler()
+        cam.data.ortho_scale=1.29
+        scene.render.filepath=str(root/'game/assets/faces/Foreman.png')
+        b.ops.render.render(write_still=True)
 
 fur='445b78';dark='213249';silver='8caaba';cream='f2ddb5';night='14142b';glow='ffb932'
 reset()

@@ -10,15 +10,31 @@ const MOVES=[
 	["Sweep",1.32,.26,.74,4.25,180.],
 	["Maul",1.17,.23,.74,3.92,119.],
 	["Cleave",1.21,.24,.82,4.75,39.],
-	["Pierce",1.03,.22,.59,6.25,1.12]]
+	["Pierce",1.03,.22,.59,6.25,1.12],
+	["Strike",.93,.19,.52,2.85,72.],
+	["Bore",1.07,.23,.63,4.35,.72],
+	["Quake",1.41,.26,.92,3.18,180.]]
 # Keep melee engagement distance independent from the footprint.
-const ENGAGE=[2.24,3.55,3.32,2.17,2.92,2.55,2.65,2.83,3.75]
+const ENGAGE=[2.24,3.55,3.32,2.17,2.92,2.55,2.65,2.83,3.75,2.4,3.65,2.65]
+const MINE_MOVES=[9,10,11]
+const THRESHOLD=-10.55
+static func workings():
+	return PackedVector2Array([Vector2(-54,THRESHOLD),Vector2(-45,THRESHOLD),
+		Vector2(-45,-12.1),Vector2(-32.6,-12.1),Vector2(-32.6,-17.9),
+		Vector2(-45,-17.9),Vector2(-45,-25),Vector2(-54,-25)])
+
+static func deep(p):
+	return Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),workings())
+
 const BY_FAMILY=[[0,1,6],[3,2,7],[4,8,5]]
-const LABELS=["Ugryzienie","Skok","Wypad","Cięcie","Zamach","Obrót","Rozszarpanie","Rozłupanie","Pchnięcie"]
-const TIER=[0,1,1,0,0,2,2,2,1]
-const LINE=[1,2,8]
+const LABELS=["Ugryzienie","Skok","Wypad","Cięcie","Zamach","Obrót","Rozszarpanie","Rozłupanie","Pchnięcie","Szpon","Przebicie","Tąpnięcie"]
+const TIER=[0,1,1,0,0,2,2,2,1,0,1,2]
+const LINE=[1,2,8,10]
 
 static func choose(kind,distance,previous,serial=0):
+	if kind==3:
+		if serial%3==2 and distance<2.5: return 11
+		return 10 if distance>2.2 or (serial%3==1 and previous!=10) else 9
 	var moves=BY_FAMILY[preload("res://scripts/bestiary.gd").FAMILY[kind]]
 	if serial%4==3 and distance<ENGAGE[moves[2]]-.14: return moves[2]
 	match kind:
@@ -53,6 +69,8 @@ static func subtract(parts,mask):
 static func area(id,p,yaw,routes):
 	var center=Vector2(p.x,p.z)
 	var parts=[outline(id,center,yaw)]
+	if id in MINE_MOVES:
+		parts=Geometry2D.intersect_polygons(parts[0],workings())
 	var size=MOVES[id][4]+1.
 	for rect in routes.obstacles:
 		if not rect.grow(size).has_point(center): continue
@@ -86,7 +104,8 @@ func _ready():
 
 func vertex(st,p,terrain,color):
 	st.set_color(color)
-	st.add_vertex(Vector3(p.x,terrain.elevation(p.x,p.y)+.049,p.y))
+	var clearance=.16 if absf(p.x+49.)<1.2 and p.y< -5. and p.y> -26. else .049
+	st.add_vertex(Vector3(p.x,terrain.elevation(p.x,p.y)+clearance,p.y))
 
 func triangle(st,a,b,c,terrain,color):
 	if maxf(a.distance_squared_to(b),maxf(b.distance_squared_to(c),c.distance_squared_to(a)))>.48:

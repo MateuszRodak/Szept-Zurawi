@@ -36,7 +36,7 @@ func run():
 		terrain.refresh_sites([i])
 		var vein=terrain.sources[i][0]
 		assert(not vein.visible and vein.get_parent().get_node("Bedrock").visible)
-	assert(seen.size()==23)
+	assert(seen.size()==25)
 	terrain.refresh_sites([])
 	body.position=Vector3(0,0,-26)
 	u.power=4

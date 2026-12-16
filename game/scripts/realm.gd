@@ -3,24 +3,28 @@ const NPC = ["Elder","Smith","Trader","Scout","Healer"]
 const PEOPLE = ["Mirost • Starszy","Ruta • Kowalka","Iwo • Kupiec","Żelis • Strażnik","Malwa • Uzdrowicielka"]
 const POS = [Vector3(1,0,1),Vector3(-5,0,-8),Vector3(5,0,-1),Vector3(2,0,-12),Vector3(-5,0,2)]
 const TEXT=["Twoja sakwa nosi znak poczty. Żurawie zniknęły, a ich ostatni list wrócił do nas. Idź na północ za łuk.","Znak na klamrze? Gobliny przemykają z naszą pocztą na południe. Dobierz broń do rytmu swoich kroków.","Kupię znaleziska z traktu. Wybierz towar w torbie, sprawdź cenę i dopiero wtedy potwierdź.","Wilk skacze na wprost. Zejdź mu z drogi. Strażnicy na północy opuszczają gardę przed zamachem.","Przynieś dwa krwawniki spod północnej kapliczki. W zamian przygotuję posiłek na drogę."]
-const FOES = ["Wolf","Goblin","Bones"]
-const NAMES = ["Wilk mgielny","Goblin tarniny","Strażnik ruin"]
-const HP=[145,210,320]
+const FOES = ["Wolf","Goblin","Bones","Foreman"]
+const NAMES = ["Wilk mgielny","Goblin tarniny","Strażnik ruin","Sztygar Pustej Zmiany"]
+const HP=[145,210,320,350]
 const Threat=preload("res://scripts/threat.gd")
-const PERIOD=[2.1,2.4,2.8]
-const CHASE=[4.8,3.8,3.1]
-const RESPAWN=[[60,90],[90,150],[120,180]]
-const POWER=[13,17,23]
-const LEVEL=[1,3,5]
+const PERIOD=[2.1,2.4,2.8,2.65]
+const CHASE=[4.8,3.8,3.1,3.35]
+const RESPAWN=[[60,90],[90,150],[120,180],[240,300]]
+const POWER=[13,17,23,25]
+const LEVEL=[1,3,5,6]
 var routes=preload("res://scripts/routes.gd").new()
 var mobs=[]
 var assists=[]
 var senses=[]
+var leg=0
+# Walk both faces via the timber-framed junction, returning by the haul road.
+const PATROL=[Vector3(-49,0,-22.6),Vector3(-49,0,-15),Vector3(-42,0,-15),
+	Vector3(-34.8,0,-15),Vector3(-42,0,-15),Vector3(-49,0,-15),Vector3(-49,0,-12.1),Vector3(-49,0,-15)]
 
 func _init():
-	for i in 12:
-		var k=i/5
-		var point=[Vector2(0,-25),Vector2(-10,-24),Vector2(10,-25),Vector2(-15,-34),Vector2(13,-35),Vector2(0,20),Vector2(-10,26),Vector2(11,26),Vector2(-5,36),Vector2(7,39),Vector2(-4,-42),Vector2(6,-43)][i]
+	for i in 13:
+		var k=i/5 if i<12 else 3
+		var point=[Vector2(0,-25),Vector2(-10,-24),Vector2(10,-25),Vector2(-15,-34),Vector2(13,-35),Vector2(0,20),Vector2(-10,26),Vector2(11,26),Vector2(-5,36),Vector2(7,39),Vector2(-4,-42),Vector2(6,-43),Vector2(-49,-16)][i]
 		var p=Vector3(point.x,0,point.y)
 		mobs.append({"kind":k,"p":p,"home":p,"hp":HP[k],"max":HP[k],"yaw":0.,"walk":false,"wind":0.,"recover":0.,"move_id":-1,"serial":0,"zone":[],"guard":false,"hit":0.,"fade":0.})
 		assists.append({})
@@ -51,6 +55,7 @@ func set_auto(u,enabled):
 	if not enabled: stop_series(u)
 
 func can_hit(body,angle,m,k):
+	if m.kind==3 and not Threat.deep(body.position): return false
 	var offset=m.p-body.position
 	return m.hp>0 and offset.length()<=C.WEAPONS[k][1] and not routes.safe(body.position) and facing(angle,offset,.65 if k==7 else .36) and routes.clear(body.position,m.p)
 
@@ -260,14 +265,14 @@ func defeat(i):
 	var skinner=0
 	for id in assists[i]:
 		if not users.has(id) or now-assists[i][id]>12.: continue
-		var xp=[25,40,65][k]
-		var gold=[0,randi_range(2,6) if randf()<.65 else 0,randi_range(4,9)][k]
+		var xp=[25,40,65,85][k]
+		var gold=[0,randi_range(2,6) if randf()<.65 else 0,randi_range(4,9),randi_range(6,10)][k]
 		gain(id,xp,gold)
 		note(id,"+%d PD"%xp+("   •   +%d zł"%gold if gold else ""))
 		if k==0 and users[id].kit[3] and (skinner==0 or assists[i][id]>assists[i][skinner]): skinner=id
-		var drops=C.roll(k)
+		var drops=C.roll(k) if k!=3 else [[23,2],[43,1]]
 		spawn_loot(id,m.p,drops)
-		progress(id,[1,3,4][k])
+		if k!=3: progress(id,[1,3,4][k])
 		note(id,Book.award(users[id].bestiary,k))
 		save_user(id)
 	if skinner: carcasses[1000+i]=[m.p,skinner,now+52.]
@@ -330,8 +335,9 @@ func tick(dt,actors):
 		elif floori(now/30.)!=floori((now-dt)/30.): save_user(id)
 
 func hurt(m,victim,body):
+	if m.kind==3 and not Threat.deep(body.position): return
 	var v=body.position-m.p
-	var zone=m.zone if m.move_id>=0 else [Threat.outline([0,2,4][m.kind],Vector2(m.p.x,m.p.z),m.yaw)]
+	var zone=m.zone if m.move_id>=0 else [Threat.outline([0,2,4,9][m.kind],Vector2(m.p.x,m.p.z),m.yaw)]
 	if victim.hp<=0 or routes.safe(body.position) or not Threat.inside(zone,body.position) or not routes.clear(m.p,body.position): return
 	if victim.roll>.075: return
 	var damage=POWER[m.kind]
@@ -394,9 +400,10 @@ func brain(i,dt,actors):
 		for id in users:
 			var p=actors[id].position
 			var d=p.distance_to(m.p)
-			if users[id].hp<=0 or routes.safe(p) or p.distance_to(m.home)>14: continue
+			if k==3 and not Threat.deep(p): continue
+			if users[id].hp<=0 or routes.safe(p) or (k!=3 and p.distance_to(m.home)>14): continue
 			var seen=id==previous or now-assists[i].get(id,-100.)<4. or ai.alert>0
-			if not seen and (d>[7.,7.8,8.][k] or not routes.clear(m.p,p)): continue
+			if not seen and (d>[7.,7.8,8.,8.5][k] or not routes.clear(m.p,p)): continue
 			var score=18-d+(3 if id==previous else 0)+(5 if assists[i].has(id) else 0)
 			if score>best:
 				best=score
@@ -431,8 +438,13 @@ func brain(i,dt,actors):
 				ai.heal+=dt*m.max*.065
 				m.hp=mini(m.max,m.hp+int(ai.heal))
 				ai.heal-=int(ai.heal)
-			goal.x+=1.2*sin(now*.56+i)
-			speed=.85
+			if k==3:
+				if m.p.distance_to(PATROL[leg])<.36: leg=(leg+1)%PATROL.size()
+				goal=PATROL[leg]
+				speed=1.64
+			else:
+				goal.x+=1.2*sin(now*.56+i)
+				speed=.85
 	elif actors.has(ai.target):
 		goal=actors[ai.target].position
 		var v=goal-m.p
@@ -463,10 +475,13 @@ func brain(i,dt,actors):
 			if m.wind>0: return
 	if goal.distance_to(m.p)<.09: return
 	var next=routes.step(m.p,goal,dt*speed)
-	if next.distance_to(m.home)>15: ai["return"]=true
+	if k==3 and not Threat.deep(next):
+		ai["return"]=true
+		return
+	if k!=3 and next.distance_to(m.home)>15: ai["return"]=true
 	if not ai.target: m.yaw=atan2(next.x-m.p.x,next.z-m.p.z)
 	m.walk=next.distance_to(m.p)>.001
-	if next.distance_to(m.home)<=15: m.p=next
+	if k==3 or next.distance_to(m.home)<=15: m.p=next
 
 const PATHS=["Bez specjalizacji","Strażnik Szlaku","Tropiciel Mgły"]
 

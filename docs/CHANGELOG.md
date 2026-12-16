@@ -49,3 +49,6 @@ Pięć profesji i pięć dobrowolnych zleceń. Zachodni szlak ze sztolnią, oboz
 ### 2026-12-16
 - Iwo udostępnia prywatny magazyn surowców z wyszukiwaniem, sortowaniem, filtrami i przenoszeniem partii. Receptury korzystają z obu zapasów.
 - Powiększono dziewięć stref bez zmiany odległości rozpoczęcia ataku. Wilk upada na bok i pozostaje w końcowej pozie podczas skórowania.
+
+### 2026-12-16
+- Początek sztolni pozostaje bezpieczny. Za drugim łukiem Sztygar Pustej Zmiany patroluje główny chodnik i boczne wyrobisko. W bocznej części odsłonięto kolejną żyłę żelaza i srebra. Sztygar dzieli mistrzostwo z nieumarłymi.

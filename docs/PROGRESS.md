@@ -44,3 +44,7 @@ Sprawdzono check_bestiary (stary zapis, asysty, indywidualne widoki, premie, zap
 ### 2026-12-16 — Magazyn Iwa, zasięgi i zwłoki
 Kategoria -2 w katalogu oznacza surowce. stock i stock_seq w zapisie v5 domyślnie startują od zera. Transfery u Iwa używają wersji i kopii zapisu. consume pobiera z torby przed magazynem przy produkcji. Zlecenia dostaw i sprzedaż nadal dotyczą torby.
 Sprawdzono check_storage (1000 szt., zapis, przepełnienie torby, powtórzenie, błąd zapisu, obróbka, kowal i kuchnia), check_threat, tools/reaction.sh --storage, --fall i próby uników dla ugryzienia, wypadu oraz mocnego obrotu. Obejrzano klienta z magazynem, leżącym wilkiem i skórowaniem. Eksport PCK udany. Do regeneracji samego wilka bestiary.py przyjmuje --wolf-only po separatorze --.
+
+### 2026-12-16 — Pusta Zmiana
+Za drugim łukiem zachodniej sztolni zaczyna się obszar Sztygara. Threat.workings ogranicza pościg i wielokąty ataków. Realm.PATROL łączy oba przodki przez skrzyżowanie. Dodane żyły są na końcu T.sites, aby zachować identyfikatory zapisanych zasobów. Skrypt blender/scripts/foreman.py generuje model, klipy, portret i wózek.
+Po odsunięciu wózka od punktów pracy check_mine sprawdził dojście do rud, patrol, granicę, przerwanie i wznowienie wydobycia srebra, mistrzostwo i odrodzenie. check_threat oraz tools/reaction.sh --haunt przeszły, podobnie jak eksport PCK. Na zrzutach mine_sill i mine_wind sprawdzono przejście i widoczność stref nad szynami. Balans w grupie pozostaje do sprawdzenia.

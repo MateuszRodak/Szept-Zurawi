@@ -127,6 +127,10 @@ func join(id):
 		realm.users[id].kit[3]=64
 		realm.senses[0].timer=8.
 		realm.mobs[0].hp=1
+	elif testing and "--haunt" in args:
+		body.position=Vector3(-49,.1,-9.6)
+		realm.users[id].bestiary[2]=250
+		realm.users[id].chapter=4
 	elif testing and "--storage" in args:
 		body.position=Realm.POS[2]+Vector3.BACK*1.5
 		var stock_user=realm.users[id]
@@ -310,6 +314,7 @@ func _physics_process(delta):
 	terrain.observer=visuals[me]
 	view.follow(visuals[me].position)
 	var move: Vector2 = view.direction()
+	if testing and "--haunt" in args and stage==1: move=Vector2.UP
 	if testing and probe_side: move=Vector2.RIGHT
 	if testing and probe_back: move=Vector2.DOWN
 	if testing and "--fall" in args and hud.stats.get("remains",{}).has(1000):
@@ -421,7 +426,7 @@ func report(event):
 		hud.notify(event[1])
 	else:
 		if hud.target<0: hud.target=event[2]
-		hud.sound("hit",[.82,1.,1.32][hud.mobs[event[2]].kind if event[2]<hud.mobs.size() else 1])
+		hud.sound("hit",[.82,1.,1.32,.68][hud.mobs[event[2]].kind if event[2]<hud.mobs.size() else 1])
 		burst(beasts[event[2]].position+Vector3.UP,Color("ffd982") if event[4] else Color("fff5d5"))
 		var tag=label3(beasts[event[2]],str(event[3])+(" !" if event[4] else ""),2.5)
 		tag.modulate=Color.ORANGE if event[4] else Color.WHITE
@@ -456,7 +461,7 @@ func populate():
 		model.set_meta("tag",label3(model,"",2.8))
 		if m.kind==1: model.scale*=.83
 		if m.kind==0: model.scale*=.79
-		if m.kind>0:
+		if m.kind in [1,2]:
 			var rig=model.find_children("*","Skeleton3D",true,false)[0]
 			var joint=BoneAttachment3D.new()
 			rig.add_child(joint)
@@ -543,10 +548,10 @@ func update_realm(s,mobs):
 			if m.wind>0 and n.get_meta("warning",-1)!=m.serial:
 				n.set_meta("warning",m.serial)
 				if me.position.distance_to(m.p)<8.:
-					hud.sound(["growl","slash","ore"][m.kind],[1.,1.24,.71][Realm.Threat.TIER[m.move_id]])
+					hud.sound(["growl","slash","ore","ore"][m.kind],[1.,1.24,.71][Realm.Threat.TIER[m.move_id]])
 			var release=clampf(1.-m.wind/move[2],0.,1.)
 			var extension=release if m.wind>0 else m.recover/move[3]
-			var travel=[.48,2.46,1.21,.38,.54,0.,.62,.76,1.34][m.move_id]
+			var travel=[.48,2.46,1.21,.38,.54,0.,.62,.76,1.34,.26,.69,0.][m.move_id]
 			n.position+=Vector3(sin(m.yaw),0,cos(m.yaw))*travel*smoothstep(0.,1.,extension)
 			if m.move_id==1: n.position.y+=.37*sin(PI*release)
 		n.get_meta("tag").text=Realm.NAMES[m.kind]+"  •  "+str(Realm.LEVEL[m.kind])+"    "+str(m.hp)+" / "+str(m.max)
@@ -628,6 +633,30 @@ func gallery():
 		await get_tree().create_timer(.4).timeout
 		print("RETURN ",hud.mode," ",hud.online)
 		get_tree().quit(0 if hud.mode=="home" and hud.online else 1)
+		return
+	if "--haunt" in args:
+		hud.play()
+		view.pitch=-.22
+		view.zoom=3.
+		await get_tree().create_timer(1.55).timeout
+		await photo("mine_sill")
+		assert(hud.stats.hp==hud.stats.maxhp)
+		stage=1
+		while hud.hero.z> -14: await get_tree().process_frame
+		stage=2
+		await photo("mine_deep")
+		while hud.mobs.back().wind<.6: await get_tree().process_frame
+		view.pitch=-.48
+		await get_tree().create_timer(.12).timeout
+		assert(beasts.back().get_meta("area").visible)
+		assert(not hud.mobs.back().zone.is_empty())
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../logs/mine_wind.png"))
+		hud.select_family(2)
+		hud.toggle_miner()
+		await photo("mine_book")
+		print("PASS mine client")
+		get_tree().quit()
 		return
 	if "--storage" in args:
 		hud.play()

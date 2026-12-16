@@ -309,7 +309,7 @@ func crosscut():
 			var lamp=OmniLight3D.new()
 			add_child(lamp)
 			lamp.position=Vector3(-44+j*4.8,2.35,-15)
-			lamp.light_color=Color("89c6df") if j==1 else Color("ffc485")
+			lamp.light_color=Color("ffb065") if j==2 else Color("77cfc9")
 			lamp.light_energy=2.2
 			lamp.omni_range=5.
 
@@ -405,6 +405,7 @@ func valley_trails():
 	place("Stone",Vector3(-44,0,-23),2.35,1.2)
 	barrier(Vector3(-44,1.7,-23),Vector3(2.,3.4,2.))
 	crosscut()
+	abandoned_shift()
 	for j in 6:
 		place("Stone",Vector3(-55+j*2,.1,-26),3.,j)
 		barrier(Vector3(-55+j*2,1,-26),Vector3(2.,2.,2.))
@@ -442,3 +443,40 @@ func models_for_site(k,p,angle,scale_factor):
 	item.scale*=scale_factor
 	item.rotation.y=angle
 	return item
+
+func abandoned_shift():
+	# Tipped wagon just beyond the last burning lamp. Keep the centre rails open.
+	var wreck=Vector3(-50.47,0,-11.96)
+	barrier(wreck+Vector3.UP*.44,Vector3(1.02,.91,1.43))
+	if not visible_world: return
+	var cart=place("OreCart",wreck+Vector3(-.48,.49,0),1.,.09)
+	cart.rotation.z=-1.52
+	for i in 12:
+		var chip=place("items/i43" if i%4==0 else "Stone",wreck+Vector3(.34+.68*sin(i*.88),.035,.13*i-.83),.09+.055*cos(i*2.),i*1.67)
+		chip.rotation.x=i*.47
+	var tool=place("items/i61",Vector3(-50.35,.105,-10.93),.87,-.65)
+	tool.rotation.x=PI*.5
+	for point in [Vector3(-51,1.3,-12),Vector3(-48,1.9,-21.6),Vector3(-40,1.9,-15)]:
+		var glow=OmniLight3D.new()
+		add_child(glow)
+		glow.position=point
+		glow.light_color=Color("74efda")
+		glow.light_energy=2.1
+		glow.omni_range=5.
+		var dust=CPUParticles3D.new()
+		add_child(dust)
+		dust.position=point-Vector3.UP
+		dust.amount=26
+		dust.lifetime=4.
+		dust.emission_shape=CPUParticles3D.EMISSION_SHAPE_BOX
+		dust.emission_box_extents=Vector3(1.4,.48,1.8)
+		dust.gravity=Vector3(.042,.23,.015)
+		dust.mesh=SphereMesh.new()
+		dust.mesh.radial_segments=5
+		dust.mesh.rings=2
+		dust.mesh.radius=.014
+		dust.mesh.height=.042
+		var m=StandardMaterial3D.new()
+		m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color=Color("8affed")
+		dust.mesh.material=m
