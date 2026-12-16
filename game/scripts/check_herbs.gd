@@ -40,6 +40,7 @@ func _initialize():
 		server.work_tick(1,body,server.routes)
 		assert(site[0] in u.bag and u.skills[job]==cap+7)
 		assert("PD" not in server.events.back()[1])
+		server.stop_work(1)
 	body.free()
 	print("PASS integer satiety, thresholds, all five capped jobs, legacy overflow and gathering without XP")
 	quit()

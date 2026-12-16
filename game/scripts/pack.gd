@@ -2,7 +2,7 @@ extends RefCounted
 const C=preload("res://scripts/catalog.gd")
 const Forge=preload("res://scripts/forge.gd")
 const Book=preload("res://scripts/bestiary.gd")
-const SAVE_FIELDS=["mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","orders","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
+const SAVE_FIELDS=["quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","orders","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
 var users={}
 var events=[]
 var persistent=true
@@ -23,6 +23,10 @@ func add(id,key,title):
 	var u={"stock":[],"stock_seq":0,"bestiary":Book.empty(),"dispatch":0,"skills":[0,0,0,0,0],"kit":[0,0,0,0,0],"orders":[0,0,0,0,0],"task":{},"locks":0,"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[0,0,0,0,0,0],"chapter":0,"cd":[0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
 	for field in ["bag","qty","gear"]:
 		u[field].resize(C.SLOTS.size() if field=="gear" else 30)
+		u[field].fill(0)
+	for field in ["quality","requests","goals","payouts","tallies","tickets"]:
+		u[field]=[]
+		u[field].resize(41 if field=="quality" else 5)
 		u[field].fill(0)
 	u.mastered=[]
 	u.mastered.resize(C.D.size())
@@ -47,7 +51,8 @@ func add(id,key,title):
 		if not resumed and not FileAccess.file_exists(path+".pre_survival") and DirAccess.copy_absolute(path,path+".pre_survival")!=OK: return false
 		for field in SAVE_FIELDS:
 			if not saved.has(field): continue
-			if field in ["skills","kit","orders"] and (not saved[field] is Array or saved[field].size()!=5): return false
+			if field in ["requests","goals","payouts","tallies","tickets","skills","kit","orders"] and (not saved[field] is Array or saved[field].size()!=5): return false
+			if field=="quality" and (not saved.quality is Array or saved.quality.size()!=41): return false
 			if field=="ranks" and (not saved.ranks is Array or saved.ranks.size()!=41): return false
 			if field=="mastered":
 				if not saved.mastered is Array or saved.mastered.size()>u.mastered.size(): return false
@@ -102,6 +107,7 @@ func add(id,key,title):
 		migrate=not saved.has("mastered")
 		var equipment=u.bag+u.gear
 		for i in equipment.size():
+			if absi(u.quality[i])>100 or (u.quality[i]!=0 and equipment[i] not in C.WEAPONS): return false
 			if u.ranks[i]<0 or u.ranks[i]>C.CHANCES.size(): return false
 			if u.ranks[i] and C.D[equipment[i]][1]<0: return false
 			# Before direct crafting, only successful merges produced ranked gear.
@@ -113,6 +119,7 @@ func add(id,key,title):
 		for i in 30:
 			if (u.bag[i]==0)!=(u.qty[i]==0) or u.qty[i]<0 or u.qty[i]>C.stack(u.bag[i]): return false
 	else:
+		u.quality[30]=randi_range(-100,100)
 		give(u,26)
 	users[id]=u
 	recalc(u)
@@ -186,7 +193,7 @@ func save_user(id,draft=null):
 		return false
 	return true
 
-func give(u,k,qty=1):
+func give(u,k,qty=1,rolled=null):
 	var free=0
 	for i in 30:
 		if u.bag[i] in [0,k]: free+=C.stack(k)-u.qty[i]
@@ -195,6 +202,8 @@ func give(u,k,qty=1):
 		for i in 30:
 			if u.bag[i]!=pass_id: continue
 			var n=mini(qty,C.stack(k)-u.qty[i])
+			if n==0: continue
+			if k in C.WEAPONS: u.quality[i]=randi_range(-100,100) if rolled==null else rolled
 			u.bag[i]=k
 			u.qty[i]+=n
 			qty-=n
@@ -205,6 +214,7 @@ func take(u,i):
 	u.qty[i]-=1
 	if not u.qty[i]:
 		if C.D[u.bag[i]][1]>=0 and u.has("ranks"):
+			u.quality[i]=0
 			u.ranks[i]=0
 			u.smith_seq+=1
 		u.bag[i]=0
@@ -244,7 +254,7 @@ func spawn_loot(id,p,items):
 	var u=users[id]
 	for entry in items:
 		next_drop+=1
-		u.loot.append([p,entry[0],entry[1],next_drop,now+120.])
+		u.loot.append([p,entry[0],entry[1],next_drop,now+120.,randi_range(-100,100) if entry[0] in C.WEAPONS else 0])
 
 
 func collect(id,p,token):
@@ -255,7 +265,7 @@ func collect(id,p,token):
 		if token!=0 and d[3]!=token: continue
 		if d[4]<=now or p.distance_to(d[0])>2.5: continue
 		found=true
-		if not give(u,d[1],d[2]):
+		if not give(u,d[1],d[2],d[5]):
 			full=true
 			continue
 		u.loot.erase(d)
@@ -284,6 +294,9 @@ func inventory(id,op,a,b):
 		tmp=qty[a]
 		qty[a]=qty[b]
 		qty[b]=tmp
+		var quality=u.quality.duplicate()
+		quality[a]=u.quality[b]
+		quality[b]=u.quality[a]
 		var ranks=u.ranks.duplicate()
 		tmp=ranks[a]
 		ranks[a]=ranks[b]
@@ -295,11 +308,14 @@ func inventory(id,op,a,b):
 				return
 			var other=32 if 30 in [a,b] else 30
 			all[free]=all[other]
+			quality[free]=quality[other]
+			quality[other]=0
 			ranks[free]=ranks[other]
 			ranks[other]=0
 			qty[free]=1
 			all[other]=0
 			qty[other]=0
+		u.quality=quality
 		u.ranks=ranks
 		u.smith_seq+=1
 		u.bag=all.slice(0,30)

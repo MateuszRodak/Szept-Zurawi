@@ -834,7 +834,7 @@ func nearby():
 func market():
 	var list=[]
 	if mode=="loot":
-		for d in nearby(): list.append([d[1],d[2],d[3],d[4]])
+		for d in nearby(): list.append([d[1],d[2],d[3],d[4],d[5]])
 	elif mode=="sale":
 		for i in 30:
 			var k=stats.bag[i]
@@ -854,7 +854,20 @@ func row_at(p):
 	var offset=first_row+index
 	return list[offset] if offset<list.size() else []
 
-func weapon_card(k,x,y,rank=0):
+func quality_color(value):
+	if value==null or value==0: return WHITE
+	return Color("82d9af") if value>0 else Color("ff9f87")
+
+func grade(value):
+	if value==null: return "Losowa · baza"
+	return "%+d%%"%value if value else "0%"
+
+func market_quality(row):
+	if mode=="sale": return stats.quality[row[2]]
+	if mode=="loot": return row[4]
+	return null
+
+func weapon_card(k,x,y,rank=0,quality=null):
 	var old=stats.gear[0]
 	panel(x,y,476,310,Color("051220fc"))
 	txt("Podstawowy cios",x+13,y+25,15,GOLD)
@@ -871,18 +884,22 @@ func weapon_card(k,x,y,rank=0):
 		icon(id,Vector2(left,y+29),30)
 		var tier=rank if col else stats.ranks[30]
 		var boost=C.STEPS.damage[tier]
+		var rolled=quality if col else stats.quality[30]
+		var q=rolled if rolled!=null else 0
+		txt(grade(rolled),left,y+262,14,quality_color(rolled),158)
 		var other_power=stats.power-C.STEPS.damage[stats.ranks[30]]
 		txt(C.title(id,tier),left+31,y+48,11,color(id),127)
-		var values=[w[5],str(info(id)[2])+" · "+C.TIER[info(id)[3]],C.span(id,boost),C.span(id,other_power+boost),"%.2f s"%C.interval(id),"%.2f"%(1./C.interval(id)),"%.1f"%C.dps(id,boost),"%.2f m"%w[1],str(w[4])]
+		var values=[w[5],str(info(id)[2])+" · "+C.TIER[info(id)[3]],C.span(id,boost,q),C.span(id,other_power+boost,q),"%.2f s"%C.interval(id),"%.2f"%(1./C.interval(id)),"%.1f"%C.dps(id,boost,q),"%.2f m"%w[1],str(w[4])]
 		for j in values.size():
 			var tint=WHITE
 			if col and old and j in [6,7,8]:
 				var before=C.WEAPONS[old]
-				var diff={6:C.dps(k,boost)-C.dps(old,C.STEPS.damage[stats.ranks[30]]),7:w[1]-before[1],8:before[4]-w[4]}[j]
+				var diff={6:C.dps(k,boost,q)-C.dps(old,C.STEPS.damage[stats.ranks[30]],stats.quality[30]),7:w[1]-before[1],8:before[4]-w[4]}[j]
 				if absf(diff)>.001: tint=Color("82d9af") if diff>0 else Color("ff9f87")
 			txt(values[j],left,y+82+j*20,14,tint,158)
-	txt("Bez serii, krytyka i obrony celu · DPS przy pełnym tempie",x+13,y+267,13,DIM)
-	txt(info(k)[5]+"   ·   "+info(k)[6]+"   ·   Sprzedaż %d zł"%C.price(k),x+13,y+293,13,GOLD)
+	txt("Jakość",x+13,y+262,14,DIM)
+	txt("DPS bez serii, krytyka i obrony celu",x+13,y+282,12,DIM)
+	txt(info(k)[5]+"   ·   "+info(k)[6]+"   ·   Sprzedaż %d zł"%C.price(k),x+13,y+301,13,GOLD)
 
 var sale_buttons=[]
 func ask_sale(row):
@@ -919,7 +936,9 @@ func market_panel():
 		icon(k,Vector2(301,y+3),48)
 		var rank=stats.ranks[row[2]] if mode=="sale" else 0
 		txt(C.title(k,rank)+C.quantity(row[1]),368,y+22,16,color(k))
-		txt(C.TIER[info(k)[3]]+"   •   "+C.detail(k,rank),368,y+43,13,DIM)
+		var q=market_quality(row)
+		if k in C.WEAPONS: txt("Jakość "+grade(q),584,y+22,13,quality_color(q))
+		txt(C.TIER[info(k)[3]]+"   •   "+C.detail(k,rank,q if q!=null else 0),368,y+43,13,DIM)
 		if mode=="loot":
 			txt("Pozostało %d s"%ceili(row[3]-stats.now),739,y+32,13,DIM)
 			txt("Podnieś",896,y+32,16,GOLD)
@@ -932,7 +951,7 @@ func market_panel():
 	if not confirm and hovered and hovered[0] in C.FOOD:
 		food_card(hovered[0],14 if p.x>640 else 864,172)
 	elif not confirm and hovered and hovered[0] in C.WEAPONS:
-		weapon_card(hovered[0],12 if p.x>640 else 792,170,stats.ranks[hovered[2]] if mode=="sale" else 0)
+		weapon_card(hovered[0],12 if p.x>640 else 792,170,stats.ranks[hovered[2]] if mode=="sale" else 0,market_quality(hovered))
 	elif not confirm and hovered and info(hovered[0])[1]>=0:
 		var k=hovered[0]
 		var dest=info(k)[1]
@@ -1024,7 +1043,7 @@ func fits(k,i):
 func bonuses(gear,ranks):
 	var w=C.WEAPONS.get(gear[0],[0,0.,0.,0.,0])
 	var t=C.totals(gear,ranks)
-	var avg=C.dps(gear[0],t.damage)*C.interval(gear[0]) if gear[0] else t.damage
+	var avg=C.dps(gear[0],t.damage,stats.quality[30] if gear[0]==stats.gear[0] else 0)*C.interval(gear[0]) if gear[0] else t.damage
 	return {"Śr. obrażenia":avg,"Zasięg (m)":w[1],"Odstęp (s)":C.interval(gear[0]) if gear[0] else 0.,"Zamach (s)":w[3],"Koszt WYT":w[4],"HP":t.health,"Pancerz":t.armor,"Krytyk (pp.)":t.crit,"Sprint (WYT/s)":-t.sprint,"Blok (%)":t.block}
 
 func index_at(p):
@@ -1108,7 +1127,7 @@ func inventory():
 		txt("Zmienisz na placu od poziomu 2",540,298,13,DIM,460)
 		txt(stats.title,560,334,25,GOLD,395,true)
 		var weapon=all[30]
-		var labels=["Poziom %d    •    %d PD"%[stats.level,stats.xp],"Zdrowie   %d / %d"%[stats.hp,stats.maxhp],"Pierwszy cios   %s   ·   %.1f DPS"%[C.span(weapon,stats.power),C.dps(weapon,stats.power)] if weapon else "Załóż broń","Pancerz   +%d"%stats.armor,"Krytyk   %d%%"%(stats.crit),"Najedzenie   "+C.points(stats.satiety)+"/100"]
+		var labels=["Poziom %d    •    %d PD"%[stats.level,stats.xp],"Zdrowie   %d / %d"%[stats.hp,stats.maxhp],"Pierwszy cios   %s   ·   %.1f DPS"%[C.span(weapon,stats.power,stats.quality[30]),C.dps(weapon,stats.power,stats.quality[30])] if weapon else "Załóż broń","Pancerz   +%d"%stats.armor,"Krytyk   %d%%"%(stats.crit),"Najedzenie   "+C.points(stats.satiety)+"/100"]
 		for i in labels.size(): txt(labels[i],560,369+i*37,17,WHITE,395)
 	else: txt(hint_once("equip","Dwuklik zakłada kaftan") if 2 in stats.bag and stats.chapter==1 else "",551,550,14,DIM)
 	var p=get_local_mouse_position()
@@ -1120,7 +1139,7 @@ func inventory():
 			food_card(k,clampf(p.x-200,560,850),p.y+32 if p.y<350 else p.y-246,true)
 			return
 		if k in C.WEAPONS:
-			weapon_card(k,clampf(p.x+16,562,795),clampf(p.y-150,12,251),stats.ranks[i])
+			weapon_card(k,clampf(p.x+16,562,795),clampf(p.y-150,12,251),stats.ranks[i],stats.quality[i])
 			return
 		var dest=info(k)[1]
 		var x=clampf(p.x+21,561,886)
@@ -1275,7 +1294,9 @@ func _input(e):
 		if mode!="hud": return
 		if e.is_action_pressed("courier_interact"):
 			hint_used=true
-			if T.at_depot(hero):
+			if stats.task and stats.task.job==0:
+				root.send("stop_mining",stats.task.node)
+			elif T.at_depot(hero):
 				show_page("storage")
 			elif at_bench():
 				learned("done_bench")
@@ -1553,7 +1574,7 @@ func draw_forge():
 		icon(k,Vector2(294,y+8),65)
 		txt(C.title(k,plan[2]),370,y+23,18,color(k),-1,true)
 		txt(C.TIER[info(k)[3]]+"  ·  Poz. %d"%info(k)[2],646,y+22,14,color(k))
-		txt(C.detail(k,plan[2]),370,y+45,14,WHITE)
+		txt(C.detail(k,plan[2])+(" · jakość losowa" if k in C.WEAPONS else ""),370,y+45,14,WHITE)
 		var x=369
 		var seen=[]
 		for m in plan[1]:
@@ -1721,9 +1742,9 @@ var order_owner=-1
 var order_rows=[]
 
 func order_status(index):
-	var order=T.ORDERS[index]
+	var order=T.order(stats,index)
 	if stats.orders[index]==0: return 1
-	return 2 if count_item(order[1])>=order[2] else 0
+	return 2 if (stats.tallies[index] if order[1]<0 else count_item(order[1]))>=order[2] else 0
 
 func order_flags(owner):
 	var flags=0
@@ -1797,7 +1818,7 @@ func root_trade(index):
 	root.send("process",index,batch)
 
 func send_order(i):
-	if npc==T.ORDERS[i][0]: root.send("order",i,npc)
+	if npc==T.ORDERS[i][0]: root.send("order",i+10*stats.tickets[i],npc)
 
 func change_batch(delta):
 	batch=clampi(batch+delta,1,10)
@@ -1812,9 +1833,9 @@ func update_trade_buttons():
 		btn.position.y=220+row*66 if trade_tab==4 else 223+row*63
 		if trade_tab==4:
 			var index=order_rows[i]
-			var order=T.ORDERS[index]
+			var order=T.order(stats,index)
 			var state=order_status(index)
-			btn.text=["W toku","Przyjmij","Dostarcz"][state]
+			btn.text=["W toku","Przyjmij","Rozlicz" if order[1]<0 else "Dostarcz"][state]
 			btn.disabled=npc!=order[0] or state==0 or stats.orders[index]==2
 			continue
 		var plan=trade_rows[recipe_ids[i]]
@@ -1851,12 +1872,13 @@ func draw_trades():
 		txt("Bezpłatne narzędzia czekają na stole obok kuźni. Wybierz zakładkę Narzędzia.",270,556,15,DIM,740)
 	elif trade_tab==4:
 		for j in range(first_row,mini(first_row+5,order_rows.size())):
-			var o=T.ORDERS[order_rows[j]]
+			var o=T.order(stats,order_rows[j])
 			var y=209+(j-first_row)*66
 			panel(275,y,730,62)
-			icon(o[1],Vector2(282,y+4),53)
+			if o[1]<0: portrait(Vector2(308,y+31),25,R.Book.PORTRAITS[-o[1]-1])
+			else: icon(o[1],Vector2(282,y+4),53)
 			txt(o[4]+"   •   "+str(o[3])+" zł",350,y+24,16,GOLD)
-			txt(o[5]+"   %d/%d"%[count_item(o[1]),o[2]],350,y+47,14,WHITE)
+			txt(o[5]+"   %d/%d"%[stats.tallies[order_rows[j]] if o[1]<0 else count_item(o[1]),o[2]],350,y+47,14,WHITE)
 		if order_owner<0: txt("Przyjęte zlecenia",270,556,15,DIM,740)
 	else:
 		for i in range(first_row,mini(first_row+5,trade_actions.size())):
@@ -1953,7 +1975,9 @@ func draw_upgrade():
 		var rank=stats.ranks[index]+int(j==2)
 		icon(k,Vector2(x+96,192),52)
 		txt(C.title(k,rank),x,262,16,color(k),244)
-		txt(C.detail(k,rank),x,287,13,WHITE,244)
+		var q=stats.quality[index]
+		txt(C.detail(k,rank,q),x,281,13,WHITE,244)
+		if k in C.WEAPONS: txt("Jakość "+grade(q),x,299,14,quality_color(q),244)
 	txt("Założone   ·   tylko jako przedmiot główny",278,332,14,DIM,724)
 	txt("Torba",278,419,15,GOLD,724)
 	var hover=-1
@@ -1989,7 +2013,11 @@ func draw_upgrade():
 		panel(x,y,300,88 if show_chance else 67,Color("04111dfc"))
 		if show_chance: txt("Do +%d   ·   %d%%"%[rank+1,C.upgrade_chance(rank)],x,y+77,14,GOLD,300)
 		txt(C.title(k,rank)+(" · maksimum" if rank==C.CHANCES.size() else ""),x,y+25,15,color(k),300)
-		txt(C.detail(k,rank),x,y+50,13,WHITE,300)
+		var q=stats.quality[hover]
+		txt(C.detail(k,rank,q),x,y+50,13,WHITE,300)
+		if k in C.WEAPONS:
+			panel(x,y+(88 if show_chance else 67),300,25,Color("04111dfc"))
+			txt("Jakość "+grade(q),x,y+(106 if show_chance else 85),14,quality_color(q),300)
 
 func combat_entries(s):
 	var rows=[]

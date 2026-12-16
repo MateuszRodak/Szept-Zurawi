@@ -24,7 +24,8 @@ func _initialize():
 	r.action(1,body,"gather",n,1)
 	r.action(2,body,"gather",n,1)
 	assert(r.users[1].task and not r.users[2].task)
-	r.stop_work(1)
+	r.action(1,body,"stop_mining",n,0)
+	assert(not r.users[1].task and not r.leases.has(n))
 	assert(r.veins[n][0]==total)
 	r.fail=true
 	r.action(1,body,"gather",n,1)
@@ -32,9 +33,12 @@ func _initialize():
 	r.work_tick(1,body,r.routes)
 	assert(r.veins[n][0]==total and 40 not in r.users[1].bag)
 	r.fail=false
+	var id=1
+	r.action(id,body,"gather",n,1)
 	for cycle in total:
-		var id=1+cycle%2
-		r.action(id,body,"gather",n,1)
+		assert(r.users[id].task.node==n)
+		r.action(2,body,"gather",n,1)
+		assert(not r.users[2].task)
 		r.now+=6.
 		r.work_tick(id,body,r.routes)
 		r.work_tick(id,body,r.routes)
@@ -45,7 +49,7 @@ func _initialize():
 		saved.load_world()
 		assert(saved.veins[n]==r.veins[n])
 		assert(saved.depleted.has(n)==(cycle==total-1))
-	assert(not r.target_site(1,n))
+	assert(not r.target_site(1,n) and not r.users[1].task)
 	r.now=r.depleted[n]+1.
 	r.expire_resources()
 	assert(n in r.hidden_ore and r.veins.size()==11)

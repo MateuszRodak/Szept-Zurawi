@@ -31,7 +31,9 @@ func combat():
 	r.action(7,p,"skill",0,0)
 	check(u.sp==93,"recovery lock")
 	r.tick(.26,actors)
-	check(m.hp in [133,127],"impact")
+	var hit=C.damage_range(1,u.power,1,false,u.quality[30])
+	var scale=1.5 if r.events.back()[4] else 1.
+	check(145-m.hp>=roundi(hit.x*scale) and 145-m.hp<=roundi(hit.y*scale),"impact")
 	r.tick(.7,actors)
 	m.p=Vector3(0,0,-15.2)
 	r.action(7,p,"skill",0,0)

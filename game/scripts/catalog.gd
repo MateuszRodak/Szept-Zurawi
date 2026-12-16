@@ -102,11 +102,14 @@ static func heavy_wind(k):
 static func heavy_lock(k):
 	return 1.65 if k==LONG_AXE else 1.08
 
-static func damage_range(k,power=0,combo=1,heavy=false):
-	return WEAPONS[k][0]+Vector2i.ONE*(power+(15 if heavy else [0,2,5][combo-1]))
+static func damage_range(k,power=0,combo=1,heavy=false,quality=0):
+	# Apply quality before flat gear, combo and skill bonuses.
+	var base=WEAPONS[k][0]
+	var factor=1.+quality*.0015
+	return Vector2i(roundi(base.x*factor),roundi(base.y*factor))+Vector2i.ONE*(power+(15 if heavy else [0,2,5][combo-1]))
 
-static func span(k,power=0):
-	var v=damage_range(k,power)
+static func span(k,power=0,quality=0):
+	var v=damage_range(k,power,1,false,quality)
 	return "%d–%d"%[v.x,v.y]
 
 # Cooldowns are decremented once per physics step in Realm.tick.
@@ -123,8 +126,8 @@ static func interval(k):
 		intervals[hz][k]=float(ticks)/hz
 	return intervals[hz][k]
 
-static func dps(k,power=0):
-	var v=damage_range(k,power)
+static func dps(k,power=0,quality=0):
+	var v=damage_range(k,power,1,false,quality)
 	return (v.x+v.y)*.5/interval(k)
 
 static func quantity(amount):
@@ -170,11 +173,11 @@ static func totals(gear,ranks):
 		for key in part: result[key]+=part[key]
 	return result
 
-static func detail(k,rank):
+static func detail(k,rank,quality=0):
 	if k in FOOD: return summary(k)
 	if k in WEAPONS:
 		var bonus=STEPS.damage[rank]
-		return "%s obr. · %.2f s · %.1f DPS"%[span(k,bonus),interval(k),dps(k,bonus)]
+		return "%s obr. · %.2f s · %.1f DPS"%[span(k,bonus,quality),interval(k),dps(k,bonus,quality)]
 	if not rank: return D[k][5]
 	var parts=[]
 	var labels={"damage":"Atak +%d","health":"+%d HP","armor":"Pancerz +%d","block":"Blok %d%%","crit":"Krytyk +%d pp.","sprint":"Sprint tańszy o %d WYT/s"}

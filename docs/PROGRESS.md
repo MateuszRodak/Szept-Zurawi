@@ -76,3 +76,7 @@ Sprawdzono check_herbs, check_temper, --forge-test --upgrade-test, ujęcia --sco
 ## 2026-12-16 — Górnictwo, profesje i warsztat Ruty
 
 Sprawdzono check_temper, check_forge i check_herbs, wydobycie --living --seam (trzy uderzenia), warsztat --forge-test --mastered (Topór Przesieki +8 z magazynu) oraz kadry Mine z Blendera. Stare zapisy bez mastered odtwarzają historię wyłącznie z zachowanego wyposażenia w torbie i na postaci. Nie da się odtworzyć poziomu sprzedanych egzemplarzy.
+
+### Wydobycie ciągłe, zlecenia i jakość
+
+Sprawdzono check_seams, check_interactions, check_renewal, klienta ENet z --orders oraz --forge-test --upgrade-test i eksport Linux. Serwer zapamiętuje jakość w 41 pozycjach zgodnych z ranks, a łup niesie wylosowaną wartość do torby. Starsze egzemplarze zachowują bazowe obrażenia. Oferty odnawialne wykorzystują istniejące sloty zleceń po zakończeniu wprowadzenia u danego NPC. Postęp polowania liczy się od przyjęcia zlecenia.

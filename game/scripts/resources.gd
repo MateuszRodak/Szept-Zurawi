@@ -39,6 +39,23 @@ const ORDERS=[
 	[4,46,3,8,"Mięta dla Malwy","Zbierz trzy gałązki przy stawie."],
 	[1,51,1,9,"Skórzane mocowania","Wypraw wilczą skórę dla Ruty."],
 	[2,49,2,8,"Połów dla Iwa","Dostarcz dwa okonie kupcowi."]]
+const GOODS=preload("res://scripts/catalog.gd")
+# Negative targets identify hunts by -(mob kind + 1).
+const HUNTS=["Wilk mgielny","Goblin tarniny","Strażnik ruin"]
+const CLIENTS={0:"Zapasy kuźni",1:"Bezpieczny trakt",2:"Zbiory dla Malwy",4:"Dostawa dla Iwa"}
+
+static func order(u,i):
+	var k=u.requests[i]
+	if not k: return ORDERS[i]
+	var label=HUNTS[-k-1] if k<0 else GOODS.D[k][0]
+	return [ORDERS[i][0],k,u.goals[i],u.payouts[i],CLIENTS[i],("Pokonaj • " if k<0 else "Dostarcz • ")+label]
+
+static func profession(k):
+	if TYPES.has(k): return TYPES[k][0]
+	for plan in MILL:
+		if plan[0]==k: return plan[4]
+	return -1
+
 # owner -1 is the personal journal. Only accepted commissions belong there.
 static func order_ids(states,owner):
 	var ids=[]

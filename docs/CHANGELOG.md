@@ -78,3 +78,9 @@ Pięć profesji i pięć dobrowolnych zleceń. Zachodni szlak ze sztolnią, oboz
 ## 2026-12-16 — Górnictwo, profesje i warsztat Ruty
 
 Nowa animacja Mine z oburęcznym chwytem i efektami kontaktu. Wszystkie profesje do 30, ulepszanie do +9, receptury do +8 zależne od udanych połączeń i noszonego wyposażenia. Serwer odrzuca nieaktualną ofertę i poziom receptury.
+
+### Wydobycie ciągłe, zlecenia i jakość
+
+- Kontynuacja cykli tej samej żyły z możliwością przerwania interakcją.
+- Odnawialne dostawy dla Ruty, Iwa i Malwy oraz polowania dla Żelisa.
+- Indywidualna jakość broni, uwzględniana przy trafieniach, porównywaniu i łączeniu.

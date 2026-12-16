@@ -82,6 +82,9 @@ const MEALS=[[30,0,[21]],[31,0,[21,38]],[32,0,[38,38]]]
 func action(id,body,op,a,b,from_queue=false):
 	var u=users[id]
 	if u.hp<=0: return
+	if op=="stop_mining":
+		if u.task and u.task.job==0 and u.task.node==a: stop_work(id)
+		return
 	if op=="dispatch":
 		if u.dispatch or u.task or body.position.distance_to(T.CACHE)>2.1 or not reachable(routes,body.position,T.CACHE): return
 		var copy=u.duplicate(true)
@@ -132,6 +135,7 @@ func action(id,body,op,a,b,from_queue=false):
 			progress(id,2)
 			if not u.gear[0] and not u.bag.any(func(k): return k in C.WEAPONS and C.D[k][2]<=u.level):
 				u.gear[0]=1
+				u.quality[30]=randi_range(-100,100)
 				note(id,"Ruta wydała służbowy kord")
 				save_user(id)
 		if a==4 and not u.herbal:
@@ -220,7 +224,7 @@ func strike(id,body):
 		return
 	var m=mobs[target]
 	var crit=randf()<u.crit*.01
-	var bounds=C.damage_range(k,u.power,u.combo,swing.heavy)
+	var bounds=C.damage_range(k,u.power,u.combo,swing.heavy,u.quality[30])
 	var base=randi_range(bounds.x,bounds.y)
 	var dmg=roundi(base*(1.5 if crit else 1.))
 	if m.guard and facing(m.yaw,body.position-m.p,.1):
@@ -267,6 +271,7 @@ func defeat(i):
 		if not users.has(id) or now-assists[i][id]>12.: continue
 		var xp=[25,40,65,85][k]
 		var gold=[0,randi_range(2,6) if randf()<.65 else 0,randi_range(4,9),randi_range(6,10)][k]
+		count_hunt(users[id],k)
 		gain(id,xp,gold)
 		note(id,"+%d PD"%xp+("   •   +%d zł"%gold if gold else ""))
 		if k==0 and users[id].kit[3] and (skinner==0 or assists[i][id]>assists[i][skinner]): skinner=id

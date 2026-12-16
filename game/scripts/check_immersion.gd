@@ -45,6 +45,7 @@ func run():
 		assert(C.interval(k)>=w[2] and C.interval(k)-w[2]<=1./Engine.physics_ticks_per_second)
 		assert(is_equal_approx(C.dps(k)*C.interval(k),(w[0].x+w[0].y)*.5))
 		u.gear[0]=k
+		u.quality[30]=0
 		for j in 36:
 			u.combo=j%3+1
 			var heavy=j>=27

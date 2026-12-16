@@ -9,6 +9,7 @@ if grep ERROR logs/import; then exit 1; fi
 .local/godot --headless --path game -s scripts/check_forge.gd
 .local/godot --headless --path game -s scripts/check_longaxe.gd
 .local/godot --headless --path game -s scripts/check_trades.gd
+.local/godot --headless --path game -s scripts/check_renewal.gd
 .local/godot --headless --path game -s scripts/check_seams.gd
 .local/godot --headless --path game -s scripts/check_herbs.gd
 .local/godot --headless --path game -s scripts/check_interactions.gd

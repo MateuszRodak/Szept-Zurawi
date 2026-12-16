@@ -327,7 +327,7 @@ func _physics_process(delta):
 			for id in actors:
 				var data=realm.users[id].duplicate()
 				var personal=realm.resource_state(id)
-				for field in ["mastered","stock","stock_seq","bestiary","ranks","smith_seq","skills","kit","orders","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
+				for field in ["quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","skills","kit","orders","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
 					personal[field]=data[field]
 					data.erase(field)
 				if private_cache.get(id)!=personal:
@@ -792,8 +792,8 @@ func gallery():
 		await get_tree().create_timer(.2).timeout
 		hud.trade_actions[0].pressed.emit()
 		await photo("orders_done")
-		assert(hud.mode=="talk" and hud.order_button.disabled and hud.order_flags(2)==0)
-		print("PASS trader order, delivery, badges, disabled button")
+		assert(hud.mode=="trades" and hud.order_flags(2)==1 and hud.stats.requests[4]!=49)
+		print("PASS trader order, delivery, badges, renewal")
 		get_tree().quit()
 		return
 	if "--pantry" in args:
@@ -989,8 +989,8 @@ func gallery():
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../logs/seam_hit.png"))
 			await get_tree().create_timer(4.95).timeout
-			assert(hud.stats.skills[1 if pine else 0]==10)
-			if seam: assert(visuals[multiplayer.get_unique_id()].last_impact==3)
+			assert(hud.stats.skills[1]==10 if pine else hud.stats.skills[0]>=10)
+			if seam: assert(hud.stats.task or visuals[multiplayer.get_unique_id()].last_impact==3)
 			await photo("cut07" if pine else "rock07")
 		else: assert(hud.stats.dispatch==1)
 		print("PASS world interaction")

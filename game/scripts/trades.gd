@@ -181,7 +181,7 @@ func manufacture(u,n,count):
 	var result=plan[0]
 	if T.rank(u.skills[plan[4]],plan[4])<plan[5] or u.gold<plan[2]*count: return {}
 	var d=u.duplicate()
-	for field in ["bag","qty","kit","stock"]: d[field]=u[field].duplicate()
+	for field in ["bag","qty","kit","stock","quality","ranks"]: d[field]=u[field].duplicate()
 	if result in range(61,71):
 		if count!=1 or d.kit[plan[4]]>=result: return {}
 		d.kit[plan[4]]=result
@@ -192,26 +192,95 @@ func manufacture(u,n,count):
 	d.gold-=plan[2]*count
 	return d
 
-func commission(id,body,j,npc,positions):
+func add(id,key,title):
+	if not super.add(id,key,title): return false
 	var u=users[id]
-	if npc<0 or j not in T.order_ids(u.orders,npc): return
-	var offer=T.ORDERS[j]
+	var changed=false
+	for i in T.CLIENTS:
+		if u.orders[i]==2 and T.order_ids(u.orders,T.ORDERS[i][0]).is_empty():
+			renew_order(u,i)
+			changed=true
+	if changed and not save_user(id):
+		users.erase(id)
+		return false
+	return true
+
+func renew_order(u,i):
+	var pool={0:[40,41,54,42,55,43,56],1:[-1,-2,-3],2:[46,47,48],4:[49,44,53,52,51,45,50]}[i]
+	var choices=[]
+	var previous=T.order(u,i)[1]
+	for k in pool:
+		if k<0:
+			if k==-2 and (u.level<3 or u.chapter<3): continue
+			if k==-3 and (u.level<5 or u.chapter<4): continue
+		else:
+			var job=T.profession(k)
+			var need=T.TYPES[k][1] if T.TYPES.has(k) else {55:2,56:3}.get(k,1)
+			if T.rank(u.skills[job],job)<need: continue
+			if k in [43,56,48] and (u.level<4 or u.chapter<3): continue
+			if k==51 and not u.kit[3]: continue
+		choices.append(k)
+	if choices.size()>1: choices.erase(previous)
+	var target=choices.pick_random()
+	var units
+	var pay
+	if target<0:
+		units=randi_range(2,3+mini(2,u.level/3))
+		pay=units*[3,5,8][-target-1]
+	else:
+		var skill=T.rank(u.skills[T.profession(target)],T.profession(target))
+		var limit=mini(8,4+skill/5+u.level/3)
+		if target in [43,48,56]: limit=3
+		units=randi_range(2,limit)
+		pay=ceili(units*C.price(target)*1.35)+2
+	if previous==target and units==T.order(u,i)[2]:
+		units+=1
+		pay+=3 if target<0 else C.price(target)+1
+	u.requests[i]=target
+	u.goals[i]=units
+	u.payouts[i]=pay
+	u.tallies[i]=0
+	u.orders[i]=0
+	u.tickets[i]+=1
+
+func count_hunt(u,kind):
+	if u.orders[1]==1 and u.requests[1]==-kind-1:
+		u.tallies[1]=mini(u.goals[1],u.tallies[1]+1)
+
+func commission(id,body,token,npc,positions):
+	var u=users[id]
+	var j=token%10
+	if npc<0 or j not in T.order_ids(u.orders,npc) or token!=10*u.tickets[j]+j: return
+	var offer=T.order(u,j)
 	if body.position.distance_to(positions[npc])>2.9: return
 	var d=u.duplicate(true)
+	var message=offer[4]
 	if d.orders[j]==0:
 		d.orders[j]=1
+		if d.requests[j]: d.tickets[j]+=1
+		message+=" • przyjęto"
 	else:
-		for i in offer[2]:
-			var index=d.bag.find(offer[1])
-			if index<0:
-				note(id,"Potrzeba • "+C.named(offer[1],offer[2]))
-				return
-			take(d,index)
+		if offer[1]<0:
+			if d.tallies[j]<offer[2]: return
+		else:
+			for i in offer[2]:
+				var index=d.bag.find(offer[1])
+				if index<0:
+					note(id,"Potrzeba • "+C.named(offer[1],offer[2]))
+					return
+				take(d,index)
 		d.orders[j]=2
 		d.gold+=offer[3]
+		message+="  +%d zł"%offer[3]
+		if d.requests[j]>0:
+			var job=T.profession(offer[1])
+			var xp=T.award(d.skills,job,offer[2]*2)
+			if xp: message+=" • +%d PD "%xp+T.JOBS[job]
+		if T.order_ids(d.orders,npc).is_empty():
+			renew_order(d,0 if npc==1 else j)
 	if save_user(id,d):
 		u.merge(d,true)
-		note(id,offer[4]+("  +%d zł"%offer[3] if d.orders[j]==2 else " • przyjęto"))
+		note(id,message)
 
 func work_tick(id,body,nav):
 	var u=users[id]
@@ -285,6 +354,12 @@ func work_tick(id,body,nav):
 		u.merge(d,true)
 		if j==3: carcasses.erase(n)
 		note(id,msg)
+		if j==0 and veins[n][0]>0 and u.kit[0]==t.tool:
+			var minimum=1+int(T.rank(u.skills[0],0)>=4 and T.TYPES[t.item][1]==1)
+			if not give(u.duplicate(true),t.item,minimum):
+				note(id,"Brak miejsca w torbie")
+				return
+			start_work(id,body,"gather",n,1,nav)
 	elif j!=5 and j!=3:
 		if j==0: veins[n][0]+=1
 		depleted.erase(n)
