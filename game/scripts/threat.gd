@@ -2,15 +2,17 @@ extends MeshInstance3D
 
 # Wind-up, release to contact, recovery. Length in metres, half-angle or half-width.
 const MOVES=[
-	["Strike",.72,.15,.41,2.24,68.],
-	["Pounce",.94,.23,.55,3.55,.76],
-	["Lunge",.87,.19,.52,3.32,.62],
-	["Strike",.78,.17,.47,2.17,58.],
-	["Strike",1.14,.24,.68,2.92,49.],
-	["Sweep",1.32,.26,.74,2.55,180.],
-	["Maul",1.17,.23,.74,2.65,109.],
-	["Cleave",1.21,.24,.82,2.83,33.],
-	["Pierce",1.03,.22,.59,3.75,.71]]
+	["Strike",.72,.15,.41,3.15,73.],
+	["Pounce",.94,.23,.55,5.65,1.14],
+	["Lunge",.87,.19,.52,5.45,1.02],
+	["Strike",.78,.17,.47,3.25,69.],
+	["Strike",1.14,.24,.68,4.15,56.],
+	["Sweep",1.32,.26,.74,4.25,180.],
+	["Maul",1.17,.23,.74,3.92,119.],
+	["Cleave",1.21,.24,.82,4.75,39.],
+	["Pierce",1.03,.22,.59,6.25,1.12]]
+# Keep melee engagement distance independent from the footprint.
+const ENGAGE=[2.24,3.55,3.32,2.17,2.92,2.55,2.65,2.83,3.75]
 const BY_FAMILY=[[0,1,6],[3,2,7],[4,8,5]]
 const LABELS=["Ugryzienie","Skok","Wypad","Cięcie","Zamach","Obrót","Rozszarpanie","Rozłupanie","Pchnięcie"]
 const TIER=[0,1,1,0,0,2,2,2,1]
@@ -18,7 +20,7 @@ const LINE=[1,2,8]
 
 static func choose(kind,distance,previous,serial=0):
 	var moves=BY_FAMILY[preload("res://scripts/bestiary.gd").FAMILY[kind]]
-	if serial%4==3 and distance<MOVES[moves[2]][4]-.14: return moves[2]
+	if serial%4==3 and distance<ENGAGE[moves[2]]-.14: return moves[2]
 	match kind:
 		0: return 1 if distance>2.05 and previous!=1 else 0
 		1: return 3 if distance<1.8 and serial%4!=1 else 2

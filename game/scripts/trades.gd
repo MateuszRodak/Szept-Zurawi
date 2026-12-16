@@ -143,15 +143,13 @@ func manufacture(u,n,count):
 	var result=plan[0]
 	if T.rank(u.skills[plan[4]])<plan[5] or u.gold<plan[2]*count: return {}
 	var d=u.duplicate()
-	for field in ["bag","qty","kit"]: d[field]=u[field].duplicate()
+	for field in ["bag","qty","kit","stock"]: d[field]=u[field].duplicate()
 	if result in range(61,71):
 		if count!=1 or d.kit[plan[4]]>=result: return {}
 		d.kit[plan[4]]=result
 	for k in plan[1]:
 		for j in count:
-			var place=d.bag.find(k)
-			if place<0: return {}
-			take(d,place)
+			if not consume(d,k): return {}
 	if result not in range(61,71) and not give(d,result,count*plan[3]): return {}
 	d.gold-=plan[2]*count
 	return d

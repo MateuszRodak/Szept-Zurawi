@@ -24,6 +24,7 @@ var messages=[]
 var confirm=[]
 var chat_time=0.
 
+var storage
 var field: LineEdit
 var drag = -1
 var selected = "Nela"
@@ -279,16 +280,22 @@ func show_page(next):
 				button("Obejrzyj towary",324,411,203,show_page.bind("shop"))
 				button("Warsztat",541,411,203,show_page.bind("forge"),true)
 				button("Ulepszanie",758,411,203,show_page.bind("upgrade"),true)
-			elif npc in [1,2]: button("Obejrzyj towary",427,411,207,show_page.bind("shop"),true)
+			elif npc==1: button("Obejrzyj towary",427,411,207,show_page.bind("shop"),true)
 			if npc==4:
 				button("Kup zapasy",291,419,158,show_page.bind("shop"),true)
 				for i in 3:
 					button(["Upiecz mięso","Mięso + zioło","Oddaj 2 zioła"][i],461+174*i,419,164,root.send.bind("cook",i))
-			if npc==2: button("Sprzedaj",648,411,207,show_page.bind("sale"))
+			if npc==2:
+				button("Obejrzyj towary",321,411,201,show_page.bind("shop"))
+				button("Sprzedaj",536,411,201,show_page.bind("sale"))
+				button("Magazyn",751,411,201,show_page.bind("storage"),true)
 			if npc in [1,4]:
 				button("Stół i narzędzia" if npc==1 else "Kuchnia",324,475,245,open_trade.bind(2 if npc==1 else 3,0))
 			if npc!=0: button("Zlecenia",580,475,172,open_trade.bind(4,0))
 			button("Do zobaczenia",766,475,195,show_page.bind("hud"))
+		"storage":
+			storage=preload("res://scripts/storage.gd").new()
+			storage.open(self)
 		"bestiary":
 			for i in R.Book.NAMES.size():
 				var pick=button(R.Book.NAMES[i],280,183+107*i,219,select_family.bind(i),family==i,91)
@@ -633,9 +640,10 @@ func _draw():
 		if mode in ["bag","hero"]: panel(132,83,1016,554,Color("071722f9"))
 		else: panel(245,83,790,554,Color("071722f9"))
 		draw_line(Vector2(340,155),Vector2(940,155),Color("997647"))
-		txt({"bestiary":"Bestiariusz","trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":"Dolina Mgieł","quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
+		txt({"storage":"Magazyn materiałów  •  Iwo","bestiary":"Bestiariusz","trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":"Dolina Mgieł","quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
 		match mode:
 			"trades": draw_trades()
+			"storage": storage.paint()
 			"bestiary": draw_bestiary()
 			"skills":
 				draw_skills()
@@ -663,7 +671,7 @@ func _draw():
 				if stats.get("dispatch",0)==1:
 					txt("List spod skał   •   Oddaj Rucie meldunek ze sztolni   ·   12 zł",260,489,15,GOLD,760)
 				if stats.herbal==1:
-					txt("Zapas dla Malwy   •   Krwawnik na wschód od północnej bramy   %d/2   →   posiłek"%mini(count_item(38),2),260,546,15,GOLD,760)
+					txt("Zapas dla Malwy   •   Krwawnik na wschód od północnej bramy   %d/2   →   posiłek"%mini(available(38),2),260,546,15,GOLD,760)
 				if i in [0,4,5]:
 					icon(26 if not i else 27,Vector2(607,281),60)
 			"upgrade": draw_upgrade()
@@ -1023,6 +1031,11 @@ func inventory():
 	elif i>=30: txt(C.SLOTS[i-30],490,550,15,GOLD,110)
 
 func _input(e):
+	if mode=="storage" and e is InputEventKey:
+		if e.pressed and e.keycode==KEY_ESCAPE:
+			show_page("hud")
+			get_viewport().set_input_as_handled()
+		return
 	if active and mode=="hud" and (e is InputEventKey or e is InputEventMouseButton) and e.is_pressed() and not e.is_echo():
 		if not (e is InputEventMouseButton and cursor):
 			for key in DEFAULTS:
@@ -1144,6 +1157,9 @@ var raising=false
 var art={}
 var quick=17
 const NAV=[["bestiary","Bestiariusz",""],["trades","Profesje",""],["bag","Ekwipunek","I"],["hero","Postać","C"],["quests","Dziennik","J"],["map","Mapa","M"],["skills","Umiejętności","K"],["forge","Warsztat Ruty","B"],["settings","Ustawienia","F9"]]
+
+func available(k):
+	return count_item(k)+stats.stock[k]
 
 func count_item(k):
 	var total=0
@@ -1297,7 +1313,7 @@ func draw_blueprint(item):
 	for m in plan[1]:
 		if m in seen: continue
 		seen.append(m)
-		var have=count_item(m)
+		var have=available(m)
 		var need=plan[1].count(m)
 		icon(m,Vector2(x,382),30)
 		txt("%d/%d"%[have,need],x+32,404,13,Color("80deb7") if have>=need else Color("ff9980"))
@@ -1345,9 +1361,15 @@ func update_forge():
 		bookmarks[i].modulate=Color.WHITE if tracked else Color("979da6")
 		bookmarks[i].tooltip_text="Przestań śledzić" if tracked else "Śledź składniki • "+info(k)[0]
 		work.text="Wykonaj   %d zł"%plan[0]
-		var missing=plan[1].any(func(m): return count_item(m)<plan[1].count(m))
+		var missing=plan[1].any(func(m): return available(m)<plan[1].count(m))
 		work.disabled=missing or stats.gold<plan[0] or stats.level<info(k)[2] or npc!=1
-		work.tooltip_text="Brakuje materiałów" if missing else ("Za mało złota" if stats.gold<plan[0] else "Wykonaj • "+info(k)[0])
+		var tip="Brakuje materiałów" if missing else ("Za mało złota" if stats.gold<plan[0] else "Wykonaj • "+info(k)[0])
+		var shown=[]
+		for ingredient in plan[1]:
+			if ingredient in shown: continue
+			shown.append(ingredient)
+			tip+="\n%s • Torba %d / Magazyn %d"%[info(ingredient)[0],count_item(ingredient),stats.stock[ingredient]]
+		work.tooltip_text=tip
 
 func draw_forge():
 	txt("Losowane projekty",288,191,17,GOLD,-1,true)
@@ -1373,9 +1395,11 @@ func draw_forge():
 			if m in seen: continue
 			seen.append(m)
 			var need=plan[1].count(m)
-			var have=count_item(m)
+			var have=available(m)
 			icon(m,Vector2(x,y+51),24)
 			var line=info(m)[0]+" %d/%d"%[have,need]
+			if plan[1].size()>2 and ui.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x>110:
+				line="%d/%d"%[have,need]
 			var size=11 if plan[1].size()>2 else 13
 			txt(line,x+26,y+69,size,Color("82d9af") if have>=need else Color("ff9f87"))
 			x+=36+ui.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
@@ -1579,7 +1603,7 @@ func update_trade_buttons():
 		var learned_tool=trade_tab==2 and stats.kit[plan[4]]>=plan[0]
 		var eligible=T.rank(stats.skills[plan[4]])>=plan[5]
 		btn.text="W zestawie" if learned_tool else ("Odbierz" if trade_tab==2 and not trade_page else "Wykonaj")
-		btn.disabled=learned_tool or not near or not eligible or not stats.task.is_empty() or stats.gold<plan[2]*batch or plan[1].any(func(k): return count_item(k)<plan[1].count(k)*batch)
+		btn.disabled=learned_tool or not near or not eligible or not stats.task.is_empty() or stats.gold<plan[2]*batch or plan[1].any(func(k): return available(k)<plan[1].count(k)*batch)
 		btn.tooltip_text=T.JOBS[plan[4]]+" • poz. "+str(plan[5])+"   /   "+("Malwa" if trade_tab==3 else "Stół Ruty")
 		if not near: btn.tooltip_text="Podejdź do stanowiska • "+btn.tooltip_text
 
@@ -1622,9 +1646,9 @@ func draw_trades():
 			var material_tip=""
 			for k in plan[1]:
 				icon(k,Vector2(x,y+5),32)
-				var have=count_item(k)
-				txt("%d/%d"%[have,batch],x+34,y+27,13,Color("80deb7") if have>=batch else Color("ff9880"))
-				if Rect2(x,y,72,41).has_point(get_local_mouse_position()): material_tip=info(k)[0]+" • "+info(k)[6]
+				var have=available(k)
+				txt("%d/%d"%[have,batch],x+32,y+27,10 if have>=1000 else 12,Color("80deb7") if have>=batch else Color("ff9880"))
+				if Rect2(x,y,72,41).has_point(get_local_mouse_position()): material_tip="Torba %d • Magazyn %d"%[count_item(k),stats.stock[k]]
 				x+=72
 			txt(material_tip if material_tip!="" else T.JOBS[plan[4]],568,y+52,12,GOLD if material_tip!="" else DIM)
 			txt("%d zł"%(plan[2]*batch),788,y+25,14,GOLD)

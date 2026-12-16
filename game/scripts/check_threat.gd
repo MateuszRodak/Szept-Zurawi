@@ -14,9 +14,9 @@ func _initialize():
 	for id in Move.MOVES.size():
 		var zone=Move.area(id,origin,0,r.routes)
 		assert(Move.inside(zone,origin+Vector3.BACK))
-		assert(not Move.inside(zone,origin+Vector3.BACK*4))
+		assert(not Move.inside(zone,origin+Vector3.BACK*(Move.MOVES[id][4]+.1)))
 		assert(Move.inside(zone,origin+Vector3.FORWARD)==(id==5))
-		if id in Move.LINE: assert(not Move.inside(zone,origin+Vector3(1,0,1)))
+		if id in Move.LINE: assert(not Move.inside(zone,origin+Vector3(1.3,0,1)))
 	var gob=r.mobs[5]
 	gob.p=origin
 	a.position=origin+Vector3.BACK*2

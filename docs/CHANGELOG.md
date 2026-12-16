@@ -45,3 +45,7 @@ Pięć profesji i pięć dobrowolnych zleceń. Zachodni szlak ze sztolnią, oboz
 ### 2026-12-16
 - Bestiariusz na pasku nawigacji pokazuje mistrzostwo w walce z wilkami, goblinami i nieumarłymi. Premie i oznaczenia stref rozwijają się oddzielnie dla każdej rodziny.
 - Nowe animacje i ataki to rozszarpanie wilka, rozłupanie goblina i pchnięcie strażnika. Mocne ciosy mają dłuższe przygotowanie i zadają około 35% więcej obrażeń przed obroną.
+
+### 2026-12-16
+- Iwo udostępnia prywatny magazyn surowców z wyszukiwaniem, sortowaniem, filtrami i przenoszeniem partii. Receptury korzystają z obu zapasów.
+- Powiększono dziewięć stref bez zmiany odległości rozpoczęcia ataku. Wilk upada na bok i pozostaje w końcowej pozie podczas skórowania.

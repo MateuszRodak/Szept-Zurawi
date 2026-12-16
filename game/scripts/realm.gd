@@ -449,7 +449,7 @@ func brain(i,dt,actors):
 		elif d<1.38 and ai.timer>0:
 			goal=m.p-v.normalized()*.58
 			speed=2.
-		elif d<Threat.MOVES[Threat.choose(k,d,m.move_id,m.serial)][4]-.14 and routes.clear(m.p,goal):
+		elif d<Threat.ENGAGE[Threat.choose(k,d,m.move_id,m.serial)]-.14 and routes.clear(m.p,goal):
 			if ai.timer<=0 and not m.guard:
 				m.move_id=Threat.choose(k,d,m.move_id,m.serial)
 				m.zone=Threat.area(m.move_id,m.p,m.yaw,routes)
@@ -505,23 +505,20 @@ func produce(id,recipe,amount,owner):
 	if u.level<C.D[item][2] or u.gold<recipe[1]:
 		note(id,"Sprawdź poziom i koszt pracy")
 		return
-	var draft={"bag":u.bag.duplicate(),"qty":u.qty.duplicate()}
+	var draft=u.duplicate(true)
 	for ingredient in recipe[2]:
-		var place=draft.bag.find(ingredient)
-		if place<0:
+		if not consume(draft,ingredient):
 			note(id,"Brakuje • "+C.D[ingredient][0])
 			return
-		take(draft,place)
 	if not give(draft,item,amount):
 		note(id,"Zwolnij miejsce w torbie")
 		return
-	if item==32 and u.herbal==1:
-		u.herbal=2
-		note(id,"Zapas dla Malwy • ukończono")
-	u.gold-=recipe[1]
-	u.bag=draft.bag
-	u.qty=draft.qty
-	save_user(id)
+	var completed=item==32 and u.herbal==1
+	if completed: draft.herbal=2
+	draft.gold-=recipe[1]
+	if not save_user(id,draft): return
+	u.merge(draft,true)
+	if completed: note(id,"Zapas dla Malwy • ukończono")
 	note(id,owner+" • "+C.named(item,amount))
 
 # Never alter the shared polygons used by hurt() while tailoring a snapshot.

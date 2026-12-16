@@ -197,3 +197,15 @@ static func roll(kind):
 		elif die<.035: items.append([[10,15].pick_random(),1])
 		elif die<.115: items.append([11,1])
 	return items
+
+static func material(k):
+	return k>0 and k<D.size() and D[k][1]==-2
+
+static func group(k):
+	if k in [40,41,42,43,25]: return "Kopaliny"
+	if k in [54,55,56,23,35,36]: return "Metale"
+	if k in [44,45,52,53]: return "Drewno"
+	if k in [19,22,51]: return "Skóry i futra"
+	if k in [46,47,48,38]: return "Runo leśne"
+	if k in [49,50,21]: return "Ryby i mięso"
+	return "Pozostałe"

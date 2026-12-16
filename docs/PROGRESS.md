@@ -40,3 +40,7 @@ Sprawdzono check_forge (zapis, powtórzenie żądania, pełna blokada, wykonanie
 ### 2026-12-16 — Bestiariusz
 Serwer zapamiętuje indywidualne liczniki rodzin w bestiary. Poziom L od 2 × (L−1)² zwycięstw, limit 31. Poziomy 3/6/11 odsłaniają kolejne klasy stref. Wcześniejsze zapisy startują od zera bez rekonstrukcji z zadań. Przy nowych odmianach użyj Book.FAMILY. Strefy filtruje observed_mobs wyłącznie w kopii dla klienta.
 Sprawdzono check_bestiary (stary zapis, asysty, indywidualne widoki, premie, zapis), check_threat (9 obszarów), tools/reaction.sh --book i --danger z --wolf --strong --blind, --goblin --strong, --guardian oraz --guardian --pierce. Eksport PCK udany. Długoterminowy balans wymaga obserwacji w grze.
+
+### 2026-12-16 — Magazyn Iwa, zasięgi i zwłoki
+Kategoria -2 w katalogu oznacza surowce. stock i stock_seq w zapisie v5 domyślnie startują od zera. Transfery u Iwa używają wersji i kopii zapisu. consume pobiera z torby przed magazynem przy produkcji. Zlecenia dostaw i sprzedaż nadal dotyczą torby.
+Sprawdzono check_storage (1000 szt., zapis, przepełnienie torby, powtórzenie, błąd zapisu, obróbka, kowal i kuchnia), check_threat, tools/reaction.sh --storage, --fall i próby uników dla ugryzienia, wypadu oraz mocnego obrotu. Obejrzano klienta z magazynem, leżącym wilkiem i skórowaniem. Eksport PCK udany. Do regeneracji samego wilka bestiary.py przyjmuje --wolf-only po separatorze --.

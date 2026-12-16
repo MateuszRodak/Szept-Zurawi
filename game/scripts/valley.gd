@@ -21,6 +21,7 @@ var last_action={}
 var private_cache={}
 var private_state={}
 var probe_side=false
+var probe_back=false
 var trial=1 if "--goblin" in args else (2 if "--guardian" in args else 0)
 var elapsed := 0.0
 
@@ -121,9 +122,20 @@ func join(id):
 			if i!=5*trial:
 				realm.mobs[i].p=Vector3(35,0,35)
 				realm.mobs[i].home=Vector3(35,0,35)
-	if testing and "--book" in args:
+	if testing and "--fall" in args:
+		body.position=realm.mobs[0].home+Vector3.BACK*1.47
+		realm.users[id].kit[3]=64
+		realm.senses[0].timer=8.
+		realm.mobs[0].hp=1
+	elif testing and "--storage" in args:
+		body.position=Realm.POS[2]+Vector3.BACK*1.5
+		var stock_user=realm.users[id]
+		for k in range(19,57):
+			if Realm.C.material(k): stock_user.stock[k]=k*25
+		for k in [19,20,40,44,52,55,47,51,50]: realm.give(stock_user,k,k%11+1)
+	elif testing and "--book" in args:
 		realm.users[id].bestiary=[137,0,500]
-	if testing and "--danger" in args:
+	elif testing and "--danger" in args:
 		if "--blind" not in args: realm.users[id].bestiary[trial]=201
 		if "--strong" in args: realm.mobs[5*trial].serial=3
 		body.position=realm.mobs[5*trial].home+Vector3(0,.1,1.78 if trial!=1 else 2.45)
@@ -272,7 +284,7 @@ func _physics_process(delta):
 			for id in actors:
 				var data=realm.users[id].duplicate()
 				var personal=realm.resource_state(id)
-				for field in ["bestiary","ranks","smith_seq","skills","kit","orders","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
+				for field in ["stock","stock_seq","bestiary","ranks","smith_seq","skills","kit","orders","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
 					personal[field]=data[field]
 					data.erase(field)
 				if private_cache.get(id)!=personal:
@@ -299,6 +311,10 @@ func _physics_process(delta):
 	view.follow(visuals[me].position)
 	var move: Vector2 = view.direction()
 	if testing and probe_side: move=Vector2.RIGHT
+	if testing and probe_back: move=Vector2.DOWN
+	if testing and "--fall" in args and hud.stats.get("remains",{}).has(1000):
+		var toward=hud.stats.remains[1000]-hud.hero
+		if toward.length()>1.3: move=Vector2(toward.x,toward.z).normalized()
 	var sprint := Input.is_key_pressed(KEY_SHIFT)
 	var jump := Input.is_key_pressed(KEY_SPACE)
 	if testing and (trial or "--wolf" in args) and "--danger" not in args:
@@ -506,9 +522,10 @@ func update_realm(s,mobs):
 		n.find_child("ArmR",true,false).rotation.x=(1.1+.3*sin(t*6)) if close else .08*sin(t*2)
 		var objective=(i==0 and (s.chapter==5 or (s.chapter==0 and not s.delivery))) or (i==3 and s.chapter==0 and s.delivery) or (i==1 and s.chapter==2)
 		n.get_meta("tag").text=("◆  " if objective else "")+(Realm.PEOPLE[i].split(" •")[0] if close else "")
-		if i==4 and s.herbal==1 and hud.count_item(38)>=2: n.get_meta("tag").text="◆  "+("Malwa" if close else "")
+		if i==4 and s.herbal==1 and hud.available(38)>=2: n.get_meta("tag").text="◆  "+("Malwa" if close else "")
 		if i==3 and s.practice>0:
 			n.find_child("ArmR",true,false).rotation.x=-1.9 if s.practice>.47 else -.35
+	if hud.mode=="storage" and hud.npc!=2: hud.show_page("hud")
 	if hud.mode in ["talk","shop","sale","forge"] and hud.npc<0: hud.show_page("hud")
 	for i in mobs.size():
 		var m=mobs[i]
@@ -518,7 +535,8 @@ func update_realm(s,mobs):
 		n.visible=m.hp>0 or m.fade>0 or s.remains.has(1000+i)
 		n.position=m.p
 		n.rotation.y=m.yaw
-		n.position.y=-.49*(1.-m.fade) if m.hp==0 and not s.remains.has(1000+i) else 0.
+		n.position.y=terrain.elevation(m.p.x,m.p.z)
+		if m.hp==0 and m.kind!=0: n.position.y-=.49*(1.-m.fade)
 		n.get_meta("area").show_attack(m,terrain)
 		if m.move_id>=0 and m.hp>0 and (m.wind>0 or m.recover>0):
 			var move=Realm.Threat.MOVES[m.move_id]
@@ -528,7 +546,7 @@ func update_realm(s,mobs):
 					hud.sound(["growl","slash","ore"][m.kind],[1.,1.24,.71][Realm.Threat.TIER[m.move_id]])
 			var release=clampf(1.-m.wind/move[2],0.,1.)
 			var extension=release if m.wind>0 else m.recover/move[3]
-			var travel=[.24,1.52,.68,.16,.28,0.,.39,.43,.74][m.move_id]
+			var travel=[.48,2.46,1.21,.38,.54,0.,.62,.76,1.34][m.move_id]
 			n.position+=Vector3(sin(m.yaw),0,cos(m.yaw))*travel*smoothstep(0.,1.,extension)
 			if m.move_id==1: n.position.y+=.37*sin(PI*release)
 		n.get_meta("tag").text=Realm.NAMES[m.kind]+"  •  "+str(Realm.LEVEL[m.kind])+"    "+str(m.hp)+" / "+str(m.max)
@@ -544,7 +562,13 @@ func update_realm(s,mobs):
 		if m.hit>0: action="Hurt"
 		if m.hp<=0: action="Fall"
 		var was=n.get_meta("clip","")
-		if m.move_id>=0 and m.hp>0 and (m.wind>0 or m.recover>0):
+		if m.hp==0 and m.kind==0:
+			if was!="Fall":
+				n.set_meta("clip","Fall")
+				player.play("Fall",.08)
+			player.speed_scale=0.
+			player.seek(minf(1.,(1.-m.fade)*1.24)*player.current_animation_length,true)
+		elif m.move_id>=0 and m.hp>0 and (m.wind>0 or m.recover>0):
 			var move=Realm.Threat.MOVES[m.move_id]
 			action=move[0]
 			if was!=action:
@@ -605,6 +629,49 @@ func gallery():
 		print("RETURN ",hud.mode," ",hud.online)
 		get_tree().quit(0 if hud.mode=="home" and hud.online else 1)
 		return
+	if "--storage" in args:
+		hud.play()
+		await get_tree().create_timer(1.7).timeout
+		assert(hud.npc==2)
+		hud.show_page("talk")
+		for btn in hud.get_children():
+			if btn is Button and btn.text=="Magazyn":
+				btn.pressed.emit()
+				break
+		var depot=hud.storage
+		depot.pick(0,0)
+		await photo("storage")
+		depot.all_button.pressed.emit()
+		await get_tree().create_timer(.6).timeout
+		assert(hud.count_item(40)==0 and hud.stats.stock[40]==1008)
+		depot.query.text="miedzi"
+		depot.filter_changed("")
+		assert(depot.lists[1]==[40])
+		depot.pick(1,0)
+		depot.amount.text="27"
+		depot.update_amount()
+		depot.transfer_button.pressed.emit()
+		await get_tree().create_timer(.65).timeout
+		assert(hud.count_item(40)==27 and hud.stats.stock[40]==981)
+		print("PASS storage UI deposit, search and withdrawal")
+		get_tree().quit()
+		return
+	if "--fall" in args:
+		hud.play()
+		view.pitch=-.62
+		view.zoom=3.
+		await get_tree().create_timer(1.6).timeout
+		send("skill",0)
+		await get_tree().create_timer(1.6).timeout
+		await photo("wolf_body")
+		assert(hud.closest_source()==1000)
+		send("gather",1000)
+		await photo("wolf_skin")
+		await get_tree().create_timer(3.1).timeout
+		assert(hud.count_item(19)>0 and hud.stats.remains.is_empty())
+		print("PASS skinning")
+		get_tree().quit()
+		return
 	if "--book" in args:
 		hud.play()
 		await get_tree().create_timer(1.6).timeout
@@ -629,6 +696,9 @@ func gallery():
 		assert(beasts[index].get_meta("area").visible==("--blind" not in args))
 		if "--strong" in args: assert(Realm.Threat.TIER[m.move_id]==2)
 		if "--pierce" in args: assert(m.move_id==8)
+		if m.move_id in [5,6]:
+			probe_back=true
+			await get_tree().create_timer(.26).timeout
 		if trial==1 or "--pierce" in args:
 			probe_side=true
 			await get_tree().create_timer(.09).timeout
@@ -639,6 +709,7 @@ func gallery():
 		var began=hud.stats.now
 		while hud.stats.cd[2]<=0. and hud.stats.now-began<.65: await get_tree().process_frame
 		probe_side=false
+		probe_back=false
 		print("DODGE ",hud.stats.cd[2]," delta ",hud.stats.now-began," phase ",hud.mobs[index].wind)
 		assert(hud.stats.cd[2]>0.)
 		await get_tree().create_timer(1.35).timeout
@@ -1115,3 +1186,10 @@ func focus_test():
 	assert(Input.mouse_mode==Input.MOUSE_MODE_CAPTURED)
 	print("PASS setting, captured mouse, empty swing, hit without Tab, repeat, turn, panel and return")
 	get_tree().quit()
+
+@rpc("any_peer","reliable")
+func store_material(k:int,amount:int,seq:int):
+	var id=multiplayer.get_remote_sender_id()
+	if not server or not actors.has(id) or not realm.users.has(id): return
+	if actors[id].position.distance_to(Realm.POS[2])>=2.9: return
+	realm.transfer(id,k,amount,seq)

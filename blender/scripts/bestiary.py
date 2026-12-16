@@ -43,6 +43,7 @@ def export(name,h):
     scene.unit_settings.system='METRIC'
     b.context.view_layer.update()
     # Group weights before merging geometry, to keep just one skinned mesh per creature.
+    if name!='Wolf' and '--wolf-only' in __import__('sys').argv: return
     for o,key in parts.items():
         o.vertex_groups.new(name=key).add(list(range(len(o.data.vertices))),1.,'REPLACE')
     b.ops.object.select_all(action='SELECT')
@@ -154,7 +155,24 @@ def export(name,h):
                     if k=='Neck':a=.23+.02*wave
                 if title=='Hurt':
                     if k in ['Neck','Spine']:a=-.23*sin(pi*t)
-                if title=='Fall':
+                if title=='Fall' and wolf:
+                    # Spine local Y is vertical; roll across the longitudinal axis.
+                    roll=min(1.,max(0.,(t-.09)/.68))
+                    roll=roll*roll*(3-2*roll)
+                    fold=sin(pi*min(1.,t/.85))
+                    if k=='Spine':
+                        z=1.54*roll+.14*sin(pi*roll)
+                        pose.location=(.12*roll,-.365*roll-.16*fold,0)
+                        pose.keyframe_insert(data_path='location',frame=frame)
+                    if k=='Neck':a=.36*roll+.32*fold;z=.14*roll
+                    if k=='Jaw':a=.08*roll
+                    if k.startswith('Ear'):a=-.68*roll
+                    if k.startswith('Joint'):
+                        a=(.49 if front else -.54)*fold+(.31 if front else -.4)*roll+side*.19*roll
+                    if k.startswith('Fore'):a=-.83*fold-.34*roll
+                    if k.startswith('Calf'):a=.97*fold+.67*roll
+                    if k=='Tail':a=.32*roll;z=-.21*roll
+                elif title=='Fall':
                     if k=='Spine':y=t*1.39
                     if k.startswith('Joint'):a=side*t*.6
                 pose.rotation_mode='XYZ'

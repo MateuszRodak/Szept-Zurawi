@@ -2,7 +2,7 @@ extends RefCounted
 const C=preload("res://scripts/catalog.gd")
 const Forge=preload("res://scripts/forge.gd")
 const Book=preload("res://scripts/bestiary.gd")
-const SAVE_FIELDS=["bestiary","ranks","smith_seq","dispatch","skills","kit","orders","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
+const SAVE_FIELDS=["stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","orders","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
 var users={}
 var events=[]
 var persistent=true
@@ -20,10 +20,12 @@ func note(id,msg):
 
 func add(id,key,title):
 	var path="user://hero-"+key.sha256_text()+".json"
-	var u={"bestiary":Book.empty(),"dispatch":0,"skills":[0,0,0,0,0],"kit":[0,0,0,0,0],"orders":[0,0,0,0,0],"task":{},"locks":0,"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[0,0,0,0,0,0],"chapter":0,"cd":[0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
+	var u={"stock":[],"stock_seq":0,"bestiary":Book.empty(),"dispatch":0,"skills":[0,0,0,0,0],"kit":[0,0,0,0,0],"orders":[0,0,0,0,0],"task":{},"locks":0,"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[0,0,0,0,0,0],"chapter":0,"cd":[0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
 	for field in ["bag","qty","gear"]:
 		u[field].resize(C.SLOTS.size() if field=="gear" else 30)
 		u[field].fill(0)
+	u.stock.resize(C.D.size())
+	u.stock.fill(0)
 	u.ranks=[]
 	u.ranks.resize(41)
 	u.ranks.fill(0)
@@ -43,6 +45,11 @@ func add(id,key,title):
 			if not saved.has(field): continue
 			if field in ["skills","kit","orders"] and (not saved[field] is Array or saved[field].size()!=5): return false
 			if field=="ranks" and (not saved.ranks is Array or saved.ranks.size()!=41): return false
+			if field=="stock":
+				if not saved.stock is Array or saved.stock.size()>u.stock.size(): return false
+				for k in saved.stock.size():
+					var q=saved.stock[k]
+					if typeof(q) not in [TYPE_INT,TYPE_FLOAT] or q<0 or int(q)!=q or q>9007199254740991 or (q>0 and not C.material(k)): return false
 			if field=="bestiary":
 				if not saved.bestiary is Array or saved.bestiary.size()>u.bestiary.size(): return false
 				for count in saved.bestiary:
@@ -349,3 +356,46 @@ func trade(id,op,a,b):
 		note(id,"Kupiono • "+C.D[b][0])
 	else: return
 	save_user(id)
+
+# Only call on a draft. Use carried materials first to release bag space.
+func consume(d,k):
+	var slot=d.bag.find(k)
+	if slot>=0:
+		take(d,slot)
+		return true
+	if C.material(k) and d.stock[k]>0:
+		d.stock[k]-=1
+		d.stock_seq+=1
+		return true
+	return false
+
+func transfer(id,k,amount,seq):
+	var u=users[id]
+	if u.stock_seq!=seq or u.hp<=0 or u.task: return
+	var deposit_all=k==0 and amount==0
+	if not deposit_all and (not C.material(k) or amount==0 or amount>u.bag.size()*C.stack(k) or amount< -u.bag.size()*C.stack(k)): return
+	var d=u.duplicate(true)
+	var moved=0
+	if amount<0:
+		if d.stock[k]< -amount: return
+		if not give(d,k,-amount):
+			note(id,"Brak miejsca w torbie • zmniejsz liczbę sztuk")
+			return
+		d.stock[k]+=amount
+		moved=-amount
+	else:
+		for i in d.bag.size():
+			var item=d.bag[i]
+			if not C.material(item) or (not deposit_all and item!=k): continue
+			var qty=d.qty[i] if deposit_all else mini(d.qty[i],amount-moved)
+			if d.stock[item]>9007199254740991-qty: return
+			d.stock[item]+=qty
+			moved+=qty
+			d.qty[i]-=qty
+			if not d.qty[i]: d.bag[i]=0
+			if not deposit_all and moved==amount: break
+		if not moved or (not deposit_all and moved!=amount): return
+	d.stock_seq+=1
+	if save_user(id,d):
+		u.merge(d,true)
+		note(id,("Odebrano • " if amount<0 else "Złożono • ")+(C.named(k,moved) if k else "materiały z torby"))
