@@ -49,7 +49,32 @@ var fitting
 var headshot=null
 var portrait_key=-1
 
+const DEFAULTS={"cut":MOUSE_BUTTON_LEFT,"guard":MOUSE_BUTTON_RIGHT,"heavy":KEY_1,"dodge":KEY_Q,"drink":KEY_2,"cycle":KEY_TAB,"stop":KEY_X}
+func register_bindings():
+	for key in DEFAULTS:
+		var action="courier_"+key
+		if InputMap.has_action(action): continue
+		var event
+		if key in ["cut","guard"]:
+			event=InputEventMouseButton.new()
+			event.button_index=DEFAULTS[key]
+		else:
+			event=InputEventKey.new()
+			event.keycode=DEFAULTS[key]
+		InputMap.add_action(action)
+		InputMap.action_add_event(action,event)
+
+func shortcut(key):
+	var names=PackedStringArray()
+	for e in InputMap.action_get_events("courier_"+key):
+		if e is InputEventMouseButton:
+			names.append({1:"LPM",2:"PPM",3:"ŚPM"}.get(e.button_index,e.as_text()))
+		elif e is InputEventKey:
+			names.append(OS.get_keycode_string(e.get_keycode_with_modifiers() if e.keycode else e.get_physical_keycode_with_modifiers()))
+	return " / ".join(names) if names.size() else "—"
+
 func _ready():
+	register_bindings()
 	size=Vector2(1280,720)
 	mouse_filter=MOUSE_FILTER_IGNORE
 	serif.font_names=["URW Palladio L","DejaVu Serif"]
@@ -246,8 +271,11 @@ func show_page(next):
 				if s.strip_edges()!="": root.chat.rpc_id(1,s)
 				show_page("hud"))
 		"talk":
-			if npc in [1,2]: button("Obejrzyj towary",427,411,207,show_page.bind("shop"),true)
-			if npc==1 and stats.chapter>=2: button("Warsztat",648,411,207,show_page.bind("forge"))
+			if npc==1 and stats.chapter>=2:
+				button("Obejrzyj towary",324,411,203,show_page.bind("shop"))
+				button("Warsztat",541,411,203,show_page.bind("forge"),true)
+				button("Ulepszanie",758,411,203,show_page.bind("upgrade"),true)
+			elif npc in [1,2]: button("Obejrzyj towary",427,411,207,show_page.bind("shop"),true)
 			if npc==4:
 				button("Kup zapasy",291,419,158,show_page.bind("shop"),true)
 				for i in 3:
@@ -261,7 +289,7 @@ func show_page(next):
 			var index=0
 			for item in [17]+C.FOOD.keys():
 				if item in stats.bag:
-					button(info(item)[0],298+230*(index%3),423+45*(index/3),220,bind_supply.bind(item),item==quick,39)
+					button(info(item)[0],285+235*(index%3),425+35*(index/3),225,bind_supply.bind(item),item==quick,32).add_theme_font_size_override("font_size",15)
 					index+=1
 			button("Wróć",535,569,210,show_page.bind("hud"))
 		"upgrade":
@@ -270,9 +298,8 @@ func show_page(next):
 			selection_seq=stats.smith_seq
 			upgrade_button=button("Ulepsz",690,574,250,submit_upgrade,true)
 			upgrade_button.disabled=true
-			button("Warsztat",340,574,215,show_page.bind("forge"))
+			button("Wróć do Ruty",340,574,215,show_page.bind("talk"))
 		"forge":
-			button("Ulepszanie",833,101,156,show_page.bind("upgrade"))
 			craft_buttons.clear()
 			bookmarks.clear()
 			forge_pointer=false
@@ -470,7 +497,7 @@ func guide():
 		var tutorial_tip=hint_once("resource","E  ·  Zbierz zasób. Narzędzia czekają przy stole Ruty.")
 		if tutorial_tip: return tutorial_tip
 	if stats.practice>0:
-		if stats.practice<.47: return hint_once("dodge","Q  ·  Teraz unik!")
+		if stats.practice<.47: return hint_once("dodge",shortcut("dodge")+"  ·  Teraz unik!")
 		return hint_once("signal","Zaczekaj na złoty sygnał Żelisa.")
 	if npc>=0 and not lessons.has("done_talk"):
 		var meet=hint_once("talk","E  ·  Porozmawiaj z mieszkańcem")
@@ -485,7 +512,7 @@ func guide():
 		return hint_once("quests",objective()+"   ·   J — dziennik",9.)
 	if stats.chapter==1 and stats.safe and not stats.trained:
 		if 2 in stats.bag and stats.gear[1]!=2: return hint_once("bag","I  ·  Otwórz torbę i załóż kaftan od Żelisa")
-		if npc==3: return hint_once("lesson","Stań przy Żelisie i naciśnij LPM, aby rozpocząć próbę.")
+		if npc==3: return hint_once("lesson","Stań przy Żelisie i naciśnij "+shortcut("cut")+", aby rozpocząć próbę.")
 	if stats.satiety<80:
 		var food=hint_once("food","Posiłki uzupełniają najedzenie i przyspieszają regenerację poza walką.")
 		if food: return food
@@ -585,15 +612,10 @@ func _draw():
 		match mode:
 			"trades": draw_trades()
 			"skills":
-				var skills=["Unik   ·   %d WYT   ·   2,3 s"%[16 if stats.pathway==2 else 22]]
-				if stats.gear[0]: skills.append("Cięcie   ·   "+C.title(stats.gear[0],stats.ranks[30])+"   ·   %.2f s"%C.interval(stats.gear[0]))
-				if stats.level>=2 and stats.gear[0]: skills.append("Ciężki atak   ·   24 WYT   ·   3,8 s")
-				if stats.gear[2]==9: skills.append("Osłona   ·   %d%% redukcji od przodu"%stats.reduction)
-				for j in skills.size(): txt(skills[j],260,210+j*44,18,WHITE,760)
-				txt("Wybierz zapas do szybkiego użycia" if stats.bag.any(func(k): return k==17 or k in C.FOOD) else "Brak zapasów w torbie",260,406,16,GOLD,760)
+				draw_skills()
 			"help":
-				var lines_help=["WASD • ruch      Mysz • widok      Kółko • odległość","E • rozmowa      J • dziennik      M • mapa i znacznik","I • torba      Dwuklik • załóż lub użyj      C • postać","LPM • zamach     Tab • wybór     X • przerwij serię","F • obejrzyj łup      R • zbierz wszystko","Q • unik     1 • ciężki cios     2 • zapas     K • umiejętności","Alt • kursor     F9 • ustawienia autoataku     B • warsztat","E • zbiór lub stół Ruty     Ikona kilofa • profesje"]
-				if stats.gear[2]==9: lines_help.append("PPM • osłoń się tarczą od przodu")
+				var lines_help=["WASD • ruch      Mysz • widok      Kółko • odległość","E • rozmowa      J • dziennik      M • mapa i znacznik","I • torba      Dwuklik • załóż lub użyj      C • postać","%s • zamach     %s • wybór     %s • przerwij serię"%[shortcut("cut"),shortcut("cycle"),shortcut("stop")],"F • obejrzyj łup      R • zbierz wszystko","%s • unik     %s • ciężki cios     %s • zapas     K • umiejętności"%[shortcut("dodge"),shortcut("heavy"),shortcut("drink")],"Alt • kursor     F9 • ustawienia autoataku     B • warsztat","E • zbiór lub stół Ruty     Ikona kilofa • profesje"]
+				if stats.gear[2]==9: lines_help.append(shortcut("guard")+" • osłoń się tarczą od przodu")
 				for j in lines_help.size(): txt(lines_help[j],266,202+j*36,16,WHITE,748)
 			"credits":
 				draw_texture_rect(ICON,Rect2(480,215,320,110),false)
@@ -750,6 +772,27 @@ func weapon_card(k,x,y,rank=0):
 	txt("Bez serii, krytyka i obrony celu · DPS przy pełnym tempie",x+13,y+267,13,DIM)
 	txt(info(k)[5]+"   ·   "+info(k)[6]+"   ·   Sprzedaż %d zł"%C.price(k),x+13,y+293,13,GOLD)
 
+var sale_buttons=[]
+func ask_sale(row):
+	confirm=row
+	sale_buttons=[button("Sprzedaj",419,393,210,finish_sale.bind(true),true),button("Anuluj",650,393,210,finish_sale.bind(false))]
+	sale_buttons[0].tooltip_text="Enter"
+	sale_buttons[1].tooltip_text="Esc"
+	for child in get_children():
+		if child is Button and child not in sale_buttons: child.disabled=true
+
+func finish_sale(accept):
+	if not confirm: return
+	var row=confirm
+	confirm=[]
+	for btn in sale_buttons:
+		btn.hide()
+		btn.queue_free()
+	sale_buttons.clear()
+	for child in get_children():
+		if child is Button: child.disabled=false
+	if accept: root.send("sell",row[2],row[0])
+
 func market_panel():
 	var list=market()
 	page=clampi(page,0,maxi(0,(list.size()-1)/6))
@@ -790,7 +833,7 @@ func market_panel():
 		var k=confirm[0]
 		icon(k,Vector2(590,210),100)
 		txt("Sprzedać "+C.title(k,stats.ranks[confirm[2]])+" za %d zł?"%C.price(k),245,350,21,color(k),790)
-		txt("Enter   Potwierdź             Esc   Anuluj",245,398,17,WHITE,790)
+
 
 func hud():
 	var s=stats
@@ -822,7 +865,7 @@ func hud():
 		portrait(Vector2(456,56),32,R.FOES[m.kind])
 		txt(R.NAMES[m.kind]+"  •  Poz. "+str(R.LEVEL[m.kind]),475,41,17,GOLD,330)
 		meter(496,49,288,16,100.*m.hp/m.max,"b53745",str(m.hp)+" / "+str(m.max))
-		if m.wind>0: meter(496,71,288,16,100.*(1.-m.wind/R.WIND[m.kind]),"c45824","ATAK")
+		if m.wind>0: meter(496,71,288,16,100.*(1.-m.wind/R.Threat.duration(maxi(m.move_id,0))),"c45824","ATAK")
 		else: txt("GARDA" if m.guard else "%.1f m"%hero.distance_to(m.p),475,85,13,GOLD,330)
 	if mode=="chat" or chat_time>0:
 		panel(17,523,327,111,Color("051420ce"))
@@ -954,6 +997,16 @@ func inventory():
 	elif i>=30: txt(C.SLOTS[i-30],490,550,15,GOLD,110)
 
 func _input(e):
+	if active and mode=="hud" and (e is InputEventKey or e is InputEventMouseButton) and e.is_pressed() and not e.is_echo():
+		if not (e is InputEventMouseButton and cursor):
+			for key in DEFAULTS:
+				if key=="guard" or not e.is_action_pressed("courier_"+key): continue
+				if key=="cut" and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED: return
+				if key=="dodge": learned("done_dodge")
+				if key=="cycle": root.cycle()
+				elif key=="stop": root.send("stop_series")
+				elif key!="heavy" or stats.level>=2: trigger(key)
+				return
 	if mode=="upgrade" and e is InputEventMouseButton and e.pressed and e.button_index==1:
 		var pos=get_local_mouse_position()
 		if Rect2(266,168,244,138).has_point(pos) and main_slot>=0:
@@ -987,7 +1040,7 @@ func _input(e):
 			var row=row_at(e.position)
 			if row:
 				if mode=="loot": root.send("pickup",row[2])
-				elif mode=="sale": confirm=row
+				elif mode=="sale": ask_sale(row)
 				else: root.send("buy",npc,row[0])
 	if mode=="bag" and e is InputEventMouseButton and e.button_index==1:
 		var i=index_at(e.position)
@@ -1006,8 +1059,9 @@ func _input(e):
 			drag=-1
 	if e is InputEventKey and e.pressed and not e.echo:
 		if confirm:
-			if e.keycode==KEY_ENTER: root.send("sell",confirm[2],confirm[0])
-			if e.keycode in [KEY_ENTER,KEY_ESCAPE]: confirm=[]
+			if e.keycode in [KEY_ENTER,KEY_ESCAPE]:
+				finish_sale(e.keycode==KEY_ENTER)
+				get_viewport().set_input_as_handled()
 			return
 		if e.keycode==KEY_ESCAPE:
 			if mode=="offline": return
@@ -1044,14 +1098,6 @@ func _input(e):
 				if nearby(): show_page("loot")
 			KEY_R:
 				if nearby(): root.send("pickup",0)
-			KEY_X: root.send("stop_series")
-			KEY_Q:
-				learned("done_dodge")
-				root.send("skill",2)
-			KEY_TAB: root.cycle()
-			KEY_1:
-				if stats.level>=2: root.send("skill",1)
-			KEY_2: trigger("drink")
 
 func dialogue():
 	if npc==1 and stats.get("dispatch",0)==0 and stats.chapter>=3:
@@ -1096,14 +1142,16 @@ func buttons():
 	if mode!="hud": return result
 	var s=stats
 	var options=[]
-	if not s.safe or s.practice>0 or (s.chapter==1 and npc==3 and not s.trained):
-		if s.gear[0]:
-			options.append(["cut",s.gear[0],"Zamach   ·   LPM   ·   "+("Seria aktywna" if s.focus>=0 else ("Autoatak po trafieniu" if auto_enabled else "Autoatak wyłączony")),s.cd[0]/C.WEAPONS[s.gear[0]][2],0,""])
-			if s.level>=2: options.append(["heavy","heavy","Ciężki atak   ·   1",s.cd[1]/3.8,0,"1"])
-		if s.gear[2]==9: options.append(["guard",9,"Przytrzymaj, aby osłonić się   ·   PPM",0.,0,""])
-		options.append(["dodge","dodge","Unik   ·   Q",s.cd[2]/2.3,0,""])
-	if count_item(quick)>0:
-		options.append(["drink",quick,info(quick)[0]+"   ·   "+info(quick)[5]+"   ·   2",s.cd[3]/90. if quick==17 else 0.,0 if quick==17 else count_item(quick),"2"])
+	for entry in combat_entries(s):
+		var key=entry[0]
+		if key in ["stop","cycle"]: continue
+		if key!="drink" and s.safe and s.practice<=0 and not (s.chapter==1 and npc==3 and not s.trained): continue
+		var label=entry[2]+"   ·   "+shortcut(key)+"   ·   "+entry[3]
+		if key=="cut": label+="   ·   "+("Seria aktywna" if s.focus>=0 else ("Autoatak po trafieniu" if auto_enabled else "Autoatak wyłączony"))
+		var cooldown=entry[4]
+		var remaining=s.cd[entry[6]]/cooldown if cooldown>0 else 0.
+		var amount=count_item(quick) if key=="drink" and quick!=17 else 0
+		options.append([key,entry[1],label,remaining,amount,shortcut(key) if key in ["heavy","drink"] else ""])
 	for i in options.size():
 		options[i].append(Rect2(640-options.size()*30+60*i,638,54,54))
 	result.append_array(options)
@@ -1163,7 +1211,6 @@ func mouse_hud(e):
 		raising=false
 		return false
 	if mode=="hud" and not cursor:
-		if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED: trigger("cut")
 		return true
 	for entry in buttons():
 		if entry[6].has_point(e.position):
@@ -1600,3 +1647,38 @@ func draw_upgrade():
 		panel(x,y,300,67,Color("04111dfc"))
 		txt(C.title(k,rank)+(" · maksimum" if rank==C.CHANCES.size() else ""),x,y+25,15,color(k),300)
 		txt(C.detail(k,rank),x,y+50,13,WHITE,300)
+
+func combat_entries(s):
+	var rows=[]
+	var k=s.gear[0]
+	if k:
+		rows.append(["cut",k,"Cięcie","Seria 3 ciosów",C.WEAPONS[k][2],C.WEAPONS[k][4],0])
+		if s.level>=2: rows.append(["heavy","heavy","Ciężki atak","Łamie gardę",3.8,24,1])
+	rows.append(["dodge","dodge","Unik","Unikasz ciosu",2.3,16 if s.pathway==2 else 22,2])
+	if s.gear[2]==9: rows.append(["guard",9,"Blok tarczą","Z przodu −%d%%"%s.reduction,0,6 if s.pathway==1 else 10,-1])
+	if count_item(quick)>0:
+		rows.append(["drink",quick,info(quick)[0],"30% HP w 2,5 s" if quick==17 else "+%d najedzenia"%C.FOOD[quick],90. if quick==17 else 0.,0,3])
+	rows.append(["cycle","hero","Wybór celu","Wskaż kolejnego wroga",0,0,-1])
+	rows.append(["stop","skills","Przerwij serię","Zatrzymaj autoatak",0,0,-1])
+	return rows
+
+func draw_skills():
+	var rows=combat_entries(stats)
+	for i in rows.size():
+		var entry=rows[i]
+		var x=266+378*(i%2)
+		var y=162+58*(i/2)
+		panel(x,y,370,54)
+		var rect=Rect2(x+5,y+5,44,44)
+		if entry[1] is int: icon(entry[1],rect.position,44)
+		else:
+			if not art.has(entry[1]): art[entry[1]]=load("res://assets/hud/"+entry[1]+".png")
+			draw_texture_rect(art[entry[1]],rect,false)
+		txt(entry[2],x+54,y+21,15,GOLD)
+		txt(shortcut(entry[0]),x+293,y+21,14,WHITE,72)
+		var text=entry[3]
+		if entry[4]: text+=" · odnowa %.2f s"%entry[4]
+		if entry[5]: text+=" · %d WYT"%entry[5]
+		if entry[0]=="guard": text+=" + 4/s"
+		txt(text,x+54,y+42,12,WHITE)
+	txt("Przypisz zapas   ·   "+shortcut("drink") if stats.bag.any(func(k): return k==17 or k in C.FOOD) else "Brak zapasów w torbie",260,414,15,GOLD,760)

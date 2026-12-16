@@ -6,12 +6,11 @@ const TEXT=["Twoja sakwa nosi znak poczty. Żurawie zniknęły, a ich ostatni li
 const FOES = ["Wolf","Goblin","Bones"]
 const NAMES = ["Wilk mgielny","Goblin tarniny","Strażnik ruin"]
 const HP=[145,210,320]
-const WIND=[.45,.65,.9]
+const Threat=preload("res://scripts/threat.gd")
 const PERIOD=[2.1,2.4,2.8]
 const CHASE=[4.8,3.8,3.1]
 const RESPAWN=[[60,90],[90,150],[120,180]]
 const POWER=[13,17,23]
-const REACH=[2.6,2.15,2.8]
 const LEVEL=[1,3,5]
 var routes=preload("res://scripts/routes.gd").new()
 var mobs=[]
@@ -23,7 +22,7 @@ func _init():
 		var k=i/5
 		var point=[Vector2(0,-25),Vector2(-10,-24),Vector2(10,-25),Vector2(-15,-34),Vector2(13,-35),Vector2(0,20),Vector2(-10,26),Vector2(11,26),Vector2(-5,36),Vector2(7,39),Vector2(-4,-42),Vector2(6,-43)][i]
 		var p=Vector3(point.x,0,point.y)
-		mobs.append({"kind":k,"p":p,"home":p,"hp":HP[k],"max":HP[k],"yaw":0.,"walk":false,"wind":0.,"guard":false,"hit":0.,"fade":0.})
+		mobs.append({"kind":k,"p":p,"home":p,"hp":HP[k],"max":HP[k],"yaw":0.,"walk":false,"wind":0.,"recover":0.,"move_id":-1,"serial":0,"zone":[],"guard":false,"hit":0.,"fade":0.})
 		assists.append({})
 		senses.append({"lost":0.,"heal":0.,"timer":0.,"target":0,"return":false,"respawn":0.,"alert":0.,"retreat":0.,"used":false,"holds":0.,"idle":0.})
 
@@ -251,6 +250,9 @@ func defeat(i):
 	ai.idle=0.
 	ai.respawn=randf_range(RESPAWN[k][0],RESPAWN[k][1])
 	m.fade=1.
+	m.zone=[]
+	m.recover=0.
+	m.move_id=-1
 	m.wind=0.
 	m.walk=false
 	m.guard=false
@@ -327,7 +329,8 @@ func tick(dt,actors):
 
 func hurt(m,victim,body):
 	var v=body.position-m.p
-	if routes.safe(body.position) or v.length()>REACH[m.kind] or not facing(m.yaw,v,.5) or not routes.clear(m.p,body.position): return
+	var zone=m.zone if m.move_id>=0 else [Threat.outline([0,2,4][m.kind],Vector2(m.p.x,m.p.z),m.yaw)]
+	if victim.hp<=0 or routes.safe(body.position) or not Threat.inside(zone,body.position) or not routes.clear(m.p,body.position): return
 	if victim.roll>.075: return
 	var damage=POWER[m.kind]
 	if victim.gear[2]==9 and victim.block and facing(body.facing,-v,.35):
@@ -368,14 +371,17 @@ func brain(i,dt,actors):
 			ai.target=0
 			ai["return"]=false
 		return
+	if m.recover>0:
+		m.recover=maxf(0,m.recover-dt)
+		return
 	if m.wind>0:
 		m.wind=maxf(0,m.wind-dt)
-		if k==0 and m.wind<.16:
-			var leap=m.p+forward(m.yaw)*.08
-			if actors.has(ai.target) and leap.distance_to(actors[ai.target].position)>1.52 and routes.clear(m.p,leap,.18) and not routes.safe(leap) and leap.distance_to(m.home)<15: m.p=leap
-		if m.wind<=0 and actors.has(ai.target) and users[ai.target].hp>0:
-			hurt(m,users[ai.target],actors[ai.target])
-			if k==2: ai.holds=1.15
+		if m.wind<=0 and m.move_id>=0:
+			for id in actors:
+				if users.has(id): hurt(m,users[id],actors[id])
+			m.recover=Threat.MOVES[m.move_id][3]
+			m.zone=[]
+			if k==2: ai.holds=1.15+m.recover
 		return
 	m.guard=ai.holds>0
 	var previous=ai.target
@@ -440,9 +446,12 @@ func brain(i,dt,actors):
 		elif d<1.38 and ai.timer>0:
 			goal=m.p-v.normalized()*.58
 			speed=2.
-		elif d<REACH[k]-.15 and routes.clear(m.p,goal):
+		elif d<Threat.MOVES[Threat.choose(k,d,m.move_id)][4]-.14 and routes.clear(m.p,goal):
 			if ai.timer<=0 and not m.guard:
-				m.wind=WIND[k]
+				m.move_id=Threat.choose(k,d,m.move_id)
+				m.zone=Threat.area(m.move_id,m.p,m.yaw,routes)
+				m.serial+=1
+				m.wind=Threat.duration(m.move_id)
 				ai.timer=PERIOD[k]
 			elif k==1 and ai.timer>.6:
 				goal=m.p+Vector3(v.z,0,-v.x).normalized()

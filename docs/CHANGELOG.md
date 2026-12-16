@@ -33,3 +33,7 @@ Pięć profesji i pięć dobrowolnych zleceń. Zachodni szlak ze sztolnią, oboz
 
 - Krwawnik Malwy rośnie przy wschodniej krawędzi północnej bramy. Zbiory i czas odnowienia bez zmian.
 - Warsztat Ruty pozwala poświęcić kopię wyposażenia na próbę +1 do +4 z szansami 100%, 95%, 90% i 85%. Ulepszenia przetrwają zmianę slotu i logowanie.
+
+### 2026-12-16
+- Wilki, gobliny i strażnicy sygnalizują po dwa ataki. Strefa pozostaje nieruchoma do kontaktu, po którym przeciwnik potrzebuje czasu na powrót do ruchu.
+- Umiejętności i podpowiedzi paska akcji czytają skróty z InputMap. Sprzedaż można zatwierdzić i anulować myszą. Warsztat i ulepszanie są dostępne bezpośrednio u Ruty.

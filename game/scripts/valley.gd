@@ -20,6 +20,7 @@ var last_chat={}
 var last_action={}
 var private_cache={}
 var private_state={}
+var probe_side=false
 var trial=1 if "--goblin" in args else (2 if "--guardian" in args else 0)
 var elapsed := 0.0
 
@@ -120,7 +121,22 @@ func join(id):
 			if i!=5*trial:
 				realm.mobs[i].p=Vector3(35,0,35)
 				realm.mobs[i].home=Vector3(35,0,35)
-	if testing and "--living" in args:
+	if testing and "--danger" in args:
+		body.position=realm.mobs[5*trial].home+Vector3(0,.1,1.78 if trial!=1 else 2.45)
+		realm.senses[5*trial].timer=2.3
+		if "--near" in args:
+			body.position=realm.mobs[5*trial].home+Vector3(0,.1,1.52)
+			realm.mobs[5*trial].move_id=[1,2,4][trial]
+	elif testing and "--interaction-test" in args:
+		body.position=Realm.POS[2]+Vector3.BACK*1.5
+		var u=realm.users[id]
+		u.chapter=4
+		u.gear[2]=9
+		u.xp=480
+		realm.recalc(u)
+		realm.give(u,17)
+		realm.give(u,18,3)
+	elif testing and "--living" in args:
 		body.position=Vector3(-35.1,.1,-15)
 		if "--pine" in args: body.position=Vector3(-17,.1,12.25)
 		if "--seam" in args: body.position=Vector3(-52.28,.1,-9)
@@ -276,9 +292,10 @@ func _physics_process(delta):
 	terrain.observer=visuals[me]
 	view.follow(visuals[me].position)
 	var move: Vector2 = view.direction()
+	if testing and probe_side: move=Vector2.RIGHT
 	var sprint := Input.is_key_pressed(KEY_SHIFT)
 	var jump := Input.is_key_pressed(KEY_SPACE)
-	if testing and (trial or "--wolf" in args):
+	if testing and (trial or "--wolf" in args) and "--danger" not in args:
 		trial_join(visuals[me].position)
 		return
 	if "--journey" in args:
@@ -307,7 +324,7 @@ func _physics_process(delta):
 			print("PASS ",me," ",walked," ",jumped)
 			get_tree().quit()
 	var control=hud.mode=="hud" and not hud.cursor
-	intent.rpc_id(1,move if control else Vector2.ZERO,sprint and control,jump and control,control and (hud.raising or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)),view.yaw+PI)
+	intent.rpc_id(1,move if control else Vector2.ZERO,sprint and control,jump and control,control and (hud.raising or Input.is_action_pressed("courier_guard")),view.yaw+PI)
 
 func connected():
 	hud.online=true
@@ -435,6 +452,9 @@ func populate():
 		model.set_meta("anim",player)
 		for anim in ["Walk","Idle","Guard"]:
 			player.get_animation(anim).loop_mode=Animation.LOOP_LINEAR
+		var area=Realm.Threat.new()
+		add_child(area)
+		model.set_meta("area",area)
 		beasts.append(model)
 	for item in beasts+villagers: item.visible=false
 
@@ -493,7 +513,14 @@ func update_realm(s,mobs):
 		n.position=m.p
 		n.rotation.y=m.yaw
 		n.position.y=-.49*(1.-m.fade) if m.hp==0 and not s.remains.has(1000+i) else 0.
-		if m.wind>0 and m.kind==0: n.position.y+=.32*sin(PI*m.wind/Realm.WIND[0])
+		n.get_meta("area").show_attack(m,terrain)
+		if m.move_id>=0 and m.hp>0 and (m.wind>0 or m.recover>0):
+			var move=Realm.Threat.MOVES[m.move_id]
+			var release=clampf(1.-m.wind/move[2],0.,1.)
+			var extension=release if m.wind>0 else m.recover/move[3]
+			var travel=[.24,1.52,.68,.16,.28,0.][m.move_id]
+			n.position+=Vector3(sin(m.yaw),0,cos(m.yaw))*travel*smoothstep(0.,1.,extension)
+			if m.move_id==1: n.position.y+=.37*sin(PI*release)
 		n.get_meta("tag").text=Realm.NAMES[m.kind]+"  •  "+str(Realm.LEVEL[m.kind])+"    "+str(m.hp)+" / "+str(m.max)
 		var bar=n.get_meta("bar")
 		var show_label=i!=hud.target and me.position.distance_to(m.p)<8. and m.hp>0
@@ -505,15 +532,26 @@ func update_realm(s,mobs):
 		var action="Walk" if m.walk else "Idle"
 		if m.guard: action="Guard"
 		if m.hit>0: action="Hurt"
-		if m.wind>0: action="Strike"
 		if m.hp<=0: action="Fall"
 		var was=n.get_meta("clip","")
-		var follow_through=was=="Strike" and player.is_playing() and action in ["Idle","Walk","Guard"]
-		if was!=action and not follow_through:
+		if m.move_id>=0 and m.hp>0 and (m.wind>0 or m.recover>0):
+			var move=Realm.Threat.MOVES[m.move_id]
+			action=move[0]
+			if was!=action:
+				n.set_meta("clip",action)
+				player.play(action,.055)
+			var frame=1.-.25*m.recover/move[3]
+			if m.wind>move[2]: frame=.5*(1.-(m.wind-move[2])/move[1])
+			elif m.wind>0: frame=.75-.25*m.wind/move[2]
+			var speed=.25/move[3]
+			if m.wind>0: speed=.5/move[1] if m.wind>move[2] else .25/move[2]
+			player.speed_scale=speed
+			if was!=action or absf(player.current_animation_position-frame*player.current_animation_length)>.045:
+				player.seek(frame*player.current_animation_length,true)
+		elif was!=action:
+			player.speed_scale=1.
 			n.set_meta("clip",action)
-			var rate={"Strike":.75/Realm.WIND[m.kind],"Hurt":5.,"Fall":1.35}.get(action,1.)
-			player.play(action,.052,rate)
-			if action=="Strike": player.seek(.75*(1.-m.wind/Realm.WIND[m.kind]),true)
+			player.play(action,.065,{"Hurt":5.,"Fall":1.35}.get(action,1.))
 	var piles={}
 	for d in s.loot:
 		var point=d[0]
@@ -556,6 +594,61 @@ func gallery():
 		await get_tree().create_timer(.4).timeout
 		print("RETURN ",hud.mode," ",hud.online)
 		get_tree().quit(0 if hud.mode=="home" and hud.online else 1)
+		return
+	if "--danger" in args:
+		hud.play()
+		view.pitch=-.48
+		var index=5*trial
+		while hud.mobs.is_empty() or hud.mobs[index].wind<.64: await get_tree().process_frame
+		var m=hud.mobs[index]
+		var hp=hud.stats.hp
+		await get_tree().create_timer(.29).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../logs/danger"+str(trial)+("near" if "--near" in args else "")+".png"))
+		if trial==1:
+			probe_side=true
+			await get_tree().create_timer(.09).timeout
+		var event=InputEventKey.new()
+		event.keycode=KEY_Q
+		event.pressed=true
+		hud._input(event)
+		var began=hud.stats.now
+		while hud.stats.cd[2]<=0. and hud.stats.now-began<.65: await get_tree().process_frame
+		probe_side=false
+		print("DODGE ",hud.stats.cd[2]," delta ",hud.stats.now-began," phase ",hud.mobs[index].wind)
+		assert(hud.stats.cd[2]>0.)
+		await get_tree().create_timer(1.35).timeout
+		assert(not Realm.Threat.inside(m.zone,hud.hero))
+		assert(hud.stats.hp==hp and not beasts[index].get_meta("area").visible)
+		print("PASS telegraph and dodge ",m.move_id)
+		get_tree().quit()
+		return
+	if "--interaction-test" in args:
+		hud.play()
+		await get_tree().create_timer(1.3).timeout
+		hud.show_page("skills")
+		await photo("bindings")
+		hud.show_page("sale")
+		var slot=hud.stats.bag.find(18)
+		var row=[18,3,slot,0]
+		hud.ask_sale(row)
+		await photo("saleConfirm")
+		await pointer_press(hud.sale_buttons[1])
+		assert(not hud.confirm and hud.stats.qty[slot]==3)
+		hud.ask_sale(row)
+		await pointer_press(hud.sale_buttons[0])
+		await get_tree().create_timer(.4).timeout
+		assert(hud.stats.qty[slot]==2)
+		var command=InputEventKey.new()
+		command.pressed=true
+		for key in [KEY_ESCAPE,KEY_ENTER]:
+			hud.ask_sale(row)
+			command.keycode=key
+			hud._input(command)
+			await get_tree().create_timer(.33).timeout
+			assert(not hud.confirm and hud.stats.qty[slot]==(2 if key==KEY_ESCAPE else 1))
+		print("PASS sale and cancel via mouse and keyboard")
+		get_tree().quit()
 		return
 	if "--living" in args:
 		hud.play()
@@ -620,6 +713,18 @@ func gallery():
 		hud.play()
 		await get_tree().create_timer(1.5).timeout
 		assert(hud.npc==1 and hud.stats.offer.size()==3)
+		if "--smith-options" in args:
+			for name_text in ["Warsztat","Ulepszanie"]:
+				hud.show_page("talk")
+				await photo("smith_options")
+				for btn in hud.get_children():
+					if btn is Button and btn.text==name_text:
+						await pointer_press(btn)
+						break
+				assert(hud.mode==("forge" if name_text=="Warsztat" else "upgrade"))
+			print("PASS smith options")
+			get_tree().quit()
+			return
 		hud.show_page("forge")
 		if "--upgrade-test" in args:
 			hud.show_page("upgrade")
@@ -859,6 +964,16 @@ func later_photo():
 	await get_tree().create_timer(2.5).timeout
 	await photo("contact"+str(trial))
 	if "--preview-foe" in args: get_tree().quit()
+
+func pointer_press(btn):
+	await get_tree().process_frame
+	for pressed in [true,false]:
+		var click=InputEventMouseButton.new()
+		click.button_index=MOUSE_BUTTON_LEFT
+		click.position=btn.get_global_rect().get_center()
+		click.pressed=pressed
+		get_viewport().push_input(click,true)
+		await get_tree().process_frame
 
 func click_panel(point):
 	var event=InputEventMouseButton.new()

@@ -1,0 +1,110 @@
+extends MeshInstance3D
+
+# Wind-up, release to contact, recovery. Length in metres, half-angle or half-width.
+const MOVES=[
+	["Strike",.72,.15,.41,2.24,68.],
+	["Pounce",.94,.23,.55,3.55,.76],
+	["Lunge",.87,.19,.52,3.32,.62],
+	["Strike",.78,.17,.47,2.17,58.],
+	["Strike",1.14,.24,.68,2.92,49.],
+	["Sweep",1.32,.26,.74,2.55,180.]]
+const LINE=[1,2]
+
+static func choose(kind,distance,previous):
+	match kind:
+		0: return 1 if distance>2.05 and previous!=1 else 0
+		1: return 3 if distance<1.6 and previous==2 else 2
+		_: return 5 if distance<2.1 and previous!=5 else 4
+
+static func duration(id):
+	return MOVES[id][1]+MOVES[id][2]
+
+static func outline(id,origin,yaw):
+	var length=MOVES[id][4]
+	var width=MOVES[id][5]
+	var points=PackedVector2Array()
+	if id in LINE:
+		points=PackedVector2Array([Vector2(-width,0),Vector2(width,0),Vector2(width,length),Vector2(-width,length)])
+	else:
+		var steps=48 if width==180 else 24
+		if width<180: points.append(Vector2.ZERO)
+		for j in range(steps+int(width<180)):
+			points.append(Vector2.DOWN.rotated(deg_to_rad(width*(2.*j/steps-1.)))*length)
+	for j in points.size(): points[j]=origin+points[j].rotated(-yaw)
+	return points
+
+static func subtract(parts,mask):
+	var result=[]
+	for part in parts:
+		result.append_array(Geometry2D.clip_polygons(part,mask))
+	return result
+
+# Freeze visibility as well as aim. The server sends these exact polygons to clients.
+static func area(id,p,yaw,routes):
+	var center=Vector2(p.x,p.z)
+	var parts=[outline(id,center,yaw)]
+	var size=MOVES[id][4]+1.
+	for rect in routes.obstacles:
+		if not rect.grow(size).has_point(center): continue
+		var shadow=PackedVector2Array()
+		for q in [rect.position,rect.end,Vector2(rect.position.x,rect.end.y),Vector2(rect.end.x,rect.position.y)]:
+			shadow.append(q)
+			shadow.append(q+(q-center).normalized()*32.)
+		var hull=Geometry2D.convex_hull(shadow)
+		hull.resize(hull.size()-1)
+		parts=subtract(parts,hull)
+	if absf(p.x)<18 and absf(p.z)<20: parts=subtract(parts,routes.village)
+	return parts
+
+static func inside(parts,p):
+	for part in parts:
+		if Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),part): return true
+	return false
+
+var stamp=-1
+var tint=StandardMaterial3D.new()
+
+func _ready():
+	tint.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	tint.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	tint.cull_mode=BaseMaterial3D.CULL_DISABLED
+	tint.vertex_color_use_as_albedo=true
+	tint.render_priority=2
+	material_override=tint
+	cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	hide()
+
+func vertex(st,p,terrain,color):
+	st.set_color(color)
+	st.add_vertex(Vector3(p.x,terrain.elevation(p.x,p.y)+.049,p.y))
+
+func triangle(st,a,b,c,terrain,color):
+	if maxf(a.distance_squared_to(b),maxf(b.distance_squared_to(c),c.distance_squared_to(a)))>.48:
+		var ab=(a+b)*.5
+		var bc=(b+c)*.5
+		var ca=(c+a)*.5
+		triangle(st,a,ab,ca,terrain,color)
+		triangle(st,ab,b,bc,terrain,color)
+		triangle(st,ca,bc,c,terrain,color)
+		triangle(st,ab,bc,ca,terrain,color)
+		return
+	for p in [a,b,c]: vertex(st,p,terrain,color)
+
+func show_attack(m,terrain):
+	visible=m.hp>0 and m.wind>0 and not m.zone.is_empty()
+	if not visible: return
+	tint.albedo_color=Color(1.,1.,1.,.68+.32*(1.-m.wind/duration(m.move_id)))
+	if stamp==m.serial: return
+	stamp=m.serial
+	var st=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for poly in m.zone:
+		var ids=Geometry2D.triangulate_polygon(poly)
+		for i in range(0,ids.size(),3):
+			triangle(st,poly[ids[i]],poly[ids[i+1]],poly[ids[i+2]],terrain,Color(1.,.18,.065,.37))
+		for j in poly.size():
+			var a=poly[j]
+			var b=poly[(j+1)%poly.size()]
+			var side=(b-a).normalized().orthogonal()*.034
+			for p in [a-side,a+side,b+side,a-side,b+side,b-side]: vertex(st,p,terrain,Color(1.,.57,.17,.96))
+	mesh=st.commit()

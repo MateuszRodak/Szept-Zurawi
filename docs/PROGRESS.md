@@ -28,3 +28,7 @@ check_trades.gd sprawdza m.in. wyłączność, przerwania i produkcję. check_ma
 Weryfikacja w Godot 4.8 przez check_crosscut, check_immersion, check_mastery, check_trades, tools/forge.sh i tools/living.sh (bez argumentów, --seam, --pine). Widoki klienta w logs/dispatch07.png, seam07.png, pine07.png, cut07.png, pinned07.png. Paczka builds/Szept.pck przez build.sh.
 
 Ulepszanie u Ruty • Dwa identyczne egzemplarze na tym samym stopniu, główny z torby lub założony, drugi tylko z torby. SAVE_FIELDS przechowuje ranks (30+11) i smith_seq. Stare zapisy otrzymują zera. CHANCES oraz STEPS są w catalog.gd. Test check_temper.gd sprawdza sukces, porażkę, duplikat, błąd zapisu, zamiany, porównanie i statystyki. tools/temper.sh potwierdził próbę przez ENet. Sprawdzono grafiki w logs/upgrade_before.png, upgrade_after.png, upgrade_bag.png i herb.png. Zbudowano paczkę.
+
+### 2026-12-16 — Czytelność walki
+Serwer ustala wielokąty zagrożenia na początku przygotowania i przesyła je klientom. Parametry i wybór ataku są w game/scripts/threat.gd. Nowe klipy pochodzą z blender/scripts/bestiary.py.
+Sprawdzono check_threat, check_focus, tools/focus.sh, eksport PCK oraz lokalne próby tools/reaction.sh z --wolf, --goblin i --guardian (każdy z --danger oraz wariantem z dodatkowym --near). We wszystkich sześciu przypadkach udało się uniknąć trafienia. Próby sprzedaży myszą i klawiaturą oraz otwarcia obu paneli Ruty przeszły. Nie badano opóźnień sieci zdalnej.
