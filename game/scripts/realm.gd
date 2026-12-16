@@ -226,6 +226,7 @@ func strike(id,body):
 		else:
 			dmg=maxi(1,dmg/4)
 			note(id,"Garda • obejdź cel lub użyj ciężkiego ciosu")
+	dmg=Book.damage(dmg,u.bestiary,m.kind)
 	u.peace=5.
 	m.hp=maxi(0,m.hp-dmg)
 	m.hit=.16
@@ -267,6 +268,7 @@ func defeat(i):
 		var drops=C.roll(k)
 		spawn_loot(id,m.p,drops)
 		progress(id,[1,3,4][k])
+		note(id,Book.award(users[id].bestiary,k))
 		save_user(id)
 	if skinner: carcasses[1000+i]=[m.p,skinner,now+52.]
 	assists[i].clear()
@@ -333,6 +335,7 @@ func hurt(m,victim,body):
 	if victim.hp<=0 or routes.safe(body.position) or not Threat.inside(zone,body.position) or not routes.clear(m.p,body.position): return
 	if victim.roll>.075: return
 	var damage=POWER[m.kind]
+	if m.move_id>=0 and Threat.TIER[m.move_id]==2: damage=roundi(damage*1.35)
 	if victim.gear[2]==9 and victim.block and facing(body.facing,-v,.35):
 		victim.sp=maxf(0,victim.sp-(6 if victim.pathway==1 else 10))
 		victim.rest=.65
@@ -446,9 +449,9 @@ func brain(i,dt,actors):
 		elif d<1.38 and ai.timer>0:
 			goal=m.p-v.normalized()*.58
 			speed=2.
-		elif d<Threat.MOVES[Threat.choose(k,d,m.move_id)][4]-.14 and routes.clear(m.p,goal):
+		elif d<Threat.MOVES[Threat.choose(k,d,m.move_id,m.serial)][4]-.14 and routes.clear(m.p,goal):
 			if ai.timer<=0 and not m.guard:
-				m.move_id=Threat.choose(k,d,m.move_id)
+				m.move_id=Threat.choose(k,d,m.move_id,m.serial)
 				m.zone=Threat.area(m.move_id,m.p,m.yaw,routes)
 				m.serial+=1
 				m.wind=Threat.duration(m.move_id)
@@ -520,3 +523,16 @@ func produce(id,recipe,amount,owner):
 	u.qty=draft.qty
 	save_user(id)
 	note(id,owner+" • "+C.named(item,amount))
+
+# Never alter the shared polygons used by hurt() while tailoring a snapshot.
+func observed_mobs(id):
+	var counts=users[id].bestiary
+	var result=mobs.duplicate()
+	for i in mobs.size():
+		var m=mobs[i]
+		if m.zone.is_empty() or m.move_id<0: continue
+		var required=Book.UNLOCK[Threat.TIER[m.move_id]]
+		if Book.level(counts[Book.FAMILY[m.kind]])<required:
+			result[i]=m.duplicate()
+			result[i].zone=[]
+	return result

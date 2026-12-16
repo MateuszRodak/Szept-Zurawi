@@ -66,7 +66,7 @@ def export(name,h):
     arm.animation_data_create()
     scene.frame_start=1;scene.frame_end=25
     wolf=name=='Wolf'
-    for title in ['Idle','Walk','Strike','Guard','Hurt','Fall',{'Wolf':'Pounce','Goblin':'Lunge','Bones':'Sweep'}[name]]:
+    for title in ['Idle','Walk','Strike','Guard','Hurt','Fall',{'Wolf':'Pounce','Goblin':'Lunge','Bones':'Sweep'}[name],{'Wolf':'Maul','Goblin':'Cleave','Bones':'Pierce'}[name]]:
         action=b.data.actions.new(title)
         action.use_fake_user=True
         arm.animation_data.action=action
@@ -129,6 +129,26 @@ def export(name,h):
                     if k.startswith('Joint_Arm'):a=-1.04*(draw+hit);y=side*(-1.16*draw+.52*hit)
                     if k=='ForeR':a=-.29*draw
                     if k.startswith('Joint_Leg'):y=side*.19*(draw+hit)
+                if title=='Maul':
+                    if k=='Spine':z=.46*draw-.51*hit;a=-.2*draw+.26*hit
+                    if k=='Neck':z=.73*draw-.77*hit;a=-.46*draw+.26*hit
+                    if k=='Jaw':a=.72*draw+.21*hit
+                    if k.startswith('Joint'):a=side*(.29*draw-.32*hit)
+                    if k=='Tail':y=-.91*draw+.69*hit
+                if title=='Cleave':
+                    if k=='Spine':a=-.49*draw+.62*hit;z=.16*draw-.18*hit
+                    if k=='Neck':a=.37*draw-.16*hit
+                    if k.startswith('Joint_Arm'):a=(-2.61*draw-.65*hit) if side>0 else (-1.68*draw+.44*hit)
+                    if k.startswith('Fore'):a=-.6*draw
+                    if k.startswith('Joint_Leg'):a=.34*side*hit-.42*draw
+                    if k.startswith('Calf'):a=.74*draw
+                if title=='Pierce':
+                    if k=='Spine':z=.68*draw-.65*hit;a=.28*hit
+                    if k=='Neck':z=-.52*draw+.37*hit
+                    if k.startswith('Joint_Arm'):a=(-.26*draw-1.42*hit) if side>0 else (-1.24*draw+.53*hit)
+                    if k=='ForeR':a=-1.52*draw
+                    if k.startswith('Joint_Leg'):a=side*(.19*draw+.48*hit)
+                    if k.startswith('Calf'):a=.37*draw
                 if title=='Guard':
                     if k.startswith('Joint_Arm'):a=-1.05;y=side*.36
                     if k=='Neck':a=.23+.02*wave

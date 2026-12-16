@@ -289,6 +289,14 @@ func show_page(next):
 				button("Stół i narzędzia" if npc==1 else "Kuchnia",324,475,245,open_trade.bind(2 if npc==1 else 3,0))
 			if npc!=0: button("Zlecenia",580,475,172,open_trade.bind(4,0))
 			button("Do zobaczenia",766,475,195,show_page.bind("hud"))
+		"bestiary":
+			for i in R.Book.NAMES.size():
+				var pick=button(R.Book.NAMES[i],280,183+107*i,219,select_family.bind(i),family==i,91)
+				pick.icon=load("res://assets/faces/"+R.Book.PORTRAITS[i]+".png")
+				pick.expand_icon=true
+				pick.add_theme_constant_override("icon_max_width",62)
+				pick.add_theme_font_size_override("font_size",17)
+			button("Wróć",535,569,210,show_page.bind("hud"))
 		"skills":
 			var index=0
 			for item in [17]+C.FOOD.keys():
@@ -625,9 +633,10 @@ func _draw():
 		if mode in ["bag","hero"]: panel(132,83,1016,554,Color("071722f9"))
 		else: panel(245,83,790,554,Color("071722f9"))
 		draw_line(Vector2(340,155),Vector2(940,155),Color("997647"))
-		txt({"trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":"Dolina Mgieł","quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
+		txt({"bestiary":"Bestiariusz","trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":"Dolina Mgieł","quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
 		match mode:
 			"trades": draw_trades()
+			"bestiary": draw_bestiary()
 			"skills":
 				draw_skills()
 			"help":
@@ -1134,7 +1143,7 @@ func dialogue():
 var raising=false
 var art={}
 var quick=17
-const NAV=[["trades","Profesje",""],["bag","Ekwipunek","I"],["hero","Postać","C"],["quests","Dziennik","J"],["map","Mapa","M"],["skills","Umiejętności","K"],["forge","Warsztat Ruty","B"],["settings","Ustawienia","F9"]]
+const NAV=[["bestiary","Bestiariusz",""],["trades","Profesje",""],["bag","Ekwipunek","I"],["hero","Postać","C"],["quests","Dziennik","J"],["map","Mapa","M"],["skills","Umiejętności","K"],["forge","Warsztat Ruty","B"],["settings","Ustawienia","F9"]]
 
 func count_item(k):
 	var total=0
@@ -1187,7 +1196,9 @@ func strips():
 		panel(pos.x,pos.y,size_px,size_px,Color("177568") if chosen else (Color("965c32") if pressed else (Color("386072") if over else INK)))
 		var pad=6 if pressed else (2 if over else 4)
 		var image_key=entry[1]
-		if image_key is int:
+		if image_key is String and image_key=="bestiary":
+			portrait(rect.get_center(),size_px*.35,"Wolf")
+		elif image_key is int:
 			icon(image_key,pos+Vector2.ONE*pad,size_px-pad*2)
 		else:
 			if not art.has(image_key): art[image_key]=load("res://assets/hud/"+image_key+".png")
@@ -1757,3 +1768,43 @@ func draw_skills():
 		if entry[0]=="guard": text+=" + 4/s"
 		txt(text,x+54,y+42,12,WHITE)
 	txt("Przypisz zapas   ·   "+shortcut("drink") if stats.bag.any(func(k): return k==17 or k in C.FOOD) else "Brak zapasów w torbie",260,414,15,GOLD,760)
+
+var family=0
+func select_family(index):
+	family=index
+	show_page("bestiary")
+
+func draw_bestiary():
+	var kills=stats.bestiary[family]
+	var rank=R.Book.level(kills)
+	var current=R.Book.threshold(rank)
+	var next=R.Book.threshold(rank+1)
+	var capped=rank==R.Book.CAP
+	panel(524,183,473,151,Color("122c36"))
+	portrait(Vector2(598,257),54,R.Book.PORTRAITS[family])
+	txt(R.Book.SPECIALTY[family],678,218,23,GOLD,-1,true)
+	txt("Poziom %d    •    Pokonano %d"%[rank,kills],678,245,16,WHITE)
+	var xp_label="Mistrzostwo" if capped else "%d / %d PD"%[kills*R.Book.XP-current,next-current]
+	meter(678,258,295,19,100. if capped else 100.*(kills*R.Book.XP-current)/(next-current),"28746b",xp_label)
+	txt("Obrażenia  +%d%%"%R.Book.bonus(rank),678,308,16,Color("92e1b5"))
+	if not capped: txt("Dalej  +%d%%"%R.Book.bonus(rank+1),865,308,15,DIM)
+	txt("Widoczne strefy ataków",529,367,19,GOLD,-1,true)
+	for tier in 3:
+		var y=380+tier*54
+		var required=R.Book.UNLOCK[tier]
+		var known=rank>=required
+		var accent=Color("89e3bc") if known else DIM
+		var move=R.Threat.BY_FAMILY[family][tier]
+		panel(524,y,473,48,Color("153b3a") if known else Color("102330"))
+		var shape=R.Threat.outline(move,Vector2.ZERO,PI)
+		for j in shape.size():
+			shape[j]=Vector2(556,y+(24 if move==5 else 35))+shape[j]*6.4
+		draw_colored_polygon(shape,Color(accent,.48))
+		shape.append(shape[0])
+		draw_polyline(shape,accent,1.4,true)
+		txt(R.Threat.LABELS[move],588,y+21,16,WHITE)
+		txt(R.Book.ZONES[tier].capitalize(),588,y+39,13,DIM)
+		draw_texture(OPEN_LOCK if known else LOCKED,Vector2(826,y+13),accent)
+		txt("Widoczne" if known else "Od poz. %d"%required,857,y+30,15,accent)
+	txt("Za udział w pokonaniu",278,521,14,DIM,222)
+	txt("przeciwnika  +10 PD",278,542,15,GOLD,222)

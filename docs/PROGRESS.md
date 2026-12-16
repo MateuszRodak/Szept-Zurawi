@@ -36,3 +36,7 @@ Sprawdzono check_threat, check_focus, tools/focus.sh, eksport PCK oraz lokalne p
 ### 2026-12-16 — Wybór kuriera, interakcje i blokady Ruty
 Menu używa Avatar i lokalnego zapisu wybranej postaci. Maska locks dotyczy indeksów trzech projektów, zmiany podnoszą revision. Starsze zapisy domyślnie mają zero blokad. Rękawice (11) nie są warunkiem kampanii.
 Sprawdzono check_forge (zapis, powtórzenie żądania, pełna blokada, wykonanie zablokowanego wzoru), check_focus i tools/focus.sh. Próby tools/reaction.sh z --forge-test, --resources --hints i --resources --no-tool przeszły. Obejrzano podgląd kuriera, warsztat i stany rudy. Eksport PCK udany.
+
+### 2026-12-16 — Bestiariusz
+Serwer zapamiętuje indywidualne liczniki rodzin w bestiary. Poziom L od 2 × (L−1)² zwycięstw, limit 31. Poziomy 3/6/11 odsłaniają kolejne klasy stref. Wcześniejsze zapisy startują od zera bez rekonstrukcji z zadań. Przy nowych odmianach użyj Book.FAMILY. Strefy filtruje observed_mobs wyłącznie w kopii dla klienta.
+Sprawdzono check_bestiary (stary zapis, asysty, indywidualne widoki, premie, zapis), check_threat (9 obszarów), tools/reaction.sh --book i --danger z --wolf --strong --blind, --goblin --strong, --guardian oraz --guardian --pierce. Eksport PCK udany. Długoterminowy balans wymaga obserwacji w grze.

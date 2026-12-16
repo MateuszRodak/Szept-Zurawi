@@ -121,9 +121,14 @@ func join(id):
 			if i!=5*trial:
 				realm.mobs[i].p=Vector3(35,0,35)
 				realm.mobs[i].home=Vector3(35,0,35)
+	if testing and "--book" in args:
+		realm.users[id].bestiary=[137,0,500]
 	if testing and "--danger" in args:
+		if "--blind" not in args: realm.users[id].bestiary[trial]=201
+		if "--strong" in args: realm.mobs[5*trial].serial=3
 		body.position=realm.mobs[5*trial].home+Vector3(0,.1,1.78 if trial!=1 else 2.45)
 		realm.senses[5*trial].timer=2.3
+		if "--pierce" in args: body.position=realm.mobs[5*trial].home+Vector3(0,.1,3.05)
 		if "--near" in args:
 			body.position=realm.mobs[5*trial].home+Vector3(0,.1,1.52)
 			realm.mobs[5*trial].move_id=[1,2,4][trial]
@@ -267,7 +272,7 @@ func _physics_process(delta):
 			for id in actors:
 				var data=realm.users[id].duplicate()
 				var personal=realm.resource_state(id)
-				for field in ["ranks","smith_seq","skills","kit","orders","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
+				for field in ["bestiary","ranks","smith_seq","skills","kit","orders","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
 					personal[field]=data[field]
 					data.erase(field)
 				if private_cache.get(id)!=personal:
@@ -277,7 +282,7 @@ func _physics_process(delta):
 				data.obstructed=realm.obstructed_sites(id,actors[id].position,realm.routes)
 				data.now=realm.now
 				data.safe=realm.routes.safe(actors[id].position)
-				snapshot.rpc_id(id,var_to_bytes([states,data,realm.mobs]).compress(FileAccess.COMPRESSION_DEFLATE))
+				snapshot.rpc_id(id,var_to_bytes([states,data,realm.observed_mobs(id)]).compress(FileAccess.COMPRESSION_DEFLATE))
 			for event in realm.events:
 				if actors.has(event[0]): report.rpc_id(event[0],event)
 			realm.events.clear()
@@ -517,9 +522,13 @@ func update_realm(s,mobs):
 		n.get_meta("area").show_attack(m,terrain)
 		if m.move_id>=0 and m.hp>0 and (m.wind>0 or m.recover>0):
 			var move=Realm.Threat.MOVES[m.move_id]
+			if m.wind>0 and n.get_meta("warning",-1)!=m.serial:
+				n.set_meta("warning",m.serial)
+				if me.position.distance_to(m.p)<8.:
+					hud.sound(["growl","slash","ore"][m.kind],[1.,1.24,.71][Realm.Threat.TIER[m.move_id]])
 			var release=clampf(1.-m.wind/move[2],0.,1.)
 			var extension=release if m.wind>0 else m.recover/move[3]
-			var travel=[.24,1.52,.68,.16,.28,0.][m.move_id]
+			var travel=[.24,1.52,.68,.16,.28,0.,.39,.43,.74][m.move_id]
 			n.position+=Vector3(sin(m.yaw),0,cos(m.yaw))*travel*smoothstep(0.,1.,extension)
 			if m.move_id==1: n.position.y+=.37*sin(PI*release)
 		n.get_meta("tag").text=Realm.NAMES[m.kind]+"  •  "+str(Realm.LEVEL[m.kind])+"    "+str(m.hp)+" / "+str(m.max)
@@ -596,6 +605,17 @@ func gallery():
 		print("RETURN ",hud.mode," ",hud.online)
 		get_tree().quit(0 if hud.mode=="home" and hud.online else 1)
 		return
+	if "--book" in args:
+		hud.play()
+		await get_tree().create_timer(1.6).timeout
+		hud.trigger("bestiary")
+		await photo("bestiary")
+		assert(hud.stats.bestiary==[137,0,500])
+		hud.select_family(2)
+		await photo("known")
+		print("PASS bestiary")
+		get_tree().quit()
+		return
 	if "--danger" in args:
 		hud.play()
 		view.pitch=-.48
@@ -606,7 +626,10 @@ func gallery():
 		await get_tree().create_timer(.29).timeout
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../logs/danger"+str(trial)+("near" if "--near" in args else "")+".png"))
-		if trial==1:
+		assert(beasts[index].get_meta("area").visible==("--blind" not in args))
+		if "--strong" in args: assert(Realm.Threat.TIER[m.move_id]==2)
+		if "--pierce" in args: assert(m.move_id==8)
+		if trial==1 or "--pierce" in args:
 			probe_side=true
 			await get_tree().create_timer(.09).timeout
 		var event=InputEventKey.new()

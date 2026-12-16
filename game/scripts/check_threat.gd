@@ -11,7 +11,7 @@ func _initialize():
 	var u=r.users[1]
 	var v=r.users[2]
 	var origin=Vector3(0,0,20)
-	for id in 6:
+	for id in Move.MOVES.size():
 		var zone=Move.area(id,origin,0,r.routes)
 		assert(Move.inside(zone,origin+Vector3.BACK))
 		assert(not Move.inside(zone,origin+Vector3.BACK*4))
