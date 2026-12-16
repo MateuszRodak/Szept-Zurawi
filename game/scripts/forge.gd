@@ -59,3 +59,45 @@ static func draw(u):
 		chosen[j]=chosen[i]
 		chosen[i]=pinned[i]
 	return chosen
+
+# Success-only finishing materials keyed by equipment slot and target rank.
+# The same table drives the transaction, tracker, opportunity notice and preview.
+const FINISH={
+	0:{4:23,6:55,8:36,9:25}, # weapon
+	1:{4:35,6:55,8:36,9:56}, # chest
+	2:{4:45,6:35,8:55,9:36}, # shield
+	3:{4:35,6:55,8:36,9:56}, # helm
+	4:{4:23,6:22,8:36,9:25}, # gloves
+	5:{4:45,6:23,8:22,9:56}, # boots
+	6:{4:51,6:35,8:22,9:36}, # legs
+	7:{4:23,6:22,8:37,9:56}, # belt
+	8:{4:54,6:37,8:56,9:25}, # ring
+	9:{4:54,6:24,8:56,9:25}, # pendant
+	10:{4:51,6:22,8:37,9:25} # cloak
+}
+
+static func finish(k,rank):
+	return FINISH.get(C.D[k][1],{}).get(rank+1,0)
+
+static func supply(u,k):
+	var amount=u.stock[k]
+	for i in u.bag.size():
+		if u.bag[i]==k: amount+=u.qty[i]
+	return amount
+
+# A transfer within the player's own stock must never trigger a notice.
+static func opportunity(before,after):
+	if not before or after.chapter<2: return ""
+	var seen={}
+	var items=after.bag+after.gear
+	for i in items.size():
+		var k=items[i]
+		var rank=after.ranks[i]
+		if not k or rank<3: continue
+		var m=finish(k,rank)
+		if not m: continue
+		var key=k*10+rank
+		if seen.has(key) and seen[key]<30 and supply(before,m)==0 and supply(after,m)>0:
+			return "%s • Możesz ulepszyć: %s"%[C.D[m][0],C.title(k,rank+1)]
+		seen[key]=i
+	return ""

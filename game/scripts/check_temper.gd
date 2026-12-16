@@ -47,7 +47,30 @@ func _initialize():
 	for rank in range(1,10):
 		assert(r.give(u,1))
 		u.ranks[copy]=rank
+		var material=r.Forge.finish(1,rank)
+		if material:
+			var before=u.duplicate(true)
+			var original_seq=u.smith_seq
+			r.action(1,body,"upgrade",pair,original_seq)
+			assert(u==before)
+			u.stock[material]=1
+			assert(r.Forge.opportunity(before,u)!="")
+			assert(r.Forge.opportunity(u,u)=="")
+			r.deny=true
+			r.action(1,body,"upgrade",pair,original_seq)
+			assert(u.stock[material]==1 and u.bag[copy]==1 and u.ranks[30]==rank)
+			r.deny=false
+			r.win=false
+			r.action(1,body,"upgrade",pair,original_seq)
+			assert(u.stock[material]==1 and u.bag[copy]==0 and u.ranks[30]==rank)
+			r.win=true
+			assert(r.give(u,1))
+			u.ranks[copy]=rank
+			if rank==5:
+				u.stock[material]=0
+				assert(r.give(u,material))
 		r.action(1,body,"upgrade",pair,u.smith_seq)
+		if material: assert(r.Forge.supply(u,material)==0)
 		if rank<9: assert(r.last_chance==[100,95,90,85,80,75,70,65,60][rank])
 		assert(u.ranks[30]==mini(rank+1,9))
 		assert(u.bag[copy]==int(rank==9))
@@ -79,6 +102,9 @@ func _initialize():
 	for k in C.D.size():
 		if C.D[k][1]<0: continue
 		for rank in 9:
+			var material=r.Forge.finish(k,rank)
+			if rank in [3,5,7,8]: assert(C.material(material))
+			else: assert(not material)
 			assert(C.attributes(k,rank)!=C.attributes(k,rank+1),str(k))
 	print("PASS safe failure, stale request, self, unequal rank, +9 cap, save and equip, gear stats")
 	quit()

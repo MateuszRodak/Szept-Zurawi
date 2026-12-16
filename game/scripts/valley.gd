@@ -234,9 +234,10 @@ func join(id):
 		realm.give(hero,19)
 		realm.give(hero,23)
 		if "--upgrade-test" in args:
-			for k in [1,2,2,9,10,12,16,6]: realm.give(hero,k)
+			for k in [1,2,2,9,10,12,16,6,11,11]: realm.give(hero,k)
 			for i in 30:
 				if hero.bag[i]==2: hero.ranks[i]=2
+				if hero.bag[i]==11: hero.ranks[i]=8
 	elif testing and "--gear-test" in args:
 		body.position=Realm.POS[4]+Vector3.RIGHT*1.35
 		var hero=realm.users[id]
@@ -292,7 +293,9 @@ func intent(move: Vector2, sprint: bool, jump: bool, guard: bool, facing:float):
 
 @rpc("authority","call_remote","reliable",3)
 func pack_state(packet:PackedByteArray):
+	var previous=private_state
 	private_state=bytes_to_var(packet.decompress_dynamic(65536,FileAccess.COMPRESSION_DEFLATE))
+	hud.stock_changed(previous,private_state)
 	terrain.update_veins(private_state.get("veins",{}))
 	for n in private_state.get("patches",{}):
 		var point=private_state.patches[n]
@@ -1153,6 +1156,15 @@ func gallery():
 			return
 		if "--upgrade-test" in args:
 			hud.show_page("upgrade")
+			var gloves=hud.stats.bag.find(11)
+			hud.choose_upgrade(gloves)
+			hud.choose_upgrade(hud.stats.bag.rfind(11))
+			assert(hud.upgrade_button.disabled and hud.finish_button.visible)
+			await pointer_press(hud.finish_button)
+			assert(hud.tracking().needs=={25:1})
+			await photo("upgrade_material")
+			hud.toggle_finish()
+			hud.choose_upgrade(gloves)
 			var tunic=hud.stats.bag.find(2)
 			hud.choose_upgrade(tunic)
 			hud.choose_upgrade(hud.stats.bag.rfind(2))

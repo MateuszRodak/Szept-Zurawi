@@ -394,6 +394,9 @@ func show_page(next):
 			selection_seq=stats.smith_seq
 			upgrade_button=button("Ulepsz",690,574,250,submit_upgrade,true)
 			upgrade_button.disabled=true
+			finish_button=button("",936,393,46,toggle_finish,false,35)
+			finish_button.icon=preload("res://assets/hud/bookmark.svg")
+			finish_button.visible=false
 
 		"forge":
 			craft_buttons.clear()
@@ -1607,6 +1610,10 @@ func tracking():
 		multiplier=plan[3]
 	elif entry:
 		var i=entry[1]
+		if entry[0]=="finish":
+			var ingredient=Forge.finish(i,entry[2])
+			if not ingredient: return {}
+			return {"title":C.title(i,entry[2]+1),"needs":{ingredient:1},"delivery":false}
 		if entry[0]=="order":
 			if stats.orders[i]!=1 or stats.tickets[i]!=entry[2]: return {}
 			var o=T.order(stats,i)
@@ -2104,6 +2111,30 @@ var main_slot=-1
 var sacrifice=-1
 var selection_seq=-1
 var upgrade_button
+var finish_button
+
+func finish_entry():
+	if main_slot<0: return []
+	var k=(stats.bag+stats.gear)[main_slot]
+	var rank=stats.ranks[main_slot]
+	return ["finish",k,rank] if Forge.finish(k,rank) else []
+
+func toggle_finish():
+	var entry=finish_entry()
+	if entry: set_tracking(0,[] if config.get_value("tracking",selected,[])==entry else entry)
+
+func stock_changed(before,after):
+	if not before or before.title!=after.title: return
+	var msg=Forge.opportunity(before,after)
+	if msg: notify(msg)
+	var entry=config.get_value("tracking",selected,[])
+	if not entry or entry[0]!="finish" or after.smith_seq==before.smith_seq: return
+	var items=after.bag+after.gear
+	for i in items.size():
+		if items[i]==entry[1] and before.ranks[i]==entry[2] and after.ranks[i]==entry[2]+1 and (before.bag+before.gear)[i]==items[i]:
+			clear_tracking()
+			break
+
 var pending_until=0
 
 func upgrade_rect(i):
@@ -2132,7 +2163,16 @@ func sync_upgrade():
 		main_slot=-1
 		sacrifice=-1
 		pending_until=0
-	upgrade_button.disabled=npc!=1 or sacrifice<0 or Time.get_ticks_msec()<pending_until or not compatible(stats.bag+stats.gear,sacrifice) or not stats.task.is_empty() or stats.lock>0
+	var entry=finish_entry()
+	finish_button.visible=not entry.is_empty()
+	var missing=false
+	if entry:
+		var material=Forge.finish(entry[1],entry[2])
+		var tracked=config.get_value("tracking",selected,[])==entry
+		finish_button.modulate=Color.WHITE if tracked else Color("94a8af")
+		finish_button.tooltip_text="Przestań śledzić" if tracked else "Śledź • "+info(material)[0]
+		missing=available(material)<1
+	upgrade_button.disabled=missing or npc!=1 or sacrifice<0 or Time.get_ticks_msec()<pending_until or not compatible(stats.bag+stats.gear,sacrifice) or not stats.task.is_empty() or stats.lock>0
 
 func submit_upgrade():
 	sync_upgrade()
@@ -2163,7 +2203,21 @@ func draw_upgrade():
 		txt(C.detail(k,rank,q),x,281,13,WHITE,244)
 		if k in C.WEAPONS: txt("Jakość "+grade(q),x,299,14,quality_color(q),244)
 	txt("Założone   ·   tylko jako przedmiot główny",278,332,14,DIM,724)
-	txt("Torba",278,419,15,GOLD,724)
+	var entry=finish_entry()
+	if entry:
+		var m=Forge.finish(entry[1],entry[2])
+		var have=available(m)
+		txt("Torba",296,419,15,GOLD)
+		panel(379,393,550,35,Color("112b33"))
+		icon(m,Vector2(385,394),33)
+		txt(info(m)[0],425,416,15,WHITE)
+		txt("%d/1"%have,613,416,15,Color("8ae5b6") if have else Color("ff9880"),84)
+		txt("Zużycie tylko po sukcesie",700,416,14,DIM,220)
+		if Rect2(379,393,550,35).has_point(mouse):
+			panel(382,313,545,65)
+			txt("Torba: %d   ·   Magazyn: %d"%[count_item(m),stats.stock[m]],396,338,15,GOLD)
+			txt("Źródło: "+sources_for(m),396,362,14,WHITE,518)
+	else: txt("Torba",278,419,15,GOLD,724)
 	var hover=-1
 	var matches=0
 	for i in 41:

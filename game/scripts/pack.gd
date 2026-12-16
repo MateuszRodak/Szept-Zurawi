@@ -184,9 +184,12 @@ func upgrade(id,selection,sequence):
 	if rank>=C.CHANCES.size() or rank!=u.ranks[secondary] or C.D[k][1]<0: return
 	if u.qty[secondary]!=1 or (main<30 and u.qty[main]!=1): return
 	var draft=u.duplicate(true)
+	var material=Forge.finish(k,rank)
+	if material and Forge.supply(u,material)<1: return
 	var success=roll_upgrade(C.upgrade_chance(rank))
 	take(draft,secondary)
 	if success:
+		if material and not consume(draft,material): return
 		draft.ranks[main]+=1
 		draft.mastered[k]=maxi(draft.mastered[k],rank+1)
 	recalc(draft)
