@@ -53,7 +53,7 @@ func _initialize():
 	body.free()
 	var u=r.users[1]
 	u.satiety=75.
-	assert(r.C.meal(31,75.)==[25.,100.,25.])
+	assert(r.C.meal(31,75.)==[25.,100.,45.])
 	assert(r.give(u,31,2))
 	var slot=u.bag.find(31)
 	for i in 2: r.inventory(1,"use",slot,31)

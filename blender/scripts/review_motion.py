@@ -12,7 +12,8 @@ cam=b.context.object;s.camera=cam
 cam.rotation_euler=(Vector((0,-.48,1.08))-cam.location).to_track_quat('-Z','Y').to_euler()
 cam.data.type='ORTHO';cam.data.ortho_scale=2.65
 s.render.resolution_x=s.render.resolution_y=320
-for name,item in [('Slash',1),('Reverse',1),('Thrust',7),('Cleave',8),('Great',6)]:
+import sys
+for name,item in ([('AxeIdle',83),('AxeStrike',83),('AxeSmash',83)] if '--axe' in sys.argv else [('Slash',1),('Reverse',1),('Thrust',7),('Cleave',8),('Great',6)]):
     old=set(s.objects)
     b.ops.import_scene.gltf(filepath=str(root/('game/assets/items/i%02d.glb'%item)))
     pieces=set(s.objects)-old

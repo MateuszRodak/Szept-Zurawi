@@ -63,3 +63,9 @@ Pięć profesji i pięć dobrowolnych zleceń. Zachodni szlak ze sztolnią, oboz
 
 - Zwiększono tolerancję zbierania, skórowania, pracy przy złożach i dostępu do skrzyni. Ujednolicono zasięg wskazania i pracy.
 - Rozmówcy pokazują własne zlecenia. Po rozliczeniu ostatniego zlecenia oferta zostaje wygaszona. Oznaczenia nad mieszkańcami zależą od postępów i zapasów danej postaci.
+
+### Rozmowy, żywność i Topór Przesieki
+
+- Wstecz i krzyżyk w panelach mieszkańców. Przewijanie handlu, łupów, przetwarzania, narzędzi, kuchni i dłuższych list zleceń.
+- Dziesięć stopni najedzenia, uporządkowanie ofert i receptur oraz podgląd składników.
+- Nowy topór dwuręczny w losowanej ofercie Ruty z ikoną i animacjami oburęcznymi.

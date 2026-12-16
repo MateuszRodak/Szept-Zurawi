@@ -35,7 +35,42 @@ const SETTINGS = ["Rozdzielczość","Pełny ekran","VSync","Limit FPS","Cienie",
 const VALUES = [["1280 × 720","1920 × 1080","2560 × 1440","3840 × 2160"],["Nie","Tak"],["Nie","Tak"],["30","60","120"],["Wył.","Średnie","Dalekie"],["Liniowe","Anizotropowe"],["45 m","85 m","130 m"],["Wył.","Wł."],["0%","25%","50%","75%","100%"],["0%","25%","50%","75%","100%"],["0,5×","1×","1,5×"],["WASD","Strzałki"]]
 var music = AudioStreamPlayer.new()
 var root
-var page = 0
+var first_row=0
+var list_bar: VScrollBar
+var from_talk=false
+var tab_history=[]
+
+func configure_list(count,capacity,top,height):
+	if not list_bar:
+		list_bar=VScrollBar.new()
+		list_bar.position=Vector2(1011,top)
+		list_bar.size=Vector2(16,height)
+		list_bar.step=1
+		list_bar.focus_mode=FOCUS_NONE
+		for style in ["scroll","grabber","grabber_highlight","grabber_pressed"]:
+			var skin=StyleBoxFlat.new()
+			skin.bg_color=Color("213a44") if style=="scroll" else (Color("bc935a") if style=="grabber" else GOLD)
+			skin.set_corner_radius_all(5)
+			skin.content_margin_left=6
+			skin.content_margin_top=6
+			list_bar.add_theme_stylebox_override(style,skin)
+		add_child(list_bar)
+		list_bar.value_changed.connect(scroll_list)
+	list_bar.max_value=maxi(capacity,count)
+	list_bar.page=capacity
+	list_bar.visible=count>capacity and not confirm
+
+func scroll_list(value):
+	first_row=int(value)
+	if mode=="trades": update_trade_buttons()
+	queue_redraw()
+
+func previous_service():
+	if mode=="trades" and tab_history:
+		trade_tab=tab_history.pop_back()
+		show_page("trades")
+	else: show_page("talk" if from_talk and npc>=0 else "hud")
+
 var fade = 0.
 var probe = false
 var cursor = false
@@ -212,6 +247,10 @@ func play():
 	show_page("connecting")
 
 func show_page(next):
+	if next!="trades" or mode!="trades":
+		tab_history.clear()
+		from_talk=mode=="talk" and next in ["shop","sale","upgrade","forge","trades"]
+	list_bar=null
 	if next!="trades": order_owner=-1
 	order_button=null
 	assigning=""
@@ -228,7 +267,7 @@ func show_page(next):
 	first_delivery=next=="talk" and npc==3 and stats.get("delivery",0) and stats.get("chapter",-1)==0
 	mannequin=null
 	mode=next
-	page=0
+	first_row=0
 	confirm=[]
 	cursor=false
 	drag=-1
@@ -296,7 +335,11 @@ func show_page(next):
 			if npc==4:
 				button("Kup zapasy",291,419,158,show_page.bind("shop"),true)
 				for i in 3:
-					button(["Upiecz mięso","Mięso + zioło","Oddaj 2 zioła"][i],461+174*i,419,164,root.send.bind("cook",i))
+					var k=R.MEALS[i][0]
+					var meal_button=button(["Pieczyste","Gulasz","Zapas"][i]+" +"+str(C.FOOD[k]),461+174*i,419,164,root.send.bind("cook",i))
+					meal_button.icon=load(C.file(k,"png"))
+					meal_button.add_theme_constant_override("icon_max_width",29)
+					meal_button.tooltip_text=info(k)[0]+"  ·  "+C.summary(k)+"\n"+ingredients(k)
 			if npc==2:
 				button("Obejrzyj towary",427,411,207,show_page.bind("shop"),true)
 				button("Sprzedaj",648,411,207,show_page.bind("sale"))
@@ -304,7 +347,7 @@ func show_page(next):
 				button("Stół i narzędzia" if npc==1 else "Kuchnia",324,475,245,open_trade.bind(2 if npc==1 else 3,0))
 			order_button=button("Zlecenia",580,475,172,open_trade.bind(4,0))
 			update_orders()
-			button("Do zobaczenia",766,475,195,show_page.bind("hud"))
+
 		"storage":
 			storage=preload("res://scripts/storage.gd").new()
 			storage.open(self)
@@ -322,7 +365,11 @@ func show_page(next):
 			var index=0
 			for item in [17]+C.FOOD.keys():
 				if item in stats.bag:
-					button(info(item)[0],285+235*(index%3),425+35*(index/3),225,bind_supply.bind(item),item==quick,32).add_theme_font_size_override("font_size",15)
+					var label=info(item)[0]+(" +%d"%C.FOOD[item] if item in C.FOOD else "")
+					var supply=button(label,285+235*(index%3),425+35*(index/3),225,bind_supply.bind(item),item==quick,32)
+					supply.add_theme_font_size_override("font_size",14)
+					supply.icon=load(C.file(item,"png"))
+					supply.add_theme_constant_override("icon_max_width",24)
 					index+=1
 			button("Wróć",535,569,210,show_page.bind("hud"))
 		"upgrade":
@@ -331,7 +378,7 @@ func show_page(next):
 			selection_seq=stats.smith_seq
 			upgrade_button=button("Ulepsz",690,574,250,submit_upgrade,true)
 			upgrade_button.disabled=true
-			button("Wróć do Ruty",340,574,215,show_page.bind("talk"))
+
 		"forge":
 			craft_buttons.clear()
 			bookmarks.clear()
@@ -352,7 +399,7 @@ func show_page(next):
 			refresh.icon=preload("res://assets/hud/refresh.svg")
 			refresh.add_theme_constant_override("h_separation",10)
 			refresh.tooltip_text="Losuj tylko odblokowane projekty. Materiały nie wpływają na wynik."
-			button("Zamknij",520,568,186,show_page.bind("hud"))
+
 			update_forge()
 		"hero":
 			if stats.level>=2 and root.terrain and abs(hero.x)<5 and abs(hero.z)<10:
@@ -360,10 +407,15 @@ func show_page(next):
 					button(R.PATHS[i],272+(i-1)*238,572,220,root.send.bind("pathway",i))
 		"loot","shop","sale":
 			if next=="loot": button("R   Zbierz wszystko",381,572,246,root.send.bind("pickup",0,0),true)
-			button("Zamknij",650 if next=="loot" else 530,572,222,show_page.bind("hud"))
+			if next=="loot": button("Zamknij",650,572,222,show_page.bind("hud"))
+			configure_list(market().size(),6,174,348)
 		"offline":
 			button("Połącz ponownie",480,320,320,func(): get_tree().call_deferred("reload_current_scene"))
 			button("Wyjdź",480,380,320,get_tree().quit)
+	if next in ["talk","shop","sale","upgrade","forge","trades"]:
+		button("×",974,99,44,show_page.bind("hud"),false,40).tooltip_text="Zamknij"
+		if from_talk or (next=="trades" and tab_history):
+			button("Wstecz",261,99,110,previous_service,false,40)
 	if next in ["hero","bag"]:
 		studio(244,164,227,290)
 		fitting.hide()
@@ -789,13 +841,17 @@ func market():
 			if k and C.price(k): list.append([k,stats.qty[i],i,0])
 	else:
 		for k in C.SHOP.get(npc,[]): list.append([k,1,k,0])
+	if mode in ["shop","sale"]:
+		var food=list.filter(func(row): return row[0] in C.FOOD)
+		food.sort_custom(func(a,b): return C.FOOD[a[0]]<C.FOOD[b[0]])
+		return food+list.filter(func(row): return row[0] not in C.FOOD)
 	return list
 
 func row_at(p):
 	var index=floori((p.y-174)/58)
 	if index<0 or index>=6 or p.x<290 or p.x>990: return []
 	var list=market()
-	var offset=page*6+index
+	var offset=first_row+index
 	return list[offset] if offset<list.size() else []
 
 func weapon_card(k,x,y,rank=0):
@@ -851,11 +907,11 @@ func finish_sale(accept):
 
 func market_panel():
 	var list=market()
-	page=clampi(page,0,maxi(0,(list.size()-1)/6))
+	configure_list(list.size(),6,174,348)
 	var p=get_local_mouse_position()
 	if list.is_empty(): txt("Nic do zebrania" if mode=="loot" else "Brak towarów",245,331,21,DIM,790)
-	for j in mini(6,list.size()-page*6):
-		var row=list[j+page*6]
+	for j in mini(6,list.size()-first_row):
+		var row=list[j+first_row]
 		var y=174+j*58
 		var k=row[0]
 		var focus=Rect2(290,y,700,54).has_point(p)
@@ -870,7 +926,7 @@ func market_panel():
 		else:
 			txt("Poz. "+str(info(k)[2]),748,y+33,14,DIM)
 			txt(("Kup  %d zł"%info(k)[4]) if mode=="shop" else ("Sprzedaj  %d zł"%C.price(k)),824,y+33,15,GOLD,153)
-	txt("Strona %d / %d   •   kółko myszy"%[page+1,maxi(1,ceili(list.size()/6.))],295,553,14,DIM)
+
 	txt("Torba %d/30    •    %d zł"%[30-stats.bag.count(0),stats.gold],760,553,14,GOLD)
 	var hovered=row_at(p)
 	if not confirm and hovered and hovered[0] in C.FOOD:
@@ -982,7 +1038,7 @@ func comparison(k,rank=0):
 	var changes=[]
 	var next=stats.gear.duplicate()
 	next[dest]=k
-	if next[0]==6 and next[2]: next[2 if dest==0 else 0]=0
+	if next[0] in C.TWO_HANDED and next[2]: next[2 if dest==0 else 0]=0
 	var ranks=stats.ranks.slice(30)
 	var before=bonuses(stats.gear,ranks)
 	ranks[dest]=rank
@@ -993,6 +1049,19 @@ func comparison(k,rank=0):
 		var benefit=delta<0 if key in ["Odstęp (s)","Zamach (s)","Koszt WYT","Sprint (WYT/s)"] else delta>0
 		changes.append([key+"   %+.2f"%delta,benefit])
 	return changes
+
+func ingredients(k):
+	for plan in T.KITCHEN:
+		if plan[0]!=k: continue
+		var parts=PackedStringArray()
+		var used=[]
+		for ingredient in plan[1]:
+			if ingredient not in used:
+				used.append(ingredient)
+				parts.append(C.named(ingredient,plan[1].count(ingredient)))
+		return " + ".join(parts)
+	if k==32: return C.named(38,2)
+	return ""
 
 func food_card(k,x,y,bag=false):
 	var meal=C.meal(k,stats.satiety)
@@ -1005,8 +1074,9 @@ func food_card(k,x,y,bag=false):
 	meter(x+18,y+98,364,11,meal[1],"64c09b","")
 	draw_rect(Rect2(x+18,y+98,364*stats.satiety/100.,11),GOLD)
 	txt("Niewykorzystane: "+C.points(meal[2]) if meal[2]>=.05 else "Pełna wartość posiłku",x+18,y+135,15,Color("ffb28e") if meal[2]>=.05 else DIM)
-	txt(info(k)[6],x+18,y+159,13,DIM)
-	txt("Sprzedaż  %d zł"%C.price(k),x+18,y+191,14,GOLD)
+	var recipe=ingredients(k)
+	txt(recipe if recipe else info(k)[6],x+18,y+159,13,DIM)
+	txt(("Zakup  %d zł"%info(k)[4]) if mode=="shop" else ("Sprzedaż  %d zł"%C.price(k)),x+18,y+191,14,GOLD)
 	if bag: txt("Kliknij, aby zjeść" if meal[0]>0 else "Pełne najedzenie",x+222,y+191,14,WHITE)
 
 func inventory():
@@ -1087,6 +1157,11 @@ func assign_key(key):
 	key_buttons[key].text="Naciśnij klawisz…"
 
 func _input(e):
+	if mode in ["shop","sale","loot","trades","talk","forge","upgrade"] and e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		if e.pressed and list_bar and list_bar.visible and not confirm:
+			list_bar.value+=1 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1
+		get_viewport().set_input_as_handled()
+		return
 	if assigning!="" and e is InputEventKey and e.pressed and not e.echo:
 		get_viewport().set_input_as_handled()
 		var key=assigning
@@ -1146,8 +1221,7 @@ func _input(e):
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if cursor else Input.MOUSE_MODE_CAPTURED
 
 	if mode in ["shop","loot","sale"] and e is InputEventMouseButton and e.pressed and not confirm:
-		if e.button_index==MOUSE_BUTTON_WHEEL_UP: page=maxi(0,page-1)
-		if e.button_index==MOUSE_BUTTON_WHEEL_DOWN: page+=1
+
 		if e.button_index==1:
 			var row=row_at(e.position)
 			if row:
@@ -1517,7 +1591,7 @@ func draw_forge():
 const T=preload("res://scripts/resources.gd")
 const TAB_NAMES=["Profesje","Obróbka","Narzędzia","Kuchnia","Zlecenia"]
 var trade_tab=0
-var trade_page=0
+var recipe_ids=[]
 var trade_rows=[]
 var trade_actions=[]
 var batch=1
@@ -1664,16 +1738,17 @@ func update_orders():
 		if ids.is_empty(): order_button.add_theme_color_override("font_disabled_color",Color("92989c"))
 	if mode=="trades" and trade_tab==4 and order_rows!=ids:
 		if ids.is_empty():
+			tab_history.erase(4)
 			if order_owner>=0: show_page("talk")
-			else: open_trade(0,0)
+			else: show_page("hud")
 		else: show_page("trades")
 
-func open_trade(tab,offset):
+func open_trade(tab,_offset=0):
 	if mode=="talk": order_owner=npc
 	elif mode!="trades": order_owner=-1
 	if tab==4 and T.order_ids(stats.orders,order_owner).is_empty(): return
+	if mode=="trades" and tab!=trade_tab: tab_history.append(trade_tab)
 	trade_tab=tab
-	trade_page=offset
 	batch=1
 	show_page("trades")
 
@@ -1699,17 +1774,20 @@ func trade_controls():
 		base=T.MILL.size()
 		trade_rows=T.KITCHEN
 	if trade_tab in [1,2,3]:
-		for i in mini(5,trade_rows.size()-5*trade_page):
-			var index=5*trade_page+i
+		recipe_ids=range(trade_rows.size())
+		if trade_tab==3:
+			recipe_ids.sort_custom(func(a,b): return C.FOOD[trade_rows[a][0]]<C.FOOD[trade_rows[b][0]])
+		for i in trade_rows.size():
+			var index=recipe_ids[i]
 			trade_actions.append(button("",854,223+i*63,138,root_trade.bind(base+index),false,38))
-		button("Dalej" if trade_page==0 else "Wstecz",868,574,126,open_trade.bind(trade_tab,1-trade_page),false,37)
+		configure_list(trade_rows.size(),5,210,315)
 		if trade_tab!=2:
 			button("−",280,575,42,change_batch.bind(-1),false,35)
 			button("+",394,575,42,change_batch.bind(1),false,35)
 	if trade_tab==4:
 		for i in order_rows.size():
 			trade_actions.append(button("",812,220+i*66,180,send_order.bind(order_rows[i]),false,38))
-	button("Wróć",535,574,210,show_page.bind("talk" if order_owner>=0 else "hud"),false,38)
+		configure_list(order_rows.size(),5,209,330)
 	update_trade_buttons()
 
 func root_trade(index):
@@ -1725,6 +1803,10 @@ func change_batch(delta):
 func update_trade_buttons():
 	for i in trade_actions.size():
 		var btn=trade_actions[i]
+		var row=i-first_row
+		btn.visible=row>=0 and row<5
+		if not btn.visible: continue
+		btn.position.y=220+row*66 if trade_tab==4 else 223+row*63
 		if trade_tab==4:
 			var index=order_rows[i]
 			var order=T.ORDERS[index]
@@ -1732,11 +1814,11 @@ func update_trade_buttons():
 			btn.text=["W toku","Przyjmij","Dostarcz"][state]
 			btn.disabled=npc!=order[0] or state==0 or stats.orders[index]==2
 			continue
-		var plan=trade_rows[5*trade_page+i]
+		var plan=trade_rows[recipe_ids[i]]
 		var near=T.within(hero,T.HEARTH if trade_tab==3 else T.BENCH,5) and not stats.get("hearth_blocked" if trade_tab==3 else "bench_blocked",false)
 		var learned_tool=trade_tab==2 and stats.kit[plan[4]]>=plan[0]
 		var eligible=T.rank(stats.skills[plan[4]])>=plan[5]
-		btn.text="W zestawie" if learned_tool else ("Odbierz" if trade_tab==2 and not trade_page else "Wykonaj")
+		btn.text="W zestawie" if learned_tool else ("Odbierz" if trade_tab==2 and recipe_ids[i]<5 else "Wykonaj")
 		btn.disabled=learned_tool or not near or not eligible or not stats.task.is_empty() or stats.gold<plan[2]*batch or plan[1].any(func(k): return available(k)<plan[1].count(k)*batch)
 		btn.tooltip_text=T.JOBS[plan[4]]+" • poz. "+str(plan[5])+"   /   "+("Malwa" if trade_tab==3 else "Stół Ruty")
 		if not near: btn.tooltip_text="Podejdź do stanowiska • "+btn.tooltip_text
@@ -1759,18 +1841,18 @@ func draw_trades():
 			txt(["Poz. 2 • "+unlock[0],"Poz. 3 • "+unlock[1],"Poz. 4 • dodatkowy zbiór","Pełna wydajność"][rank-1],775,y+34,14,GOLD)
 		txt("Bezpłatne narzędzia czekają na stole obok kuźni. Wybierz zakładkę Narzędzia.",270,556,15,DIM,740)
 	elif trade_tab==4:
-		for j in order_rows.size():
+		for j in range(first_row,mini(first_row+5,order_rows.size())):
 			var o=T.ORDERS[order_rows[j]]
-			var y=209+j*66
+			var y=209+(j-first_row)*66
 			panel(275,y,730,62)
 			icon(o[1],Vector2(282,y+4),53)
 			txt(o[4]+"   •   "+str(o[3])+" zł",350,y+24,16,GOLD)
 			txt(o[5]+"   %d/%d"%[count_item(o[1]),o[2]],350,y+47,14,WHITE)
 		if order_owner<0: txt("Przyjęte zlecenia",270,556,15,DIM,740)
 	else:
-		for i in trade_actions.size():
-			var plan=trade_rows[5*trade_page+i]
-			var y=210+i*63
+		for i in range(first_row,mini(first_row+5,trade_actions.size())):
+			var plan=trade_rows[recipe_ids[i]]
+			var y=210+(i-first_row)*63
 			panel(274,y,732,60)
 			icon(plan[0],Vector2(280,y+4),52)
 			txt(C.named(plan[0],batch*plan[3]),341,y+22,16,GOLD)
@@ -1778,25 +1860,29 @@ func draw_trades():
 			var x=569
 			if not plan[1]: txt("Z magazynu poczty",x,y+34,14,DIM)
 			var material_tip=""
+			var shown=[]
 			for k in plan[1]:
+				if k in shown: continue
+				shown.append(k)
+				var required=batch*plan[1].count(k)
 				icon(k,Vector2(x,y+5),32)
 				var have=available(k)
-				txt("%d/%d"%[have,batch],x+32,y+27,10 if have>=1000 else 12,Color("80deb7") if have>=batch else Color("ff9880"))
+				txt("%d/%d"%[have,required],x+32,y+27,10 if have>=1000 else 12,Color("80deb7") if have>=required else Color("ff9880"))
 				if Rect2(x,y,72,41).has_point(get_local_mouse_position()): material_tip="Torba %d • Magazyn %d"%[count_item(k),stats.stock[k]]
 				x+=72
 			txt(material_tip if material_tip!="" else T.JOBS[plan[4]],568,y+52,12,GOLD if material_tip!="" else DIM)
 			txt("%d zł"%(plan[2]*batch),788,y+25,14,GOLD)
 			txt("Poz. "+str(plan[5]),788,y+46,12,DIM)
-		for i in trade_actions.size():
-			var result=trade_rows[5*trade_page+i][0]
-			if Rect2(274,210+i*63,290,60).has_point(get_local_mouse_position()):
+		for i in range(first_row,mini(first_row+5,trade_actions.size())):
+			var result=trade_rows[recipe_ids[i]][0]
+			if Rect2(274,210+(i-first_row)*63,290,60).has_point(get_local_mouse_position()):
 				if result in C.WEAPONS: weapon_card(result,369,187)
 				elif result in C.FOOD: food_card(result,439,187)
 		if trade_tab!=2: txt(str(batch),328,600,18,GOLD,60)
 		var where="Palenisko Malwy" if trade_tab==3 else "Stół Ruty • na południe od kuźni"
 		var station=T.HEARTH if trade_tab==3 else T.BENCH
 		if not T.within(hero,station,5): where+="   ·   "+str(ceili(hero.distance_to(station)))+" m"
-		txt(where+"     /     %d zł     /     %d z 2"%[stats.gold,trade_page+1],272,550,15,DIM,740)
+		txt(where+"     /     %d zł"%stats.gold,272,550,15,DIM,740)
 		if stats.task: meter(457,559,366,7,100.*(stats.now-stats.task.start)/stats.task.duration,"dbb251","")
 
 var main_slot=-1

@@ -55,7 +55,7 @@ func _initialize():
 	assert(31 in u.bag and 21 not in u.bag)
 	u.satiety=12.
 	r.action(1,p,"use",u.bag.find(31),31)
-	assert(u.hp==96 and u.satiety==62.)
+	assert(u.hp==96 and u.satiety==82.)
 	p.position=r.C.PATCH
 	r.tick(.1,actors)
 	r.collect(1,p.position,0)

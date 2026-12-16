@@ -60,3 +60,9 @@ Sprawdzono check_seams (dwóch górników, przerwanie, błąd zapisu, ponowne wc
 Klient i serwer korzystają z T.within dla zasobów i stanowisk. Zasięg poziomy uwzględnia profesję, a osobny limit wysokości chroni przed zbieraniem z innego piętra. Widoczne wskazanie pomija zasoby zasłonięte według serwera. Na brzegu dostępna roślina ma pierwszeństwo przed łowiskiem.
 
 T.order_ids filtruje oferty rozmówcy i dziennik przyjętych zleceń w panelu profesji. Złoty zwój wskazuje nową ofertę, turkusowy znacznik oznacza gotowość do oddania materiałów z torby. Sprawdzono check_interactions.gd, próbę graficzną tools/reaction.sh --orders u Iwa i eksport paczki.
+
+### Obsługa NPC, kuchnia i broń dwuręczna
+
+Wspólne sterowanie powrotem i zamknięciem, przewijanie wierszy przez VScrollBar, oddzielne indeksy receptur po sortowaniu. Warsztat pozostaje w całości widoczny. Żywność ma dziesięć stopni. Topór Przesieki ma identyfikator 72 i pliki i83, ponieważ i72 to model złoża. Generator items.py przyjmuje --longaxe, living.py tworzy klipy Axe na szkielecie Reed. review_motion.py z --axe renderuje podgląd.
+
+Sprawdzono check_longaxe, check_intro, check_trades, check_seams, próbę graficzną tools/reaction.sh --provisions i eksport paczki. Skorygowano zasięg obu ramion po weryfikacji chwytu w Blenderze. Pomiar w Godot dotyczył jednej klatki ataku. Balans długich starć wymaga obserwacji podczas gry.

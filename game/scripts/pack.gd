@@ -274,7 +274,7 @@ func inventory(id,op,a,b):
 		tmp=ranks[a]
 		ranks[a]=ranks[b]
 		ranks[b]=tmp
-		if all[30]==6 and all[32]:
+		if all[30] in C.TWO_HANDED and all[32]:
 			var free=all.slice(0,30).find(0)
 			if free<0:
 				note(id,"Zwolnij miejsce na tarczę lub broń dwuręczną")

@@ -134,10 +134,12 @@ for poly in mesh.data.polygons:
             locks.data[i].co=(x*1.07,y+strength*.5,z-strength*1.52)
 exec(Path(__file__).with_name('wardrobe.py').read_text())
 rig.animation_data_create()
-for action in 'Idle Bandage Walk Run Sprint Back Left Right Turn Jump Fall Land Dodge Guard Hurt Death Greet Gather Draw Sheathe Slash Reverse Thrust Cleave Great Heavy Mine Chop Pick Skin CastLine TendLine Reel Work'.split():
-    clip=b.data.actions.new(action);clip.use_fake_user=True
+for name in 'AxeIdle AxeWalk AxeRun AxeSprint AxeBack AxeLeft AxeRight AxeTurn AxeJump AxeFall AxeLand AxeDodge AxeHurt AxeStrike AxeSmash Idle Bandage Walk Run Sprint Back Left Right Turn Jump Fall Land Dodge Guard Hurt Death Greet Gather Draw Sheathe Slash Reverse Thrust Cleave Great Heavy Mine Chop Pick Skin CastLine TendLine Reel Work'.split():
+    axe=name.startswith('Axe')
+    action=name[3:] if axe else name
+    clip=b.data.actions.new(name);clip.use_fake_user=True
     rig.animation_data.action=clip
-    for frame in range(1,26,2):
+    for frame in range(1,26,1 if axe else 2):
         t=(frame-1)/24;w=sin(t*2*pi);pulse=sin(t*pi);rise=sin(t*pi/2)**2
         a={'Chest':(.026*w,0,0),'Head':(-.018*w,0,.044*w)}
         dz=.005*w;dx=0
@@ -212,6 +214,26 @@ for action in 'Idle Bandage Walk Run Sprint Back Left Right Turn Jump Fall Land 
                     a['Collar'+k]=(-.08*pulse,0,-.14*arc)
                     a['Hand'+k]=(.14*prep-.16*strike,.21*arc,.16*arc)
                 else:arm=.41*strike;wide=-.42*pulse
+            if axe:
+                hit=action in ('Strike','Smash')
+                smash=action=='Smash'
+                load=sin(pi*min(t*2,1))**2 if hit else 0
+                impact=sin(pi*t)**6 if hit else 0
+                sweep=sin(2*pi*t)*pulse if hit else 0
+                arm=-.42-.048*w-1.42*load-.48*impact
+                el=-.86-.24*load+.22*impact
+                wide=d*(.37+.18*impact)
+                a['Collar'+k]=(-.07*impact,0,-.14*sweep)
+                if hit:
+                    leg=-.2-.21*impact+d*.17*impact
+                    shin=.29+.42*impact
+                    foot=-leg-shin
+                    dz=-.04-.077*impact
+                    dx=-.066*sweep
+                    a['Hips']=(.065*impact,0,-.4*sweep)
+                    a['Spine']=(.18*impact-.09*load,0,-.2*sweep)
+                    a['Chest']=(.13*impact,.12*sweep,-.36*sweep)
+                    a['Head']=(-.25*impact,0,.49*sweep)
             a.update({'Thigh'+k:(leg,ab,0),'Shin'+k:(shin,0,0),'Foot'+k:(foot,0,0),'Arm'+k:(arm,wide,0),'Elbow'+k:(el,0,0)})
         for key,angles in a.items():
             p=rig.pose.bones[key];q=p.bone.matrix_local.to_quaternion()
@@ -226,7 +248,12 @@ for action in 'Idle Bandage Walk Run Sprint Back Left Right Turn Jump Fall Land 
         hand=rig.pose.bones['HandR']
         origin=hand.matrix@hand.bone.matrix_local.inverted()@Vector((-.282,-.065,.798))
         arc=sin(2*pi*t)*sin(pi*t)
-        if action in ['Mine','Chop','Work']:
+        if axe:
+            if action in ('Strike','Smash'):
+                tilt=.82*(1-sin(pi*t)**4)+1.54*arc
+                axis=Vector((.28*(1-sin(pi*t)**4)+(.11 if action=='Smash' else .94)*arc,-cos(tilt),sin(tilt)))
+            else:axis=Vector((.28,-cos(.82),sin(.82)))
+        elif action in ['Mine','Chop','Work']:
             angle=.93+.70*cos(2*pi*t) if action=='Mine' else .46*cos(2*pi*t)+.06
             if action=='Work':angle=.32*cos(2*pi*t)
             axis=Vector((.33 if action=="Mine" else .12,-cos(angle),sin(angle)))
@@ -241,7 +268,15 @@ for action in 'Idle Bandage Walk Run Sprint Back Left Right Turn Jump Fall Land 
         elif action=='Thrust':axis=Vector((.12,-1,.08))
         else:
             axis=hand.matrix.to_3x3()@hand.bone.matrix_local.to_3x3().inverted()@Vector((-.18,-1,.13))
-        frames.append((origin,axis.normalized()))
+        axis.normalize()
+        if axe:
+            # Put both hand targets inside the common reach of the two arms.
+            for repeat in range(6):
+                for side,offset in [('L',-.196),('R',0.)]:
+                    shoulder=rig.pose.bones['Arm'+side].head
+                    delta=origin+axis*offset-shoulder
+                    if delta.length>.585:origin-=delta.normalized()*(delta.length-.585)
+        frames.append((origin,axis.copy()))
     last=None
     for j,(origin,axis) in enumerate(frames):
         s.frame_set(j+1)
@@ -249,13 +284,31 @@ for action in 'Idle Bandage Walk Run Sprint Back Left Right Turn Jump Fall Land 
             pos,v=frames[max(0,min(n,24))]
             return pos+v*.78
         edge=Vector((0,0,-1))
-        if action in ['Slash','Reverse','Cleave','Heavy','Great']:
+        if action in ['Slash','Reverse','Cleave','Heavy','Great','Strike','Smash']:
             tangent=tip(j+1)-tip(j-1)
             weight=max(0,min(1,(6-abs(j-12))*.4))
             fallback=Vector((1 if action=='Slash' else -1,0,0)) if action in ['Slash','Reverse'] else edge
             edge=fallback.lerp(tangent.normalized(),weight)
         normal=edge.cross(axis).normalized()
         basis=Matrix((axis.cross(normal),axis,normal)).transposed()
+        if axe:
+            for d,side in sides:
+                target=origin-axis*(.196 if d==1 else 0.)
+                upper,lower,palm=[rig.pose.bones[n+side] for n in ('Arm','Elbow','Hand')]
+                local=palm.bone.matrix_local.inverted()@Vector((d*.282,-.065,.798))
+                shoulder=upper.head.copy()
+                unit=(target-shoulder).normalized()
+                dist=(target-shoulder).length
+                fore=lower.length+local.length
+                proj=(dist**2+upper.length**2-fore**2)/(2*dist)
+                pole=Vector((d,.22,-.72))
+                elbow=shoulder+unit*proj+(pole-unit*pole.dot(unit)).normalized()*max(0,upper.length**2-proj**2)**.5
+                for joint,dest in [(upper,elbow),(lower,target),(palm,target)]:
+                    end=joint.matrix@local if joint==palm else joint.tail
+                    delta=(end-joint.head).rotation_difference(dest-joint.head)
+                    joint.matrix=Matrix.Translation(joint.head)@delta.to_matrix().to_4x4()@joint.matrix.to_quaternion().to_matrix().to_4x4()
+                    joint.keyframe_insert(data_path='rotation_quaternion',frame=j+1)
+                    b.context.view_layer.update()
         grip=rig.pose.bones['Grip']
         parent=grip.parent
         rest=parent.matrix@parent.bone.matrix_local.inverted()@grip.bone.matrix_local
@@ -266,7 +319,7 @@ for action in 'Idle Bandage Walk Run Sprint Back Left Right Turn Jump Fall Land 
         grip.keyframe_insert(data_path='rotation_quaternion',frame=j+1)
         if action in ['Great','Mine','Chop','CastLine','TendLine','Reel']:
             # Bake the support hand to the moving prop with a two-link arm solve.
-            target=origin-axis*.104
+            target=origin-axis*(.196 if axe else .104)
             upper,lower,palm=[rig.pose.bones[n+'L'] for n in ('Arm','Elbow','Hand')]
             shoulder=upper.head.copy()
             arm_len=upper.length

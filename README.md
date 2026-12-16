@@ -42,9 +42,9 @@ Opatrunek przywraca 30% maksymalnego zdrowia po 2,5 s. Trafienie, atak, blok lub
 
 Dwuklik zakłada lub zdejmuje sprzęt. Podczas przeciągania podświetlają się zgodne miejsca. Przy wymianie broni dwuręcznej i tarczy serwer odkłada kolidujący przedmiot do torby. Gdy zabraknie miejsca, cały zestaw pozostaje bez zmian.
 
-## Warsztat Ruty 0.5.5
+## Warsztat Ruty
 
-Po zadaniu „Złamana klamra” otwórz warsztat w rozmowie z Rutą lub klawiszem B przy kuźni. Rękawice poczty są dostępne stale. Trzy pozostałe receptury należą do postaci. Zostaną z nią również po awansie, wykonaniu przedmiotu i wylogowaniu. Najedź na przedmiot, aby porównać statystyki i sprawdzić źródła materiałów.
+Po zadaniu „Złamana klamra” otwórz warsztat w rozmowie z Rutą lub klawiszem B przy kuźni. Trzy wylosowane receptury należą do postaci. Zostaną z nią również po awansie, wykonaniu przedmiotu i wylogowaniu. Najedź na przedmiot, aby porównać statystyki i sprawdzić źródła materiałów.
 
 Odświeżenie kosztuje 3 zł na poziomach 1–3, 4 zł na poziomach 4–5 i 5 zł od poziomu 6. Zmienia się co najmniej jeden projekt. Pierwszą ofertę otrzymujesz za darmo. Po ukończeniu „Ostatniej pieczęci” na poziomie 6 możesz trafić na epickie Skrzydła Przełęczy.
 
@@ -70,3 +70,11 @@ Przy stole Ruty przetworzysz partie do 10 sztuk. Przy Malwie działa zakładka K
 - Najedź na żywność, żeby sprawdzić efekt posiłku. Kliknięcie w torbie zużywa jedną porcję, chyba że pasek jest pełny. Przytrzymaj Alt i najedź na pasek najedzenia, aby zobaczyć regenerację.
 - Magazyn poczty oznaczono na mapie. Podejdź do skrzyni przy domu na południowym zachodzie wioski i użyj interakcji (domyślnie E). Stanowiska nadal korzystają z zapasów bez wypłaty.
 - Każde wydobycie wymaga osobnej interakcji. Miedź wystarcza na 2–5 cykli, żelazo na 2–4, węgiel i srebro na 2–3. Żyły są wspólne dla wszystkich górników. Po wyczerpaniu szukaj kolejnej żyły w tej samej okolicy.
+
+### Rozmowy, kuchnia i Topór Przesieki
+
+Wstecz w lewym górnym rogu cofa do poprzedniego widoku. Krzyżyk po prawej zamyka rozmowę. Dłuższe listy przewiniesz kółkiem lub suwakiem.
+
+Najedzenie rośnie co 10 punktów, od 10 do 100. Kolejne produkty to jabłko, chleb z ziarnem, suszone mięso, pieczyste, pieczony okoń, zupa grzybowa, gulasz z ziołami, posiłek podróżnika, leśny posiłek i wędzony pstrąg. Suszenie mięsa z miętą daje dwie porcje. Wędzenie pstrąga wymaga dwóch gałązek mięty i rybołówstwa na poziomie 3.
+
+Od poziomu 3 po odblokowaniu warsztatu wśród losowanych receptur może pojawić się Topór Przesieki. Wymaga 14 zł, dwóch sztabek żelaza, trzonka i wyprawionej skóry. Zablokuj recepturę kłódką przed odświeżaniem, jeśli planujesz ulepszanie. Możesz wytwarzać kolejne egzemplarze z tej samej receptury.

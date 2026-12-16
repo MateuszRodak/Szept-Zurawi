@@ -131,6 +131,16 @@ func join(id):
 		body.position=Vector3(-49,.1,-9.6)
 		realm.users[id].bestiary[2]=250
 		realm.users[id].chapter=4
+	elif testing and "--provisions" in args:
+		body.position=Realm.POS[4]+Vector3(1.4,.1,0)
+		var user=realm.users[id]
+		user.xp=480
+		user.chapter=4
+		user.gear[0]=Realm.C.LONG_AXE
+		user.skills[4]=100
+		user.satiety=54.
+		realm.recalc(user)
+		for k in [46,46,50,59,28,30,18,31,57]: realm.give(user,k)
 	elif testing and "--orders" in args:
 		body.position=Realm.POS[2]+Vector3(-2.2,.1,0)
 		realm.give(realm.users[id],49,2)
@@ -689,6 +699,52 @@ func gallery():
 		hud.toggle_miner()
 		await photo("mine_book")
 		print("PASS mine client")
+		get_tree().quit()
+		return
+	if "--provisions" in args:
+		hud.play()
+		await get_tree().create_timer(1.7).timeout
+		var me=visuals[multiplayer.get_unique_id()]
+		assert(me.clip=="AxeIdle")
+		await photo("axe_pose")
+		send("skill",0,-1)
+		await photo("axe_swing")
+		assert(me.clip=="AxeStrike")
+		var hand=me.rig.find_bone("HandL")
+		var palm=me.rig.get_bone_global_pose(hand)*me.rig.get_bone_global_rest(hand).affine_inverse()*Vector3(.282,.798,.065)
+		var local_grip=me.sword.to_local(me.rig.to_global(palm))
+		print("Grip in haft frame ",local_grip)
+		assert(Vector2(local_grip.x,local_grip.z).length()<.05 and local_grip.y<-.1)
+		await get_tree().create_timer(1.).timeout
+		hud.show_page("talk")
+		await photo("malwa_new")
+		hud.show_page("shop")
+		assert(not hud.list_bar.visible and hud.market()[0][0]==28)
+		hud.previous_service()
+		assert(hud.mode=="talk")
+		hud.open_trade(3,0)
+		assert(hud.list_bar.visible and hud.recipe_ids.size()==7)
+		var wheel=InputEventMouseButton.new()
+		wheel.button_index=MOUSE_BUTTON_WHEEL_DOWN
+		wheel.pressed=true
+		var zoom=view.zoom
+		for i in 2: hud._input(wheel)
+		await photo("kitchen_new")
+		assert(view.zoom==zoom and hud.first_row==2 and hud.trade_actions[6].visible)
+		hud.trade_actions[6].pressed.emit()
+		await get_tree().create_timer(2.).timeout
+		assert(60 in hud.stats.bag)
+		hud.open_trade(2,0)
+		hud.list_bar.value=5
+		hud.previous_service()
+		assert(hud.trade_tab==3)
+		hud.previous_service()
+		assert(hud.mode=="talk")
+		hud.show_page("sale")
+		hud.list_bar.value=1
+		await photo("sale_new")
+		assert(hud.row_at(Vector2(400,200))==hud.market()[1])
+		print("PASS two hand animation, shop, scrolling, navigation, sorted cooking and sale")
 		get_tree().quit()
 		return
 	if "--orders" in args:

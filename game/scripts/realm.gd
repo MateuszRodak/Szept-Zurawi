@@ -175,7 +175,7 @@ func action(id,body,op,a,b,from_queue=false):
 	u.pose=a+1
 	u.block=false
 	u.cd[a]=[spec[2],3.8,2.3][a]
-	u.lock=[spec[2]-.1,1.08,.44][a]
+	u.lock=[spec[2]-.1,C.heavy_lock(k),.44][a]
 	if a==2:
 		if u.practice>0 and u.practice<.47:
 			u.trained=1
@@ -186,11 +186,11 @@ func action(id,body,op,a,b,from_queue=false):
 		u.dash=body.command.normalized() if body.command.length()>.1 else -Vector2(sin(body.facing),cos(body.facing))
 		return
 	u.combo=(u.combo%3+1) if a==0 and u.chain>0 else 1
-	u.chain=1.65 if a==0 else 0.
+	u.chain=maxf(1.65,spec[2]+.38) if a==0 else 0.
 	var automatic=from_queue and a==0
 	u.attack={"practice":practice,"automatic":automatic,"arm_series":u.auto_enabled and not from_queue and a==0,
 		"harmless":routes.safe(body.position) or u.outside>0,
-		"wind":.61 if a else spec[3],"target":u.focus if automatic else -1,"dir":body.facing,"weapon":k,"heavy":a==1}
+		"wind":C.heavy_wind(k) if a else spec[3],"target":u.focus if automatic else -1,"dir":body.facing,"weapon":k,"heavy":a==1}
 	body.heading=body.facing
 
 func strike(id,body):

@@ -35,7 +35,31 @@ def jewel(x,z,y,c,r):
     gem(x,z,r,r*1.26,c,y-r*.4,r*.5)
 exec(Path(__file__).with_name("supplies.py").read_text())
 exec(Path(__file__).with_name("riches.py").read_text())
+def long_axe():
+    # Oak haft with a wrapped lower grip, brass ferrules and riveted cheek plates.
+    band(0,.394,.027,.039,1.52,'72412b',depth=.82,n=16)
+    band(0,-.074,.033,.031,.535,ink,depth=.88)
+    for i in range(17):
+        band(0,-.32+.031*i,.034,.033,.021,'90362c' if i%4 else hide,depth=.9,a=.11)
+    for z in (-.34,.19,.82,.87,1.13):
+        band(0,z,.041,.039,.028,gold,depth=.91)
+    band(0,-.375,.021,.043,.053,iron)
+    band(0,.654,.039,.043,.3,'41475e')
+    for j in range(3):band(0,.53+.048*j,.04,.04,.014,gold)
+    outline=[(-.176,1.12),(-.08,1.079),(.105,1.10),(.245,1.16),(.329,1.226),(.369,1.133),(.386,1.036),(.383,.924),(.347,.807),(.289,.716),(.182,.635),(.215,.777),(.194,.862),(.11,.905),(-.06,.916),(-.176,.882)]
+    cut(outline,'c5e1e3',t=.016)
+    plate=outline[:3]+[(.25,1.126),(.304,1.164),(.332,1.069),(.334,.959),(.309,.856),(.25,.772)]+outline[12:]
+    cut(plate,'37415d',t=.028)
+    cut([(-.063,.865),(.06,.89),(.065,1.117),(-.062,1.116)],gold,t=.051)
+    for d in (-1,1):
+        # Crane pinions inlaid along the beard.
+        cut([(.068,.98),(.29,1.115),(.219,1.017),(.142,.976),(.286,1.004),(.221,.948),(.275,.928),(.228,.89)],gold,d*.03,.005)
+        gem(0,1,.046,.069,ink,d*.052,.012)
+        gem(0,1,.029,.045,jade,d*.065,.012)
+        for z in (.915,1.085):gem(0,z,.012,.012,white,d*.053,.009)
+
 def make(i):
+    if i==83:return long_axe()
     if i>=40:return riches(i)
     if i==39:
         # Crane pin on a double strand of hammered chain.
@@ -52,7 +76,7 @@ def make(i):
         jewel(0,.072,-.072,jade,.045)
         return
     if i in (17,18,21) or i>=28:return supplies(i)
-    if i in (1,3,5,6,7,8):
+    if i in (1,3,5,6,7,8,83):
         h,w,col,trim={1:(.83,.061,'bdccda',hide),3:(1.,.092,'ffe39a',red),5:(1.1,.084,'bca0ff',ink),6:(1.37,.117,'8ab6e7',jade),7:(.48,.085,'96ebd4',ink),8:(.87,.14,'96abc3',red)}[i]
         band(0,-.06,.044,.042,.32,trim)
         for j in range(5):band(0,-.2+j*.065,.046,.046,.012,gold)
@@ -142,8 +166,8 @@ def make(i):
     else:
         gem(0,.37,.442,.37,hide);band(0,.74,.19,.34,.26,hide)
         band(0,.646,.27,.25,.13,gold);jewel(0,.4,-.41,gold,.116)
-valley_ids=[*range(40,78),79,80,81,82]
-for i in ([47] if "--bolete" in sys.argv else range(72,78) if "--sites" in sys.argv else valley_ids if "--riches" in sys.argv else [39] if "--crane" in sys.argv else [17,18,21,*range(28,39)] if "--supplies" in sys.argv else [*range(40),*valley_ids]):
+valley_ids=[*range(40,78),79,80,81,82,83]
+for i in ([83] if "--longaxe" in sys.argv else [47] if "--bolete" in sys.argv else range(72,78) if "--sites" in sys.argv else valley_ids if "--riches" in sys.argv else [39] if "--crane" in sys.argv else [17,18,21,*range(28,39)] if "--supplies" in sys.argv else [*range(40),*valley_ids]):
     b.ops.wm.read_factory_settings(use_empty=True)
     s=b.context.scene;s.unit_settings.system='METRIC'
     make(i)
@@ -164,7 +188,7 @@ for i in ([47] if "--bolete" in sys.argv else range(72,78) if "--sites" in sys.a
         b.ops.object.light_add(type='SUN',rotation=rot);b.context.object.data.energy=power
     b.ops.object.camera_add();cam=b.context.object;s.camera=cam
     q=Vector((-.5,3,-.89)).to_track_quat('-Z','Y')
-    if i in (1,3,5,6,7,8):q=q@__import__('mathutils').Quaternion((0,0,1),.69)
+    if i in (1,3,5,6,7,8,83):q=q@__import__('mathutils').Quaternion((0,0,1),.69)
     cam.rotation_euler=q.to_euler();cam.data.type='ORTHO'
     bounds=[q.inverted()@v for v in points]
     lo=Vector([min(v[k] for v in bounds) for k in range(3)]);hi=Vector([max(v[k] for v in bounds) for k in range(3)])

@@ -95,7 +95,7 @@ func run():
 	var hp=u.hp
 	u.satiety=35.
 	r.action(1,p,"use",u.bag.find(57),57)
-	assert(u.satiety==67 and u.hp==hp)
+	assert(u.satiety==85 and u.hp==hp)
 	p.position=R.POS[1]
 	var gold=u.gold
 	r.action(1,p,"order",0,1)

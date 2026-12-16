@@ -4,6 +4,7 @@ var phase := 0.0
 var limbs := []
 var model: Node3D
 var sword
+const Gear=preload("res://scripts/catalog.gd")
 var weapon_id=-1
 var held
 var shield
@@ -102,6 +103,9 @@ func setup_tree():
 	tree.active=true
 
 func animate(key,at=-1.,rate=1.):
+	if weapon_id==Gear.LONG_AXE and sword.visible:
+		if key in ["Draw","Greet"]: key="Idle"
+		if key in ["Idle","Run","Sprint","Walk","Left","Right","Turn","Back","Dodge","Jump","Fall","Land","Hurt"]: key="Axe"+key
 	if clip!=key:
 		clip=key
 		elapsed=0.
@@ -151,9 +155,9 @@ func _process(delta):
 		weapon_id=goal[10]
 		if held: held.queue_free()
 		if weapon_id:
-			held=load("res://assets/items/i%02d.glb"%weapon_id).instantiate()
+			held=load(Gear.file(weapon_id,"glb")).instantiate()
 			sword.add_child(held)
-			trail.position.y={6:1.26,7:.43,8:.77}.get(weapon_id,.85)
+			trail.position.y={Gear.LONG_AXE:1.07,6:1.26,7:.43,8:.77}.get(weapon_id,.85)
 		drawn=0.
 	var healing=goal.size()>16 and goal[16]>0
 	var working=goal.size()>17 and not goal[17].is_empty()
@@ -169,8 +173,8 @@ func _process(delta):
 	shield.rotation.y=lerp_angle(shield.rotation.y,.16 if goal[7] else 1.15,alpha)
 	var wind=goal[13]
 	var spec=preload("res://scripts/catalog.gd").WEAPONS.get(weapon_id,[0,0,.8,.25])
-	var recovery=1.08-.61 if action==2 else spec[2]-.1-spec[3]
-	var prep=clampf(wind/(.61 if action==2 else spec[3]),0,1)
+	var recovery=Gear.heavy_lock(weapon_id)-Gear.heavy_wind(weapon_id) if action==2 else spec[2]-.1-spec[3]
+	var prep=clampf(wind/(Gear.heavy_wind(weapon_id) if action==2 else spec[3]),0,1)
 	var follow=clampf(goal[11]/recovery,0,1)
 	var strike=action in [1,2]
 	trail.emitting=sword.visible and strike and ((wind>0 and wind<.1) or (wind<=0 and follow>.72))
@@ -179,7 +183,8 @@ func _process(delta):
 	elif action==3: animate("Dodge",1.-goal[11]/.44)
 	elif strike:
 		var key={6:"Great",7:"Thrust",8:"Cleave"}.get(weapon_id,["Cleave","Slash","Reverse"][goal[6]%3])
-		if action==2 and weapon_id!=6: key="Heavy"
+		if weapon_id==Gear.LONG_AXE: key="AxeSmash" if action==2 else "AxeStrike"
+		elif action==2 and weapon_id!=6: key="Heavy"
 		animate(key,.5*(1.-prep) if wind>0 else 1.-.5*follow)
 	elif goal[9]>0: animate("Hurt",elapsed/.23)
 	elif goal[7] and shield.visible: animate("Guard",.5)

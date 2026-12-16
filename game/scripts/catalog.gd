@@ -33,10 +33,10 @@ const D=[
 ["List bez adresu",-3,1,0,0,"Zapytaj Mirosta o adresata","Poczta"],
 ["Pióro z pieczęcią",-3,1,1,0,"Dostarcz Mirostowi na plac","Strażnik ruin"],
 ["Jabłko",-1,1,0,3,"+10 najedzenia","Łąka na wschód od północnej bramy, Iwo lub Malwa"],
-["Suszone mięso",-1,1,0,6,"+25 najedzenia","Goblin / Iwo"],
-["Pieczyste",-1,1,0,9,"+35 najedzenia","Palenisko Malwy"],
-["Gulasz z ziołami",-1,1,0,13,"+50 najedzenia","Zakup lub gotowanie u Malwy"],
-["Posiłek podróżnika",-1,1,1,18,"+65 najedzenia","Malwa • za krwawnik"],
+["Suszone mięso",-1,1,0,6,"+30 najedzenia","Goblin / Iwo / palenisko Malwy"],
+["Pieczyste",-1,1,0,9,"+40 najedzenia","Palenisko Malwy"],
+["Gulasz z ziołami",-1,1,0,17,"+70 najedzenia","Zakup lub gotowanie u Malwy"],
+["Posiłek podróżnika",-1,1,1,18,"+80 najedzenia","Malwa • za krwawnik"],
 ["Wilczy pazur",-2,1,0,6,"Surowiec na ozdoby • handel","Wilk"],
 ["Wilcza kość",-2,1,0,6,"Surowiec dla rzeźbiarzy • handel","Wilk"],
 ["Pęknięta płyta",-2,1,0,12,"Złom pancerza • handel","Goblin / ruiny"],
@@ -61,10 +61,10 @@ const D=[
 ["Miedź", -2, 1, 0, 9, "Do okuć i narzędzi", "Piec Ruty"],
 ["Żelazo", -2, 1, 1, 21, "Do zbroi i narzędzi", "Piec Ruty"],
 ["Srebro", -2, 1, 2, 36, "Do biżuterii", "Piec Ruty"],
-["Pieczony okoń", -1, 1, 0, 12, "+32 najedzenia", "Palenisko Malwy"],
-["Zupa grzybowa", -1, 1, 0, 15, "+45 najedzenia", "Palenisko Malwy"],
-["Leśny posiłek", -1, 1, 0, 21, "+55 najedzenia", "Palenisko Malwy"],
-["Wędzony pstrąg", -1, 1, 1, 24, "+60 najedzenia", "Palenisko Malwy"],
+["Pieczony okoń", -1, 1, 0, 12, "+50 najedzenia", "Palenisko Malwy"],
+["Zupa grzybowa", -1, 1, 0, 15, "+60 najedzenia", "Palenisko Malwy"],
+["Leśny posiłek", -1, 1, 0, 21, "+90 najedzenia", "Palenisko Malwy"],
+["Wędzony pstrąg", -1, 1, 1, 24, "+100 najedzenia", "Palenisko Malwy"],
 ["Kilof ucznia", -4, 1, 0, 0, "Narzędzie pocztowe", "Stół Ruty"],
 ["Siekiera ucznia", -4, 1, 0, 0, "Narzędzie pocztowe", "Stół Ruty"],
 ["Sierp ucznia", -4, 1, 0, 0, "Narzędzie pocztowe", "Stół Ruty"],
@@ -75,14 +75,17 @@ const D=[
 ["Sierp mistrza", -4, 1, 1, 0, "Szybsza praca i dodatkowy urobek", "Stół Ruty"],
 ["Nóż garbarski mistrza", -4, 1, 1, 0, "Szybsza praca i dodatkowy urobek", "Stół Ruty"],
 ["Wędka mistrza", -4, 1, 1, 0, "Szybsza praca i dodatkowy urobek", "Stół Ruty"],
-["Kirys przełęczy", 1, 5, 2, 112, "Pancerz +4", "Warsztat Ruty"]]
-const FOOD={57:32,58:45,59:55,60:60,18:20,28:10,29:25,30:35,31:50,32:65}
+["Kirys przełęczy", 1, 5, 2, 112, "Pancerz +4", "Warsztat Ruty"],
+["Topór Przesieki",0,3,1,62,"Zajmuje obie ręce","Warsztat Ruty"]]
+const LONG_AXE=72
+const TWO_HANDED=[6,LONG_AXE]
+const FOOD={28: 10, 18: 20, 29: 30, 30: 40, 57: 50, 58: 60, 31: 70, 32: 80, 59: 90, 60: 100}
 const PATCH=Vector3(3.9,0,-12.1)
 static func regen(value):
 	return 1. if value>=80 else (.5 if value>=50 else (.2 if value>=20 else 0.))
 static func fullness(value):
 	return "Najedzony" if value>=80 else ("Syty" if value>=50 else ("Głodny" if value>=20 else "Bardzo głodny"))
-const SHOP={1:[7,9,11,8,6,10,3],4:[31,28],2:[28,18,29,14,12,13,15,16,4]}
+const SHOP={1:[7,9,11,8,6,10,3],4:[28,31],2:[28,18,29,14,12,13,15,16,4]}
 # First strike, reach, interval, windup, stamina, type.
 const WEAPONS={
 	1:[Vector2i(10,14),2.45,.8,.25,7,"Miecz jednoręczny"],
@@ -90,7 +93,14 @@ const WEAPONS={
 	5:[Vector2i(15,21),2.7,.8,.24,7,"Miecz jednoręczny"],
 	6:[Vector2i(16,26),3.,1.12,.52,11,"Miecz dwuręczny"],
 	7:[Vector2i(7,9),1.95,.58,.16,5,"Sztylet"],
-	8:[Vector2i(13,21),2.35,.96,.4,9,"Topór"]}
+	8:[Vector2i(13,21),2.35,.96,.4,9,"Topór"],
+	LONG_AXE:[Vector2i(24,36),3.12,1.52,.73,16,"Topór dwuręczny"]}
+
+static func heavy_wind(k):
+	return .91 if k==LONG_AXE else .61
+
+static func heavy_lock(k):
+	return 1.65 if k==LONG_AXE else 1.08
 
 static func damage_range(k,power=0,combo=1,heavy=false):
 	return WEAPONS[k][0]+Vector2i.ONE*(power+(15 if heavy else [0,2,5][combo-1]))
@@ -156,6 +166,7 @@ static func totals(gear,ranks):
 	return result
 
 static func detail(k,rank):
+	if k in FOOD: return summary(k)
 	if k in WEAPONS:
 		var bonus=STEPS.damage[rank]
 		return "%s obr. · %.2f s · %.1f DPS"%[span(k,bonus),interval(k),dps(k,bonus)]
@@ -168,6 +179,7 @@ static func detail(k,rank):
 	return " · ".join(parts)
 
 static func summary(k):
+	if k in FOOD: return "+%d najedzenia"%FOOD[k]
 	if not WEAPONS.has(k): return D[k][5]
 	return "%s obr. · %.2f s · %.1f DPS"%[span(k),interval(k),dps(k)]
 
@@ -181,7 +193,7 @@ static func price(k):
 static func stack(k):
 	return 20 if k!=17 and D[k][1] in [-1,-2] else 1
 static func file(k,ext):
-	return "res://assets/items/i%02d."%k+ext
+	return "res://assets/items/i%02d."%(83 if k==LONG_AXE else k)+ext
 static func roll(kind):
 	var items=[]
 	var odds=[{20:.14,21:.35,33:.09,34:.09},{35:.12,23:.2,29:.14,14:.03},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05}][kind]
