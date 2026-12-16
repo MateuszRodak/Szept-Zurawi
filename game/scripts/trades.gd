@@ -160,9 +160,9 @@ func start_work(id,body,op,n,amount,nav):
 		if hint!="":
 			note(id,hint)
 			return
-	var radius=T.reach(job)
-	if body.position.distance_to(point)>radius or not reachable(nav,body.position,point):
-		note(id,"Podejdź bliżej od otwartej strony")
+	if not T.within(body.position,point,job): return
+	if not reachable(nav,body.position,point):
+		note(id,"Podejdź od otwartej strony")
 		return
 	if job==0:
 		var stand=point+T.outward(point)*1.41
@@ -194,9 +194,9 @@ func manufacture(u,n,count):
 
 func commission(id,body,j,npc,positions):
 	var u=users[id]
-	if j<0 or j>=5: return
+	if npc<0 or j not in T.order_ids(u.orders,npc): return
 	var offer=T.ORDERS[j]
-	if npc!=offer[0] or body.position.distance_to(positions[npc])>2.9 or u.orders[j]==2: return
+	if body.position.distance_to(positions[npc])>2.9: return
 	var d=u.duplicate(true)
 	if d.orders[j]==0:
 		d.orders[j]=1
@@ -217,7 +217,7 @@ func work_tick(id,body,nav):
 	var u=users[id]
 	var t=u.task
 	if not t: return
-	if u.hp<=0 or u.lock>0 or u.block or u.bandage>0 or body.command.length()>.05 or body.jump or body.position.distance_to(t.origin)>.32 or body.position.distance_to(t.point)>2.7 or not reachable(nav,body.position,t.point):
+	if u.hp<=0 or u.lock>0 or u.block or u.bandage>0 or body.command.length()>.05 or body.jump or body.position.distance_to(t.origin)>.32 or not T.within(body.position,t.point,t.job) or not reachable(nav,body.position,t.point):
 		stop_work(id)
 		return
 	if t.job==0 and body.is_inside_tree():
@@ -321,12 +321,13 @@ func obstructed_sites(id,p,nav):
 	var result=[]
 	for n in deposits.size():
 		var point=deposits[n][1]
-		if p.distance_squared_to(point)>8. or depleted.has(n): continue
+		if depleted.has(n) or hidden_ore.has(n): continue
 		var job=T.TYPES[deposits[n][0]][0]
 		if job==4:
 			var water=T.fishing_water(p)
 			if T.school(deposits,p,water)!=n: continue
 			point=water[1]
+		if not T.within(p,point,job): continue
 		if not reachable(nav,p,point): result.append(n)
 		elif job==0:
 			var stand=point+T.outward(point)*1.41

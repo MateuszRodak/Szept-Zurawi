@@ -54,3 +54,9 @@ Po odsunięciu wózka od punktów pracy check_mine sprawdził dojście do rud, p
 Przeniesiono dostęp do zapasów do skrzyni poczty bez zmiany zapisu postaci. Dodano konfigurowalne L/P, podgląd posiłku i rozliczenie rzeczywistego przyrostu. Serwer zapisuje pozostałe cykle i pojemność w polu veins zapisu świata. Zachowano indeksy miejsc i dawne terminy odnowy. Osiem grup w kopalni i trzy pojedyncze miejsca na powierzchni. Odnowa po ostatnim cyklu trwa tyle co dawny czas pomnożony przez średnią liczbę cykli i podzielony przez liczbę miejsc grupy. To przybliżenie podaży przy ciągłej eksploatacji.
 
 Sprawdzono check_seams (dwóch górników, przerwanie, błąd zapisu, ponowne wczytanie, wyczerpanie, rotacja, limit najedzenia), check_focus, tools/focus.sh, próby graficzne --storage, --pantry i --living --seam oraz eksport paczki. Do obserwacji pozostaje rzeczywiste tempo pozyskiwania rud przy większej liczbie graczy.
+
+### Interakcje i zlecenia mieszkańców
+
+Klient i serwer korzystają z T.within dla zasobów i stanowisk. Zasięg poziomy uwzględnia profesję, a osobny limit wysokości chroni przed zbieraniem z innego piętra. Widoczne wskazanie pomija zasoby zasłonięte według serwera. Na brzegu dostępna roślina ma pierwszeństwo przed łowiskiem.
+
+T.order_ids filtruje oferty rozmówcy i dziennik przyjętych zleceń w panelu profesji. Złoty zwój wskazuje nową ofertę, turkusowy znacznik oznacza gotowość do oddania materiałów z torby. Sprawdzono check_interactions.gd, próbę graficzną tools/reaction.sh --orders u Iwa i eksport paczki.

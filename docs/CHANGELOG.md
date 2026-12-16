@@ -58,3 +58,8 @@ Pięć profesji i pięć dobrowolnych zleceń. Zachodni szlak ze sztolnią, oboz
 - Podgląd posiłku, faktyczny przyrost najedzenia i ochrona przed zużyciem porcji przy pełnym pasku.
 - Konfigurowalne skróty L i P. Skrzynia magazynu poczty zastępuje usługę u Iwa.
 - W kopalni do ośmiu aktywnych żył w 22 miejscach. Wspólne cykle wydobycia, stopniowe odsłanianie skały i rotacja miejsc po odnowie.
+
+### Zasięg interakcji i zlecenia
+
+- Zwiększono tolerancję zbierania, skórowania, pracy przy złożach i dostępu do skrzyni. Ujednolicono zasięg wskazania i pracy.
+- Rozmówcy pokazują własne zlecenia. Po rozliczeniu ostatniego zlecenia oferta zostaje wygaszona. Oznaczenia nad mieszkańcami zależą od postępów i zapasów danej postaci.

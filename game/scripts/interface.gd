@@ -212,6 +212,8 @@ func play():
 	show_page("connecting")
 
 func show_page(next):
+	if next!="trades": order_owner=-1
+	order_button=null
 	assigning=""
 	key_buttons.clear()
 	remind("")
@@ -300,7 +302,8 @@ func show_page(next):
 				button("Sprzedaj",648,411,207,show_page.bind("sale"))
 			if npc in [1,4]:
 				button("Stół i narzędzia" if npc==1 else "Kuchnia",324,475,245,open_trade.bind(2 if npc==1 else 3,0))
-			if npc!=0: button("Zlecenia",580,475,172,open_trade.bind(4,0))
+			order_button=button("Zlecenia",580,475,172,open_trade.bind(4,0))
+			update_orders()
 			button("Do zobaczenia",766,475,195,show_page.bind("hud"))
 		"storage":
 			storage=preload("res://scripts/storage.gd").new()
@@ -535,7 +538,7 @@ func hint_once(key,message,seconds=7.):
 
 func guide():
 	if not initialized or lessons.has("skip") or stats.task: return ""
-	if hero.distance_to(T.BENCH)<1.55:
+	if at_bench():
 		var bench_tip=hint_once("bench",shortcut("interact")+"  ·  Odbierz narzędzia pocztowe przy stole Ruty.")
 		if bench_tip: return bench_tip
 	if hint_object.begins_with("site"):
@@ -572,6 +575,7 @@ func guide():
 func _process(dt):
 	if mode=="forge": update_forge()
 	if mode=="upgrade": sync_upgrade()
+	if mode in ["talk","trades"]: update_orders()
 	if mode=="trades": update_trade_buttons()
 	if active and not stats.is_empty():
 		if not initialized:
@@ -1199,7 +1203,7 @@ func _input(e):
 			hint_used=true
 			if T.at_depot(hero):
 				show_page("storage")
-			elif hero.distance_to(T.BENCH)<1.55:
+			elif at_bench():
 				learned("done_bench")
 				open_trade(2,0)
 			elif npc>=0:
@@ -1320,6 +1324,9 @@ func strips():
 		txt(tooltip,x,610,14,WHITE,w)
 
 func trigger(key):
+	if key=="trades" and mode!="trades":
+		open_trade(0,0)
+		return
 	match key:
 		"cut": root.send("skill",0)
 		"guard": raising=true
@@ -1516,29 +1523,36 @@ var trade_actions=[]
 var batch=1
 var source_list=T.sites()
 
+func at_bench():
+	return T.within(hero,T.BENCH,5) and (npc<0 or hero.distance_to(T.BENCH)<hero.distance_to(R.POS[npc])) and not stats.get("bench_blocked",false)
+
 func near_dispatch():
-	return stats.get("dispatch",0)==0 and hero.distance_to(T.CACHE)<2.05
+	return stats.get("dispatch",0)==0 and hero.distance_to(T.CACHE)<=2.1 and not stats.get("cache_blocked",false)
 
 func closest_source():
 	if stats.is_empty() or not stats.has("spent"): return -1
 	var closest=-1
-	var distance=2.65
+	var best=INF
+	var blocked=stats.get("obstructed",[])
 	for n in stats.remains:
-		if stats.remains[n].distance_to(hero)<distance:
-			distance=stats.remains[n].distance_to(hero)
+		var point=stats.remains[n]
+		if T.within(hero,point,3) and n not in blocked and hero.distance_to(point)<best:
+			best=hero.distance_to(point)
 			closest=n
 	if closest>=0: return closest
 	var water=T.fishing_water(hero)
 	var school=T.school(source_list,hero,water)
-	if school>=0 and school not in stats.spent:
+	if school>=0 and school not in stats.spent and school not in blocked and T.within(hero,water[1],4):
 		closest=school
-		distance=2.15
 	for n in source_list.size():
-		if source_list[n][0] in [49,50]: continue
-		var length=source_list[n][1].distance_to(hero)
-		if length<distance and n not in stats.spent:
+		var point=source_list[n][1]
+		var job=T.TYPES[source_list[n][0]][0]
+		if job==4 or n in stats.spent or n in blocked or not T.within(hero,point,job): continue
+		if job==0 and T.mining_hint(hero,point)!="": continue
+		var distance=hero.distance_to(point)
+		if distance<best:
 			closest=n
-			distance=length
+			best=distance
 	return closest
 
 var hint_object=""
@@ -1580,7 +1594,7 @@ func work_hud():
 		panel(510,590,260,43)
 		txt("Magazyn poczty",510,618,17,GOLD,260,true)
 		return
-	if hero.distance_to(T.BENCH)<1.55:
+	if at_bench():
 		remind("bench","Narzędzia")
 		panel(510,590,260,43)
 		icon(61,Vector2(519,593),36)
@@ -1604,15 +1618,9 @@ func work_hud():
 	var spec=T.TYPES[item]
 	var name_text=info(item)[0] if item!=19 else "Skórowanie wilka"
 	var status=""
-	var pos=stats.remains[n] if n>=1000 else source_list[n][1]
-	if spec[0]==4: pos=T.fishing_water(hero)[1]
-	var reach=T.reach(spec[0])
 	if n in stats.busy: status="Zajęte"
 	elif not stats.kit[spec[0]]: status=info(61+spec[0])[0]+" • stół Ruty"
 	elif T.rank(stats.skills[spec[0]])<spec[1]: status=T.JOBS[spec[0]]+" • poziom "+str(spec[1])
-	if status=="" and spec[0]==0: status=T.mining_hint(hero,pos)
-	if status=="" and hero.distance_to(pos)>reach: status="Podejdź bliżej"
-	if status=="" and n in stats.get("obstructed",[]): status="Podejdź od otwartej strony"
 	if status=="" and not 0 in stats.bag:
 		var room=false
 		for i in stats.bag.size():
@@ -1631,7 +1639,39 @@ func work_hud():
 		txt(status,520,624,14,Color("ffe0a6"))
 	txt(name_text,520,604 if blocked else 614,16,Color("ff9189") if blocked else GOLD)
 
+var order_button
+var order_owner=-1
+var order_rows=[]
+
+func order_status(index):
+	var order=T.ORDERS[index]
+	if stats.orders[index]==0: return 1
+	return 2 if count_item(order[1])>=order[2] else 0
+
+func order_flags(owner):
+	var flags=0
+	for index in T.order_ids(stats.orders,owner): flags |= order_status(index)
+	return flags
+
+func update_orders():
+	if mode=="trades" and order_owner>=0 and order_owner!=npc:
+		show_page("hud")
+		return
+	var ids=T.order_ids(stats.orders,npc if mode=="talk" else order_owner)
+	if order_button:
+		order_button.disabled=ids.is_empty() or (mode=="trades" and trade_tab==4)
+		order_button.modulate=Color.WHITE
+		if ids.is_empty(): order_button.add_theme_color_override("font_disabled_color",Color("92989c"))
+	if mode=="trades" and trade_tab==4 and order_rows!=ids:
+		if ids.is_empty():
+			if order_owner>=0: show_page("talk")
+			else: open_trade(0,0)
+		else: show_page("trades")
+
 func open_trade(tab,offset):
+	if mode=="talk": order_owner=npc
+	elif mode!="trades": order_owner=-1
+	if tab==4 and T.order_ids(stats.orders,order_owner).is_empty(): return
 	trade_tab=tab
 	trade_page=offset
 	batch=1
@@ -1642,6 +1682,12 @@ func trade_controls():
 	for i in TAB_NAMES.size():
 		var tab=button(TAB_NAMES[i],267+150*i,161,142,open_trade.bind(i,0),false,35)
 		tab.disabled=trade_tab==i
+		if i==4:
+			order_button=tab
+			order_rows=T.order_ids(stats.orders,order_owner)
+			if order_rows.is_empty():
+				tab.disabled=true
+				tab.add_theme_color_override("font_disabled_color",Color("92989c"))
 		if trade_tab==i: tab.add_theme_color_override("font_disabled_color",GOLD)
 	trade_rows=[]
 	var base=0
@@ -1661,15 +1707,16 @@ func trade_controls():
 			button("−",280,575,42,change_batch.bind(-1),false,35)
 			button("+",394,575,42,change_batch.bind(1),false,35)
 	if trade_tab==4:
-		for i in 5: trade_actions.append(button("",812,220+i*66,180,send_order.bind(i),false,38))
-	button("Wróć",535,574,210,show_page.bind("hud"),false,38)
+		for i in order_rows.size():
+			trade_actions.append(button("",812,220+i*66,180,send_order.bind(order_rows[i]),false,38))
+	button("Wróć",535,574,210,show_page.bind("talk" if order_owner>=0 else "hud"),false,38)
 	update_trade_buttons()
 
 func root_trade(index):
 	root.send("process",index,batch)
 
 func send_order(i):
-	root.send("order",i,npc)
+	if npc==T.ORDERS[i][0]: root.send("order",i,npc)
 
 func change_batch(delta):
 	batch=clampi(batch+delta,1,10)
@@ -1679,13 +1726,14 @@ func update_trade_buttons():
 	for i in trade_actions.size():
 		var btn=trade_actions[i]
 		if trade_tab==4:
-			var order=T.ORDERS[i]
-			var state=stats.orders[i]
-			btn.text=["Przyjmij","Dostarcz","Ukończono"][state]
-			btn.disabled=npc!=order[0] or state==2 or (state==1 and count_item(order[1])<order[2])
+			var index=order_rows[i]
+			var order=T.ORDERS[index]
+			var state=order_status(index)
+			btn.text=["W toku","Przyjmij","Dostarcz"][state]
+			btn.disabled=npc!=order[0] or state==0 or stats.orders[index]==2
 			continue
 		var plan=trade_rows[5*trade_page+i]
-		var near=hero.distance_to(T.HEARTH if trade_tab==3 else T.BENCH)<2.7
+		var near=T.within(hero,T.HEARTH if trade_tab==3 else T.BENCH,5) and not stats.get("hearth_blocked" if trade_tab==3 else "bench_blocked",false)
 		var learned_tool=trade_tab==2 and stats.kit[plan[4]]>=plan[0]
 		var eligible=T.rank(stats.skills[plan[4]])>=plan[5]
 		btn.text="W zestawie" if learned_tool else ("Odbierz" if trade_tab==2 and not trade_page else "Wykonaj")
@@ -1711,14 +1759,14 @@ func draw_trades():
 			txt(["Poz. 2 • "+unlock[0],"Poz. 3 • "+unlock[1],"Poz. 4 • dodatkowy zbiór","Pełna wydajność"][rank-1],775,y+34,14,GOLD)
 		txt("Bezpłatne narzędzia czekają na stole obok kuźni. Wybierz zakładkę Narzędzia.",270,556,15,DIM,740)
 	elif trade_tab==4:
-		for j in 5:
-			var o=T.ORDERS[j]
+		for j in order_rows.size():
+			var o=T.ORDERS[order_rows[j]]
 			var y=209+j*66
 			panel(275,y,730,62)
 			icon(o[1],Vector2(282,y+4),53)
 			txt(o[4]+"   •   "+str(o[3])+" zł",350,y+24,16,GOLD)
 			txt(o[5]+"   %d/%d"%[count_item(o[1]),o[2]],350,y+47,14,WHITE)
-		txt("Zlecenie przyjmiesz i rozliczysz przy wskazanym mieszkańcu.",270,556,15,DIM,740)
+		if order_owner<0: txt("Przyjęte zlecenia",270,556,15,DIM,740)
 	else:
 		for i in trade_actions.size():
 			var plan=trade_rows[5*trade_page+i]
@@ -1747,7 +1795,7 @@ func draw_trades():
 		if trade_tab!=2: txt(str(batch),328,600,18,GOLD,60)
 		var where="Palenisko Malwy" if trade_tab==3 else "Stół Ruty • na południe od kuźni"
 		var station=T.HEARTH if trade_tab==3 else T.BENCH
-		if hero.distance_to(station)>2.7: where+="   ·   "+str(ceili(hero.distance_to(station)))+" m"
+		if not T.within(hero,station,5): where+="   ·   "+str(ceili(hero.distance_to(station)))+" m"
 		txt(where+"     /     %d zł     /     %d z 2"%[stats.gold,trade_page+1],272,550,15,DIM,740)
 		if stats.task: meter(457,559,366,7,100.*(stats.now-stats.task.start)/stats.task.duration,"dbb251","")
 

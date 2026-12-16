@@ -131,6 +131,9 @@ func join(id):
 		body.position=Vector3(-49,.1,-9.6)
 		realm.users[id].bestiary[2]=250
 		realm.users[id].chapter=4
+	elif testing and "--orders" in args:
+		body.position=Realm.POS[2]+Vector3(-2.2,.1,0)
+		realm.give(realm.users[id],49,2)
 	elif testing and "--pantry" in args:
 		realm.users[id].satiety=75.
 		realm.give(realm.users[id],31,2)
@@ -303,7 +306,11 @@ func _physics_process(delta):
 					private_cache[id]=personal.duplicate(true)
 					pack_state.rpc_id(id,var_to_bytes(personal).compress(FileAccess.COMPRESSION_DEFLATE))
 				for field in ["path","attack","dash","guard","rest","stance","chain","roll"]: data.erase(field)
-				data.obstructed=realm.obstructed_sites(id,actors[id].position,realm.routes)
+				var pos=actors[id].position
+				data.obstructed=realm.obstructed_sites(id,pos,realm.routes)
+				data.bench_blocked=Realm.T.within(pos,Realm.T.BENCH,5) and not realm.reachable(realm.routes,pos,Realm.T.BENCH)
+				data.hearth_blocked=Realm.T.within(pos,Realm.T.HEARTH,5) and not realm.reachable(realm.routes,pos,Realm.T.HEARTH)
+				data.cache_blocked=pos.distance_to(Realm.T.CACHE)<=2.1 and not realm.reachable(realm.routes,pos,Realm.T.CACHE)
 				data.now=realm.now
 				data.safe=realm.routes.safe(actors[id].position)
 				snapshot.rpc_id(id,var_to_bytes([states,data,realm.observed_mobs(id)]).compress(FileAccess.COMPRESSION_DEFLATE))
@@ -461,6 +468,16 @@ func populate():
 		model.position=Realm.POS[i]
 		model.rotation.y=atan2(-model.position.x,4-model.position.z)
 		model.set_meta("tag",label3(model,Realm.PEOPLE[i],2.42))
+		var badges=[]
+		for kind in ["new","ready"]:
+			var badge=Sprite3D.new()
+			badge.texture=load("res://assets/hud/order_"+kind+".svg")
+			badge.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+			badge.shaded=false
+			badge.visible=false
+			model.add_child(badge)
+			badges.append(badge)
+		model.set_meta("orders",badges)
 		villagers.append(model)
 	for m in realm.mobs:
 		var model=load("res://assets/"+Realm.FOES[m.kind]+".glb").instantiate()
@@ -536,6 +553,14 @@ func update_realm(s,mobs):
 		var objective=(i==0 and (s.chapter==5 or (s.chapter==0 and not s.delivery))) or (i==3 and s.chapter==0 and s.delivery) or (i==1 and s.chapter==2)
 		n.get_meta("tag").text=("◆  " if objective else "")+(Realm.PEOPLE[i].split(" •")[0] if close else "")
 		if i==4 and s.herbal==1 and hud.available(38)>=2: n.get_meta("tag").text="◆  "+("Malwa" if close else "")
+		var flags=hud.order_flags(i) if distance<14. and hud.mode=="hud" else 0
+		var badges=n.get_meta("orders")
+		for j in 2:
+			var badge=badges[j]
+			badge.visible=bool(flags & (1<<j))
+			if badge.visible:
+				badge.pixel_size=clampf(distance*.00065,.005,.009)
+				badge.position.y=(2.91 if n.get_meta("tag").text!="" else 2.45)+(.43*j if flags==3 else 0.)
 		if i==3 and s.practice>0:
 			n.find_child("ArmR",true,false).rotation.x=-1.9 if s.practice>.47 else -.35
 	if hud.mode=="storage" and not Realm.T.at_depot(hud.hero): hud.show_page("hud")
@@ -664,6 +689,34 @@ func gallery():
 		hud.toggle_miner()
 		await photo("mine_book")
 		print("PASS mine client")
+		get_tree().quit()
+		return
+	if "--orders" in args:
+		hud.play()
+		await get_tree().create_timer(1.7).timeout
+		assert(hud.npc==2 and hud.order_flags(2)==1 and hud.order_flags(0)==0)
+		view.yaw=-PI/2+.24
+		await photo("orders_available")
+		var key=InputEventKey.new()
+		key.keycode=KEY_E
+		key.pressed=true
+		hud._input(key)
+		assert(hud.mode=="talk" and not hud.order_button.disabled)
+		hud.order_button.pressed.emit()
+		assert(hud.order_rows==[4])
+		await photo("orders_vendor")
+		hud.trade_actions[0].pressed.emit()
+		await get_tree().create_timer(.6).timeout
+		assert(hud.order_flags(2)==2 and not hud.trade_actions[0].disabled)
+		hud.show_page("hud")
+		await photo("orders_ready")
+		hud._input(key)
+		hud.order_button.pressed.emit()
+		await get_tree().create_timer(.2).timeout
+		hud.trade_actions[0].pressed.emit()
+		await photo("orders_done")
+		assert(hud.mode=="talk" and hud.order_button.disabled and hud.order_flags(2)==0)
+		print("PASS trader order, delivery, badges, disabled button")
 		get_tree().quit()
 		return
 	if "--pantry" in args:

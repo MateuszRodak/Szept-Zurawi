@@ -23,7 +23,7 @@ const POINTS={
 	50:[[22.06,11],[23.88,16],[22.36,22],[23.7,29]]}
 const DEPOT=Vector3(-5.88,0,7.44)
 static func at_depot(p):
-	return p.distance_to(DEPOT)<2.05 and p.x>DEPOT.x-.3
+	return p.distance_to(DEPOT)<2.35 and p.x>DEPOT.x-.3
 
 # Existing site indices are persistent. Each group shares one active face.
 static func veins():
@@ -39,6 +39,17 @@ const ORDERS=[
 	[4,46,3,8,"Mięta dla Malwy","Zbierz trzy gałązki przy stawie."],
 	[1,51,1,9,"Skórzane mocowania","Wypraw wilczą skórę dla Ruty."],
 	[2,49,2,8,"Połów dla Iwa","Dostarcz dwa okonie kupcowi."]]
+# owner -1 is the personal journal. Only accepted commissions belong there.
+static func order_ids(states,owner):
+	var ids=[]
+	for i in ORDERS.size():
+		if i>=states.size(): continue
+		if owner<0:
+			if states[i]==1: ids.append(i)
+		elif ORDERS[i][0]==owner and states[i] in [0,1]:
+			ids.append(i)
+	return ids
+
 # Output, input units, gold, yield, profession, rank
 const MILL=[
 	[54,[40],0,1,0,1],[55,[42,41],0,1,0,2],[56,[43,41],0,1,0,3],
@@ -73,7 +84,11 @@ static func recipe(index):
 	return (MILL+KITCHEN+tools())[index]
 
 static func reach(job):
-	return 2.35 if job==0 else 2.7 if job>=4 else (1.85 if job in [0,1] else 1.55)
+	return [2.65,2.55,2.30,2.55,2.70,2.70][job]
+
+# Site origins are at ground level. Ignore small height differences on slopes.
+static func within(p,point,job):
+	return absf(p.y-point.y)<=1.45 and Vector2(p.x-point.x,p.z-point.z).length()<=reach(job)
 
 const CACHE=Vector3(-33.4,0,-15)
 static func outward(point):
@@ -85,7 +100,7 @@ static func outward(point):
 
 static func mining_hint(position,point):
 	var offset=position-point
-	if offset.length()>2.35 or offset.dot(outward(point))<.2:
+	if not within(position,point,0) or offset.dot(outward(point))<.2:
 		return "Podejdź od odsłoniętej strony"
 	return ""
 
