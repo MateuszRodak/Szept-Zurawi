@@ -61,9 +61,9 @@ func _ready():
 	if server:
 		network.set_bind_ip(HOST)
 		realm.persistent=not testing
-		realm.load_world()
 		multiplayer.peer_disconnected.connect(leave)
 		error = network.create_server(port,16)
+		if error==OK: realm.load_world()
 	else:
 		view = View.new()
 		add_child(view)
@@ -131,8 +131,11 @@ func join(id):
 		body.position=Vector3(-49,.1,-9.6)
 		realm.users[id].bestiary[2]=250
 		realm.users[id].chapter=4
+	elif testing and "--pantry" in args:
+		realm.users[id].satiety=75.
+		realm.give(realm.users[id],31,2)
 	elif testing and "--storage" in args:
-		body.position=Realm.POS[2]+Vector3.BACK*1.5
+		body.position=Realm.T.DEPOT+Vector3.RIGHT*1.84
 		var stock_user=realm.users[id]
 		for k in range(19,57):
 			if Realm.C.material(k): stock_user.stock[k]=k*25
@@ -160,7 +163,11 @@ func join(id):
 	elif testing and "--living" in args:
 		body.position=Vector3(-35.1,.1,-15)
 		if "--pine" in args: body.position=Vector3(-17,.1,12.25)
-		if "--seam" in args: body.position=Vector3(-52.28,.1,-9)
+		if "--seam" in args:
+			for n in realm.groups[3]:
+				if realm.veins.has(n):
+					var face=realm.deposits[n][1]
+					body.position=face+Realm.T.outward(face)*1.41
 		var courier=realm.users[id]
 		courier.kit=[61,62,63,64,65]
 	elif testing and "--workshop" in args:
@@ -240,6 +247,7 @@ func intent(move: Vector2, sprint: bool, jump: bool, guard: bool, facing:float):
 @rpc("authority","call_remote","reliable",3)
 func pack_state(packet:PackedByteArray):
 	private_state=bytes_to_var(packet.decompress_dynamic(65536,FileAccess.COMPRESSION_DEFLATE))
+	terrain.update_veins(private_state.get("veins",{}))
 	for n in private_state.get("patches",{}):
 		var point=private_state.patches[n]
 		hud.source_list[n][1]=point
@@ -530,7 +538,7 @@ func update_realm(s,mobs):
 		if i==4 and s.herbal==1 and hud.available(38)>=2: n.get_meta("tag").text="◆  "+("Malwa" if close else "")
 		if i==3 and s.practice>0:
 			n.find_child("ArmR",true,false).rotation.x=-1.9 if s.practice>.47 else -.35
-	if hud.mode=="storage" and hud.npc!=2: hud.show_page("hud")
+	if hud.mode=="storage" and not Realm.T.at_depot(hud.hero): hud.show_page("hud")
 	if hud.mode in ["talk","shop","sale","forge"] and hud.npc<0: hud.show_page("hud")
 	for i in mobs.size():
 		var m=mobs[i]
@@ -658,15 +666,49 @@ func gallery():
 		print("PASS mine client")
 		get_tree().quit()
 		return
+	if "--pantry" in args:
+		hud.play()
+		await get_tree().create_timer(1.7).timeout
+		var e=InputEventKey.new()
+		e.pressed=true
+		for pair in [[KEY_L,"bestiary"],[KEY_L,"hud"],[KEY_P,"trades"],[KEY_P,"hud"],[KEY_F9,"settings"]]:
+			e.keycode=pair[0]
+			hud._input(e)
+			assert(hud.mode==pair[1])
+		hud.assign_key("bestiary")
+		e.keycode=KEY_V
+		hud._input(e)
+		await photo("settings_keys")
+		hud.show_page("hud")
+		hud._input(e)
+		assert(hud.mode=="bestiary")
+		hud._input(e)
+		e.keycode=KEY_I
+		hud._input(e)
+		var click=InputEventMouseButton.new()
+		click.button_index=MOUSE_BUTTON_LEFT
+		click.position=hud.slot(hud.stats.bag.find(31))+Vector2(23,23)
+		hud.warp_mouse(click.position)
+		await photo("meal_tip")
+		for down in [true,false]:
+			click.pressed=down
+			hud._input(click)
+		await photo("meal_after")
+		assert(hud.stats.satiety>99.9 and hud.count_item(31)==1)
+		print("PASS pantry, panel toggles and rebinding")
+		get_tree().quit()
+		return
 	if "--storage" in args:
 		hud.play()
 		await get_tree().create_timer(1.7).timeout
-		assert(hud.npc==2)
-		hud.show_page("talk")
-		for btn in hud.get_children():
-			if btn is Button and btn.text=="Magazyn":
-				btn.pressed.emit()
-				break
+		view.yaw=PI/2
+		await photo("depot")
+		assert(Realm.T.at_depot(hud.hero))
+		var e=InputEventKey.new()
+		e.pressed=true
+		e.keycode=KEY_E
+		hud._input(e)
+		assert(hud.mode=="storage")
 		var depot=hud.storage
 		depot.pick(0,0)
 		await photo("storage")
@@ -780,7 +822,7 @@ func gallery():
 		var pine="--pine" in args
 		var seam="--seam" in args
 		view.yaw=.78 if pine else -PI/2
-		if seam: view.yaw=PI/2
+		if seam: view.yaw=PI/2 if hud.hero.x < -49 else -PI/2
 		var event=InputEventKey.new()
 		event.keycode=KEY_E
 		event.pressed=true
@@ -842,7 +884,7 @@ func gallery():
 			get_tree().quit()
 			return
 		await get_tree().create_timer(3.55).timeout
-		assert(0 in hud.stats.spent and hud.stats.skills[0]==10 and hud.count_item(40)>=5)
+		assert(0 not in hud.stats.spent and hud.stats.veins[0][0]==hud.stats.veins[0][1]-1 and hud.stats.skills[0]==10 and hud.count_item(40)>=5)
 		for j in 5:
 			hud.open_trade(j,0)
 			await photo("trade"+str(j))
@@ -1220,5 +1262,5 @@ func focus_test():
 func store_material(k:int,amount:int,seq:int):
 	var id=multiplayer.get_remote_sender_id()
 	if not server or not actors.has(id) or not realm.users.has(id): return
-	if actors[id].position.distance_to(Realm.POS[2])>=2.9: return
+	if not Realm.T.at_depot(actors[id].position): return
 	realm.transfer(id,k,amount,seq)

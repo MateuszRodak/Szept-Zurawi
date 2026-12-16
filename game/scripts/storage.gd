@@ -78,7 +78,7 @@ func open(owner):
 	transfer_button=btn("Zdeponuj",789,503,210,submit,true)
 	all_button=btn("Zdeponuj wszystkie materiały",276,566,334,deposit_all)
 	all_button.tooltip_text="Przenieś materiały z całej torby, również spoza filtra."
-	btn("Wróć do Iwa",803,566,196,hud.show_page.bind("talk"))
+	btn("Zamknij",803,566,196,hud.show_page.bind("hud"))
 	refresh()
 
 func filter_changed(_value):

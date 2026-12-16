@@ -11,6 +11,7 @@ func _initialize():
 	var body=preload("res://scripts/motor.gd").new()
 	var silver=server.deposits.find([43,Vector3(-53,0,-21)])
 	assert(silver>=0)
+	server.veins[silver]=[1,2]
 	body.position=server.deposits[silver][1]+Vector3.RIGHT*1.35
 	u.kit[0]=61
 	server.action(1,body,"gather",silver,0)

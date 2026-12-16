@@ -64,6 +64,7 @@ func run():
 	body.position=Vector3(-51.59,0,-21)
 	m.p=Vector3(-49.6,0,-21)
 	ai.timer=0.
+	r.veins[seam]=[2,2]
 	r.action(1,body,"gather",seam,1)
 	assert(u.task and r.leases.has(seam))
 	for tick in 100:
@@ -78,7 +79,7 @@ func run():
 	assert(u.task)
 	r.now+=u.task.duration+.1
 	r.work_tick(1,body,r.routes)
-	assert(43 in u.bag and r.depleted.has(seam))
+	assert(43 in u.bag and r.veins[seam][0]==1 and not r.depleted.has(seam))
 	r.brain(i,ai.respawn+.01,{1:body})
 	assert(m.hp==350)
 	print("PASS patrol, mining reach, safe retreat, three shapes, undead XP, respawn")

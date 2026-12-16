@@ -209,3 +209,10 @@ static func group(k):
 	if k in [46,47,48,38]: return "Runo leśne"
 	if k in [49,50,21]: return "Ryby i mięso"
 	return "Pozostałe"
+
+static func meal(k,satiety):
+	var gain=0. if satiety>=99.95 else minf(FOOD[k],100.-satiety)
+	return [gain,satiety+gain,FOOD[k]-gain]
+
+static func points(value):
+	return String.num(value,1).replace(".",",")

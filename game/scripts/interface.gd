@@ -51,9 +51,12 @@ var headshot=null
 var portrait_key=-1
 
 const DEFAULTS={"cut":MOUSE_BUTTON_LEFT,"guard":MOUSE_BUTTON_RIGHT,"heavy":KEY_1,"dodge":KEY_Q,"drink":KEY_2,"cycle":KEY_TAB,"stop":KEY_X}
+const PANEL_KEYS={"bestiary":KEY_L,"trades":KEY_P}
+var assigning=""
+var key_buttons={}
 const INTERACT={"interact":KEY_E,"loot":KEY_F}
 func register_bindings():
-	var bindings=DEFAULTS.merged(INTERACT)
+	var bindings=DEFAULTS.merged(INTERACT).merged(PANEL_KEYS)
 	for key in bindings:
 		var action="courier_"+key
 		if InputMap.has_action(action): continue
@@ -83,6 +86,8 @@ func _ready():
 	serif.font_names=["URW Palladio L","DejaVu Serif"]
 	ui.font_names=["DejaVu Sans"]
 	if not probe: config.load("user://display.cfg")
+	for key in PANEL_KEYS:
+		set_panel_key(key,config.get_value("panels",key,PANEL_KEYS[key]))
 	records=config.get_value("game","records",{})
 	profiles=config.get_value("game","profiles",{})
 	selected=config.get_value("game","selected",selected)
@@ -207,6 +212,8 @@ func play():
 	show_page("connecting")
 
 func show_page(next):
+	assigning=""
+	key_buttons.clear()
 	remind("")
 	if active and online and mode=="hud" and next!="hud": root.send("stop_series")
 	raising=false
@@ -268,9 +275,12 @@ func show_page(next):
 			button("Domyślny",450,504,157,reset_look)
 			button("Utwórz",760,572,218,func(): create_hero(field.text),true)
 		"settings":
-			button("Automatyczny atak  •  "+("Wł." if auto_enabled else "Wył."),465,527,350,toggle_auto,false,36)
+			button("Automatyczny atak  •  "+("Wł." if auto_enabled else "Wył."),465,519,350,toggle_auto,false,36)
+			for key in PANEL_KEYS:
+				key_buttons[key]=button(panel_label(key),293 if key=="bestiary" else 648,464,336,assign_key.bind(key))
+				key_buttons[key].tooltip_text="Kliknij i naciśnij wolny klawisz. Esc anuluje."
 			for i in SETTINGS.size():
-				button(SETTINGS[i]+"  •  "+VALUES[i][options[i]],293+355*(i%2),190+59*(i/2),336,change_option.bind(i))
+				button(SETTINGS[i]+"  •  "+VALUES[i][options[i]],293+355*(i%2),166+49*(i/2),336,change_option.bind(i))
 		"chat":
 			text_input(20,605,355,120,func(s):
 				if s.strip_edges()!="": root.chat.rpc_id(1,s)
@@ -286,9 +296,8 @@ func show_page(next):
 				for i in 3:
 					button(["Upiecz mięso","Mięso + zioło","Oddaj 2 zioła"][i],461+174*i,419,164,root.send.bind("cook",i))
 			if npc==2:
-				button("Obejrzyj towary",321,411,201,show_page.bind("shop"))
-				button("Sprzedaj",536,411,201,show_page.bind("sale"))
-				button("Magazyn",751,411,201,show_page.bind("storage"),true)
+				button("Obejrzyj towary",427,411,207,show_page.bind("shop"),true)
+				button("Sprzedaj",648,411,207,show_page.bind("sale"))
 			if npc in [1,4]:
 				button("Stół i narzędzia" if npc==1 else "Kuchnia",324,475,245,open_trade.bind(2 if npc==1 else 3,0))
 			if npc!=0: button("Zlecenia",580,475,172,open_trade.bind(4,0))
@@ -644,7 +653,7 @@ func _draw():
 		if mode in ["bag","hero"]: panel(132,83,1016,554,Color("071722f9"))
 		else: panel(245,83,790,554,Color("071722f9"))
 		draw_line(Vector2(340,155),Vector2(940,155),Color("997647"))
-		txt({"storage":"Magazyn materiałów  •  Iwo","bestiary":"Bestiariusz","trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":"Dolina Mgieł","quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
+		txt({"storage":"Magazyn poczty","bestiary":"Bestiariusz","trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":"Dolina Mgieł","quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
 		match mode:
 			"trades": draw_trades()
 			"storage": storage.paint()
@@ -729,7 +738,10 @@ func radar(p,r,zoom):
 		var place=p+direction*(r-12)
 		txt("W" if direction.x<0 else ("E" if direction.x>0 else "S"),place.x-5,place.y+5,12,GOLD)
 	txt("N",p.x-6,p.y-r+18,14,GOLD)
+	var depot=p+Vector2(T.DEPOT.x,T.DEPOT.z)*zoom
+	diamond(depot,5,Color("ffcd75"))
 	if r>100:
+		txt("Magazyn poczty",depot.x-133,depot.y+6,14,GOLD)
 		txt("Północ • ruiny",278,220,15)
 		txt("Zachód • kopalnia",278,245,15)
 		txt("Wschód • łowiska",278,270,15)
@@ -857,7 +869,9 @@ func market_panel():
 	txt("Strona %d / %d   •   kółko myszy"%[page+1,maxi(1,ceili(list.size()/6.))],295,553,14,DIM)
 	txt("Torba %d/30    •    %d zł"%[30-stats.bag.count(0),stats.gold],760,553,14,GOLD)
 	var hovered=row_at(p)
-	if not confirm and hovered and hovered[0] in C.WEAPONS:
+	if not confirm and hovered and hovered[0] in C.FOOD:
+		food_card(hovered[0],14 if p.x>640 else 864,172)
+	elif not confirm and hovered and hovered[0] in C.WEAPONS:
 		weapon_card(hovered[0],12 if p.x>640 else 792,170,stats.ranks[hovered[2]] if mode=="sale" else 0)
 	elif not confirm and hovered and info(hovered[0])[1]>=0:
 		var k=hovered[0]
@@ -889,7 +903,7 @@ func hud():
 	if s.bandage>0: meter(545,601,190,10,100.-40.*s.bandage,"53c5a5","")
 	if cursor and Rect2(98,98,204,34).has_point(get_local_mouse_position()):
 		panel(101,136,331,70)
-		txt("%s   •   %d%%"%[C.fullness(s.satiety),floori(s.satiety)],116,163,17,GOLD)
+		txt("%s   •   %s/100"%[C.fullness(s.satiety),C.points(s.satiety)],116,163,17,GOLD)
 		txt("Po walce   +%.1f%% HP/s"%C.regen(s.satiety)+("   •   przerwa" if s.peace>0 else ""),116,188,15)
 	elif s.broken>0: txt("Przełamana garda",32,154,17,GOLD)
 	radar(Vector2(1164,110),85,1.13)
@@ -976,6 +990,21 @@ func comparison(k,rank=0):
 		changes.append([key+"   %+.2f"%delta,benefit])
 	return changes
 
+func food_card(k,x,y,bag=false):
+	var meal=C.meal(k,stats.satiety)
+	panel(x,y,402,214,Color("051220fc"))
+	icon(k,Vector2(x+13,y+11),51)
+	txt(C.named(k,count_item(k)) if bag else info(k)[0],x+75,y+30,19,GOLD,-1,true)
+	txt("Przywraca %d najedzenia"%C.FOOD[k],x+75,y+53,15,WHITE)
+	txt("Teraz  %s/100"%C.points(stats.satiety),x+18,y+86,15,DIM)
+	txt("Po posiłku  %s/100"%C.points(meal[1]),x+205,y+86,15,WHITE)
+	meter(x+18,y+98,364,11,meal[1],"64c09b","")
+	draw_rect(Rect2(x+18,y+98,364*stats.satiety/100.,11),GOLD)
+	txt("Niewykorzystane: "+C.points(meal[2]) if meal[2]>=.05 else "Pełna wartość posiłku",x+18,y+135,15,Color("ffb28e") if meal[2]>=.05 else DIM)
+	txt(info(k)[6],x+18,y+159,13,DIM)
+	txt("Sprzedaż  %d zł"%C.price(k),x+18,y+191,14,GOLD)
+	if bag: txt("Kliknij, aby zjeść" if meal[0]>0 else "Pełne najedzenie",x+222,y+191,14,WHITE)
+
 func inventory():
 	var all=stats.bag+stats.gear
 	for i in 41:
@@ -1013,6 +1042,9 @@ func inventory():
 	if drag>=0 and all[drag]: icon(all[drag],p-Vector2(26,26),52)
 	elif i>=0 and all[i]:
 		var k=all[i]
+		if k in C.FOOD:
+			food_card(k,clampf(p.x-200,560,850),p.y+32 if p.y<350 else p.y-246,true)
+			return
 		if k in C.WEAPONS:
 			weapon_card(k,clampf(p.x+16,562,795),clampf(p.y-150,12,251),stats.ranks[i])
 			return
@@ -1036,7 +1068,38 @@ func inventory():
 			txt(changes[j][0],x+13,y+169+j*21,14,Color("7be5b0") if changes[j][1] else Color("ff9283"))
 	elif i>=30: txt(C.SLOTS[i-30],490,550,15,GOLD,110)
 
+func set_panel_key(key,code):
+	var event=InputEventKey.new()
+	event.keycode=code
+	InputMap.action_erase_events("courier_"+key)
+	InputMap.action_add_event("courier_"+key,event)
+
+func panel_label(key):
+	return ("Bestiariusz" if key=="bestiary" else "Profesje")+"   •   "+shortcut(key)
+
+func assign_key(key):
+	for k in key_buttons: key_buttons[k].text=panel_label(k)
+	assigning=key
+	key_buttons[key].text="Naciśnij klawisz…"
+
 func _input(e):
+	if assigning!="" and e is InputEventKey and e.pressed and not e.echo:
+		get_viewport().set_input_as_handled()
+		var key=assigning
+		if e.keycode!=KEY_ESCAPE:
+			var code=e.keycode
+			var busy=code<KEY_A or code>KEY_Z or code in [KEY_A,KEY_W,KEY_S,KEY_D,KEY_B,KEY_I,KEY_J,KEY_K,KEY_C,KEY_M,KEY_R]
+			for action in DEFAULTS.merged(INTERACT).merged(PANEL_KEYS):
+				if action!=key and e.is_action_pressed("courier_"+action): busy=true
+			if busy or e.get_modifiers_mask()!=0:
+				key_buttons[key].text="Wybierz wolną literę A–Z"
+				return
+			set_panel_key(key,code)
+			config.set_value("panels",key,code)
+			store()
+		assigning=""
+		key_buttons[key].text=panel_label(key)
+		return
 	if mode=="storage" and e is InputEventKey:
 		if e.pressed and e.keycode==KEY_ESCAPE:
 			show_page("hud")
@@ -1120,15 +1183,23 @@ func _input(e):
 		if not active or mode in ["offline","chat"]: return
 		if mode=="loot" and e.keycode==KEY_R: root.send("pickup",0); return
 		var pages={KEY_K:"skills",KEY_F9:"settings",KEY_I:"bag",KEY_J:"quests",KEY_C:"hero",KEY_M:"map",KEY_ENTER:"chat"}
+		for key in PANEL_KEYS:
+			if e.is_action_pressed("courier_"+key): pages[e.keycode]=key
 		if npc==1 and stats.chapter>=3: pages[KEY_B]="forge"
 		if pages.has(e.keycode):
+			if pages[e.keycode]=="trades" and mode!="trades":
+				open_trade(0,0)
+				get_viewport().set_input_as_handled()
+				return
 			show_page("hud" if mode==pages[e.keycode] else pages[e.keycode])
 			get_viewport().set_input_as_handled()
 			return
 		if mode!="hud": return
 		if e.is_action_pressed("courier_interact"):
 			hint_used=true
-			if hero.distance_to(T.BENCH)<1.55:
+			if T.at_depot(hero):
+				show_page("storage")
+			elif hero.distance_to(T.BENCH)<1.55:
 				learned("done_bench")
 				open_trade(2,0)
 			elif npc>=0:
@@ -1183,7 +1254,8 @@ func buttons():
 	var result=[]
 	for nav in NAV:
 		if nav[0]=="forge" and (npc!=1 or stats.chapter<3): continue
-		result.append([nav[0],61 if nav[0]=="trades" else nav[0],nav[1]+("   ·   "+nav[2] if nav[2] else ""),0.,0,""])
+		var binding=shortcut(nav[0]) if nav[0] in PANEL_KEYS else nav[2]
+		result.append([nav[0],61 if nav[0]=="trades" else nav[0],nav[1]+("   ·   "+binding if binding else ""),0.,0,""])
 	var x=1262-result.size()*49
 	for i in result.size(): result[i].append(Rect2(x+i*49,657,44,44))
 	if mode!="hud": return result
@@ -1238,6 +1310,9 @@ func strips():
 		if over:
 			tooltip=entry[2]
 			center=rect.get_center().x
+			if entry[0]=="drink" and quick in C.FOOD:
+				food_card(quick,clampf(center-200,12,858),401)
+				return
 	if tooltip:
 		var w=ui.get_string_size(tooltip,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+32
 		var x=clampf(center-w*.5,8,1272-w)
@@ -1500,6 +1575,11 @@ func work_hud():
 		meter(542,600,206,11,100.*amount,"e4b75f" if t.job!=4 or amount<.74 else "54eac4","")
 		if t.job==4 and amount>=.74: txt("Branie!",557,593,16,GOLD,170)
 		return
+	if T.at_depot(hero):
+		remind("depot","Otwórz magazyn")
+		panel(510,590,260,43)
+		txt("Magazyn poczty",510,618,17,GOLD,260,true)
+		return
 	if hero.distance_to(T.BENCH)<1.55:
 		remind("bench","Narzędzia")
 		panel(510,590,260,43)
@@ -1661,8 +1741,9 @@ func draw_trades():
 			txt("Poz. "+str(plan[5]),788,y+46,12,DIM)
 		for i in trade_actions.size():
 			var result=trade_rows[5*trade_page+i][0]
-			if result in C.WEAPONS and Rect2(274,210+i*63,290,60).has_point(get_local_mouse_position()):
-				weapon_card(result,369,187)
+			if Rect2(274,210+i*63,290,60).has_point(get_local_mouse_position()):
+				if result in C.WEAPONS: weapon_card(result,369,187)
+				elif result in C.FOOD: food_card(result,439,187)
 		if trade_tab!=2: txt(str(batch),328,600,18,GOLD,60)
 		var where="Palenisko Malwy" if trade_tab==3 else "Stół Ruty • na południe od kuźni"
 		var station=T.HEARTH if trade_tab==3 else T.BENCH
@@ -1798,6 +1879,12 @@ func draw_skills():
 		if entry[0]=="guard": text+=" + 4/s"
 		txt(text,x+54,y+42,12,WHITE)
 	txt("Przypisz zapas   ·   "+shortcut("drink") if stats.bag.any(func(k): return k==17 or k in C.FOOD) else "Brak zapasów w torbie",260,414,15,GOLD,760)
+	var index=0
+	for k in [17]+C.FOOD.keys():
+		if k not in stats.bag: continue
+		if k in C.FOOD and Rect2(285+235*(index%3),425+35*(index/3),225,32).has_point(get_local_mouse_position()):
+			food_card(k,439,190)
+		index+=1
 
 var family=0
 var miner_page=false

@@ -48,3 +48,9 @@ Sprawdzono check_storage (1000 szt., zapis, przepełnienie torby, powtórzenie, 
 ### 2026-12-16 — Pusta Zmiana
 Za drugim łukiem zachodniej sztolni zaczyna się obszar Sztygara. Threat.workings ogranicza pościg i wielokąty ataków. Realm.PATROL łączy oba przodki przez skrzyżowanie. Dodane żyły są na końcu T.sites, aby zachować identyfikatory zapisanych zasobów. Skrypt blender/scripts/foreman.py generuje model, klipy, portret i wózek.
 Po odsunięciu wózka od punktów pracy check_mine sprawdził dojście do rud, patrol, granicę, przerwanie i wznowienie wydobycia srebra, mistrzostwo i odrodzenie. check_threat oraz tools/reaction.sh --haunt przeszły, podobnie jak eksport PCK. Na zrzutach mine_sill i mine_wind sprawdzono przejście i widoczność stref nad szynami. Balans w grupie pozostaje do sprawdzenia.
+
+### Zapasy i żyły wielokrotnego wydobycia
+
+Przeniesiono dostęp do zapasów do skrzyni poczty bez zmiany zapisu postaci. Dodano konfigurowalne L/P, podgląd posiłku i rozliczenie rzeczywistego przyrostu. Serwer zapisuje pozostałe cykle i pojemność w polu veins zapisu świata. Zachowano indeksy miejsc i dawne terminy odnowy. Osiem grup w kopalni i trzy pojedyncze miejsca na powierzchni. Odnowa po ostatnim cyklu trwa tyle co dawny czas pomnożony przez średnią liczbę cykli i podzielony przez liczbę miejsc grupy. To przybliżenie podaży przy ciągłej eksploatacji.
+
+Sprawdzono check_seams (dwóch górników, przerwanie, błąd zapisu, ponowne wczytanie, wyczerpanie, rotacja, limit najedzenia), check_focus, tools/focus.sh, próby graficzne --storage, --pantry i --living --seam oraz eksport paczki. Do obserwacji pozostaje rzeczywiste tempo pozyskiwania rud przy większej liczbie graczy.

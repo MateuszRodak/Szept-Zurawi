@@ -305,11 +305,17 @@ func inventory(id,op,a,b):
 			u.cd[3]=90.
 			u.ready_at=Time.get_unix_time_from_system()+90.
 		elif b in C.FOOD:
-			if u.satiety>=99.99:
+			var meal=C.meal(b,u.satiety)
+			if meal[0]<=0:
 				note(id,"Nie czujesz głodu")
 				return
-			u.satiety=minf(100.,u.satiety+C.FOOD[b])
-			take(u,a)
+			var draft=u.duplicate(true)
+			draft.satiety=meal[1]
+			take(draft,a)
+			if save_user(id,draft):
+				u.merge(draft,true)
+				note(id,"+"+C.points(meal[0])+" najedzenia")
+			return
 		else: return
 		save_user(id)
 

@@ -52,3 +52,9 @@ Pięć profesji i pięć dobrowolnych zleceń. Zachodni szlak ze sztolnią, oboz
 
 ### 2026-12-16
 - Początek sztolni pozostaje bezpieczny. Za drugim łukiem Sztygar Pustej Zmiany patroluje główny chodnik i boczne wyrobisko. W bocznej części odsłonięto kolejną żyłę żelaza i srebra. Sztygar dzieli mistrzostwo z nieumarłymi.
+
+### Zapasy i wydobycie
+
+- Podgląd posiłku, faktyczny przyrost najedzenia i ochrona przed zużyciem porcji przy pełnym pasku.
+- Konfigurowalne skróty L i P. Skrzynia magazynu poczty zastępuje usługę u Iwa.
+- W kopalni do ośmiu aktywnych żył w 22 miejscach. Wspólne cykle wydobycia, stopniowe odsłanianie skały i rotacja miejsc po odnowie.

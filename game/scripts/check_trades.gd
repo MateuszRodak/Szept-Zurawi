@@ -46,6 +46,7 @@ func run():
 	assert(found.size()==T.TYPES.size()-1)
 	p.position=found[40][1]
 	var mine=found[40][0]
+	r.veins[mine]=[1,2]
 	r.action(1,p,"gather",mine,1)
 	assert(not u.task)
 	p.position=T.BENCH+Vector3.BACK
@@ -65,7 +66,7 @@ func run():
 	assert(u.skills[0]==10 and 40 in u.bag)
 	r.action(2,other,"gather",mine,1)
 	assert(not v.task and 40 not in v.bag)
-	r.now+=246
+	r.now=r.depleted[mine]+1.
 	r.expire_resources()
 	assert(not r.depleted.has(mine))
 	for k in [44,46,49]:

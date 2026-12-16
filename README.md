@@ -63,3 +63,10 @@ Znajdź stół na południe od kuźni Ruty. Podejdź do niego, zatrzymaj się i 
 Podejdź do zasobu i naciśnij E raz. Ruch i atak przerywają pracę. Przy łowieniu branie i wyciągnięcie ryby następują automatycznie. F nadal otwiera zwykłe łupy. Wilka może oskórować w ciągu 52 sekund ostatni z uprawnionych uczestników starcia posiadających nóż.
 
 Przy stole Ruty przetworzysz partie do 10 sztuk. Przy Malwie działa zakładka Kuchnia. Zlecenia przyjmiesz dobrowolnie u Ruty, Żelisa, Malwy i Iwa. Kupiec Iwo skupuje też nadwyżki. Narzędzia mistrza wymagają trzeciego poziomu profesji, materiałów i 5 zł. Stałe receptury narzędzi są niezależne od płatnego losowania.
+
+### Zapasy i górnictwo
+
+- L otwiera i zamyka bestiariusz, P panel profesji. Obie litery można zmienić w ustawieniach. B nadal otwiera warsztat przy Rucie.
+- Najedź na żywność, żeby sprawdzić efekt posiłku. Kliknięcie w torbie zużywa jedną porcję, chyba że pasek jest pełny. Przytrzymaj Alt i najedź na pasek najedzenia, aby zobaczyć regenerację.
+- Magazyn poczty oznaczono na mapie. Podejdź do skrzyni przy domu na południowym zachodzie wioski i użyj interakcji (domyślnie E). Stanowiska nadal korzystają z zapasów bez wypłaty.
+- Każde wydobycie wymaga osobnej interakcji. Miedź wystarcza na 2–5 cykli, żelazo na 2–4, węgiel i srebro na 2–3. Żyły są wspólne dla wszystkich górników. Po wyczerpaniu szukaj kolejnej żyły w tej samej okolicy.

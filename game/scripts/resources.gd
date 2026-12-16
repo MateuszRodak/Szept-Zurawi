@@ -21,6 +21,16 @@ const POINTS={
 	48:[[-54,27],[-47,33],[-50,35],[6,-39]],
 	49:[[14,3],[19,6],[24,3],[19,0],[21,5],[16,1]],
 	50:[[22.06,11],[23.88,16],[22.36,22],[23.7,29]]}
+const DEPOT=Vector3(-5.88,0,7.44)
+static func at_depot(p):
+	return p.distance_to(DEPOT)<2.05 and p.x>DEPOT.x-.3
+
+# Existing site indices are persistent. Each group shares one active face.
+static func veins():
+	var end=sites().size()
+	return [[0],[8],[14],[1,2,3],[4,5,6,7],[9,10],[11,12,13],[15,16,17],[18,19,end-1],[20,22],[21,end-2]]
+
+const YIELDS={40:[2,5],41:[2,3],42:[2,4],43:[2,3]}
 const BENCH=Vector3(-4,0,-5.7)
 const HEARTH=Vector3(-5,0,2)
 const ORDERS=[

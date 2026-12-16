@@ -44,6 +44,8 @@ func build(render: bool):
 	rng.seed = 783
 	barrier(Vector3(0,-1,0), Vector3(122,2,110))
 	meadow()
+	place("MailChest",T.DEPOT,1.34,PI/2)
+	barrier(T.DEPOT+Vector3.UP*.56,Vector3(1.2,1.12,1.78))
 	valley_trails()
 	for sign_value in [-1,1]:
 		barrier(Vector3(-59 if sign_value<0 else 49,3,0),Vector3(1,8,100))
@@ -258,6 +260,14 @@ func protected_grove(p):
 		if p.distance_to(camp)<2.6: return true
 	return false
 
+func update_veins(veins):
+	for i in veins:
+		var ratio=1.-float(veins[i][0])/veins[i][1]
+		# Recess the mineral mesh along its local normal without moving bedrock.
+		var mesh=sources[i][0]
+		if not mesh.has_meta("full_depth"): mesh.set_meta("full_depth",mesh.position.z)
+		mesh.position.z=mesh.get_meta("full_depth")-.148*ratio
+
 func refresh_sites(spent):
 	if last_spent==spent: return
 	for i in fellable:
@@ -375,6 +385,7 @@ func valley_trails():
 					if point.z==-5.5: site.scale.y=.9
 					register_proxy(site.find_child("Bedrock",true,false),false)
 					resource=site.find_child("Vein",true,false)
+					resource.visible=false
 				else:
 					resource=site.find_child("Deadfall",true,false)
 					place("Fern",point+Vector3(.87,0,.39).rotated(Vector3.UP,angle),.64,angle)

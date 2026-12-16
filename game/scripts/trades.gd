@@ -30,9 +30,27 @@ var leases={}
 var carcasses={}
 var work_epoch=0
 
+var veins={}
+var hidden_ore={}
+var groups=T.veins()
+
+func renew(group,old=-1):
+	var choices=[]
+	for site in group:
+		hidden_ore[site]=true
+		if not depleted.has(site): choices.append(site)
+	if choices.is_empty(): return
+	if choices.size()>1: choices.erase(old)
+	var n=choices.pick_random()
+	var bounds=T.YIELDS[deposits[n][0]]
+	var amount=randi_range(bounds[0],bounds[1])
+	veins[n]=[amount,amount]
+	hidden_ore.erase(n)
+
 func load_world():
-	if not persistent or not FileAccess.file_exists(world_path): return
-	var times=JSON.parse_string(FileAccess.get_file_as_string(world_path))
+	var times={}
+	if persistent and FileAccess.file_exists(world_path):
+		times=JSON.parse_string(FileAccess.get_file_as_string(world_path))
 	if times is Dictionary:
 		for key in times.get("patches",{}):
 			var n=int(key)
@@ -43,13 +61,33 @@ func load_world():
 				patches[n]=point
 				deposits[n][1]=point
 		for key in times:
-			if key=="patches": continue
+			if key in ["patches","veins"]: continue
 			var left=times[key]-Time.get_unix_time_from_system()
 			if left>0: depleted[int(key)]=now+left
 
+		var saved=times.get("veins",{})
+		for group in groups:
+			var restored=false
+			for n in group: hidden_ore[n]=true
+			for n in group:
+				var entry=saved.get(str(n),[])
+				if entry.size()!=2: continue
+				var left=int(entry[0])
+				var total=int(entry[1])
+				if left<0 or left>total or total<=0: continue
+				restored=true
+				if left==0 and not depleted.has(n):
+					renew(group,n)
+				else:
+					veins[n]=[left,total]
+					if left>0: hidden_ore.erase(n)
+				break
+			if not restored: renew(group)
+		store_world()
+
 func store_world():
 	if not persistent: return true
-	var times={"patches":{}}
+	var times={"patches":{},"veins":veins}
 	for n in patches: times.patches[str(n)]=[patches[n].x,patches[n].z]
 	for k in depleted: times[str(k)]=Time.get_unix_time_from_system()+depleted[k]-now
 	var f=FileAccess.open(world_path+".tmp",FileAccess.WRITE)
@@ -68,7 +106,7 @@ func stop_work(id):
 	u.task={}
 
 func target_site(id,n):
-	if n>=0 and n<deposits.size() and not depleted.has(n): return deposits[n]
+	if n>=0 and n<deposits.size() and not depleted.has(n) and not hidden_ore.has(n): return deposits[n]
 	if carcasses.has(n) and carcasses[n][1]==id and carcasses[n][2]>now: return [19,carcasses[n][0]]
 	return []
 
@@ -220,7 +258,22 @@ func work_tick(id,body,nav):
 		d.skills[j]+=xp
 		msg=C.named(t.item,amount)+(" • futro" if fur else "")+"   +%d PD • "%xp+T.JOBS[j]
 		if T.rank(d.skills[j])!=rank_before: msg+=" "+str(T.rank(d.skills[j]))
-		if j!=3:
+		if j==0:
+			if not veins.has(n) or veins[n][0]<=0: return
+			veins[n][0]-=1
+			if veins[n][0]==0:
+				# Keep mean supply near the former yield of one cycle per site.
+				var bounds=T.YIELDS[t.item]
+				var size=1
+				for group in groups:
+					if n in group: size=group.size()
+				depleted[n]=now+spec[3]*(bounds[0]+bounds[1])/(2.*size)
+			if not store_world():
+				veins[n][0]+=1
+				depleted.erase(n)
+				note(id,"Nie zapisano wydobycia")
+				return
+		elif j!=3:
 			depleted[n]=now+spec[3]
 			if not store_world():
 				depleted.erase(n)
@@ -231,6 +284,7 @@ func work_tick(id,body,nav):
 		if j==3: carcasses.erase(n)
 		note(id,msg)
 	elif j!=5 and j!=3:
+		if j==0: veins[n][0]+=1
 		depleted.erase(n)
 		store_world()
 
@@ -239,6 +293,13 @@ func expire_resources(nav=null):
 	for n in depleted.keys():
 		if depleted[n]>now: continue
 		depleted.erase(n)
+		for group in groups:
+			if n not in group: continue
+			if veins.has(n) or not group.any(func(site): return veins.has(site)):
+				veins.erase(n)
+				renew(group,n)
+			changed=true
+			break
 		if n>=0 and n<beds.size() and beds[n][0] in [46,47,48]:
 			if nav: regrow(n,nav)
 			changed=true
@@ -250,7 +311,7 @@ func resource_state(id):
 	var remains={}
 	for n in carcasses:
 		if carcasses[n][1]==id: remains[n]=carcasses[n][0]
-	return {"patches":patches,"spent":depleted.keys(),"remains":remains,"busy":leases.keys()}
+	return {"patches":patches,"veins":veins,"spent":depleted.keys()+hidden_ore.keys(),"remains":remains,"busy":leases.keys()}
 
 func reachable(nav,p,point):
 	return nav.clear(p,point.move_toward(p,.66))
