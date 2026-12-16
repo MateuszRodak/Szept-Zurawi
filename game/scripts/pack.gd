@@ -1,7 +1,7 @@
 extends RefCounted
 const C=preload("res://scripts/catalog.gd")
 const Forge=preload("res://scripts/forge.gd")
-const SAVE_FIELDS=["dispatch","skills","kit","orders","offer","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
+const SAVE_FIELDS=["ranks","smith_seq","dispatch","skills","kit","orders","offer","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
 var users={}
 var events=[]
 var persistent=true
@@ -23,6 +23,10 @@ func add(id,key,title):
 	for field in ["bag","qty","gear"]:
 		u[field].resize(C.SLOTS.size() if field=="gear" else 30)
 		u[field].fill(0)
+	u.ranks=[]
+	u.ranks.resize(41)
+	u.ranks.fill(0)
+	u.smith_seq=0
 	u.gear[0]=1
 	var resumed=false
 	if persistent and FileAccess.file_exists(path):
@@ -37,6 +41,7 @@ func add(id,key,title):
 		for field in SAVE_FIELDS:
 			if not saved.has(field): continue
 			if field in ["skills","kit","orders"] and (not saved[field] is Array or saved[field].size()!=5): return false
+			if field=="ranks" and (not saved.ranks is Array or saved.ranks.size()!=41): return false
 			if field=="offer":
 				if not saved.offer is Array or saved.offer.size() not in [0,Forge.COUNT]: return false
 				for value in saved.offer:
@@ -74,6 +79,10 @@ func add(id,key,title):
 			if u.kit[j] not in [0,61+j,66+j] or u.skills[j]<0 or u.orders[j] not in [0,1,2]: return false
 		for k in u.bag+u.gear:
 			if k<0 or k>=C.D.size(): return false
+		var equipment=u.bag+u.gear
+		for i in equipment.size():
+			if u.ranks[i]<0 or u.ranks[i]>C.CHANCES.size(): return false
+			if u.ranks[i] and C.D[equipment[i]][1]<0: return false
 		if u.chapter<0 or u.chapter>6 or u.gold<0 or u.xp<0: return false
 		for i in u.gear.size():
 			if u.gear[i] and C.D[u.gear[i]][1]!=i: return false
@@ -95,10 +104,37 @@ func add(id,key,title):
 
 func recalc(u):
 	u.level=C.level(u.xp)
-	u.armor=4*int(71 in u.gear)+2*int(2 in u.gear)+2*int(10 in u.gear)+int(13 in u.gear)+int(39 in u.gear)
-	u.maxhp=120+8*(u.level-1)+12*int(14 in u.gear)+24*int(16 in u.gear)+16*int(39 in u.gear)+18*int(4 in u.gear)
+	var bonuses=C.totals(u.gear,u.ranks.slice(30))
+	u.armor=bonuses.armor
+	u.maxhp=120+8*(u.level-1)+bonuses.health
 	u.hp=mini(u.hp,u.maxhp)
-	u.power=u.level-1+int(11 in u.gear)
+	u.power=u.level-1+bonuses.damage
+	u.crit=6+bonuses.crit
+	u.reduction=bonuses.block
+	u.sprint_cost=11-bonuses.sprint
+
+func roll_upgrade(chance):
+	return randi_range(1,100)<=chance
+
+func upgrade(id,selection,sequence):
+	var u=users[id]
+	if sequence!=u.smith_seq or selection<0 or u.task or u.lock>0 or u.block: return
+	var secondary=selection%30
+	var main=selection/30%41
+	var k=selection/(30*41)
+	var all=u.bag+u.gear
+	if main==secondary or k<=0 or all[main]!=k or all[secondary]!=k: return
+	var rank=u.ranks[main]
+	if rank>=C.CHANCES.size() or rank!=u.ranks[secondary] or C.D[k][1]<0: return
+	if u.qty[secondary]!=1 or (main<30 and u.qty[main]!=1): return
+	var draft=u.duplicate(true)
+	var success=roll_upgrade(C.CHANCES[rank])
+	take(draft,secondary)
+	if success: draft.ranks[main]+=1
+	recalc(draft)
+	if save_user(id,draft):
+		u.merge(draft,true)
+		note(id,("Sukces • " if success else "Niepowodzenie • pozostaje ")+C.title(k,u.ranks[main]))
 
 func issue_offer(u):
 	if u.chapter<3 or not u.offer.is_empty(): return false
@@ -141,7 +177,11 @@ func give(u,k,qty=1):
 
 func take(u,i):
 	u.qty[i]-=1
-	if not u.qty[i]: u.bag[i]=0
+	if not u.qty[i]:
+		if C.D[u.bag[i]][1]>=0 and u.has("ranks"):
+			u.ranks[i]=0
+			u.smith_seq+=1
+		u.bag[i]=0
 
 func gain(id,xp,gold):
 	var u=users[id]
@@ -218,6 +258,10 @@ func inventory(id,op,a,b):
 		tmp=qty[a]
 		qty[a]=qty[b]
 		qty[b]=tmp
+		var ranks=u.ranks.duplicate()
+		tmp=ranks[a]
+		ranks[a]=ranks[b]
+		ranks[b]=tmp
 		if all[30]==6 and all[32]:
 			var free=all.slice(0,30).find(0)
 			if free<0:
@@ -225,9 +269,13 @@ func inventory(id,op,a,b):
 				return
 			var other=32 if 30 in [a,b] else 30
 			all[free]=all[other]
+			ranks[free]=ranks[other]
+			ranks[other]=0
 			qty[free]=1
 			all[other]=0
 			qty[other]=0
+		u.ranks=ranks
+		u.smith_seq+=1
 		u.bag=all.slice(0,30)
 		u.qty=qty.slice(0,30)
 		u.gear=all.slice(30)
@@ -281,9 +329,10 @@ func trade(id,op,a,b):
 			note(id,"Zachowaj ostatnią broń na szlak")
 			return
 	if op=="sell" and a>=0 and a<30 and u.bag[a]==b and b>0 and C.price(b)>0:
+		var sold=C.title(b,u.ranks[a])
 		take(u,a)
 		u.gold+=C.price(b)
-		note(id,"Sprzedano %s • +%d zł"%[C.D[b][0],C.price(b)])
+		note(id,"Sprzedano %s • +%d zł"%[sold,C.price(b)])
 	elif op=="buy" and C.SHOP.has(a) and b in C.SHOP[a]:
 		if u.level<C.D[b][2]:
 			note(id,"Wymagany poziom %d"%C.D[b][2])

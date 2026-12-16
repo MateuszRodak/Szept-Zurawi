@@ -1,0 +1,79 @@
+extends SceneTree
+const C=preload("res://scripts/catalog.gd")
+class Trial extends "res://scripts/realm.gd":
+	var win=true
+	var deny=false
+	func roll_upgrade(_chance): return win
+	func save_user(id,draft=null):
+		if deny: return false
+		return super.save_user(id,draft)
+
+func _initialize():
+	var r=Trial.new()
+	var key=Crypto.new().generate_random_bytes(18).hex_encode()
+	assert(r.add(1,key,"Próba"))
+	var u=r.users[1]
+	var body=preload("res://scripts/motor.gd").new()
+	body.position=r.POS[1]
+	u.chapter=3
+	u.xp=1100
+	r.recalc(u)
+	var base=u.power
+	assert(r.give(u,1))
+	var copy=u.bag.find(1)
+	var pair=(41+30)*30+copy
+	var seq=u.smith_seq
+	r.deny=true
+	r.action(1,body,"upgrade",pair,seq)
+	assert(u.bag[copy]==1 and u.ranks[30]==0)
+	r.deny=false
+	r.action(1,body,"upgrade",(41+copy)*30+copy,seq)
+	assert(u.bag[copy]==1)
+	r.action(1,body,"upgrade",pair,seq)
+	assert(u.bag[copy]==0 and u.ranks[30]==1 and u.power==base+1)
+	assert(r.give(u,1))
+	r.action(1,body,"upgrade",pair,u.smith_seq)
+	assert(u.bag[copy]==1 and u.ranks[30]==1)
+	u.ranks[copy]=1
+	r.action(1,body,"upgrade",pair,seq)
+	assert(u.bag[copy]==1)
+	r.win=false
+	r.action(1,body,"upgrade",pair,u.smith_seq)
+	assert(u.bag[copy]==0 and u.ranks[30]==1 and u.power==base+1)
+	r.win=true
+	for rank in range(1,5):
+		assert(r.give(u,1))
+		u.ranks[copy]=rank
+		r.action(1,body,"upgrade",pair,u.smith_seq)
+		assert(u.ranks[30]==mini(rank+1,4))
+		assert(u.bag[copy]==int(rank==4))
+	r.inventory(1,"swap",30,20)
+	r.inventory(1,"swap",20,21)
+	assert(u.ranks[21]==4 and u.ranks[30]==0)
+	var other=Trial.new()
+	assert(other.add(2,key,"Próba"))
+	assert(other.users[2].ranks[21]==4)
+	other.inventory(2,"swap",21,30)
+	assert(other.users[2].power==base+4)
+	var loaded=other.users[2]
+	loaded.gear=[1,71,9,10,11,12,13,14,15,39,4]
+	for i in range(30,41): loaded.ranks[i]=2
+	other.recalc(loaded)
+	assert(loaded.armor==12 and loaded.crit==10 and loaded.sprint_cost==5 and loaded.reduction==78)
+	assert(loaded.power==loaded.level-1+3+2)
+	assert(loaded.maxhp==120+8*(loaded.level-1)+22+26+28+12)
+	var ui=preload("res://scripts/interface.gd").new()
+	ui.stats=loaded
+	assert(ui.comparison(71,2).is_empty())
+	assert(ui.comparison(71,0).size()==2)
+	assert(C.span(1,loaded.power)=="20–24")
+	ui.music.free()
+	ui.free()
+	DirAccess.remove_absolute(u.path)
+	body.free()
+	for k in C.D.size():
+		if C.D[k][1]<0: continue
+		for rank in 4:
+			assert(C.attributes(k,rank)!=C.attributes(k,rank+1),str(k))
+	print("PASS safe failure, stale request, self, unequal rank, +4 cap, save and equip, gear stats")
+	quit()

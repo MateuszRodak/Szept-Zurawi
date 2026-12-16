@@ -145,6 +145,8 @@ func join(id):
 		realm.issue_offer(hero)
 		realm.give(hero,19)
 		realm.give(hero,23)
+		if "--upgrade-test" in args:
+			for k in [1,2,2,9,10,12,16,6]: realm.give(hero,k)
 	elif testing and "--gear-test" in args:
 		body.position=Realm.POS[4]+Vector3.RIGHT*1.35
 		var hero=realm.users[id]
@@ -249,7 +251,7 @@ func _physics_process(delta):
 			for id in actors:
 				var data=realm.users[id].duplicate()
 				var personal=realm.resource_state(id)
-				for field in ["skills","kit","orders","offer","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
+				for field in ["ranks","smith_seq","skills","kit","orders","offer","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
 					personal[field]=data[field]
 					data.erase(field)
 				if private_cache.get(id)!=personal:
@@ -619,6 +621,21 @@ func gallery():
 		await get_tree().create_timer(1.5).timeout
 		assert(hud.npc==1 and hud.stats.offer.size()==3)
 		hud.show_page("forge")
+		if "--upgrade-test" in args:
+			hud.show_page("upgrade")
+			hud.choose_upgrade(30)
+			var copy_slot=hud.stats.bag.find(1)
+			hud.choose_upgrade(copy_slot)
+			await photo("upgrade_before")
+			assert(not hud.upgrade_button.disabled)
+			hud.upgrade_button.pressed.emit()
+			await photo("upgrade_after")
+			assert(hud.stats.ranks[30]==1 and hud.stats.bag[copy_slot]==0 and hud.stats.gold==8)
+			hud.show_page("bag")
+			await photo("upgrade_bag")
+			print("PASS ENet smith upgrade")
+			get_tree().quit()
+			return
 		hud.bookmarks[1].pressed.emit()
 		assert(hud.tracked_design()==hud.stats.offer[0])
 		hud.show_page("hud")

@@ -30,3 +30,6 @@ Pięć profesji i pięć dobrowolnych zleceń. Zachodni szlak ze sztolnią, oboz
 ## 0.7.0 — Żyjący Świat, etap pierwszy
 - Nowa odnoga kopalni, przesyłka dla Ruty, śledzenie składników w warsztacie.
 - Ścinanie wybranych sosen, łowienie z brzegu i zmiana położenia odrastających roślin.
+
+- Krwawnik Malwy rośnie przy wschodniej krawędzi północnej bramy. Zbiory i czas odnowienia bez zmian.
+- Warsztat Ruty pozwala poświęcić kopię wyposażenia na próbę +1 do +4 z szansami 100%, 95%, 90% i 85%. Ulepszenia przetrwają zmianę slotu i logowanie.

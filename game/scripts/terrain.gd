@@ -85,8 +85,8 @@ func build(render: bool):
 		barrier(site+Vector3.UP*.94,Vector3(1.34,1.88,.55))
 		place("Birch",Vector3(side*5.95,0,side*6.2),.85,side*1.7)
 		barrier(Vector3(side*5.95,2,side*6.2),Vector3(.56,4,.56))
-	place("items/i38",Vector3(-3.9,0,-9.6),.48,.65)
-	place("items/i38",Vector3(-3.28,0,-9.62),.39,-.41)
+	place("items/i38",preload("res://scripts/catalog.gd").PATCH+Vector3.LEFT*.3,.48,.65)
+	place("items/i38",preload("res://scripts/catalog.gd").PATCH+Vector3(.32,0,-.02),.39,-.41)
 	for stand in [["Kiln",-5.98,-8.25],["FruitExchange",5.99,-1.15],["Apothecary",-5.99,2.38]]:
 		var anchor = Vector3(stand[1],0,stand[2])
 		place(stand[0],anchor,.82,-signf(anchor.x)*PI/2)

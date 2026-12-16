@@ -100,6 +100,9 @@ func action(id,body,op,a,b,from_queue=false):
 	if op=="cook" and a>=0 and a<MEALS.size() and body.position.distance_to(POS[4])<3:
 		produce(id,MEALS[a],1,"Malwa")
 		return
+	if op=="upgrade":
+		if u.chapter>=2 and body.position.distance_to(POS[1])<3: upgrade(id,a,b)
+		return
 	if op in ["craft","reroll"] and body.position.distance_to(POS[1])<3:
 		forge(id,op,a,b)
 		return
@@ -212,7 +215,7 @@ func strike(id,body):
 		u.chain=0.
 		return
 	var m=mobs[target]
-	var crit=randf()<(.08 if 15 in u.gear else .06)
+	var crit=randf()<u.crit*.01
 	var bounds=C.damage_range(k,u.power,u.combo,swing.heavy)
 	var base=randi_range(bounds.x,bounds.y)
 	var dmg=roundi(base*(1.5 if crit else 1.))
@@ -303,7 +306,7 @@ func tick(dt,actors):
 		elif u.block: body.override_move=body.command*1.4
 		if u.block: u.sp-=dt*4
 		elif body.sprint and body.command.length()>.1:
-			u.sp-=dt*(7 if 12 in u.gear else 11)
+			u.sp-=dt*u.sprint_cost
 			u.rest=.35
 		elif u.rest<=0: u.sp+=dt*11
 		u.sp=clampf(u.sp,0,100)
@@ -335,7 +338,7 @@ func hurt(m,victim,body):
 			senses[index].timer+=.85
 			senses[index].retreat=.54
 		if victim.sp==0: victim.broken=1.1
-		damage=ceili(damage*.28)
+		damage=ceili(damage*(100-victim.reduction)/100.)
 	if victim.task: stop_work(users.find_key(victim))
 	victim.peace=5.
 	victim.bandage=0.

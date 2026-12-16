@@ -264,7 +264,15 @@ func show_page(next):
 					button(info(item)[0],298+230*(index%3),423+45*(index/3),220,bind_supply.bind(item),item==quick,39)
 					index+=1
 			button("Wróć",535,569,210,show_page.bind("hud"))
+		"upgrade":
+			main_slot=-1
+			sacrifice=-1
+			selection_seq=stats.smith_seq
+			upgrade_button=button("Ulepsz",690,574,250,submit_upgrade,true)
+			upgrade_button.disabled=true
+			button("Warsztat",340,574,215,show_page.bind("forge"))
 		"forge":
+			button("Ulepszanie",833,101,156,show_page.bind("upgrade"))
 			craft_buttons.clear()
 			bookmarks.clear()
 			forge_pointer=false
@@ -491,6 +499,7 @@ func guide():
 
 func _process(dt):
 	if mode=="forge": update_forge()
+	if mode=="upgrade": sync_upgrade()
 	if mode=="trades": update_trade_buttons()
 	if active and not stats.is_empty():
 		if not initialized:
@@ -572,14 +581,14 @@ func _draw():
 		if mode in ["bag","hero"]: panel(132,83,1016,554,Color("071722f9"))
 		else: panel(245,83,790,554,Color("071722f9"))
 		draw_line(Vector2(340,155),Vector2(940,155),Color("997647"))
-		txt({"trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":"Dolina Mgieł","quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
+		txt({"trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":"Dolina Mgieł","quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
 		match mode:
 			"trades": draw_trades()
 			"skills":
 				var skills=["Unik   ·   %d WYT   ·   2,3 s"%[16 if stats.pathway==2 else 22]]
-				if stats.gear[0]: skills.append("Cięcie   ·   "+info(stats.gear[0])[0]+"   ·   %.2f s"%C.interval(stats.gear[0]))
+				if stats.gear[0]: skills.append("Cięcie   ·   "+C.title(stats.gear[0],stats.ranks[30])+"   ·   %.2f s"%C.interval(stats.gear[0]))
 				if stats.level>=2 and stats.gear[0]: skills.append("Ciężki atak   ·   24 WYT   ·   3,8 s")
-				if stats.gear[2]==9: skills.append("Osłona   ·   72% redukcji od przodu")
+				if stats.gear[2]==9: skills.append("Osłona   ·   %d%% redukcji od przodu"%stats.reduction)
 				for j in skills.size(): txt(skills[j],260,210+j*44,18,WHITE,760)
 				txt("Wybierz zapas do szybkiego użycia" if stats.bag.any(func(k): return k==17 or k in C.FOOD) else "Brak zapasów w torbie",260,406,16,GOLD,760)
 			"help":
@@ -606,9 +615,10 @@ func _draw():
 				if stats.get("dispatch",0)==1:
 					txt("List spod skał   •   Oddaj Rucie meldunek ze sztolni   ·   12 zł",260,489,15,GOLD,760)
 				if stats.herbal==1:
-					txt("Zapas dla Malwy   •   Krwawnik przy północnej kapliczce   %d/2   →   posiłek"%mini(count_item(38),2),260,546,15,GOLD,760)
+					txt("Zapas dla Malwy   •   Krwawnik na wschód od północnej bramy   %d/2   →   posiłek"%mini(count_item(38),2),260,546,15,GOLD,760)
 				if i in [0,4,5]:
 					icon(26 if not i else 27,Vector2(607,281),60)
+			"upgrade": draw_upgrade()
 			"forge":
 				draw_forge()
 			"hero","bag": inventory()
@@ -710,7 +720,7 @@ func row_at(p):
 	var offset=page*6+index
 	return list[offset] if offset<list.size() else []
 
-func weapon_card(k,x,y):
+func weapon_card(k,x,y,rank=0):
 	var old=stats.gear[0]
 	panel(x,y,476,310,Color("051220fc"))
 	txt("Podstawowy cios",x+13,y+25,15,GOLD)
@@ -725,13 +735,16 @@ func weapon_card(k,x,y):
 			continue
 		var w=C.WEAPONS[id]
 		icon(id,Vector2(left,y+29),30)
-		txt(info(id)[0],left+31,y+48,12,color(id),127)
-		var values=[w[5],str(info(id)[2])+" · "+C.TIER[info(id)[3]],C.span(id),C.span(id,stats.power),"%.2f s"%C.interval(id),"%.2f"%(1./C.interval(id)),"%.1f"%C.dps(id),"%.2f m"%w[1],str(w[4])]
+		var tier=rank if col else stats.ranks[30]
+		var boost=C.STEPS.damage[tier]
+		var other_power=stats.power-C.STEPS.damage[stats.ranks[30]]
+		txt(C.title(id,tier),left+31,y+48,11,color(id),127)
+		var values=[w[5],str(info(id)[2])+" · "+C.TIER[info(id)[3]],C.span(id,boost),C.span(id,other_power+boost),"%.2f s"%C.interval(id),"%.2f"%(1./C.interval(id)),"%.1f"%C.dps(id,boost),"%.2f m"%w[1],str(w[4])]
 		for j in values.size():
 			var tint=WHITE
 			if col and old and j in [6,7,8]:
 				var before=C.WEAPONS[old]
-				var diff={6:C.dps(k)-C.dps(old),7:w[1]-before[1],8:before[4]-w[4]}[j]
+				var diff={6:C.dps(k,boost)-C.dps(old,C.STEPS.damage[stats.ranks[30]]),7:w[1]-before[1],8:before[4]-w[4]}[j]
 				if absf(diff)>.001: tint=Color("82d9af") if diff>0 else Color("ff9f87")
 			txt(values[j],left,y+82+j*20,14,tint,158)
 	txt("Bez serii, krytyka i obrony celu · DPS przy pełnym tempie",x+13,y+267,13,DIM)
@@ -749,8 +762,9 @@ func market_panel():
 		var focus=Rect2(290,y,700,54).has_point(p)
 		panel(290,y,700,54,Color("214453") if focus else Color("102330"))
 		icon(k,Vector2(301,y+3),48)
-		txt(C.named(k,row[1]),368,y+22,16,color(k))
-		txt(C.TIER[info(k)[3]]+"   •   "+C.summary(k),368,y+43,13,DIM)
+		var rank=stats.ranks[row[2]] if mode=="sale" else 0
+		txt(C.title(k,rank)+C.quantity(row[1]),368,y+22,16,color(k))
+		txt(C.TIER[info(k)[3]]+"   •   "+C.detail(k,rank),368,y+43,13,DIM)
 		if mode=="loot":
 			txt("Pozostało %d s"%ceili(row[3]-stats.now),739,y+32,13,DIM)
 			txt("Podnieś",896,y+32,16,GOLD)
@@ -761,12 +775,21 @@ func market_panel():
 	txt("Torba %d/30    •    %d zł"%[30-stats.bag.count(0),stats.gold],760,553,14,GOLD)
 	var hovered=row_at(p)
 	if not confirm and hovered and hovered[0] in C.WEAPONS:
-		weapon_card(hovered[0],12 if p.x>640 else 792,170)
+		weapon_card(hovered[0],12 if p.x>640 else 792,170,stats.ranks[hovered[2]] if mode=="sale" else 0)
+	elif not confirm and hovered and info(hovered[0])[1]>=0:
+		var k=hovered[0]
+		var dest=info(k)[1]
+		var diff=comparison(k,stats.ranks[hovered[2]] if mode=="sale" else 0)
+		var x=12 if p.x>640 else 820
+		panel(x,181,445,68+21*diff.size(),Color("04111dfc"))
+		txt("Założono • "+(C.title(stats.gear[dest],stats.ranks[30+dest]) if stats.gear[dest] else "brak"),x+14,207,16,GOLD)
+		if not diff: txt("Bez zmian statystyk",x+14,231,14,DIM)
+		for j in diff.size(): txt(diff[j][0],x+14,232+21*j,14,Color("80deb7") if diff[j][1] else Color("ff9880"))
 	if confirm:
 		draw_rect(Rect2(255,157,770,403),Color("04101bea"))
 		var k=confirm[0]
 		icon(k,Vector2(590,210),100)
-		txt("Sprzedać "+info(k)[0]+" za %d zł?"%C.price(k),245,350,21,color(k),790)
+		txt("Sprzedać "+C.title(k,stats.ranks[confirm[2]])+" za %d zł?"%C.price(k),245,350,21,color(k),790)
 		txt("Enter   Potwierdź             Esc   Anuluj",245,398,17,WHITE,790)
 
 func hud():
@@ -841,10 +864,11 @@ const GHOST=[1,2,9,10,11,12,13,14,15,16,4]
 func fits(k,i):
 	return i<30 or (k>0 and info(k)[1]==i-30 and stats.level>=info(k)[2])
 
-func bonuses(gear):
+func bonuses(gear,ranks):
 	var w=C.WEAPONS.get(gear[0],[0,0.,0.,0.,0])
-	var average=C.dps(gear[0],int(11 in gear))*C.interval(gear[0]) if gear[0] else 0.
-	return {"Śr. obrażenia":average,"Zasięg (m)":w[1],"Odstęp (s)":C.interval(gear[0]) if gear[0] else 0.,"Zamach (s)":w[3],"Koszt WYT":w[4],"HP":12*int(14 in gear)+24*int(16 in gear)+16*int(39 in gear)+18*int(4 in gear),"Pancerz":4*int(71 in gear)+2*int(2 in gear)+2*int(10 in gear)+int(13 in gear)+int(39 in gear),"Krytyk (pp.)":2*int(15 in gear),"Sprint (WYT/s)":-4*int(12 in gear),"Blok (%)":72*int(9 in gear)}
+	var t=C.totals(gear,ranks)
+	var avg=C.dps(gear[0],t.damage)*C.interval(gear[0]) if gear[0] else t.damage
+	return {"Śr. obrażenia":avg,"Zasięg (m)":w[1],"Odstęp (s)":C.interval(gear[0]) if gear[0] else 0.,"Zamach (s)":w[3],"Koszt WYT":w[4],"HP":t.health,"Pancerz":t.armor,"Krytyk (pp.)":t.crit,"Sprint (WYT/s)":-t.sprint,"Blok (%)":t.block}
 
 func index_at(p):
 	for i in 41:
@@ -852,14 +876,16 @@ func index_at(p):
 		if Rect2(slot(i),Vector2(62,62)).has_point(p): return i
 	return -1
 
-func comparison(k):
+func comparison(k,rank=0):
 	var dest=info(k)[1]
 	var changes=[]
 	var next=stats.gear.duplicate()
 	next[dest]=k
 	if next[0]==6 and next[2]: next[2 if dest==0 else 0]=0
-	var before=bonuses(stats.gear)
-	var after=bonuses(next)
+	var ranks=stats.ranks.slice(30)
+	var before=bonuses(stats.gear,ranks)
+	ranks[dest]=rank
+	var after=bonuses(next,ranks)
 	for key in before:
 		var delta=after[key]-before[key]
 		if delta==0: continue
@@ -881,6 +907,7 @@ func inventory():
 		if k:
 			draw_rect(Rect2(p,Vector2(62,62)),color(k),false,2)
 			icon(k,p+Vector2(3,3),56)
+			if stats.ranks[i]: txt("+%d"%stats.ranks[i],p.x+39,p.y+56,15,GOLD)
 			if i<30 and stats.qty[i]>1: txt(stats.qty[i],p.x+39,p.y+56,15,WHITE)
 		if drag>=0 and i>=30 and drag<30:
 			var over=index_at(get_local_mouse_position())==i
@@ -895,7 +922,7 @@ func inventory():
 		txt("Zmienisz na placu od poziomu 2",540,298,13,DIM,460)
 		txt(stats.title,560,334,25,GOLD,395,true)
 		var weapon=all[30]
-		var labels=["Poziom %d    •    %d PD"%[stats.level,stats.xp],"Zdrowie   %d / %d"%[stats.hp,stats.maxhp],"Pierwszy cios   %s   ·   %.1f DPS"%[C.span(weapon,stats.power),C.dps(weapon,stats.power)] if weapon else "Załóż broń","Pancerz   +%d"%stats.armor,"Krytyk   %d%%"%(8 if 15 in all.slice(30) else 6)]
+		var labels=["Poziom %d    •    %d PD"%[stats.level,stats.xp],"Zdrowie   %d / %d"%[stats.hp,stats.maxhp],"Pierwszy cios   %s   ·   %.1f DPS"%[C.span(weapon,stats.power),C.dps(weapon,stats.power)] if weapon else "Załóż broń","Pancerz   +%d"%stats.armor,"Krytyk   %d%%"%(stats.crit)]
 		for i in labels.size(): txt(labels[i],560,369+i*37,17,WHITE,395)
 	else: txt(hint_once("equip","Dwuklik zakłada kaftan") if 2 in stats.bag and stats.chapter==1 else "",551,550,14,DIM)
 	var p=get_local_mouse_position()
@@ -904,29 +931,42 @@ func inventory():
 	elif i>=0 and all[i]:
 		var k=all[i]
 		if k in C.WEAPONS:
-			weapon_card(k,clampf(p.x+16,562,795),clampf(p.y-150,12,251))
+			weapon_card(k,clampf(p.x+16,562,795),clampf(p.y-150,12,251),stats.ranks[i])
 			return
 		var dest=info(k)[1]
 		var x=clampf(p.x+21,561,886)
 		var y=clampf(p.y-150,10,384)
-		var changes=comparison(k) if i<30 and dest>=0 else []
+		var changes=comparison(k,stats.ranks[i]) if i<30 and dest>=0 else []
 		panel(x,y,380,165+21*changes.size(),Color("051220fc"))
 		icon(k,Vector2(x+9,y+8),52)
-		txt(info(k)[0],x+68,y+26,18,color(k),-1,true)
+		txt(C.title(k,stats.ranks[i]),x+68,y+26,18,color(k),-1,true)
 		var kind=C.SLOTS[dest] if dest>=0 else ("Żywność" if k in C.FOOD else ("Opatrunek" if k==17 else ("Zadanie" if dest==-3 else "Materiał")))
 		txt(C.TIER[info(k)[3]]+"  •  Poz. %d  •  "%info(k)[2]+kind,x+68,y+49,14,DIM)
-		txt(C.summary(k),x+13,y+79,14)
+		txt(C.detail(k,stats.ranks[i]),x+13,y+79,14)
 		txt("Źródło • "+info(k)[6],x+13,y+101,13,DIM)
 		txt("Sprzedaż  %d zł"%C.price(k) if C.price(k) else "Nie na sprzedaż",x+13,y+123,13,GOLD)
 		if k==17 and stats.cd[3]>0: txt("Gotowy za %d s"%ceili(stats.cd[3]),x+13,y+146,13,GOLD)
 		elif dest==-1: txt("Kliknij, aby użyć",x+13,y+146,13,GOLD)
 		if dest>=0 and i<30:
-			txt("Względem • "+(info(stats.gear[dest])[0] if stats.gear[dest] else "pustego miejsca"),x+13,y+146,14,GOLD)
+			txt("Względem • "+(C.title(stats.gear[dest],stats.ranks[30+dest]) if stats.gear[dest] else "pustego miejsca"),x+13,y+146,14,GOLD)
 		for j in changes.size():
 			txt(changes[j][0],x+13,y+169+j*21,14,Color("7be5b0") if changes[j][1] else Color("ff9283"))
 	elif i>=30: txt(C.SLOTS[i-30],490,550,15,GOLD,110)
 
 func _input(e):
+	if mode=="upgrade" and e is InputEventMouseButton and e.pressed and e.button_index==1:
+		var pos=get_local_mouse_position()
+		if Rect2(266,168,244,138).has_point(pos) and main_slot>=0:
+			choose_upgrade(main_slot)
+			return
+		if Rect2(518,168,244,138).has_point(pos) and sacrifice>=0:
+			choose_upgrade(sacrifice)
+			return
+		for i in 41:
+			if upgrade_rect(i).has_point(pos):
+				choose_upgrade(i)
+				get_viewport().set_input_as_handled()
+				return
 	if mode=="forge" and e is InputEventMouseMotion: forge_pointer=true
 	if active and not stats.is_empty() and mode not in ["offline","connecting","chat"] and not confirm:
 		if mouse_hud(e):
@@ -1016,7 +1056,7 @@ func _input(e):
 func dialogue():
 	if npc==1 and stats.get("dispatch",0)==0 and stats.chapter>=3:
 		return "Za trzecim łukiem zachodniej sztolni skręć w prawo. Górnicy zostawili tam skrzynię poczty. Przynieś mi meldunek, zapłacę dwanaście złotych."
-	if npc==4: return "Syty szybciej odzyskasz siły po walce. Przy opatrywaniu unikaj ciosów. Upiekę mięso lub dodam zioła do gulaszu. Przynieś dwa krwawniki spod północnej kapliczki, a dam ci prowiant."
+	if npc==4: return "Syty szybciej odzyskasz siły po walce. Przy opatrywaniu unikaj ciosów. Upiekę mięso lub dodam zioła do gulaszu. Przynieś dwa krwawniki z łąki na wschód od północnej bramy, a dam ci prowiant."
 	if npc==0 and stats.chapter==0: return "Pierwsza służba w dolinie? Ten list przyniósł ostatni żuraw. Zanieś go Żelisowi przy północnej bramie. Pozna pismo siostry."
 	if npc==3 and stats.chapter==0 and not stats.delivery: return "Witaj na służbie. Mirost czeka na placu, przy poczcie."
 	if first_delivery: return "Siostra utknęła na szlaku. Weź kaftan, chleb i opatrunek z zapasów poczty. Możesz go używać wielokrotnie. Po walce posiłek przyspieszy powrót do sił."
@@ -1269,7 +1309,7 @@ func draw_forge():
 	var height=67+20*maxi(1,diff.size())
 	var top=forge_y(hover)+84 if hover<2 else forge_y(hover)-height-2
 	panel(305,top,489,height,Color("04111dfc"))
-	txt("Porównanie  ·  "+(info(old)[0] if old else "puste miejsce"),320,top+24,15,GOLD)
+	txt("Porównanie  ·  "+(C.title(old,stats.ranks[30+info(item)[1]]) if old else "puste miejsce"),320,top+24,15,GOLD)
 	if diff.is_empty(): txt("Bez zmian statystyk",320,top+47,14,DIM)
 	for j in diff.size():
 		txt(diff[j][0],320,top+47+20*j,14,Color("7be5b0") if diff[j][1] else Color("ff9283"))
@@ -1466,3 +1506,97 @@ func draw_trades():
 		if hero.distance_to(station)>2.7: where+="   ·   "+str(ceili(hero.distance_to(station)))+" m"
 		txt(where+"     /     %d zł     /     %d z 2"%[stats.gold,trade_page+1],272,550,15,DIM,740)
 		if stats.task: meter(457,559,366,7,100.*(stats.now-stats.task.start)/stats.task.duration,"dbb251","")
+
+var main_slot=-1
+var sacrifice=-1
+var selection_seq=-1
+var upgrade_button
+var pending_until=0
+
+func upgrade_rect(i):
+	if i>=30: return Rect2(367+(i-30)*50,344,45,45)
+	return Rect2(295+(i%15)*46,433+(i/15)*49,42,42)
+
+func compatible(all,i):
+	return main_slot>=0 and i>=0 and i<30 and i!=main_slot and all[i]==all[main_slot] and stats.ranks[i]==stats.ranks[main_slot]
+
+func choose_upgrade(i):
+	if Time.get_ticks_msec()<pending_until or selection_seq!=stats.smith_seq: return
+	var all=stats.bag+stats.gear
+	if not all[i] or info(all[i])[1]<0 or stats.ranks[i]>=C.CHANCES.size(): return
+	if i==main_slot:
+		main_slot=-1
+		sacrifice=-1
+	elif compatible(all,i):
+		sacrifice=-1 if i==sacrifice else i
+	elif main_slot<0:
+		main_slot=i
+	sync_upgrade()
+
+func sync_upgrade():
+	if selection_seq!=stats.smith_seq:
+		selection_seq=stats.smith_seq
+		main_slot=-1
+		sacrifice=-1
+		pending_until=0
+	upgrade_button.disabled=npc!=1 or sacrifice<0 or Time.get_ticks_msec()<pending_until or not compatible(stats.bag+stats.gear,sacrifice) or not stats.task.is_empty() or stats.lock>0
+
+func submit_upgrade():
+	sync_upgrade()
+	if upgrade_button.disabled: return
+	var k=(stats.bag+stats.gear)[main_slot]
+	pending_until=Time.get_ticks_msec()+1800
+	upgrade_button.disabled=true
+	root.send("upgrade",(k*41+main_slot)*30+sacrifice,selection_seq)
+
+func draw_upgrade():
+	if selection_seq!=stats.smith_seq: return
+	var all=stats.bag+stats.gear
+	var mouse=get_local_mouse_position()
+	var hues=[Color("83dfbd"),Color("ff9880"),GOLD]
+	for j in 3:
+		var x=266+252*j
+		panel(x,168,244,138)
+		txt(["Główny · zostaje","Drugi · zużyjesz","Po sukcesie"][j],x,191,16,hues[j],244)
+		var index=sacrifice if j==1 else main_slot
+		if index<0:
+			draw_rect(Rect2(x+99,209,46,46),Color("53616a"),false,1)
+			continue
+		var k=all[index]
+		var rank=stats.ranks[index]+int(j==2)
+		icon(k,Vector2(x+96,192),52)
+		txt(C.title(k,rank),x,262,16,color(k),244)
+		txt(C.detail(k,rank),x,287,13,WHITE,244)
+	txt("Założone   ·   tylko jako przedmiot główny",278,332,14,DIM,724)
+	txt("Torba",278,419,15,GOLD,724)
+	var hover=-1
+	var matches=0
+	for i in 41:
+		var rect=upgrade_rect(i)
+		var k=all[i]
+		var valid=k and info(k)[1]>=0 and stats.ranks[i]<C.CHANCES.size()
+		var match_slot=compatible(all,i)
+		if match_slot: matches+=1
+		var enabled=valid and (main_slot<0 or match_slot or i==main_slot)
+		draw_rect(rect,Color("18323b"))
+		if k: icon(k,rect.position+Vector2(2,2),rect.size.x-4)
+		if stats.ranks[i]: txt("+%d"%stats.ranks[i],rect.end.x-20,rect.end.y-2,14,GOLD)
+		if not enabled: draw_rect(rect,Color("041221a9"))
+		var edge=hues[0] if i==main_slot else (hues[1] if i==sacrifice else GOLD if match_slot else Color("425461"))
+		if rect.has_point(mouse):
+			if k: hover=i
+			if enabled: edge=WHITE
+		draw_rect(rect,edge,false,2 if enabled else 1)
+	var line="Wybierz główny przedmiot"
+	if main_slot>=0:
+		line="Szansa powodzenia   %d%%"%C.CHANCES[stats.ranks[main_slot]]
+		line+="   ·   "+("Drugi egzemplarz przepada także przy porażce" if sacrifice>=0 else ("Wybierz kopię z torby" if matches else "Brak identycznej kopii w torbie"))
+	txt(line,264,552,15,GOLD,752)
+	if hover>=0:
+		var k=all[hover]
+		var rank=stats.ranks[hover]
+		var x=clampf(mouse.x-142,256,719)
+		var y=mouse.y-85
+		panel(x,y,300,67,Color("04111dfc"))
+		txt(C.title(k,rank)+(" · maksimum" if rank==C.CHANCES.size() else ""),x,y+25,15,color(k),300)
+		txt(C.detail(k,rank),x,y+50,13,WHITE,300)

@@ -32,7 +32,7 @@ const D=[
 ["Kryształ mgły",-2,3,1,39,"Naszyjnik u Ruty","Ruiny"],
 ["List bez adresu",-3,1,0,0,"Zapytaj Mirosta o adresata","Poczta"],
 ["Pióro z pieczęcią",-3,1,1,0,"Dostarcz Mirostowi na plac","Strażnik ruin"],
-["Jabłko",-1,1,0,3,"+10 najedzenia","Kapliczka północna, Iwo lub Malwa"],
+["Jabłko",-1,1,0,3,"+10 najedzenia","Łąka na wschód od północnej bramy, Iwo lub Malwa"],
 ["Suszone mięso",-1,1,0,6,"+25 najedzenia","Goblin / Iwo"],
 ["Pieczyste",-1,1,0,9,"+35 najedzenia","Palenisko Malwy"],
 ["Gulasz z ziołami",-1,1,0,13,"+50 najedzenia","Zakup lub gotowanie u Malwy"],
@@ -42,7 +42,7 @@ const D=[
 ["Pęknięta płyta",-2,1,0,12,"Złom pancerza • handel","Goblin / ruiny"],
 ["Zardzewiały relikt",-2,1,0,15,"Dawny oręż • handel","Ruiny"],
 ["Dawny grosz",-2,1,1,21,"Moneta kolekcjonerska • handel","Ruiny"],
-["Krwawnik",-2,1,0,3,"Gulasz lub wymiana u Malwy","Kapliczka północna"],
+["Krwawnik",-2,1,0,3,"Gulasz lub wymiana u Malwy","Łąka na wschód od północnej bramy"],
 ["Skrzydła Przełęczy",9,6,3,138,"+16 HP • Pancerz +1","Warsztat Ruty po otwarciu szlaku"],
 ["Ruda miedzi", -2, 1, 0, 6, "Wytop sztabek", "Sztolnia i zachodnie skały"],
 ["Węgiel", -2, 1, 0, 6, "Paliwo hutnicze", "Kopalnia"],
@@ -77,7 +77,7 @@ const D=[
 ["Wędka mistrza", -4, 1, 1, 0, "Szybsza praca i dodatkowy urobek", "Stół Ruty"],
 ["Kirys przełęczy", 1, 5, 2, 112, "Pancerz +4", "Warsztat Ruty"]]
 const FOOD={57:32,58:45,59:55,60:60,18:20,28:10,29:25,30:35,31:50,32:65}
-const PATCH=Vector3(-3.6,0,-9.6)
+const PATCH=Vector3(3.9,0,-12.1)
 static func regen(value):
 	return 1. if value>=80 else (.5 if value>=50 else (.2 if value>=20 else 0.))
 static func fullness(value):
@@ -122,6 +122,50 @@ static func quantity(amount):
 
 static func named(k,amount):
 	return D[k][0]+quantity(amount)
+
+const CHANCES=[100,95,90,85]
+# Cumulative increments by rank. Slot order follows SLOTS.
+const STEPS={
+	"damage":[0,1,2,3,4], "armor":[0,1,1,2,2], "lining":[0,0,4,4,8],
+	"health":[0,5,10,15,20], "block":[0,3,6,9,12],
+	"crit":[0,1,2,3,4], "sprint":[0,1,2,3,4]}
+const BASE_ARMOR={71:4,2:2,10:2,13:1,39:1}
+const BASE_HP={14:12,16:24,39:16,4:18}
+
+static func title(k,rank):
+	return D[k][0]+(" +%d"%rank if rank else "")
+
+static func attributes(k,rank):
+	var values={}
+	if k in WEAPONS or k==11: values["damage"]=STEPS.damage[rank]+int(k==11)
+	if k in BASE_HP: values["health"]=BASE_HP[k]+STEPS.health[rank]
+	if k in BASE_ARMOR:
+		values["armor"]=BASE_ARMOR[k]+STEPS.armor[rank]
+		if k not in BASE_HP: values["health"]=STEPS.lining[rank]
+	if k==9: values["block"]=72+STEPS.block[rank]
+	if k==12: values["sprint"]=4+STEPS.sprint[rank]
+	if k==15: values["crit"]=2+STEPS.crit[rank]
+	return values
+
+static func totals(gear,ranks):
+	var result={"damage":0,"health":0,"armor":0,"crit":0,"block":0,"sprint":0}
+	for i in gear.size():
+		if not gear[i]: continue
+		var part=attributes(gear[i],ranks[i])
+		for key in part: result[key]+=part[key]
+	return result
+
+static func detail(k,rank):
+	if k in WEAPONS:
+		var bonus=STEPS.damage[rank]
+		return "%s obr. · %.2f s · %.1f DPS"%[span(k,bonus),interval(k),dps(k,bonus)]
+	if not rank: return D[k][5]
+	var parts=[]
+	var labels={"damage":"Atak +%d","health":"+%d HP","armor":"Pancerz +%d","block":"Blok %d%%","crit":"Krytyk +%d pp.","sprint":"Sprint tańszy o %d WYT/s"}
+	var values=attributes(k,rank)
+	for key in values:
+		if values[key]: parts.append(labels[key]%values[key])
+	return " · ".join(parts)
 
 static func summary(k):
 	if not WEAPONS.has(k): return D[k][5]
