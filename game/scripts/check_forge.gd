@@ -17,6 +17,9 @@ func _initialize():
 	data.erase("offer")
 	data.erase("locks")
 	data.erase("revision")
+	data.erase("mastered")
+	data.gear[0]=8
+	data.ranks[30]=4
 	data.gold=40
 	data.chapter=3
 	data.xp=260
@@ -39,6 +42,7 @@ func _initialize():
 	server.action(1,body,"reroll",cost,0)
 	u.path=path
 	assert(u.gold==40 and u.offer==first and u.revision==0)
+	assert(u.mastered[8]==4 and Forge.plan(u,8)[2]==3 and Forge.plan(u,6)[2]==0)
 	assert(FileAccess.get_file_as_string(path)==saved)
 	body.position=Vector3.ZERO
 	server.action(1,body,"reroll",cost,0)
@@ -72,20 +76,48 @@ func _initialize():
 	restart.action(2,body,"craft",11,6)
 	assert(11 in u.bag and 19 not in u.bag and u.gold==40-2*cost-4)
 	u.gold=0
-	restart.action(2,body,"reroll",cost,6)
-	assert(u.revision==6 and u.gold==0 and u.locks==5)
+	restart.action(2,body,"reroll",cost,7)
+	assert(u.revision==7 and u.gold==0 and u.locks==5)
 	u.xp=1100
 	u.chapter=6
 	u.gold=40
 	restart.recalc(u)
 	assert(restart.give(u,25,2) and restart.give(u,37,2))
-	restart.action(2,body,"craft",39,6)
+	restart.action(2,body,"craft",39,7)
 	assert(39 not in u.bag and u.gold==40)
 	u.offer=[39,8,14]
-	restart.action(2,body,"craft",39,6)
+	restart.action(2,body,"craft",39,7)
 	assert(39 in u.bag and 25 not in u.bag and 37 not in u.bag and u.gold==8)
 	restart.inventory(2,"swap",u.bag.find(39),39)
 	assert(u.gear[9]==39 and u.armor==1 and u.maxhp==176)
+	u.offer=[8,11,14]
+	u.gold=40
+	u.stock[55]=7
+	u.stock[52]=7
+	assert(restart.give(u,55))
+	var rev=u.revision
+	for bad in [8,4008,3008]:
+		restart.action(2,body,"craft",bad,rev)
+		assert(u.stock[55]==7 and 55 in u.bag and u.gold==40 and u.revision==rev)
+	u.stock[52]=8
+	restart.action(2,body,"craft",3008,rev)
+	var result=u.bag.find(8)
+	assert(result>=0 and u.ranks[result]==3 and u.mastered[8]==4)
+	assert(u.stock[55]==0 and u.stock[52]==0 and u.gold==29)
+	u.stock[55]=8
+	u.stock[52]=8
+	restart.action(2,body,"craft",3008,rev)
+	assert(u.gold==29 and u.stock[52]==8)
+	for k in Forge.RECIPES:
+		var slot=Realm.C.D[k][1]
+		u.gear[slot]=k
+		for rank in range(2,10):
+			u.ranks[30+slot]=rank
+			u.mastered[k]=rank-1
+			assert(Forge.plan(u,k)[2]==0)
+			u.mastered[k]=rank
+			var plan=Forge.plan(u,k)
+			assert(plan[2]==rank-1 and plan[3]==1<<(rank-1))
 	body.free()
 	DirAccess.remove_absolute(path)
 	print("PASS locks, v5, first offer, write failure, range, cost, replay, reload, recipes, epic equipment")

@@ -1465,10 +1465,10 @@ func track_design(i):
 	queue_redraw()
 
 func draw_blueprint(item):
-	var plan=Forge.RECIPES[item]
+	var plan=Forge.plan(stats,item)
 	panel(955,342,310,78)
 	icon(item,Vector2(965,350),31)
-	txt(info(item)[0],1000,370,15,GOLD)
+	txt(C.title(item,plan[2]),1000,370,15,GOLD)
 	txt("%d zł"%plan[0],1198,371,13,GOLD)
 	var x=967
 	var seen=[]
@@ -1476,7 +1476,7 @@ func draw_blueprint(item):
 		if m in seen: continue
 		seen.append(m)
 		var have=available(m)
-		var need=plan[1].count(m)
+		var need=plan[1].count(m)*plan[3]
 		icon(m,Vector2(x,382),30)
 		txt("%d/%d"%[have,need],x+32,404,13,Color("80deb7") if have>=need else Color("ff9980"))
 		if cursor and Rect2(x,382,89,30).has_point(get_local_mouse_position()):
@@ -1487,6 +1487,7 @@ func draw_blueprint(item):
 var refresh: Button
 var craft_buttons=[]
 var shown_items=[]
+var shown_ranks=[]
 var shown_revision=-1
 var shown_fee=0
 
@@ -1494,7 +1495,7 @@ func forge_y(i):
 	return 217+i*106
 
 func craft_row(i):
-	if i<shown_items.size(): root.send("craft",shown_items[i],shown_revision)
+	if i<shown_items.size(): root.send("craft",shown_items[i]+1000*shown_ranks[i],shown_revision)
 
 func pin_design(i):
 	if i<shown_items.size(): root.send("pin_design",shown_items[i],shown_revision)
@@ -1504,6 +1505,7 @@ func request_offer():
 
 func update_forge():
 	shown_items=stats.offer
+	shown_ranks.clear()
 	shown_revision=stats.revision
 	shown_fee=Forge.fee(stats.level)
 	refresh.text="Odśwież   %d zł"%shown_fee
@@ -1515,22 +1517,23 @@ func update_forge():
 		pins[i].visible=work.visible
 		if not work.visible: continue
 		var k=shown_items[i]
-		var plan=Forge.RECIPES[k]
+		var plan=Forge.plan(stats,k)
+		shown_ranks.append(plan[2])
 		var locked=stats.locks & (1<<i)
 		pins[i].icon=LOCKED if locked else OPEN_LOCK
 		pins[i].tooltip_text="Odblokuj projekt" if locked else "Zachowaj przy odświeżaniu"
 		var tracked=k==tracked_design()
 		bookmarks[i].modulate=Color.WHITE if tracked else Color("979da6")
-		bookmarks[i].tooltip_text="Przestań śledzić" if tracked else "Śledź składniki • "+info(k)[0]
+		bookmarks[i].tooltip_text="Przestań śledzić" if tracked else "Śledź składniki • "+C.title(k,plan[2])
 		work.text="Wykonaj   %d zł"%plan[0]
-		var missing=plan[1].any(func(m): return available(m)<plan[1].count(m))
+		var missing=plan[1].any(func(m): return available(m)<plan[1].count(m)*plan[3])
 		work.disabled=missing or stats.gold<plan[0] or stats.level<info(k)[2] or npc!=1
-		var tip="Brakuje materiałów" if missing else ("Za mało złota" if stats.gold<plan[0] else "Wykonaj • "+info(k)[0])
+		var tip="Brakuje materiałów" if missing else ("Za mało złota" if stats.gold<plan[0] else "Wykonaj • "+C.title(k,plan[2]))
 		var shown=[]
 		for ingredient in plan[1]:
 			if ingredient in shown: continue
 			shown.append(ingredient)
-			tip+="\n%s • Torba %d / Magazyn %d"%[info(ingredient)[0],count_item(ingredient),stats.stock[ingredient]]
+			tip+="\n%s (%d) • Torba %d / Magazyn %d"%[info(ingredient)[0],plan[1].count(ingredient)*plan[3],count_item(ingredient),stats.stock[ingredient]]
 		work.tooltip_text=tip
 
 func draw_forge():
@@ -1542,21 +1545,21 @@ func draw_forge():
 	for i in shown_items.size():
 		var k=shown_items[i]
 		var y=forge_y(i)
-		var plan=Forge.RECIPES[k]
+		var plan=Forge.plan(stats,k)
 		var over=forge_pointer and Rect2(280,y,530,82).has_point(mouse)
 		if over: hover=i
 		panel(280,y,720,82,Color("214453") if over else Color("102330"))
 		draw_rect(Rect2(282,y+6,3,70),color(k))
 		icon(k,Vector2(294,y+8),65)
-		txt(info(k)[0],370,y+23,18,color(k),-1,true)
+		txt(C.title(k,plan[2]),370,y+23,18,color(k),-1,true)
 		txt(C.TIER[info(k)[3]]+"  ·  Poz. %d"%info(k)[2],646,y+22,14,color(k))
-		txt(C.summary(k),370,y+45,14,WHITE)
+		txt(C.detail(k,plan[2]),370,y+45,14,WHITE)
 		var x=369
 		var seen=[]
 		for m in plan[1]:
 			if m in seen: continue
 			seen.append(m)
-			var need=plan[1].count(m)
+			var need=plan[1].count(m)*plan[3]
 			var have=available(m)
 			icon(m,Vector2(x,y+51),24)
 			var line=info(m)[0]+" %d/%d"%[have,need]
@@ -1572,10 +1575,10 @@ func draw_forge():
 	if hover<0: return
 	var item=shown_items[hover]
 	if item in C.WEAPONS:
-		weapon_card(item,323,forge_y(hover)+82 if hover==0 else 159)
+		weapon_card(item,323,forge_y(hover)+82 if hover==0 else 159,shown_ranks[hover])
 		return
 	var old=stats.gear[info(item)[1]]
-	var diff=comparison(item)
+	var diff=comparison(item,shown_ranks[hover])
 	var height=67+20*maxi(1,diff.size())
 	var top=forge_y(hover)+84 if hover<2 else forge_y(hover)-height-2
 	panel(305,top,489,height,Color("04111dfc"))
@@ -1842,7 +1845,7 @@ func draw_trades():
 			var unlock=T.UNLOCK[j].split(" • ")
 			var benefit="Pełna wydajność"
 			if rank<4: benefit=["Poz. 2 • "+unlock[0],"Poz. 3 • "+unlock[1],"Poz. 4 • dodatkowy zbiór"][rank-1]
-			elif j==T.HERBALISM: benefit="Dodatkowa sztuka • %.1f%%"%(100*T.extra_chance(rank,stats.kit[j]))
+			else: benefit="Dodatkowa sztuka • %.1f%%"%(100*T.extra_chance(rank,stats.kit[j]))
 			txt(benefit,775,y+34,14,GOLD)
 
 		txt("Bezpłatne narzędzia czekają na stole obok kuźni. Wybierz zakładkę Narzędzia.",270,556,15,DIM,740)

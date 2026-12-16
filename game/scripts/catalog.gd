@@ -133,15 +133,15 @@ static func quantity(amount):
 static func named(k,amount):
 	return D[k][0]+quantity(amount)
 
-const CHANCES=[100,90,80,70]
+const CHANCES=[100,95,90,85,80,75,70,65,60]
 
 static func upgrade_chance(rank):
 	return CHANCES[rank] if rank>=0 and rank<CHANCES.size() else 0
 # Cumulative increments by rank. Slot order follows SLOTS.
 const STEPS={
-	"damage":[0,1,2,3,4], "armor":[0,1,1,2,2], "lining":[0,0,4,4,8],
-	"health":[0,5,10,15,20], "block":[0,3,6,9,12],
-	"crit":[0,1,2,3,4], "sprint":[0,1,2,3,4]}
+	"damage":[0,1,2,3,4,5,6,7,8,9], "armor":[0,1,1,2,2,3,3,4,4,5], "lining":[0,0,4,4,8,8,12,12,16,16],
+	"health":[0,5,10,15,20,25,30,35,40,45], "block":[0,3,6,9,12,14,16,18,20,22],
+	"crit":[0,1,2,3,4,5,6,7,8,9], "sprint":[0,1,2,3,4,4,4,4,4,4], "boot_health":[0,0,0,0,0,4,8,12,16,20]}
 const BASE_ARMOR={71:4,2:2,10:2,13:1,39:1}
 const BASE_HP={14:12,16:24,39:16,4:18}
 
@@ -156,7 +156,9 @@ static func attributes(k,rank):
 		values["armor"]=BASE_ARMOR[k]+STEPS.armor[rank]
 		if k not in BASE_HP: values["health"]=STEPS.lining[rank]
 	if k==9: values["block"]=72+STEPS.block[rank]
-	if k==12: values["sprint"]=4+STEPS.sprint[rank]
+	if k==12:
+		values["sprint"]=4+STEPS.sprint[rank]
+		values["health"]=STEPS.boot_health[rank]
 	if k==15: values["crit"]=2+STEPS.crit[rank]
 	return values
 

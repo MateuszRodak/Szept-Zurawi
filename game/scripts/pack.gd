@@ -2,7 +2,7 @@ extends RefCounted
 const C=preload("res://scripts/catalog.gd")
 const Forge=preload("res://scripts/forge.gd")
 const Book=preload("res://scripts/bestiary.gd")
-const SAVE_FIELDS=["stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","orders","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
+const SAVE_FIELDS=["mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","orders","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
 var users={}
 var events=[]
 var persistent=true
@@ -24,6 +24,9 @@ func add(id,key,title):
 	for field in ["bag","qty","gear"]:
 		u[field].resize(C.SLOTS.size() if field=="gear" else 30)
 		u[field].fill(0)
+	u.mastered=[]
+	u.mastered.resize(C.D.size())
+	u.mastered.fill(0)
 	u.stock.resize(C.D.size())
 	u.stock.fill(0)
 	u.ranks=[]
@@ -31,6 +34,7 @@ func add(id,key,title):
 	u.ranks.fill(0)
 	u.smith_seq=0
 	u.gear[0]=1
+	var migrate=false
 	var resumed=false
 	if persistent and FileAccess.file_exists(path):
 		var saved=JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -45,6 +49,10 @@ func add(id,key,title):
 			if not saved.has(field): continue
 			if field in ["skills","kit","orders"] and (not saved[field] is Array or saved[field].size()!=5): return false
 			if field=="ranks" and (not saved.ranks is Array or saved.ranks.size()!=41): return false
+			if field=="mastered":
+				if not saved.mastered is Array or saved.mastered.size()>u.mastered.size(): return false
+				for value in saved.mastered:
+					if typeof(value) not in [TYPE_INT,TYPE_FLOAT] or value!=int(value) or value<0 or value>C.CHANCES.size(): return false
 			if field=="stock":
 				if not saved.stock is Array or saved.stock.size()>u.stock.size(): return false
 				for k in saved.stock.size():
@@ -91,10 +99,14 @@ func add(id,key,title):
 			if u.kit[j] not in [0,61+j,66+j] or u.skills[j]<0 or u.orders[j] not in [0,1,2]: return false
 		for k in u.bag+u.gear:
 			if k<0 or k>=C.D.size(): return false
+		migrate=not saved.has("mastered")
 		var equipment=u.bag+u.gear
 		for i in equipment.size():
 			if u.ranks[i]<0 or u.ranks[i]>C.CHANCES.size(): return false
 			if u.ranks[i] and C.D[equipment[i]][1]<0: return false
+			# Before direct crafting, only successful merges produced ranked gear.
+			if migrate and u.ranks[i]>0:
+				u.mastered[equipment[i]]=maxi(u.mastered[equipment[i]],u.ranks[i])
 		if u.chapter<0 or u.chapter>6 or u.gold<0 or u.xp<0: return false
 		for i in u.gear.size():
 			if u.gear[i] and C.D[u.gear[i]][1]!=i: return false
@@ -109,7 +121,7 @@ func add(id,key,title):
 	u.cd[3]=maxf(0,u.ready_at-Time.get_unix_time_from_system())
 	u.satiety=clampf(u.satiety,0.,100.)
 	var issued=issue_offer(u)
-	if persistent and (not resumed or issued) and not save_user(id):
+	if persistent and (not resumed or issued or migrate) and not save_user(id):
 		users.erase(id)
 		return false
 	return true
@@ -142,7 +154,9 @@ func upgrade(id,selection,sequence):
 	var draft=u.duplicate(true)
 	var success=roll_upgrade(C.upgrade_chance(rank))
 	take(draft,secondary)
-	if success: draft.ranks[main]+=1
+	if success:
+		draft.ranks[main]+=1
+		draft.mastered[k]=maxi(draft.mastered[k],rank+1)
 	recalc(draft)
 	if save_user(id,draft):
 		u.merge(draft,true)

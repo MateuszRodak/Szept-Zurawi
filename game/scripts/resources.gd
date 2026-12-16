@@ -61,15 +61,18 @@ const KITCHEN=[
 	[58,[47,46],0,1,2,2],[59,[48,47,18],0,1,2,3],[60,[50,46,46],0,1,4,3],
 	[29,[21,46],0,2,2,1]]
 const HERBALISM=2
-const HERB_CAP=30
+const PROFESSION_CAP=30
+# Mining, logging, herbalism, skinning, fishing. Preserve the first four ranks.
+const CURVES=[[76,15],[65,11],[90,20],[65,7],[70,13]]
 
-static func max_rank(job):
-	return HERB_CAP if job==HERBALISM else XP.size()
+static func max_rank(_job):
+	return PROFESSION_CAP
 
 static func threshold(job,level):
 	if level<=XP.size(): return XP[level-1]
 	var n=level-XP.size()
-	return XP[-1]+90*n+20*n*n if job==HERBALISM else XP[-1]
+	var curve=CURVES[job if job>=0 else HERBALISM]
+	return XP[-1]+curve[0]*n+curve[1]*n*n
 
 static func rank(xp,job=-1):
 	var result=1

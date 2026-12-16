@@ -16,7 +16,13 @@ func _initialize():
 		assert(T.gather_time(level)<T.gather_time(level-1))
 		assert(T.extra_chance(level,68)>T.extra_chance(level-1,68))
 	for job in 5:
+		assert(T.max_rank(job)==30)
 		var cap=T.threshold(job,T.max_rank(job))
+		assert(cap==[12266,9276,16010,6572,10758][job])
+		for level in range(5,31):
+			var threshold=T.threshold(job,level)
+			assert(T.rank(threshold-1,job)==level-1 and T.rank(threshold,job)==level)
+			assert(threshold-T.threshold(job,level-1)>T.threshold(job,level-1)-T.threshold(job,level-2))
 		u.skills[job]=cap-2
 		assert(T.award(u.skills,job,10)==2 and u.skills[job]==cap)
 		u.skills[job]+=7

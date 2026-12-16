@@ -44,25 +44,26 @@ func _initialize():
 	r.action(1,body,"upgrade",pair,u.smith_seq)
 	assert(u.bag[copy]==0 and u.ranks[30]==1 and u.power==base+1)
 	r.win=true
-	for rank in range(1,5):
+	for rank in range(1,10):
 		assert(r.give(u,1))
 		u.ranks[copy]=rank
 		r.action(1,body,"upgrade",pair,u.smith_seq)
-		if rank<4: assert(r.last_chance==[100,90,80,70][rank])
-		assert(u.ranks[30]==mini(rank+1,4))
-		assert(u.bag[copy]==int(rank==4))
+		if rank<9: assert(r.last_chance==[100,95,90,85,80,75,70,65,60][rank])
+		assert(u.ranks[30]==mini(rank+1,9))
+		assert(u.bag[copy]==int(rank==9))
 	r.inventory(1,"swap",30,20)
 	r.inventory(1,"swap",20,21)
-	assert(u.ranks[21]==4 and u.ranks[30]==0)
+	assert(u.ranks[21]==9 and u.ranks[30]==0)
 	var other=Trial.new()
 	assert(other.add(2,key,"Próba"))
-	assert(other.users[2].ranks[21]==4)
+	assert(other.users[2].ranks[21]==9 and other.users[2].mastered[1]==9)
 	other.inventory(2,"swap",21,30)
-	assert(other.users[2].power==base+4)
+	assert(other.users[2].power==base+9)
 	var loaded=other.users[2]
 	loaded.gear=[1,71,9,10,11,12,13,14,15,39,4]
 	for i in range(30,41): loaded.ranks[i]=2
 	other.recalc(loaded)
+	assert(C.attributes(12,9).sprint<11)
 	assert(loaded.armor==12 and loaded.crit==10 and loaded.sprint_cost==5 and loaded.reduction==78)
 	assert(loaded.power==loaded.level-1+3+2)
 	assert(loaded.maxhp==120+8*(loaded.level-1)+22+26+28+12)
@@ -77,7 +78,7 @@ func _initialize():
 	body.free()
 	for k in C.D.size():
 		if C.D[k][1]<0: continue
-		for rank in 4:
+		for rank in 9:
 			assert(C.attributes(k,rank)!=C.attributes(k,rank+1),str(k))
-	print("PASS safe failure, stale request, self, unequal rank, +4 cap, save and equip, gear stats")
+	print("PASS safe failure, stale request, self, unequal rank, +9 cap, save and equip, gear stats")
 	quit()

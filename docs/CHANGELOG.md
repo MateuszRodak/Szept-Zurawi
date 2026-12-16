@@ -74,3 +74,7 @@ Pięć profesji i pięć dobrowolnych zleceń. Zachodni szlak ze sztolnią, oboz
 
 - Całkowite wartości najedzenia, ukrycie nazw i obrysów nieznanych ataków, dwie oprawy pochodni w sztolni.
 - Kolejne stopnie ulepszeń mają szanse 100/90/80/70%. Zielarstwo rozwija się do poziomu 30. Koniec naliczania PD po osiągnięciu limitu każdej profesji.
+
+## 2026-12-16 — Górnictwo, profesje i warsztat Ruty
+
+Nowa animacja Mine z oburęcznym chwytem i efektami kontaktu. Wszystkie profesje do 30, ulepszanie do +9, receptury do +8 zależne od udanych połączeń i noszonego wyposażenia. Serwer odrzuca nieaktualną ofertę i poziom receptury.

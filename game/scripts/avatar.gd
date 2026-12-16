@@ -188,7 +188,7 @@ func _process(delta):
 		animate(key,.5*(1.-prep) if wind>0 else 1.-.5*follow)
 	elif goal[9]>0: animate("Hurt",elapsed/.23)
 	elif goal[7] and shield.visible: animate("Guard",.5)
-	elif working: work_pose(goal[17])
+	elif working: work_pose(goal[17],delta)
 	elif healing: animate("Bandage",1.-goal[16]/2.5)
 	elif goal[3]: animate("Jump" if travel.y>0 else "Fall",.5)
 	elif landing>0: animate("Land",1.-landing/.23)
@@ -219,7 +219,12 @@ var catch_model: Node3D
 var float_mesh: MeshInstance3D
 var line_mesh: MeshInstance3D
 
-func work_pose(data):
+signal mining_hit(point)
+var mine_serial=-1
+var mine_progress=0.
+var last_impact=0
+
+func work_pose(data,delta):
 	var job=data[0]
 	var tool=data[1]
 	var t=clampf(data[2],0.,.9999)
@@ -229,6 +234,21 @@ func work_pose(data):
 		if tool:
 			var prop=load("res://assets/items/i%02d.glb"%tool).instantiate()
 			tool_mount.add_child(prop)
+	if job==0:
+		# Interpolate between network samples, without advancing past a missing snapshot.
+		if mine_serial!=data[4]:
+			mine_serial=data[4]
+			mine_progress=t
+			last_impact=0
+		mine_progress=clampf(mine_progress+delta/data[6],t,minf(.9999,t+.06/data[6]))
+		var phase=mine_progress*3.
+		animate("Mine",fmod(phase,1.))
+		# Frame 16 of the 24-frame cycle in living.py.
+		var impact=floori(phase+1.-15./24.)
+		if impact>last_impact:
+			last_impact=impact
+			mining_hit.emit(data[3])
+		return
 	if job!=4:
 		animate(["Mine","Chop","Pick","Skin","","Work"][job],fmod(t*(2 if job==2 else 3),1.))
 		return

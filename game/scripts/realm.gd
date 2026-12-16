@@ -489,9 +489,13 @@ func forge(id,op,item,revision):
 	var u=users[id]
 	if u.chapter<3 or u.offer.is_empty() or revision!=u.revision: return
 	if op=="craft":
+		if item<0: return
+		var expected=item / 1000
+		item=item % 1000
 		if item not in u.offer: return
-		var plan=Forge.RECIPES[item]
-		produce(id,[item,plan[0],plan[1]],1,"Ruta")
+		var plan=Forge.plan(u,item)
+		if expected!=plan[2]: return
+		produce(id,[item,plan[0],plan[1]],1,"Ruta",plan)
 		return
 	if op=="pin_design":
 		var index=u.offer.find(item)
@@ -514,7 +518,7 @@ func forge(id,op,item,revision):
 	if save_user(id,draft):
 		u.merge(draft,true)
 
-func produce(id,recipe,amount,owner):
+func produce(id,recipe,amount,owner,plan=[]):
 	var u=users[id]
 	var item=recipe[0]
 	if u.level<C.D[item][2] or u.gold<recipe[1]:
@@ -522,19 +526,26 @@ func produce(id,recipe,amount,owner):
 		return
 	var draft=u.duplicate(true)
 	for ingredient in recipe[2]:
-		if not consume(draft,ingredient):
-			note(id,"Brakuje • "+C.D[ingredient][0])
-			return
+		for unit in (plan[3] if plan else 1):
+			if not consume(draft,ingredient):
+				note(id,"Brakuje • "+C.D[ingredient][0])
+				return
+	var slot=draft.bag.find(0)
 	if not give(draft,item,amount):
 		note(id,"Zwolnij miejsce w torbie")
 		return
+	if plan:
+		if slot<0 or draft.bag[slot]!=item: return
+		draft.ranks[slot]=plan[2]
+		draft.revision+=1
+		draft.smith_seq+=1
 	var completed=item==32 and u.herbal==1
 	if completed: draft.herbal=2
 	draft.gold-=recipe[1]
 	if not save_user(id,draft): return
 	u.merge(draft,true)
 	if completed: note(id,"Zapas dla Malwy • ukończono")
-	note(id,owner+" • "+C.named(item,amount))
+	note(id,owner+" • "+(C.title(item,plan[2]) if plan else C.named(item,amount)))
 
 # Never alter the shared polygons used by hurt() while tailoring a snapshot.
 func observed_mobs(id):

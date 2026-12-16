@@ -143,7 +143,7 @@ func start_work(id,body,op,n,amount,nav):
 			note(id,"Ktoś już tu pracuje")
 			return
 		tool=u.kit[job]
-		duration=spec[2]*(.82 if tool>=66 else 1.)*T.gather_time(level)
+		duration=spec[2]*(.82 if tool>=66 else 1.)*T.gather_time(mini(level,4) if job==0 else level)
 		amount=1
 	else:
 		if n<0 or n>=T.MILL.size()+T.KITCHEN.size()+10 or amount<1 or amount>10: return
@@ -250,7 +250,7 @@ func work_tick(id,body,nav):
 		var spec=T.TYPES[t.item]
 		var bonus=randf()<T.extra_chance(rank_before,t.tool)
 		var amount=1+int(bonus)+int(rank_before>=4 and spec[1]==1)
-		var fur=j==3 and rank_before>=2 and randf()<.2*rank_before
+		var fur=j==3 and rank_before>=2 and randf()<.2*mini(rank_before,4)
 		if not give(d,t.item,amount) or (fur and not give(d,22)):
 			note(id,"Brak miejsca w torbie")
 			return

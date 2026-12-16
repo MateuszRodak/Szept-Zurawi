@@ -72,3 +72,7 @@ Sprawdzono check_longaxe, check_intro, check_trades, check_seams, próbę grafic
 Zielarstwo 1–30 korzysta z istniejącego zapisu PD bez obcinania historycznych nadwyżek. Wszystkie profesje naliczają najwyżej PD brakujące do limitu. Szanse ulepszania są wspólne dla panelu i serwera. Średni koszt kolejnego poziomu to koszt poprzedniego pomnożony przez (1 + 1/p), bo powtarzanie wymaga tylko drugiego egzemplarza. Daje to 2, 4,22, 9,50 i 23,07 sztuki.
 
 Sprawdzono check_herbs, check_temper, --forge-test --upgrade-test, ujęcia --sconces z obu podpór (z opcją --entrance i bez), widok postaci, profesji i bestiariusza oraz eksport paczki. Nowa oprawa ma źródło blender/scripts/sconce.py.
+
+## 2026-12-16 — Górnictwo, profesje i warsztat Ruty
+
+Sprawdzono check_temper, check_forge i check_herbs, wydobycie --living --seam (trzy uderzenia), warsztat --forge-test --mastered (Topór Przesieki +8 z magazynu) oraz kadry Mine z Blendera. Stare zapisy bez mastered odtwarzają historię wyłącznie z zachowanego wyposażenia w torbie i na postaci. Nie da się odtworzyć poziomu sprzedanych egzemplarzy.

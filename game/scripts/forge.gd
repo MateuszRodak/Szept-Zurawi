@@ -15,6 +15,14 @@ const RECIPES={
 	71:[26,[55,55,51],4], 39:[32,[25,25,37,37],6]
 }
 
+# Keep offer IDs stable across equipment changes, including locked rows.
+static func plan(u,k):
+	var base=RECIPES[k]
+	var slot=C.D[k][1]
+	var worn=u.ranks[30+slot] if u.gear[slot]==k else 0
+	var rank=worn-1 if worn>=2 and u.mastered[k]>=worn else 0
+	return [base[0],base[1],rank,1<<rank]
+
 static func fee(level):
 	return FEES[clampi(level-1,0,FEES.size()-1)]
 

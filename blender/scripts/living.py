@@ -134,12 +134,24 @@ for poly in mesh.data.polygons:
             locks.data[i].co=(x*1.07,y+strength*.5,z-strength*1.52)
 exec(Path(__file__).with_name('wardrobe.py').read_text())
 rig.animation_data_create()
+def mining_pose(t):
+    # Frame, shaft pitch, reach, height, lateral shift, torso load.
+    keys=[(0,1.04,.46,1.19,-.06,.22),(6,1.79,.42,1.55,-.12,.02),
+          (10,2.38,.29,1.79,-.14,-.24),(12,2.24,.36,1.76,-.12,-.17),
+          (14,1.42,.55,1.51,-.08,.38),(15,.49,.59,1.09,-.03,.96),
+          (16,.64,.56,1.12,-.03,1.),(18,.57,.54,1.09,-.04,.84),
+          (21,.75,.49,1.11,-.05,.51),(24,1.04,.46,1.19,-.06,.22)]
+    for a,z in zip(keys,keys[1:]):
+        if t*24<=z[0]:
+            u=(24*t-a[0])/(z[0]-a[0])
+            return [x+(y-x)*u for x,y in zip(a[1:],z[1:])]
+
 for name in 'AxeIdle AxeWalk AxeRun AxeSprint AxeBack AxeLeft AxeRight AxeTurn AxeJump AxeFall AxeLand AxeDodge AxeHurt AxeStrike AxeSmash Idle Bandage Walk Run Sprint Back Left Right Turn Jump Fall Land Dodge Guard Hurt Death Greet Gather Draw Sheathe Slash Reverse Thrust Cleave Great Heavy Mine Chop Pick Skin CastLine TendLine Reel Work'.split():
     axe=name.startswith('Axe')
     action=name[3:] if axe else name
     clip=b.data.actions.new(name);clip.use_fake_user=True
     rig.animation_data.action=clip
-    for frame in range(1,26,1 if axe else 2):
+    for frame in range(1,26,1 if axe or action=='Mine' else 2):
         t=(frame-1)/24;w=sin(t*2*pi);pulse=sin(t*pi);rise=sin(t*pi/2)**2
         a={'Chest':(.026*w,0,0),'Head':(-.018*w,0,.044*w)}
         dz=.005*w;dx=0
@@ -160,15 +172,24 @@ for name in 'AxeIdle AxeWalk AxeRun AxeSprint AxeBack AxeLeft AxeRight AxeTurn A
                 a['Spine']=(v*(.97 if action=='Gather' else .42),0,0)
                 if action=='Dodge':dx=.12*pulse;a['Chest']=(.2*v,-.65*v,0)
                 if action=='Death':a['Hips']=(-1.54*v,0,0);dz=-.759*v;leg=shin=0
-            elif action in ['Mine','Chop','Work']:
+            elif action=='Mine':
+                angle,reach,height,shift,load=mining_pose(t)
+                bend=.14+.25*load
+                leg=-bend;shin=2*bend;foot=-bend
+                dz=-.83*(1-cos(bend));dx=.043*load-.017
+                a['Hips']=(.07*load,0,.12*load-.06)
+                a['Spine']=(.24*load,0,.16*load-.1)
+                a['Chest']=(.13*load,.05*load,.13*load-.07)
+                a['Collar'+k]=(-.12*load,0,-.11*d*load)
+                a['Head']=(.14-.34*load,0,.2-.35*load)
+            elif action in ['Chop','Work']:
                 hit=sin(pi*t)**2
                 swing=sin(pi*t*2)
                 leg=-.29*hit;shin=.44*hit;foot=-.15*hit;dz=-.07*hit
                 arm=-.68-.71*swing-.16*(1-hit);el=-.64-.37*swing
-                if action=='Mine':arm=-1.43-.29*cos(2*pi*t);el=-.81-.22*cos(2*pi*t)
                 if action=='Work':arm=-.52-.26*swing;el=-.65-.22*swing
                 wide=-d*.19
-                a['Spine']=(.04+(.14 if action=='Mine' else .56)*hit if action!='Work' else .18,0,.16*swing)
+                a['Spine']=(.04+.56*hit if action!='Work' else .18,0,.16*swing)
                 a['Hips']=(.046*hit,.02*swing,.11*swing)
                 a['Head']=(.12,0,-.08*swing)
             elif action in ['Pick','Skin']:
@@ -253,10 +274,14 @@ for name in 'AxeIdle AxeWalk AxeRun AxeSprint AxeBack AxeLeft AxeRight AxeTurn A
                 tilt=.82*(1-sin(pi*t)**4)+1.54*arc
                 axis=Vector((.28*(1-sin(pi*t)**4)+(.11 if action=='Smash' else .94)*arc,-cos(tilt),sin(tilt)))
             else:axis=Vector((.28,-cos(.82),sin(.82)))
-        elif action in ['Mine','Chop','Work']:
-            angle=.93+.70*cos(2*pi*t) if action=='Mine' else .46*cos(2*pi*t)+.06
+        elif action=='Mine':
+            angle,reach,height,shift,load=mining_pose(t)
+            origin=Vector((shift,-reach,height))
+            axis=Vector((.04,-cos(angle),sin(angle)))
+        elif action in ['Chop','Work']:
+            angle=.46*cos(2*pi*t)+.06
             if action=='Work':angle=.32*cos(2*pi*t)
-            axis=Vector((.33 if action=="Mine" else .12,-cos(angle),sin(angle)))
+            axis=Vector((.12,-cos(angle),sin(angle)))
         elif action in ['CastLine','TendLine','Reel']:
             lift=1.37*sin(pi*t)**2 if action=='CastLine' else (.92*t if action=='Reel' else .03*sin(2*pi*t))
             axis=Vector((0,-cos(.35+lift),sin(.35+lift)))
@@ -269,10 +294,10 @@ for name in 'AxeIdle AxeWalk AxeRun AxeSprint AxeBack AxeLeft AxeRight AxeTurn A
         else:
             axis=hand.matrix.to_3x3()@hand.bone.matrix_local.to_3x3().inverted()@Vector((-.18,-1,.13))
         axis.normalize()
-        if axe:
+        if axe or action=='Mine':
             # Put both hand targets inside the common reach of the two arms.
             for repeat in range(6):
-                for side,offset in [('L',-.196),('R',0.)]:
+                for side,offset in [('L',-.196 if axe else -.104),('R',0.)]:
                     shoulder=rig.pose.bones['Arm'+side].head
                     delta=origin+axis*offset-shoulder
                     if delta.length>.585:origin-=delta.normalized()*(delta.length-.585)
@@ -283,7 +308,7 @@ for name in 'AxeIdle AxeWalk AxeRun AxeSprint AxeBack AxeLeft AxeRight AxeTurn A
         def tip(n):
             pos,v=frames[max(0,min(n,24))]
             return pos+v*.78
-        edge=Vector((0,0,-1))
+        edge=Vector((0,-axis.z,axis.y)) if action=='Mine' else Vector((0,0,-1))
         if action in ['Slash','Reverse','Cleave','Heavy','Great','Strike','Smash']:
             tangent=tip(j+1)-tip(j-1)
             weight=max(0,min(1,(6-abs(j-12))*.4))
@@ -291,9 +316,9 @@ for name in 'AxeIdle AxeWalk AxeRun AxeSprint AxeBack AxeLeft AxeRight AxeTurn A
             edge=fallback.lerp(tangent.normalized(),weight)
         normal=edge.cross(axis).normalized()
         basis=Matrix((axis.cross(normal),axis,normal)).transposed()
-        if axe:
+        if axe or action=='Mine':
             for d,side in sides:
-                target=origin-axis*(.196 if d==1 else 0.)
+                target=origin-axis*((.196 if axe else .104) if d==1 else 0.)
                 upper,lower,palm=[rig.pose.bones[n+side] for n in ('Arm','Elbow','Hand')]
                 local=palm.bone.matrix_local.inverted()@Vector((d*.282,-.065,.798))
                 shoulder=upper.head.copy()
@@ -317,7 +342,7 @@ for name in 'AxeIdle AxeWalk AxeRun AxeSprint AxeBack AxeLeft AxeRight AxeTurn A
         last=q.copy()
         grip.rotation_quaternion=q
         grip.keyframe_insert(data_path='rotation_quaternion',frame=j+1)
-        if action in ['Great','Mine','Chop','CastLine','TendLine','Reel']:
+        if action in ['Great','Chop','CastLine','TendLine','Reel']:
             # Bake the support hand to the moving prop with a two-link arm solve.
             target=origin-axis*(.196 if axe else .104)
             upper,lower,palm=[rig.pose.bones[n+'L'] for n in ('Arm','Elbow','Hand')]

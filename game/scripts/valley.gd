@@ -205,6 +205,16 @@ func join(id):
 		hero.gold=8
 		realm.recalc(hero)
 		realm.issue_offer(hero)
+		if "--mastered" in args:
+			hero.offer=[Realm.C.LONG_AXE,11,14]
+			hero.gear[0]=Realm.C.LONG_AXE
+			hero.ranks[30]=9
+			hero.mastered[Realm.C.LONG_AXE]=9
+			hero.stock[55]=512
+			hero.stock[52]=256
+			hero.stock[51]=256
+			hero.gold=50
+			realm.recalc(hero)
 		realm.give(hero,19)
 		realm.give(hero,23)
 		if "--upgrade-test" in args:
@@ -292,6 +302,7 @@ func snapshot(packet: PackedByteArray):
 			var avatar := Avatar.new()
 			add_child(avatar)
 			avatar.spawn(id,states[id],id==multiplayer.get_unique_id())
+			if id==multiplayer.get_unique_id(): avatar.mining_hit.connect(mine_effect)
 			visuals[id] = avatar
 			first[id] = avatar.position
 		visuals[id].goal = states[id]
@@ -311,12 +322,12 @@ func _physics_process(delta):
 			actors[id].advance(delta)
 			states[id] = actors[id].state()
 			var u=realm.users[id]
-			states[id].append_array([u.title,u.pose,u.combo,u.block,u.dead,u.flash,u.gear[0],u.lock,u.gear[2],u.attack.get("wind",0.),PackedByteArray(u.gear),u.look,u.bandage,[] if not u.task else [u.task.job,u.task.tool,(realm.now-u.task.start)/u.task.duration,u.task.point,u.task.serial,u.task.item]])
+			states[id].append_array([u.title,u.pose,u.combo,u.block,u.dead,u.flash,u.gear[0],u.lock,u.gear[2],u.attack.get("wind",0.),PackedByteArray(u.gear),u.look,u.bandage,[] if not u.task else [u.task.job,u.task.tool,(realm.now-u.task.start)/u.task.duration,u.task.point,u.task.serial,u.task.item,u.task.duration]])
 		if clock%3==0 and not states.is_empty():
 			for id in actors:
 				var data=realm.users[id].duplicate()
 				var personal=realm.resource_state(id)
-				for field in ["stock","stock_seq","bestiary","ranks","smith_seq","skills","kit","orders","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
+				for field in ["mastered","stock","stock_seq","bestiary","ranks","smith_seq","skills","kit","orders","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
 					personal[field]=data[field]
 					data.erase(field)
 				if private_cache.get(id)!=personal:
@@ -527,6 +538,10 @@ func populate():
 		beasts.append(model)
 	for item in beasts+villagers: item.visible=false
 
+func mine_effect(point):
+	hud.sound("ore",randf_range(.9,1.12))
+	burst(point+Vector3.UP*1.06+Realm.T.outward(point)*.18,Color("c9b8a1"))
+
 var work_stamp=[]
 func update_realm(s,mobs):
 	var me=visuals.get(multiplayer.get_unique_id())
@@ -536,17 +551,16 @@ func update_realm(s,mobs):
 	if hud.stats.get("flash",0.)<=0 and s.flash>0:
 		hud.sound("hit" if s.block else "growl")
 		if s.block: burst(me.position+Vector3.UP,Color("69cfff"))
-	if s.task:
+	if s.task and s.task.job!=0:
 		var job=s.task.job
 		var progress=(s.now-s.task.start)/s.task.duration
 		var beat=floori(progress*3.+.5) if job!=4 else int(progress>.74)
 		var stamp=[s.task.serial,beat]
-		if beat>0 and stamp!=work_stamp and job in [0,1,4,5]:
+		if beat>0 and stamp!=work_stamp and job in [1,4,5]:
 			work_stamp=stamp
 			hud.sound("splash" if job==4 else ("timber" if job==1 else "ore"),randf_range(.9,1.12))
 			if job!=5:
-				var pos=s.task.point+Vector3.UP*(1.06 if job==0 else .18)
-				if job==0: pos+=Realm.T.outward(s.task.point)*.18
+				var pos=s.task.point+Vector3.UP*.18
 				burst(pos,[Color("c9b8a1"),Color("e1a156"),Color.WHITE,Color.WHITE,Color("88dcea")][job])
 	hud.stats=s
 	terrain.refresh_sites(s.spent)
@@ -957,7 +971,9 @@ func gallery():
 		var pine="--pine" in args
 		var seam="--seam" in args
 		view.yaw=.78 if pine else -PI/2
-		if seam: view.yaw=PI/2 if hud.hero.x < -49 else -PI/2
+		if seam:
+			view.yaw=.36 if hud.hero.x < -49 else -.36
+			view.zoom=2.7
 		var event=InputEventKey.new()
 		event.keycode=KEY_E
 		event.pressed=true
@@ -965,8 +981,16 @@ func gallery():
 		await photo("pine07" if pine else "seam07" if seam else "dispatch07")
 		if pine or seam:
 			assert(hud.stats.task)
+			if seam:
+				var miner=visuals[multiplayer.get_unique_id()]
+				while hud.stats.task and miner.last_impact<2:
+					await get_tree().process_frame
+				await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../logs/seam_hit.png"))
 			await get_tree().create_timer(4.95).timeout
 			assert(hud.stats.skills[1 if pine else 0]==10)
+			if seam: assert(visuals[multiplayer.get_unique_id()].last_impact==3)
 			await photo("cut07" if pine else "rock07")
 		else: assert(hud.stats.dispatch==1)
 		print("PASS world interaction")
@@ -1049,12 +1073,23 @@ func gallery():
 			get_tree().quit()
 			return
 		hud.show_page("forge")
+		if "--mastered" in args:
+			await photo("forge_mastered")
+			assert(not hud.craft_buttons[0].disabled)
+			await pointer_press(hud.craft_buttons[0])
+			await get_tree().create_timer(.6).timeout
+			var slot=hud.stats.bag.find(Realm.C.LONG_AXE)
+			assert(slot>=0 and hud.stats.ranks[slot]==8 and hud.stats.gold==36)
+			assert(hud.stats.stock[55]==0 and hud.craft_buttons[0].disabled)
+			print("PASS mastered recipe")
+			get_tree().quit()
+			return
 		if "--upgrade-test" in args:
 			hud.show_page("upgrade")
 			var tunic=hud.stats.bag.find(2)
 			hud.choose_upgrade(tunic)
 			hud.choose_upgrade(hud.stats.bag.rfind(2))
-			assert(not hud.upgrade_button.disabled and Realm.C.upgrade_chance(hud.stats.ranks[tunic])==80)
+			assert(not hud.upgrade_button.disabled and Realm.C.upgrade_chance(hud.stats.ranks[tunic])==90)
 			await photo("upgrade_rank2")
 			hud.choose_upgrade(tunic)
 			hud.choose_upgrade(30)
