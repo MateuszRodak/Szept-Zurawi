@@ -76,7 +76,8 @@ const D=[
 ["Nóż garbarski mistrza", -4, 1, 1, 0, "Szybsza praca i dodatkowy urobek", "Stół Ruty"],
 ["Wędka mistrza", -4, 1, 1, 0, "Szybsza praca i dodatkowy urobek", "Stół Ruty"],
 ["Kirys przełęczy", 1, 5, 2, 112, "Pancerz +4", "Warsztat Ruty"],
-["Topór Przesieki",0,3,1,62,"Zajmuje obie ręce","Warsztat Ruty"]]
+["Topór Przesieki",0,3,1,62,"Zajmuje obie ręce","Warsztat Ruty"],
+["Srebrzysty szron",-2,4,2,14,"Dwie grudki i węgiel dają srebro","Kotlina Szadzi"]]
 const LONG_AXE=72
 const TWO_HANDED=[6,LONG_AXE]
 const FOOD={28: 10, 18: 20, 29: 30, 30: 40, 57: 50, 58: 60, 31: 70, 32: 80, 59: 90, 60: 100}
@@ -201,9 +202,10 @@ static func price(k):
 static func stack(k):
 	return 20 if k!=17 and D[k][1] in [-1,-2] else 1
 static func file(k,ext):
+	if k==73: return "res://assets/RimeSilver.glb" if ext=="glb" else "res://assets/items/i84.png"
 	return "res://assets/items/i%02d."%(83 if k==LONG_AXE else k)+ext
 const SKIN={0:19,4:22}
-const DROPS=[{20:.14,21:.35,33:.09,34:.09},{35:.12,23:.2,29:.14,14:.03},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05},{23:1.,43:1.},{21:.68,20:.25}]
+const DROPS=[{20:.14,21:.35,33:.09,34:.09},{35:.12,23:.2,29:.14,14:.03},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05},{23:1.,43:1.},{21:.68,20:.25},{73:.72,41:.32,25:.12}]
 static func roll(kind):
 	if kind==3: return [[23,2],[43,1]]
 	var items=[]
@@ -225,7 +227,7 @@ static func material(k):
 	return k>0 and k<D.size() and D[k][1]==-2
 
 static func group(k):
-	if k in [40,41,42,43,25]: return "Kopaliny"
+	if k in [40,41,42,43,25,73]: return "Kopaliny"
 	if k in [54,55,56,23,35,36]: return "Metale"
 	if k in [44,45,52,53]: return "Drewno"
 	if k in [19,22,51]: return "Skóry i futra"

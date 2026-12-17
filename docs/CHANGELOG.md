@@ -92,3 +92,5 @@ Nowa animacja Mine z oburęcznym chwytem i efektami kontaktu. Wszystkie profesje
 17.12.2026 • Wilki i niedźwiedzie mają osobne premie i widoczność stref. Ważone losowanie nowych broni daje 0,2% szans na jakość powyżej +80%, 0,01% powyżej +95% i 0,001% na +100%. Zapał bojowy od poziomu 3 daje +20% obrażeń przez 30 s za 30 WYT, odnowienie slotu 75 s.
 
 17.12.2026 • Ruta wymaga materiałów wykończeniowych na +4, +6, +8 i +9. Składnik przepada tylko po sukcesie. Dodano śledzenie, podgląd zapasów i powiadomienie po zdobyciu brakującego składnika do posiadanej pary.
+
+17.12.2026 • Dodano Kotlinę Szadzi, przejście za goblinami, zimową pogodę, mapę i dwa patrolujące bałwany. Osobne mistrzostwo i trzy strefy. Wytop srebra z dwóch grudek srebrzystego szronu i węgla u Ruty od 2. poziomu górnictwa.

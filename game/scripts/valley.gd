@@ -157,7 +157,12 @@ func join(id):
 		body.position=Vector3(-49,.1,-4. if "--entrance" in args else -8.)
 		realm.users[id].skills=[150,172,6000,80,150]
 		realm.users[id].satiety=78.43
-		realm.users[id].bestiary=[0,137,500,0]
+		realm.users[id].bestiary=[0,137,500,0,0]
+	elif testing and "--winter" in args:
+		body.position=Vector3(0,.15,43)
+		realm.users[id].bestiary[4]=201
+		realm.users[id].xp=480
+		realm.recalc(realm.users[id])
 	elif testing and "--fervor" in args:
 		realm.users[id].xp=260
 		realm.users[id].peace=0.
@@ -175,7 +180,7 @@ func join(id):
 		realm.discover(test,[55],"bench",Realm.T.BENCH)
 		realm.discover(test,[42],"job:0",Vector3(-49,0,-18))
 	elif testing and "--book" in args:
-		realm.users[id].bestiary=[137,0,500,0]
+		realm.users[id].bestiary=[137,0,500,0,0]
 	elif testing and "--danger" in args:
 		if "--blind" not in args: realm.users[id].bestiary[trial]=201
 		if "--strong" in args: realm.mobs[5*trial].serial=3
@@ -377,6 +382,7 @@ func _physics_process(delta):
 	view.follow(visuals[me].position)
 	var move: Vector2 = view.direction()
 	if testing and "--haunt" in args and stage==1: move=Vector2.UP
+	if testing and "--winter" in args and stage==1: move=Vector2.DOWN
 	if testing and probe_side: move=Vector2.RIGHT
 	if testing and probe_back: move=Vector2.DOWN
 	if testing and "--fall" in args and hud.stats.get("remains",{}).has(1000):
@@ -491,7 +497,7 @@ func report(event):
 		hud.notify(event[1])
 	else:
 		if hud.target<0: hud.target=event[2]
-		hud.sound("hit",[.82,1.,1.32,.68,.65][hud.mobs[event[2]].kind if event[2]<hud.mobs.size() else 1])
+		hud.sound("hit",[.82,1.,1.32,.68,.65,.92][hud.mobs[event[2]].kind if event[2]<hud.mobs.size() else 1])
 		burst(beasts[event[2]].position+Vector3.UP,Color("ffd982") if event[4] else Color("fff5d5"))
 		var tag=label3(beasts[event[2]],str(event[3])+(" !" if event[4] else ""),2.5)
 		tag.modulate=Color.ORANGE if event[4] else Color.WHITE
@@ -534,6 +540,12 @@ func populate():
 		add_child(model)
 		model.position=m.home
 		model.set_meta("tag",label3(model,"",2.8))
+		if m.kind==5:
+			model.scale*=.86
+			var lance=preload("res://assets/RimeSilver.glb").instantiate()
+			add_child(lance)
+			lance.visible=false
+			model.set_meta("ice",lance)
 		if m.kind==1: model.scale*=.83
 		if m.kind==0: model.scale*=.79
 		if m.kind in [1,2]:
@@ -628,16 +640,32 @@ func update_realm(s,mobs):
 		n.rotation.y=m.yaw
 		n.position.y=terrain.elevation(m.p.x,m.p.z)
 		if m.hp==0 and m.kind not in [0,4]: n.position.y-=.49*(1.-m.fade)
+		if m.kind==5:
+			var lance=n.get_meta("ice")
+			lance.visible=m.hp>0 and m.move_id==16 and (m.wind>0 or m.recover>.48)
+			if lance.visible:
+				var spec=Realm.Threat.MOVES[16]
+				var charge=clampf(1.-(m.wind-spec[2])/spec[1],0.,1.)
+				var length=lerpf(.18,1.05,charge)
+				var reach=lerpf(.74,spec[4]-length,clampf(1.-m.wind/spec[2],0.,1.))
+				var direction=Vector3(sin(m.yaw),0,cos(m.yaw))
+				lance.position=n.position+direction*reach
+				lance.position.y=terrain.elevation(lance.position.x,lance.position.z)+1.15
+				lance.rotation=Vector3(PI*.5,m.yaw,0)
+				lance.scale=Vector3(.68,.68,2.)*length
+			if m.recover>0 and n.get_meta("impact",-1)!=m.serial:
+				n.set_meta("impact",m.serial)
+				burst(lance.position if m.move_id==16 else n.position+Vector3.UP*.49,Color("98efff"))
 		n.get_meta("area").show_attack(m,terrain)
 		if m.move_id>=0 and m.hp>0 and (m.wind>0 or m.recover>0):
 			var move=Realm.Threat.MOVES[m.move_id]
 			if m.wind>0 and n.get_meta("warning",-1)!=m.serial:
 				n.set_meta("warning",m.serial)
 				if me.position.distance_to(m.p)<8.:
-					hud.sound(["growl","slash","ore","ore","growl"][m.kind],[1.,1.24,.71][Realm.Threat.TIER[m.move_id]])
+					hud.sound(["growl","slash","ore","ore","growl","ore"][m.kind],[1.,1.24,.71][Realm.Threat.TIER[m.move_id]])
 			var release=clampf(1.-m.wind/move[2],0.,1.)
 			var extension=release if m.wind>0 else m.recover/move[3]
-			var travel=[.48,2.46,1.21,.38,.54,0.,.62,.76,1.34,.26,.69,0.,.54,2.65,.72][m.move_id]
+			var travel=[.48,2.46,1.21,.38,.54,0.,.62,.76,1.34,.26,.69,0.,.54,2.65,.72,.44,.05,0.][m.move_id]
 			n.position+=Vector3(sin(m.yaw),0,cos(m.yaw))*travel*smoothstep(0.,1.,extension)
 			if m.move_id==1: n.position.y+=.37*sin(PI*release)
 		n.get_meta("tag").text=Realm.NAMES[m.kind]+"  •  "+str(Realm.LEVEL[m.kind])+"    "+str(m.hp)+" / "+str(m.max)
@@ -693,6 +721,7 @@ func update_realm(s,mobs):
 			pouch.set_meta("nameplate",label3(pouch,"",1.24))
 			drops.append(pouch)
 		drops[index].position=point+Vector3.UP*(.1+.05*sin(t*3))
+		if point.z>45: drops[index].position.y+=terrain.elevation(point.x,point.z)
 		var label=drops[index].get_meta("nameplate")
 		label.text=("Zbiory" if point==Realm.C.PATCH else "Łup")+Realm.C.quantity(piles[point][0])
 		label.modulate=hud.color(piles[point][1])
@@ -701,7 +730,7 @@ func update_realm(s,mobs):
 	if me.goal[2]>1 and not me.goal[3] and clock-last_step>17:
 		last_step=clock
 		var road=absf(me.position.x-.63*sin(me.position.z*.38))<1.6 or me.position.length()<5.4
-		hud.sound("foot",(1.12 if road else .8)*randf_range(.96,1.04))
+		hud.sound("snowstep" if me.position.z>50 else "foot",(1.12 if road else .8)*randf_range(.96,1.04))
 
 func cycle():
 	var found=[]
@@ -719,6 +748,33 @@ func gallery():
 		await get_tree().create_timer(.4).timeout
 		print("RETURN ",hud.mode," ",hud.online)
 		get_tree().quit(0 if hud.mode=="home" and hud.online else 1)
+		return
+	if "--winter" in args:
+		hud.play()
+		await get_tree().create_timer(1.25).timeout
+		view.yaw=PI
+		view.pitch=-.22
+		await photo("winter_pass")
+		stage=1
+		while hud.hero.z<61: await get_tree().process_frame
+		stage=2
+		view.yaw=2.2
+		await photo("winter_basin")
+		var target=hud.mobs[14]
+		view.yaw=atan2(hud.hero.x-target.p.x,hud.hero.z-target.p.z)
+		view.pitch=-.43
+		view.zoom=4.
+		while hud.mobs[14].wind<.8: await get_tree().process_frame
+		assert(beasts[14].get_meta("area").visible)
+		view.yaw=atan2(hud.hero.x-hud.mobs[14].p.x,hud.hero.z-hud.mobs[14].p.z)
+		await photo("winter_enemy")
+		hud.select_family(4)
+		await photo("winter_book")
+		hud.show_page("map")
+		await photo("winter_map")
+		assert(hud.mobs.size()==16 and hud.mobs[14].serial>0)
+		print("PASS winter walk, attack and mastery")
+		get_tree().quit()
 		return
 	if "--haunt" in args:
 		hud.play()
@@ -945,7 +1001,7 @@ func gallery():
 		await get_tree().create_timer(1.6).timeout
 		hud.trigger("bestiary")
 		await photo("bestiary")
-		assert(hud.stats.bestiary==[137,0,500,0])
+		assert(hud.stats.bestiary==[137,0,500,0,0])
 		hud.select_family(2)
 		await photo("known")
 		print("PASS bestiary")

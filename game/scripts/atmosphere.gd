@@ -7,7 +7,27 @@ var time=0.
 var echo=AudioStreamPlayer3D.new()
 var drip=2.
 
+var flakes=CPUParticles3D.new()
 func _ready():
+	add_child(flakes)
+	flakes.amount=420
+	flakes.lifetime=5.
+	flakes.preprocess=4.
+	flakes.local_coords=false
+	flakes.emission_shape=CPUParticles3D.EMISSION_SHAPE_BOX
+	flakes.emission_box_extents=Vector3(9,1,9)
+	flakes.direction=Vector3(.28,-1,.12)
+	flakes.spread=15
+	flakes.initial_velocity_min=1.35
+	flakes.initial_velocity_max=1.9
+	flakes.gravity=Vector3(.08,-.13,0)
+	flakes.mesh=QuadMesh.new()
+	flakes.mesh.size=Vector2(.035,.035)
+	var snow=StandardMaterial3D.new()
+	snow.billboard_mode=BaseMaterial3D.BILLBOARD_ENABLED
+	snow.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	snow.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	flakes.mesh.material=snow
 	for x in [-1,1]:
 		for z in [-9,0,9]:
 			fire(Vector3(x*6.37,1.73,z+1.55),.44)
@@ -129,10 +149,21 @@ func update(hud,dt):
 		echo.pitch_scale=randf_range(.35,.52)
 		echo.play()
 		drip=randf_range(5.,10.)
-	loops[0].pitch_scale=1.-depth*.53
+	var winter=smoothstep(43.,58.,hud.hero.z)
+	flakes.position=hud.hero+Vector3.UP*7.
+	flakes.emitting=winter>0 and hud.options[7]>0
+	flakes.mesh.material.albedo_color=Color(.87,.95,1.,winter*.74)
+	loops[0].position=Vector3(0,9,0).lerp(Vector3(0,8,68),winter)
+	loops[0].pitch_scale=1.-depth*.53-winter*.27
+	var env=get_viewport().world_3d.environment
+	if env:
+		env.fog_light_color=Color("abc0bc").lerp(Color("aec9e3"),winter)
+		env.fog_density=.01+.012*winter
+		env.sky.sky_material.sky_horizon_color=Color("f2c7a2").lerp(Color("d2e7fb"),winter)
+	hud.root.view.sun.light_color=Color("ffe6bf").lerp(Color("dbeaff"),winter)
 	var proximity=clampf(1.-hud.hero.distance_to(Vector3(-3.65,0,4))/9.,0.,1.)
 	for i in loops.size():
-		loops[i].volume_db=linear_to_db(maxf(.0001,volume*[.14,.55*proximity,.11][i]))
+		loops[i].volume_db=linear_to_db(maxf(.0001,volume*[.14+.24*winter,.55*proximity,.11][i]))
 	for i in fires.size():
 		fires[i].light_energy=1.36+.34*sin(time*13+i)
 		effects[i].emitting=hud.options[7]>0

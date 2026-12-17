@@ -121,6 +121,12 @@ func _ready():
 	serif.font_names=["URW Palladio L","DejaVu Serif"]
 	ui.font_names=["DejaVu Sans"]
 	if not probe: config.load("user://display.cfg")
+	# Keep legacy meal and tool bookmarks pointing at the same recipes.
+	if config.has_section("tracking"):
+		for profile in config.get_section_keys("tracking"):
+			var saved=config.get_value("tracking",profile)
+			if saved is Array and saved.size()==3 and saved[0]=="recipe":
+				config.set_value("tracking",profile,["work",saved[1]+int(saved[1]>=9),saved[2]])
 	for key in PANEL_KEYS:
 		set_panel_key(key,config.get_value("panels",key,PANEL_KEYS[key]))
 	records=config.get_value("game","records",{})
@@ -363,7 +369,7 @@ func show_page(next):
 			if family==2:
 				button(("Strażnik ruin" if miner_page else "Sztygar Pustej Zmiany"),697,565,304,toggle_miner)
 			for i in R.Book.NAMES.size():
-				var pick=button(R.Book.NAMES[i],280,183+93*i,225,select_family.bind(i),family==i,84)
+				var pick=button(R.Book.NAMES[i],280,179+76*i,225,select_family.bind(i),family==i,70)
 				pick.icon=load("res://assets/faces/"+R.Book.PORTRAITS[i]+".png")
 				pick.expand_icon=true
 				pick.add_theme_constant_override("icon_max_width",62)
@@ -768,7 +774,7 @@ func _draw():
 			"talk":
 				portrait(Vector2(640,233),58,R.NPC[npc])
 				draw_multiline_string(ui,Vector2(355,330),dialogue(),HORIZONTAL_ALIGNMENT_CENTER,570,18)
-			"map": radar(Vector2(640,354),185,2.7)
+			"map": radar(Vector2(640,354),185,2.06)
 			"quests":
 				var i=stats.chapter
 				txt(R.QUEST[i],260,202,25,GOLD,760,true)
@@ -806,9 +812,11 @@ func radar(p,r,zoom):
 	draw_circle(p,r+2,GOLD)
 	draw_circle(p,r,Color("112f32ed"))
 	draw_arc(p,r-6,0,TAU,64,Color("7e9279"),1,true)
+	draw_line(p+Vector2(0,44)*zoom,p+Vector2(0,64)*zoom,Color("79959e"),6*zoom)
+	draw_circle(p+Vector2(0,68)*zoom,15*zoom,Color("7795a9"))
 	for tree in root.terrain.trees:
 		var at=Vector2(tree.position.x,tree.position.z)*zoom
-		if at.length()<r-5: draw_circle(p+at,zoom*1.35,Color("305747"))
+		if at.length()<r-5: draw_circle(p+at,zoom*1.35,Color("cee9f3") if tree.position.z>48 else Color("305747"))
 	draw_circle(p+Vector2(19,3)*zoom,zoom*5.7,Color("498899"))
 	if pin!=null: diamond(p+pin*zoom,6,Color("fff1a8"))
 
@@ -838,6 +846,7 @@ func radar(p,r,zoom):
 	diamond(here,5,Color("5af9df"))
 	for direction in [Vector2.LEFT,Vector2.RIGHT,Vector2.DOWN]:
 		var place=p+direction*(r-12)
+		if direction==Vector2.DOWN: place.x+=22
 		txt("W" if direction.x<0 else ("E" if direction.x>0 else "S"),place.x-5,place.y+5,12,GOLD)
 	txt("N",p.x-6,p.y-r+18,14,GOLD)
 	var depot=p+Vector2(T.DEPOT.x,T.DEPOT.z)*zoom
@@ -847,6 +856,7 @@ func radar(p,r,zoom):
 		txt("Północ • ruiny",278,220,15)
 		txt("Zachód • kopalnia",278,245,15)
 		txt("Wschód • łowiska",278,270,15)
+		txt("Południe • Kotlina Szadzi",278,295,15)
 		var tracked=tracking()
 		if tracked:
 			draw_tracking(tracked,true)
@@ -1048,9 +1058,9 @@ func hud():
 		txt("%s   •   %s/100"%[C.fullness(s.satiety),C.points(s.satiety)],116,163,17,GOLD)
 		txt("Po walce   +%.1f%% HP/s"%C.regen(s.satiety)+("   •   przerwa" if s.peace>0 else ""),116,188,15)
 	elif s.broken>0: txt("Przełamana garda",32,154,17,GOLD)
-	radar(Vector2(1164,110),85,1.13)
+	radar(Vector2(1164,110),85,.92)
 	if cursor: panel(1052,204,208,32)
-	if cursor: txt(tr("TOWN") if s.safe else ("Północny trakt" if hero.z<0 else "Tarnina"),1052,226,16,GOLD,208,true)
+	if cursor: txt(tr("TOWN") if s.safe else ("Północny trakt" if hero.z<0 else "Kotlina Szadzi" if hero.z>50 else "Tarnina"),1052,226,16,GOLD,208,true)
 	if cursor or idx>0 and not s.safe and target<0:
 		panel(955,254,310,78)
 		txt(R.QUEST[idx],966,281,17,GOLD,290,true)
@@ -1295,8 +1305,8 @@ func _input(e):
 			get_viewport().set_input_as_handled()
 			return
 	if mode=="map" and e is InputEventMouseButton and e.pressed and e.button_index in [1,2]:
-		var point=(get_local_mouse_position()-Vector2(640,354))/2.7
-		if point.x>=-58 and point.x<=48 and point.abs().y<=48:
+		var point=(get_local_mouse_position()-Vector2(640,354))/2.06
+		if point.x>=-58 and point.x<=48 and (point.abs().y<=48 or (point.y>48 and point.y<82 and abs(point.x)<16)):
 			pin=point if e.button_index==1 else null
 	if e is InputEventKey and e.keycode==KEY_ALT and mode=="hud":
 		cursor=e.pressed
@@ -1681,7 +1691,7 @@ func trade_entry(i):
 	var id=recipe_ids[i]
 	if not trade_rows[id][1]: return []
 	var base=[0,0,T.MILL.size()+T.KITCHEN.size(),T.MILL.size()][trade_tab]
-	return ["recipe",base+id,batch]
+	return ["work",base+id,batch]
 
 var refresh: Button
 var craft_buttons=[]
@@ -2338,7 +2348,7 @@ func draw_bestiary():
 			txt(R.Book.ZONES[tier].capitalize(),588,y+30,16,WHITE)
 			txt("Od poz. %d"%required,857,y+30,15,DIM)
 			continue
-		var move=R.Threat.BEAR_MOVES[tier] if kind==4 else R.Threat.MINE_MOVES[tier] if kind==3 else R.Threat.BY_FAMILY[family][tier]
+		var move=R.Threat.SNOW_MOVES[tier] if kind==5 else R.Threat.BEAR_MOVES[tier] if kind==4 else R.Threat.MINE_MOVES[tier] if kind==3 else R.Threat.BY_FAMILY[family][tier]
 		var shape=R.Threat.outline(move,Vector2.ZERO,PI)
 		for j in shape.size():
 			shape[j]=Vector2(556,y+(24 if move in [5,11] else 35))+shape[j]*6.4

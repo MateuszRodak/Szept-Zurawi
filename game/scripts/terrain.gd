@@ -33,9 +33,9 @@ func place(kind: String, p: Vector3, scale_factor: float, angle: float):
 	item.position = p
 	item.rotation.y = angle
 	item.scale *= scale_factor
-	if kind in ["Birch","Alder","Fir"]: trees.append(item)
+	if kind in ["Birch","Alder","Fir","RimeFir0","RimeFir1"]: trees.append(item)
 	for part in item.find_children("*","MeshInstance3D",true,false):
-		register_proxy(part,kind in ["Birch","Alder","Fir"])
+		register_proxy(part,kind in ["Birch","Alder","Fir","RimeFir0","RimeFir1"])
 	if kind=="Sunleaf" and p.length()<24: flowers.append(item)
 	return item
 
@@ -49,7 +49,11 @@ func build(render: bool):
 	valley_trails()
 	for sign_value in [-1,1]:
 		barrier(Vector3(-59 if sign_value<0 else 49,3,0),Vector3(1,8,100))
-		barrier(Vector3(-5,3,49*sign_value),Vector3(112,8,1))
+		if sign_value<0: barrier(Vector3(-5,3,-49),Vector3(112,8,1))
+		else:
+			barrier(Vector3(-31,3,49),Vector3(55,8,1))
+			barrier(Vector3(26,3,49),Vector3(45,8,1))
+			winter_pass()
 		for z in [-9,0,9]:
 			var p := Vector3(sign_value*9,0,z)
 			place("Lodge",p,1,-sign_value*PI/2)
@@ -60,6 +64,7 @@ func build(render: bool):
 			var ridge=preload("res://assets/Schist.glb").instantiate()
 			add_child(ridge)
 			ridge.position=Vector3(0,-h*.64,100).rotated(Vector3.UP,i*TAU/30)
+			if ridge.position.z>65: ridge.position.z+=39.
 			ridge.rotation.y=i*TAU/30
 			ridge.scale=Vector3(3.2,h*.155,2.1)
 	for i in 1050:
@@ -160,16 +165,55 @@ func _physics_process(dt):
 			else: layer[2].albedo_color=Color(layer[3],lerpf(layer[3].a,layer[4],state[0]))
 		if state[0]==0: fading.erase(area)
 
+func winter_pass():
+	# Overlapping rock spurs open out into two connected clearings.
+	for side in [-1,1]:
+		for i in 12:
+			var z=46.+i*3.1
+			var x=side*(5.6+11.9*smoothstep(51.,61.,z))+1.1*sin(z*.44)
+			var scale_factor=2.1+.44*cos(i*4.+side)
+			var p=Vector3(x,0,z)
+			place("RimeCrag"+str(i%2),p,scale_factor,i*2.7)
+			barrier(p+Vector3.UP*2.,Vector3(1.95*scale_factor,5.,3.45))
+		for i in 6:
+			var x=side*(7.+3.6*i)
+			for z in [50.,84.]:
+				var p=Vector3(x,0,z+.86*sin(x))
+				place("RimeCrag"+str(i%2),p,2.85+.53*sin(x),x)
+				if z>80: barrier(p+Vector3.UP*2.,Vector3(4.,6.,4.))
+		for i in 18:
+			var z=49.+i*1.98
+			var x=side*(8.4+12.*smoothstep(52.,62.,z)+2.4*sin(i*7.6))
+			place("RimeFir"+str(i%2),Vector3(x,elevation(x,z)-.2,z),1.1+.36*cos(i*5.),i)
+	for i in 7:
+		var x=i*3.8-11.4
+		place("RimeCrag"+str(i%2),Vector3(x,0,84.+sin(x)),3.+.54*cos(x),x)
+		barrier(Vector3(x,2,84),Vector3(4,6,4))
+	var points=[[-3.4,49],[3.1,52],[-5,55],[6,56],[-8,58],[11,61],[9,62],[-13,63],[12,69],[-11,71],[-10,73],[-2,77],[-4,79],[13,77],[3,80]]
+	for i in points.size():
+		var p=Vector3(points[i][0],0,points[i][1])
+		p.y=elevation(p.x,p.z)
+		var scale_factor=.87+.24*sin(i*2.1)
+		place("RimeFir"+str(i%2),p,scale_factor,i*1.8)
+		barrier(Vector3(p.x,2,p.z),Vector3(.36*scale_factor,4,.36*scale_factor))
+
 func elevation(x,z):
+	if z>45. and absf(x)<29.:
+		var banks=smoothstep(2.6,8.,absf(x)-12.*smoothstep(51.,61.,z))
+		var drift=.32+.13*sin(.51*x+.22*z)+.12*cos(.74*z-.35*x)+.13*sin(x*.28+z*.33)
+		var apron=smoothstep(51.,56.,z)*smoothstep(12.,16.,absf(x))*(.36+.32*cos(.87*z+x))
+		var dune=.35*smoothstep(57.,62.,z)*pow(.5+.5*sin(.42*x+.31*z),5.)
+		return smoothstep(45.,54.,z)*(drift+dune+apron+banks*(4.4+1.5*sin(x*.37+z*.45))+smoothstep(80.,90.,z)*5.)
+
 	return smoothstep(30.,54.,absf(x))*(1. if x>0 else smoothstep(6.,14.,absf(z)-maxf(0.,-x-31.)*2.7))*(5.+2.*sin(.24*z+.07*x)+1.6*cos(.45*x+.13*z))
 
 func meadow():
 	var terrain=SurfaceTool.new()
 	terrain.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for z in range(-60,61):
+	for z in range(-60,94):
 		for x in range(-60,61):
 			terrain.add_vertex(Vector3(x,elevation(x,z),z))
-			if x<60 and z<60:
+			if x<60 and z<93:
 				var base=(x+60)+(z+60)*121
 				for n in [0,1,121,121,1,122]: terrain.add_index(base+n)
 	terrain.generate_normals()
@@ -199,6 +243,10 @@ func meadow():
 		float shaft=(1.-smoothstep(3.4,4.2,abs(p.x+49.)))*smoothstep(3.,7.,-p.y)*(1.-smoothstep(24.,26.,-p.y));
 		shaft=max(shaft,(1.-smoothstep(2.9,4.5,abs(p.y+15.)))*(1.-smoothstep(7.,9.,abs(p.x+40.))));
 		ALBEDO=mix(mix(clay,moss,smoothstep(-.28,.51,road+n*1.25-.64)),vec3(.11,.085,.075)*(.42+n),shaft);
+		float frost=smoothstep(40.,55.,p.y+8.*(n-.5)+min(abs(p.x)*.46,2.));
+		vec3 snow=mix(vec3(.34,.49,.63),vec3(.78,.87,.94),smoothstep(.15,.83,n));
+		snow*=1.-.15*(1.-smoothstep(.1,1.9,abs(p.x-sin(.45*p.y))))*(1.-smoothstep(52.,63.,p.y));
+		ALBEDO=mix(ALBEDO,snow,frost);
 		ROUGHNESS=.96;
 	}"""
 	land.material_override=earth

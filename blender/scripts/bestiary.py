@@ -67,7 +67,7 @@ def export(name,h,custom=None):
     arm.animation_data_create()
     scene.frame_start=1;scene.frame_end=25
     wolf=name in ('Wolf','Bear')
-    clips=['Idle','Walk','Strike','Guard','Hurt','Fall',{'Wolf':'Pounce','Goblin':'Lunge','Bones':'Sweep','Foreman':'Bore','Bear':'Rush'}[name],{'Wolf':'Maul','Goblin':'Cleave','Bones':'Pierce','Foreman':'Quake','Bear':'Crush'}[name]]
+    clips=['Idle','Walk','Strike','Guard','Hurt','Fall',{'Wolf':'Pounce','Goblin':'Lunge','Bones':'Sweep','Foreman':'Bore','Bear':'Rush','Snowman':'Lance'}[name],{'Wolf':'Maul','Goblin':'Cleave','Bones':'Pierce','Foreman':'Quake','Bear':'Crush','Snowman':'Burst'}[name]]
     for title in clips:
         action=b.data.actions.new(title)
         action.use_fake_user=True

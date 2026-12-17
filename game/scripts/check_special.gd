@@ -14,7 +14,7 @@ func _initialize():
 	file.close()
 	assert(server.add(1,key,"Mewa"))
 	var u=server.users[1]
-	assert(u.bestiary==[100,3,7,10] and u.quality[30]==100)
+	assert(u.bestiary==[100,3,7,10,0] and u.quality[30]==100)
 	assert(R.Book.damage(100,u.bestiary,4)==102 and R.Book.damage(100,u.bestiary,0)==107)
 	var body=preload("res://scripts/motor.gd").new()
 	u.peace=0.
@@ -32,7 +32,7 @@ func _initialize():
 	assert(R.modified_damage(20,false,u.fervor)==24 and R.modified_damage(20,true,u.fervor)==36)
 	assert(server.add(1,key,"Mewa"))
 	u=server.users[1]
-	assert(u.bestiary==[100,3,7,10] and u.special==1 and u.cd[1]>73 and u.fervor>28)
+	assert(u.bestiary==[100,3,7,10,0] and u.special==1 and u.cd[1]>73 and u.fervor>28)
 	u.peace=0.
 	server.action(1,body,"assign_special",0,0)
 	server.action(1,body,"skill",1,0)

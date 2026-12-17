@@ -16,9 +16,13 @@ const MOVES=[
 	["Quake",1.41,.26,.92,3.18,180.],
 	["Strike",.93,.19,.59,3.55,86.],
 	["Rush",1.14,.29,.72,5.75,1.24],
-	["Crush",1.52,.28,.96,4.1,129.]]
+	["Crush",1.52,.28,.96,4.1,129.],
+	["Strike",.89,.19,.54,3.64,68.],
+	["Lance",1.14,.24,.63,7.1,.88],
+	["Burst",1.55,.27,.87,4.35,180.]]
 # Keep melee engagement distance independent from the footprint.
-const ENGAGE=[2.24,3.55,3.32,2.17,2.92,2.55,2.65,2.83,3.75,2.4,3.65,2.65,2.65,4.1,3.05]
+const ENGAGE=[2.24,3.55,3.32,2.17,2.92,2.55,2.65,2.83,3.75,2.4,3.65,2.65,2.65,4.1,3.05,2.9,6.6,3.35]
+const SNOW_MOVES=[15,16,17]
 const BEAR_MOVES=[12,13,14]
 const MINE_MOVES=[9,10,11]
 const THRESHOLD=-10.55
@@ -31,11 +35,14 @@ static func deep(p):
 	return Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),workings())
 
 const BY_FAMILY=[[0,1,6],[3,2,7],[4,8,5]]
-const LABELS=["Ugryzienie","Skok","Wypad","Cięcie","Zamach","Obrót","Rozszarpanie","Rozłupanie","Pchnięcie","Szpon","Przebicie","Tąpnięcie","Zamach łapą","Szarża","Przygniecenie"]
-const TIER=[0,1,1,0,0,2,2,2,1,0,1,2,0,1,2]
-const LINE=[1,2,8,10,13]
+const LABELS=["Ugryzienie","Skok","Wypad","Cięcie","Zamach","Obrót","Rozszarpanie","Rozłupanie","Pchnięcie","Szpon","Przebicie","Tąpnięcie","Zamach łapą","Szarża","Przygniecenie","Lodowa gałąź","Sopel","Pęknięcie szadzi"]
+const TIER=[0,1,1,0,0,2,2,2,1,0,1,2,0,1,2,0,1,2]
+const LINE=[1,2,8,10,13,16]
 
 static func choose(kind,distance,previous,serial=0):
+	if kind==5:
+		if serial%3==2 and distance<3.2: return 17
+		return 16 if distance>2.7 or serial%4==1 else 15
 	if kind==4:
 		if serial%3==2 and distance<2.9: return 14
 		return 13 if distance>2.45 and previous!=13 else 12
