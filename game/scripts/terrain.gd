@@ -14,7 +14,7 @@ var rng := RandomNumberGenerator.new()
 
 func barrier(p: Vector3, size: Vector3):
 	p+=offset
-	if routes and p.y-size.y*.5<2.: routes.add_box(p,size)
+	if routes and p.y-size.y*.5<2.+(elevation(p.x,p.z) if p.z< -60 else 0.): routes.add_box(p,size)
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	shape.shape = BoxShape3D.new()
@@ -323,7 +323,7 @@ func meadow():
 	if region==2:
 		earth.shader.code=earth.shader.code.replace("mix(ALBEDO,snow,frost)","mix(vec3(.045,.054,.06),vec3(.205,.159,.112),n)")
 	if region==3:
-		earth.shader.code=earth.shader.code.replace("mix(ALBEDO,snow,frost)","mix(vec3(.13,.185,.092),vec3(.39,.335,.215),smoothstep(.31,.82,n+0.32*(1.-smoothstep(1.,4.,abs(p.x)))))")
+		earth.shader.code=earth.shader.code.replace("mix(ALBEDO,snow,frost)","mix(vec3(.065,.098,.083),vec3(.285,.272,.256),smoothstep(.31,.82,n+0.38*(1.-smoothstep(1.,4.,abs(p.x+.54*sin(p.y*.43))))*smoothstep(.02,.09,min(abs(fract(p.y*1.6)-.5),abs(fract(p.x+.5*floor(p.y*1.6))-.5)))))")
 	land.material_override=earth
 	if region!=0: return
 	var blades=SurfaceTool.new()
@@ -847,6 +847,22 @@ func sanctum():
 		for j in 6:
 			crag(Vector3(side*(4.8+.65*j),0,-62.-j*2.7),j)
 		for z in [-93,-122,-146]:
+			var snag=Vector3(side*5.,0,z+10.*side)
+			snag.y=elevation(snag.x,snag.z)
+			place("AshSnag",snag,1.22,z*.7)
+			barrier(snag+Vector3.UP*2,Vector3(.66,4,.66))
+			if visible_world:
+				var relic=load(preload("res://scripts/catalog.gd").file(9,"glb"))
+				var buckler=relic.instantiate()
+				add_child(buckler)
+				buckler.position=snag+Vector3(.33,.24,.14)
+				buckler.rotation=Vector3(-.72,z,.27)
+				var ember=OmniLight3D.new()
+				add_child(ember)
+				ember.position=snag+Vector3(0,1.1,.4)
+				ember.light_color=Color("78e6d5")
+				ember.light_energy=1.1
+				ember.omni_range=4.3
 			for j in 5:
 				if (j+z+side)%5==0 or (side==1 and z==-122 and j>2): continue
 				var x=side*7.
@@ -861,17 +877,17 @@ func sanctum():
 			for j in 3:
 				var p=Vector3(side*12.,0,z+4.9*(j-1))
 				p.y=elevation(p.x,p.z)-.23
-				place("Remnant",p,1.,PI/2*side)
+				place("BrokenRampart" if j==1 else "Remnant",p,1.,PI/2*side)
 				barrier(p+Vector3.UP,Vector3(.92,2.1,4.88))
 			if z==-122 and side==1:
-				place("Alder",Vector3(7,2,-118),1.6,.6)
+				place("AshSnag",Vector3(7,2,-118),1.6,.6)
 				barrier(Vector3(7,4,-118),Vector3(.88,4,.88))
 			if paced: await get_tree().process_frame
 		for i in 106:
 			var p=Vector3(side*rng.randf_range(15.,54.),0,rng.randf_range(-164.,-78.))
 			if not Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),Hex.vertices(3)): continue
 			p.y=elevation(p.x,p.z)-.12
-			var kind=["Birch","Alder","Stone","Fern","Fern"][i%5]
+			var kind=["AshSnag","AshSnag","Stone","Fern","Fern"][i%5]
 			place(kind,p,rng.randf_range(.85,1.32),i)
 			if i%5<3:
 				var w=1.48 if kind=="Stone" else .62

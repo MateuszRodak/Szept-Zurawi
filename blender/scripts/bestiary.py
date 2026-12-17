@@ -37,7 +37,7 @@ def ring(p,r,c,axis='y'):
     if axis=='x':o.rotation_euler=(0,pi/2,0)
 def seal(x,y,z,c):
     jewel(x,z,y,c,.052)
-def export(name,h,custom=None):
+def export(name,h,custom=None,actions=None):
     finish()
     scene=b.context.scene
     scene.unit_settings.system='METRIC'
@@ -67,7 +67,7 @@ def export(name,h,custom=None):
     arm.animation_data_create()
     scene.frame_start=1;scene.frame_end=25
     wolf=name in ('Wolf','Bear','RimeBear')
-    clips=['Idle','Walk','Strike','Guard','Hurt','Fall',{'Wolf':'Pounce','Goblin':'Lunge','Bones':'Sweep','Foreman':'Bore','Bear':'Rush','Snowman':'Lance'}['Bear' if name=='RimeBear' else name],{'Wolf':'Maul','Goblin':'Cleave','Bones':'Pierce','Foreman':'Quake','Bear':'Crush','Snowman':'Burst'}['Bear' if name=='RimeBear' else name]]
+    clips=actions or ['Idle','Walk','Strike','Guard','Hurt','Fall',{'Wolf':'Pounce','Goblin':'Lunge','Bones':'Sweep','Foreman':'Bore','Bear':'Rush','Snowman':'Lance'}['Bear' if name=='RimeBear' else name],{'Wolf':'Maul','Goblin':'Cleave','Bones':'Pierce','Foreman':'Quake','Bear':'Crush','Snowman':'Burst'}['Bear' if name=='RimeBear' else name]]
     for title in clips:
         action=b.data.actions.new(title)
         action.use_fake_user=True

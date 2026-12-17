@@ -104,3 +104,9 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 17.12.2026 • Licznik FPS w ustawieniach, pięć poziomów kryształów i szlif u Witosza. Miejscowe odsłanianie sklepienia w kopalni. Za strażnikami otwiera się droga do północnej Krainy Ruin.
 
 17.12.2026 • Śledzone receptury na mapie i w rzemiośle, rozwijane składniki, warianty i skróty do produkcji. Warstwowe żyły czterech minerałów i poprawiona maska podziemi. W Zimowej Krainie pięć bałwanów, niedźwiedź śnieżny i wieża magów. Pieczęć Białego Kuriera ma teraz 0,5% szansy na pojedynczego bałwana.
+
+17.12.2026 • Mroczne dziedzińce
+- Chłodna mgła, wiatr i echa, spękane mury, martwe drzewa i pozostałości uzbrojenia.
+- Tarczownik podnosi tarczę przez 0,64 s. Niebieski krąg oznacza 1,72 s gardy. Trafienie redukuje obrażenia o około 80% i wywołuje jedną kontrę po 1,4 s.
+- Włócznik kontroluje dystans pchnięciami na 8 i 10 m oraz zamachem o kącie 166°. Zwiększone strefy pozostałych przeciwników.
+- Bestiariusz przyznaje po 10 PD za stworzenie i przypisany styl. Premie sumują się do 30% za stworzenie i 10% za styl. Progi widoczności pozostają na poziomach 3, 6 i 11.

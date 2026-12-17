@@ -2,26 +2,32 @@ extends MeshInstance3D
 
 # Wind-up, release to contact, recovery. Length in metres, half-angle or half-width.
 const MOVES=[
-	["Strike",.72,.15,.41,3.15,73.],
-	["Pounce",.94,.23,.55,5.65,1.14],
-	["Lunge",.87,.19,.52,5.45,1.02],
-	["Strike",.78,.17,.47,3.25,69.],
-	["Strike",1.14,.24,.68,4.15,56.],
-	["Sweep",1.32,.26,.74,4.25,180.],
-	["Maul",1.17,.23,.74,3.92,119.],
-	["Cleave",1.21,.24,.82,4.75,39.],
-	["Pierce",1.03,.22,.59,6.25,1.12],
-	["Strike",.93,.19,.52,2.85,72.],
-	["Bore",1.07,.23,.63,4.35,.72],
-	["Quake",1.41,.26,.92,3.18,180.],
-	["Strike",.93,.19,.59,3.55,86.],
-	["Rush",1.14,.29,.72,5.75,1.24],
-	["Crush",1.52,.28,.96,4.1,129.],
-	["Strike",.89,.19,.54,3.64,68.],
-	["Lance",1.14,.24,.63,7.1,.88],
-	["Burst",1.55,.27,.87,4.35,180.]]
+	["Strike",.72,.15,.41,3.85,87.],
+	["Pounce",.94,.23,.55,7.7,1.31],
+	["Lunge",.87,.19,.52,7.8,1.18],
+	["Strike",.78,.17,.47,3.95,84.],
+	["Strike",1.14,.24,.68,4.8,76.],
+	["Sweep",1.32,.26,.74,5.55,180.],
+	["Maul",1.17,.23,.74,4.8,142.],
+	["Cleave",1.21,.24,.82,6.1,50.],
+	["Pierce",1.03,.22,.59,8.6,1.28],
+	["Strike",.93,.19,.52,3.44,88.],
+	["Bore",1.07,.23,.63,6.12,.87],
+	["Quake",1.41,.26,.92,3.96,180.],
+	["Strike",.93,.19,.59,4.28,106.],
+	["Rush",1.14,.29,.72,8.35,1.46],
+	["Crush",1.52,.28,.96,5.32,151.],
+	["Strike",.89,.19,.54,4.32,83.],
+	["Lance",1.14,.24,.63,9.45,1.13],
+	["Burst",1.55,.27,.87,5.78,180.],
+	["Hack",.94,.19,.54,4.05,83.],
+	["Riposte",1.17,.23,.91,5.4,180.],
+	["Thrust",.96,.21,.56,8.,1.1],
+	["Arc",1.14,.25,.7,4.8,83.],
+	["Reach",1.46,.29,.95,10.,1.5],
+	["Strike",1.07,.2,.61,6.45,1.44]]
 # Keep melee engagement distance independent from the footprint.
-const ENGAGE=[2.24,3.55,3.32,2.17,2.92,2.55,2.65,2.83,3.75,2.4,3.65,2.65,2.65,4.1,3.05,2.9,6.6,3.35]
+const ENGAGE=[2.24,3.55,3.32,2.17,2.92,2.55,2.65,2.83,3.75,2.4,3.65,2.65,2.65,4.1,3.05,2.9,6.6,3.35,2.52,3.6,5.6,3.45,7.,3.8]
 const SNOW_MOVES=[15,16,17]
 const BEAR_MOVES=[12,13,14]
 const MINE_MOVES=[9,10,11]
@@ -39,11 +45,23 @@ static func deep(p):
 	return Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),workings())
 
 const BY_FAMILY=[[0,1,6],[3,2,7],[4,8,5]]
-const LABELS=["Ugryzienie","Skok","Wypad","Cięcie","Zamach","Obrót","Rozszarpanie","Rozłupanie","Pchnięcie","Szpon","Przebicie","Tąpnięcie","Zamach łapą","Szarża","Przygniecenie","Lodowa gałąź","Sopel","Pęknięcie szadzi"]
-const TIER=[0,1,1,0,0,2,2,2,1,0,1,2,0,1,2,0,1,2]
-const LINE=[1,2,8,10,13,16]
+const LABELS=["Ugryzienie","Skok","Wypad","Cięcie","Zamach","Obrót","Rozszarpanie","Rozłupanie","Pchnięcie","Szpon","Przebicie","Tąpnięcie","Zamach łapą","Szarża","Przygniecenie","Lodowa gałąź","Sopel","Pęknięcie szadzi","Rąbanie","Kontra","Sztych","Łuk włóczni","Przeszycie","Wypad zza tarczy"]
+const TIER=[0,1,1,0,0,2,2,2,1,0,1,2,0,1,2,0,1,2,0,2,0,1,2,1]
+const LINE=[1,2,8,10,13,16,20,22,23]
+const STYLES={5:[4,8,5],6:[18,23,19],7:[20,21,22]}
+const STYLE_ATTACKS=[8,5,18,19,20,21,22,23]
+static func knowledge(kind,move):
+	const Book=preload("res://scripts/bestiary.gd")
+	if move in STYLE_ATTACKS and Book.STYLE.has(kind): return Book.STYLE[kind]
+	return Book.FAMILY[kind]
 
 static func choose(kind,distance,previous,serial=0):
+	if kind==7:
+		if serial%3==1: return 4
+		return 23 if distance>2.36 or serial%4==3 else 18
+	if kind==8:
+		if serial%4==3: return 22
+		return 21 if distance<3.3 and previous!=21 else 20
 	if kind==5:
 		if serial%3==2 and distance<3.2: return 17
 		return 16 if distance>2.7 or serial%4==1 else 15
@@ -141,6 +159,21 @@ func triangle(st,a,b,c,terrain,color):
 	for p in [a,b,c]: vertex(st,p,terrain,color)
 
 func show_attack(m,terrain):
+	if m.kind==7 and m.guard and m.hp>0:
+		show()
+		if stamp==-2-m.serial: return
+		stamp=-2-m.serial
+		tint.albedo_color=Color.WHITE
+		var ring=SurfaceTool.new()
+		ring.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var center=Vector2(m.p.x,m.p.z)
+		for j in 48:
+			var a=Vector2.from_angle(j*TAU/48.)
+			var b=Vector2.from_angle((j+1)*TAU/48.)
+			triangle(ring,center,center+a*1.25,center+b*1.25,terrain,Color(.06,.35,1.,.34))
+			for v in [a,a*1.1,b*1.1,a,b*1.1,b]: vertex(ring,center+v*1.25,terrain,Color(.21,.76,1.))
+		mesh=ring.commit()
+		return
 	visible=m.hp>0 and m.wind>0 and not m.zone.is_empty()
 	if not visible: return
 	tint.albedo_color=Color(1.,1.,1.,.68+.32*(1.-m.wind/duration(m.move_id)))

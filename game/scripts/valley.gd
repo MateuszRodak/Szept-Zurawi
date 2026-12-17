@@ -135,6 +135,8 @@ func join(id):
 		realm.recalc(user)
 		realm.give(user,78)
 		user.ranks[user.bag.find(78)]=9
+	elif testing and "--wardens" in args:
+		body.position=Vector3(3,2,-106) if "--pike" in args else Vector3(-2,2,-93)
 	elif testing and "--frost-plan" in args:
 		body.position=Realm.T.BENCH+Vector3.BACK*1.1
 		var user=realm.users[id]
@@ -570,7 +572,7 @@ func report(event):
 		hud.notify(event[1])
 	else:
 		if hud.target<0: hud.target=event[2]
-		hud.sound("hit",[.82,1.,1.32,.68,.65,.92,.59][hud.mobs[event[2]].kind if event[2]<hud.mobs.size() else 1])
+		hud.sound("hit",[.82,1.,1.32,.68,.65,.92,.59,.78,1.08][hud.mobs[event[2]].kind if event[2]<hud.mobs.size() else 1])
 		if not is_instance_valid(beasts[event[2]]): return
 		burst(beasts[event[2]].position+Vector3.UP,Color("ffd982") if event[4] else Color("fff5d5"))
 		var tag=label3(beasts[event[2]],str(event[3])+(" !" if event[4] else ""),2.5)
@@ -746,10 +748,10 @@ func update_realm(s,mobs):
 			if m.wind>0 and n.get_meta("warning",-1)!=m.serial:
 				n.set_meta("warning",m.serial)
 				if me.position.distance_to(m.p)<8.:
-					hud.sound(["growl","slash","ore","ore","growl","ore","growl"][m.kind],[1.,1.24,.71][Realm.Threat.TIER[m.move_id]])
+					hud.sound(["growl","slash","ore","ore","growl","ore","growl","ore","slash"][m.kind],[1.,1.24,.71][Realm.Threat.TIER[m.move_id]])
 			var release=clampf(1.-m.wind/move[2],0.,1.)
 			var extension=release if m.wind>0 else m.recover/move[3]
-			var travel=[.48,2.46,1.21,.38,.54,0.,.62,.76,1.34,.26,.69,0.,.54,2.65,.72,.44,.05,0.][m.move_id]
+			var travel=[.48,2.46,1.21,.38,.54,0.,.62,.76,1.34,.26,.69,0.,.54,2.65,.72,.44,.05,0.,.42,0.,1.72,.38,2.52,1.3][m.move_id]
 			n.position+=Vector3(sin(m.yaw),0,cos(m.yaw))*travel*smoothstep(0.,1.,extension)
 			if m.move_id==1: n.position.y+=.37*sin(PI*release)
 		n.get_meta("tag").text=Realm.NAMES[m.kind]+"  •  "+str(Realm.LEVEL[m.kind])+"    "+str(m.hp)+" / "+str(m.max)
@@ -761,8 +763,8 @@ func update_realm(s,mobs):
 		bar.modulate=Color("ffb747") if m.wind>0 else (Color("90cbff") if m.guard else Color("f86d62"))
 		var player=n.get_meta("anim")
 		var action="Walk" if m.walk else "Idle"
-		if m.guard: action="Guard"
-		if m.hit>0: action="Hurt"
+		if m.guard or m.has("raising"): action="Guard"
+		if m.hit>0 and not m.has("raising"): action="Hurt"
 		if m.hp<=0: action="Fall"
 		var was=n.get_meta("clip","")
 		if m.hp==0 and m.kind in [0,4,6]:
@@ -788,7 +790,7 @@ func update_realm(s,mobs):
 		elif was!=action:
 			player.speed_scale=1.
 			n.set_meta("clip",action)
-			player.play(action,.065,{"Hurt":5.,"Fall":1.35}.get(action,1.))
+			player.play(action,.48 if m.has("raising") else .065,{"Hurt":5.,"Fall":1.35}.get(action,1.))
 	var piles={}
 	for d in s.loot:
 		var point=d[0]
@@ -850,6 +852,16 @@ func gallery():
 		await photo("satchel_empty")
 		assert(hud.stats.bag.size()==30 and hud.stats.ranks[hud.stats.bag.find(78)]==9)
 		print("PASS satchel equip and remove")
+		get_tree().quit()
+		return
+	if "--wardens" in args:
+		hud.play()
+		view.yaw=0.
+		await get_tree().create_timer(.58).timeout
+		await photo("pike" if "--pike" in args else "dark")
+		hud.select_family(6)
+		await photo("styles")
+		print("PASS wardens")
 		get_tree().quit()
 		return
 	if "--frost-plan" in args:

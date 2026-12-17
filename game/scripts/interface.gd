@@ -383,8 +383,12 @@ func show_page(next):
 				button("Srebrnogrzywy" if miner_page else "Niedźwiedź śnieżny",697,565,304,toggle_miner)
 			if family==2:
 				button(("Strażnik ruin" if miner_page else "Sztygar Pustej Zmiany"),697,565,304,toggle_miner)
-			for i in R.Book.NAMES.size():
-				var pick=button(R.Book.NAMES[i],280,179+76*i,225,select_family.bind(i),family==i,70)
+			var styles=family>=R.Book.STYLE_START
+			button("Stworzenia",278,168,113,select_family.bind(0),not styles,38).add_theme_font_size_override("font_size",14)
+			button("Style walki",393,168,113,select_family.bind(R.Book.STYLE_START),styles,38).add_theme_font_size_override("font_size",14)
+			var first=R.Book.STYLE_START if styles else 0
+			for i in range(first,R.Book.NAMES.size() if styles else R.Book.STYLE_START):
+				var pick=button(R.Book.NAMES[i],280,212+60*(i-first),225,select_family.bind(i),family==i,56)
 				pick.icon=load("res://assets/faces/"+R.Book.PORTRAITS[i]+".png")
 				pick.expand_icon=true
 				pick.add_theme_constant_override("icon_max_width",62)
@@ -2498,37 +2502,39 @@ func draw_bestiary():
 	var capped=rank==R.Book.CAP
 	panel(524,183,473,151,Color("122c36"))
 	var kind=(6 if family==3 else 3) if miner_page and family in [2,3] else R.Book.FAMILY.find(family)
+	if family>=R.Book.STYLE_START: kind=R.Book.STYLE.find_key(family)
 	portrait(Vector2(598,257),54,R.FOES[kind])
 	txt("%s   ·   Poz. %d   ·   %d HP   ·   Pokonano %d"%[R.NAMES[kind],R.LEVEL[kind],R.HP[kind],stats.species[kind]],528,327,13,WHITE,463)
 	txt(R.Book.SPECIALTY[family],678,218,20,GOLD,-1,true)
-	txt("Poziom %d    •    Rodzina %d"%[rank,kills],678,245,16,WHITE)
+	txt("Poziom %d    •    Zwycięstwa %d"%[rank,kills],678,245,16,WHITE)
 	var xp_label="Mistrzostwo" if capped else "%d / %d PD"%[kills*R.Book.XP-current,next-current]
 	meter(678,258,295,19,100. if capped else 100.*(kills*R.Book.XP-current)/(next-current),"28746b",xp_label)
-	txt("Obrażenia  +%d%%"%R.Book.bonus(rank),678,308,16,Color("92e1b5"))
-	if not capped: txt("Dalej  +%d%%"%R.Book.bonus(rank+1),865,308,15,DIM)
+	txt("Obrażenia  +%.2f%%"%R.Book.percent(family,rank),678,308,16,Color("92e1b5"))
+	if not capped: txt("Dalej  +%.2f%%"%R.Book.percent(family,rank+1),865,308,15,DIM)
 	txt("Widoczne strefy ataków",529,367,19,GOLD,-1,true)
 	for tier in 3:
 		var y=380+tier*54
 		var required=R.Book.UNLOCK[tier]
-		var known=rank>=required
+		var move=R.Threat.STYLES[family][tier] if family>=R.Book.STYLE_START else R.Threat.SNOW_MOVES[tier] if kind==5 else R.Threat.BEAR_MOVES[tier] if kind in [4,6] else R.Threat.MINE_MOVES[tier] if kind==3 else R.Threat.BY_FAMILY[family][tier]
+		var key=R.Threat.knowledge(kind,move)
+		var known=R.Book.level(stats.bestiary[key])>=required
 		var accent=Color("89e3bc") if known else DIM
 		panel(524,y,473,48,Color("153b3a") if known else Color("102330"))
 		if not known:
 			draw_texture(LOCKED,Vector2(544,y+13),GOLD)
 			txt(R.Book.ZONES[tier].capitalize(),588,y+30,16,WHITE)
-			txt("Od poz. %d"%required,857,y+30,15,DIM)
+			txt("%s · poz. %d"%[R.Book.NAMES[key],required],761,y+30,14,DIM)
 			continue
-		var move=R.Threat.SNOW_MOVES[tier] if kind==5 else R.Threat.BEAR_MOVES[tier] if kind in [4,6] else R.Threat.MINE_MOVES[tier] if kind==3 else R.Threat.BY_FAMILY[family][tier]
 		var shape=R.Threat.outline(move,Vector2.ZERO,PI)
 		for j in shape.size():
-			shape[j]=Vector2(556,y+(24 if move in [5,11] else 35))+shape[j]*6.4
+			shape[j]=Vector2(556,y+(42 if move in R.Threat.LINE else 24))+shape[j]*(3.8 if move in R.Threat.LINE else 3.5)
 		draw_colored_polygon(shape,Color(accent,.48))
 		shape.append(shape[0])
 		draw_polyline(shape,accent,1.4,true)
 		txt(R.Threat.LABELS[move],588,y+21,16,WHITE)
 		txt(R.Book.ZONES[tier].capitalize(),588,y+39,13,DIM)
 		draw_texture(OPEN_LOCK,Vector2(826,y+13),accent)
-		txt("Widoczne",857,y+30,15,accent)
+		txt(R.Book.NAMES[key],857,y+30,14,accent)
 	txt("Za udział w pokonaniu",278,521,14,DIM,222)
 	txt("przeciwnika  +10 PD",278,542,15,GOLD,222)
 

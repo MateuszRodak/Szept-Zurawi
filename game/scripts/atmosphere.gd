@@ -47,10 +47,11 @@ func update(hud,dt):
 	var volume=hud.options[9]*.25
 	var mine=preload("res://scripts/hex.gd").region(hud.hero)==2
 	var depth=1. if mine else smoothstep(6.,17.,-hud.hero.z)*(1.-smoothstep(4.,6.,absf(hud.hero.x+49.)))
+	var dusk=0. if mine else smoothstep(56.,78.,-hud.hero.z)
 	drip-=dt
-	if drip<=0 and depth>0:
+	if drip<=0 and depth+dusk>0:
 		echo.position=hud.hero+Vector3(-2,1,-4)
-		echo.volume_db=linear_to_db(maxf(.0001,volume*depth*.45))
+		echo.volume_db=linear_to_db(maxf(.0001,volume*(depth*.45+dusk*.22)))
 		echo.pitch_scale=randf_range(.35,.52)
 		echo.play()
 		drip=randf_range(5.,10.)
@@ -58,19 +59,22 @@ func update(hud,dt):
 	flakes.position=hud.hero+Vector3.UP*7.
 	flakes.emitting=winter>0 and hud.options[7]>0
 	flakes.mesh.material.albedo_color=Color(.87,.95,1.,winter*.74)
-	loops[0].position=Vector3(0,9,0).lerp(Vector3(hud.hero.x,8,hud.hero.z),winter)
+	loops[0].position=Vector3(0,9,0).lerp(Vector3(hud.hero.x,8,hud.hero.z),winter+dusk)
 	if depth>0: loops[0].position=loops[0].position.lerp(hud.hero+Vector3.UP*7.,depth)
-	loops[0].pitch_scale=1.-depth*.53-winter*.27
+	loops[0].pitch_scale=1.-depth*.53-winter*.27-dusk*.4
 	var env=get_viewport().world_3d.environment
 	if env:
 		env.fog_light_color=Color("abc0bc").lerp(Color("aec9e3"),winter)
 		env.fog_light_color=env.fog_light_color.lerp(Color("23404b"),depth)
-		env.fog_density=.01+.012*winter+.045*depth
-		env.sky.sky_material.sky_horizon_color=Color("f2c7a2").lerp(Color("d2e7fb"),winter)
-	hud.root.view.sun.light_color=Color("ffe6bf").lerp(Color("dbeaff"),winter)
+		env.fog_density=.01+.012*winter+.045*depth+.016*dusk
+		env.fog_light_color=env.fog_light_color.lerp(Color("445267"),dusk)
+		env.ambient_light_energy=.38-.093*dusk
+		env.sky.sky_material.sky_horizon_color=Color("f2c7a2").lerp(Color("d2e7fb"),winter).lerp(Color("566076"),dusk)
+	hud.root.view.sun.light_color=Color("ffe6bf").lerp(Color("dbeaff"),winter).lerp(Color("99b8da"),dusk)
+	hud.root.view.sun.light_energy=.52-.23*dusk
 	var proximity=clampf(1.-hud.hero.distance_to(Vector3(-3.65,0,4))/9.,0.,1.)
 	for i in loops.size():
 		loops[i].stream_paused=i!=0 and (depth>.85 or winter>.8 or loops[i].position.distance_squared_to(hud.hero)>2500.)
-		loops[i].volume_db=linear_to_db(maxf(.0001,volume*[.14+.24*winter,.55*proximity,.11][i]))
+		loops[i].volume_db=linear_to_db(maxf(.0001,volume*[.14+.24*winter+.23*dusk,.55*proximity,.11][i]))
 	for i in plants.size():
 		plants[i].rotation.z=.085*sin(time*1.83+i)

@@ -4,14 +4,14 @@ const PEOPLE = ["Mirost • Starszy","Ruta • Kowalka","Iwo • Kupiec","Żelis
 const POS = [Vector3(1,0,1),Vector3(-5,0,-8),Vector3(5,0,-1),Vector3(2,0,-12),Vector3(-5,0,2),Vector3(5,0,4)]
 const TEXT=["Twoja sakwa nosi znak poczty. Żurawie zniknęły, a ich ostatni list wrócił do nas. Idź na północ za łuk.","Znak na klamrze? Gobliny przemykają z naszą pocztą na południe. Dobierz broń do rytmu swoich kroków.","Kupię znaleziska z traktu. Wybierz towar w torbie, sprawdź cenę i dopiero wtedy potwierdź.","Wilk skacze na wprost. Zejdź mu z drogi. Strażnicy na północy opuszczają gardę przed zamachem.","Przynieś dwa krwawniki spod północnej kapliczki. W zamian przygotuję posiłek na drogę.","Każdy kryształ pamięta swój blask. Mogę przenieść go do drugiego kamienia."]
 const FOES = Book.SPECIES
-const NAMES = ["Wilk mgielny","Goblin tarniny","Strażnik ruin","Sztygar Pustej Zmiany","Niedźwiedź srebrnogrzywy","Bałwan Śnieżny","Niedźwiedź śnieżny"]
-const HP=[145,210,320,350,285,265,365]
+const NAMES = ["Wilk mgielny","Goblin tarniny","Strażnik ruin","Sztygar Pustej Zmiany","Niedźwiedź srebrnogrzywy","Bałwan Śnieżny","Niedźwiedź śnieżny","Szkielet tarczownik","Szkielet włócznik"]
+const HP=[145,210,320,350,285,265,365,335,285]
 const Threat=preload("res://scripts/threat.gd")
-const PERIOD=[2.1,2.4,2.8,2.65,2.85,2.65,2.7]
-const CHASE=[4.8,3.8,3.1,3.35,4.05,3.2,4.25]
-const RESPAWN=[[60,90],[90,150],[120,180],[240,300],[135,185],[110,160],[175,230]]
-const POWER=[13,17,23,25,21,20,25]
-const LEVEL=[1,3,5,6,4,4,6]
+const PERIOD=[2.1,2.4,2.8,2.65,2.85,2.65,2.7,2.85,2.95]
+const CHASE=[4.8,3.8,3.1,3.35,4.05,3.2,4.25,2.86,3.32]
+const RESPAWN=[[60,90],[90,150],[120,180],[240,300],[135,185],[110,160],[175,230],[135,180],[125,175]]
+const POWER=[13,17,23,25,21,20,25,24,26]
+const LEVEL=[1,3,5,6,4,4,6,6,6]
 var routes=preload("res://scripts/routes.gd").new()
 var mobs=[]
 var assists=[]
@@ -26,11 +26,15 @@ const PATROL=[Vector3(-49,0,-22.6),Vector3(-49,0,-37),Vector3(-69,0,-37),
 
 func _init():
 	var homes=[Vector2(0,-25),Vector2(-10,-24),Vector2(10,-25),Vector2(-15,-34),Vector2(13,-35),Vector2(0,20),Vector2(-10,26),Vector2(11,26),Vector2(-5,36),Vector2(7,39),Vector2(-4,-42),Vector2(6,-43),Vector2(-49,-16),Vector2(-26,31),Vector2(-6,64),Vector2(7,74)]+Hex.SNOW_CLEARINGS
+	var old_count=homes.size()
+	var courts=[[2,0,-81],[7,-2,-96],[8,3,-111],[2,-4,-127],[7,-3,-146],[8,4,-151]]
+	for post in courts: homes.append(Vector2(post[1],post[2]))
 	for i in homes.size():
-		var k=6 if i==homes.size()-1 else (i/5 if i<12 else mini(5,i-9))
+		var k=courts[i-old_count][0] if i>=old_count else 6 if i==old_count-1 else (i/5 if i<12 else mini(5,i-9))
 		var point=homes[i]
 		var p=Vector3(point.x,0,point.y)
 		if k==3: p+=Hex.SHIFT
+		if i>=old_count: p.y=preload("res://scripts/terrain.gd").elevation(p.x,p.z)
 		mobs.append({"kind":k,"p":p,"home":p,"hp":HP[k],"max":HP[k],"yaw":0.,"walk":false,"wind":0.,"recover":0.,"move_id":-1,"serial":0,"zone":[],"guard":false,"hit":0.,"fade":0.})
 		assists.append({})
 		senses.append({"lost":0.,"heal":0.,"timer":0.,"target":0,"return":false,"respawn":0.,"alert":0.,"retreat":0.,"used":false,"holds":0.,"idle":0.})
@@ -39,6 +43,7 @@ func setup():
 	for m in mobs:
 		var c=routes.free_cell(m.home)
 		m.home=Vector3(c.x,0,c.y)
+		if Hex.region(m.home)==3: m.home.y=preload("res://scripts/terrain.gd").elevation(c.x,c.y)
 		m.p=m.home
 
 func forward(angle):
@@ -289,7 +294,17 @@ func strike(id,body):
 	if u.passive_hit>0:
 		base+=floori(u.passive_hit)+int(randf()<fposmod(u.passive_hit,1.))
 	var dmg=modified_damage(base,crit,u.fervor)
-	if m.guard and facing(m.yaw,body.position-m.p,.1):
+	if m.guard and m.kind==7:
+		dmg=maxi(1,roundi(dmg*.2))
+		m.guard=false
+		var ai=senses[target]
+		ai.holds=0.
+		ai.timer=PERIOD[7]
+		m.move_id=19
+		m.serial+=1
+		m.zone=Threat.area(19,m.p,m.yaw,routes)
+		m.wind=Threat.duration(19)
+	elif m.guard and facing(m.yaw,body.position-m.p,.1):
 		if k==8 or swing.heavy:
 			senses[target].holds=0.
 			m.guard=false
@@ -320,6 +335,8 @@ func defeat(i):
 	ai.target=0
 	ai.lost=0.
 	ai.idle=0.
+	ai.holds=0.
+	m.erase("raising")
 	ai.respawn=randf_range(RESPAWN[k][0],RESPAWN[k][1])
 	m.fade=1.
 	m.zone=[]
@@ -331,8 +348,8 @@ func defeat(i):
 	var skinner=0
 	for id in assists[i]:
 		if not users.has(id) or now-assists[i][id]>12.: continue
-		var xp=[25,40,65,85,54,55,78][k]
-		var gold=[0,randi_range(2,6) if randf()<.65 else 0,randi_range(4,9),randi_range(6,10),0,0,0][k]
+		var xp=[25,40,65,85,54,55,78,78,76][k]
+		var gold=[0,randi_range(2,6) if randf()<.65 else 0,randi_range(4,9),randi_range(6,10),0,0,0,randi_range(4,9),randi_range(4,9)][k]
 		count_hunt(users[id],k)
 		gain(id,xp,gold)
 		note(id,"+%d PD"%xp+("   •   +%d zł"%gold if gold else ""))
@@ -341,7 +358,7 @@ func defeat(i):
 		spawn_loot(id,m.p,drops)
 		if k<3: progress(id,[1,3,4][k])
 		users[id].species[k]+=1
-		note(id,Book.award(users[id].bestiary,k))
+		for message in Book.award(users[id].bestiary,k).split("\n"): note(id,message)
 		# A hunt records habitat even when the roll produced no item.
 		var habitat="habitat:"+str(k)
 		var sector=survey_sector(m.home)
@@ -433,7 +450,7 @@ func tick(dt,actors):
 func hurt(m,victim,body):
 	if m.kind==3 and not Threat.deep(body.position): return
 	var v=body.position-m.p
-	var zone=m.zone if m.move_id>=0 else [Threat.outline([0,2,4,9,12,15,12][m.kind],Vector2(m.p.x,m.p.z),m.yaw)]
+	var zone=m.zone if m.move_id>=0 else [Threat.outline([0,2,4,9,12,15,12,18,20][m.kind],Vector2(m.p.x,m.p.z),m.yaw)]
 	if victim.hp<=0 or routes.safe(body.position) or not Threat.inside(zone,body.position) or not routes.clear(m.p,body.position): return
 	if victim.roll>.075: return
 	var damage=POWER[m.kind]
@@ -489,6 +506,14 @@ func brain(i,dt,actors):
 			if k==2: ai.holds=1.15+m.recover
 		return
 	m.guard=ai.holds>0
+	if k==7 and m.has("raising"):
+		m.raising-=dt
+		if m.raising<=0:
+			m.erase("raising")
+			ai.holds=1.72
+			m.guard=true
+		return
+	if k==7 and m.guard: return
 	var previous=ai.target
 	ai.target=0
 	var best=0.
@@ -499,7 +524,7 @@ func brain(i,dt,actors):
 			if k==3 and not Threat.deep(p): continue
 			if users[id].hp<=0 or routes.safe(p) or (k!=3 and p.distance_to(m.home)>14): continue
 			var seen=id==previous or now-assists[i].get(id,-100.)<4. or ai.alert>0
-			if not seen and (d>[7.,7.8,8.,8.5,8.,8.6,9.][k] or not routes.clear(m.p,p)): continue
+			if not seen and (d>[7.,7.8,8.,8.5,8.,8.6,9.,7.6,9.2][k] or not routes.clear(m.p,p)): continue
 			var score=18-d+(3 if id==previous else 0)+(5 if assists[i].has(id) else 0)
 			if score>best:
 				best=score
@@ -541,6 +566,9 @@ func brain(i,dt,actors):
 			elif k==5:
 				goal=m.home+Vector3(3.2*sin(now*.34+i),0,2.8*cos(now*.34+i))
 				speed=1.28
+			elif k==8:
+				goal=m.home+Vector3(1.37*sin(now*.32),0,3.8*cos(now*.32))
+				speed=1.36
 			elif k in [4,6]:
 				goal=m.home+Vector3(3.5*sin(now*.25),0,3.*cos(now*.25))
 				speed=1.12
@@ -553,6 +581,10 @@ func brain(i,dt,actors):
 		var d=v.length()
 		m.yaw=atan2(v.x,v.z)
 		speed=CHASE[k]
+		if k==7 and d<3.65 and ai.get("ward",0.)<=now and routes.clear(m.p,goal):
+			ai.ward=now+8.5
+			m.raising=.64
+			return
 		if k==1 and m.hp<m.max*.48 and not ai.used:
 			ai.used=true
 			ai.retreat=.78
@@ -560,6 +592,9 @@ func brain(i,dt,actors):
 				if mobs[j].kind==1 and j!=i and mobs[j].p.distance_to(m.p)<13: senses[j].alert=2.
 		if ai.retreat>0:
 			goal=m.p-v.normalized()*2+Vector3(v.z,0,-v.x).normalized()*1.5
+		elif k==8 and d<2.8 and ai.timer>.42:
+			goal=m.p-v.normalized()*1.7
+			speed=2.1
 		elif k==5 and ai.timer>.42 and d<4.4:
 			# Slide sideways after impact to set up a new firing angle.
 			goal=m.p+Vector3(v.z,0,-v.x).normalized()*(1. if m.serial%2 else -1.)-v.normalized()*.4
@@ -569,6 +604,9 @@ func brain(i,dt,actors):
 			speed=2.
 		elif d<Threat.ENGAGE[Threat.choose(k,d,m.move_id,m.serial)]-.14 and routes.clear(m.p,goal):
 			if ai.timer<=0 and not m.guard:
+				if k in [7,8]:
+					for other in mobs:
+						if other.wind>.5 and other.p.distance_to(m.p)<9.: return
 				m.move_id=Threat.choose(k,d,m.move_id,m.serial)
 				m.zone=Threat.area(m.move_id,m.p,m.yaw,routes)
 				m.serial+=1
@@ -580,7 +618,10 @@ func brain(i,dt,actors):
 			else: return
 			if m.wind>0: return
 	if goal.distance_to(m.p)<.09: return
-	var next=routes.step(m.p,goal,dt*speed)
+	var next=routes.step(Vector3(m.p.x,0,m.p.z),goal,dt*speed)
+	if m.home.z< -65 and Hex.region(m.home)==3:
+		if Hex.region(next)!=3: return
+		next.y=preload("res://scripts/terrain.gd").elevation(next.x,next.z)
 	if k in [5,6] and Hex.region(next)!=1: return
 	if k==3 and not Threat.deep(next):
 		ai["return"]=true
@@ -662,7 +703,7 @@ func observed_mobs(id):
 		var m=mobs[i]
 		if m.zone.is_empty() or m.move_id<0: continue
 		var required=Book.UNLOCK[Threat.TIER[m.move_id]]
-		if Book.level(counts[Book.FAMILY[m.kind]])<required:
+		if Book.level(counts[Threat.knowledge(m.kind,m.move_id)])<required:
 			result[i]=m.duplicate()
 			result[i].zone=[]
 	return result
