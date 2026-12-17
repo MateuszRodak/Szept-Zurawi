@@ -1,0 +1,48 @@
+extends RefCounted
+
+# Flat-top axial coordinates; world XZ is also the plane used by navigation.
+const R=68.
+const H=R*sqrt(3.)*.5
+# Append only: stable indices are used by gates, actor homes and local maps.
+const CELLS=[
+	{"axial":Vector2i.ZERO,"title":"Dolina Mgieł","color":Color("315947"),"assets":["DriftFrame","Fir","Alder","Birch","Sunleaf","Lodge","Fern","Shrine","Schist","Stone"]},
+	{"axial":Vector2i(0,1),"title":"Zimowa kraina","color":Color("406686"),"assets":["RimeCrag0","RimeCrag1","RimeFir0","RimeFir1"]},
+	{"axial":Vector2i(-1,0),"title":"Nawiedzona kopalnia","color":Color("524657"),"assets":["DriftFrame","SlateBeds","Crosscut","OreCart","items/i79","items/i75","Schist","Stone"]}
+]
+# Endpoints, shared gate in XZ, setback for peaks, traversable half-width.
+const LINKS=[[0,1,Vector2(0,H),14.5,8.],[0,2,Vector2(-49,-2.*H+49.*sqrt(3.)),10.,7.2]]
+const GALLERIES=[Vector2(-65,-69),Vector2(-65,-81),Vector2(-90,-81),Vector2(-113,-65),Vector2(-105,-42),Vector2(-84,-42),Vector2(-84,-62),Vector2(-90,-81)]
+const SHIFT=Vector3(-16,0,-44)
+const TRAIL=[Vector2(-49,-9),Vector2(-49,-48),Vector2(-65,-48),Vector2(-65,-56)]
+static func center(i):
+	var a=CELLS[i].axial
+	return Vector2(R*1.5*a.x,H*(2*a.y+a.x))
+
+static func vertices(i):
+	var points=PackedVector2Array()
+	for j in 6: points.append(center(i)+Vector2.RIGHT.rotated(j*PI/3.)*R)
+	return points
+
+static func region(p):
+	var best=INF
+	var found=0
+	for i in CELLS.size():
+		var d=center(i).distance_squared_to(Vector2(p.x,p.z))
+		if d<best:
+			best=d
+			found=i
+	return found
+
+static func nearby(p,radius):
+	var ids=[region(p)]
+	for link in LINKS:
+		if Vector2(p.x,p.z).distance_to(link[2])<radius:
+			for i in [link[0],link[1]]:
+				if i not in ids: ids.append(i)
+	return ids
+
+static func bounds():
+	var area=Rect2(center(0),Vector2.ZERO)
+	for id in CELLS.size():
+		for v in vertices(id): area=area.expand(v)
+	return area

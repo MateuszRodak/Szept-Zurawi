@@ -6,16 +6,20 @@ func _initialize():
 func run():
 	var r=R.new()
 	r.persistent=false
-	var terrain=preload("res://scripts/terrain.gd").new()
+	var terrain=preload("res://scripts/regions.gd").new()
 	root.add_child(terrain)
 	terrain.routes=r.routes
 	terrain.build(false)
 	r.setup()
-	var i=R.FOES.find("Foreman")
+	for j in range(1,R.Hex.TRAIL.size()):
+		var a=R.Hex.TRAIL[j-1]
+		var b=R.Hex.TRAIL[j]
+		assert(r.routes.clear(Vector3(a.x,0,a.y),Vector3(b.x,0,b.y),.4),str(j))
+	var i=r.mobs.find_custom(func(mob): return mob.kind==3)
 	var m=r.mobs[i]
 	var ai=r.senses[i]
 	var visited={}
-	for tick in 2400:
+	for tick in 4000:
 		var old=m.p
 		r.brain(i,.025,{})
 		visited[r.leg]=true
@@ -32,6 +36,7 @@ func run():
 		var pair=r.deposits[n]
 		if pair[0] not in [40,41,42,43]: continue
 		var point=pair[1]
+		r.veins[n]=[2,2]
 		body.position=point+R.T.outward(point)*1.41
 		assert(r.routes.clear(body.position,body.position,.34),str(point))
 		if pair[0]==43: assert(R.Threat.deep(body.position))
@@ -39,30 +44,30 @@ func run():
 		assert(u.task and u.task.node==n,str(point))
 		r.stop_work(1)
 	for move in R.Threat.MINE_MOVES:
-		m.p=Vector3(-49,0,-12)
+		m.p=Vector3(-49,0,-12)+R.Hex.SHIFT
 		m.move_id=move
 		m.zone=R.Threat.area(move,m.p,0.,r.routes)
 		var hp=u.hp
-		body.position=Vector3(-49,0,-10.25)
+		body.position=Vector3(-49,0,-10.25)+R.Hex.SHIFT
 		assert(not R.Threat.inside(m.zone,body.position))
 		r.hurt(m,u,body)
 		assert(u.hp==hp and not r.can_hit(body,PI,m,1))
-		body.position.z=-11.1
+		body.position.z=R.Hex.SHIFT.z-11.1
 		assert(R.Threat.inside(m.zone,body.position))
 		r.hurt(m,u,body)
 		assert(u.hp<hp)
 	u.hp=120
-	m.p=Vector3(-49,0,-15)
-	body.position=Vector3(-49,0,-12)
+	m.p=Vector3(-49,0,-15)+R.Hex.SHIFT
+	body.position=Vector3(-49,0,-12)+R.Hex.SHIFT
 	r.brain(i,.01,{1:body})
 	assert(ai.target==1 and m.wind>0)
-	body.position.z=-9
+	body.position.z=R.Hex.SHIFT.z-9
 	for tick in 600: r.brain(i,.025,{1:body})
 	assert(ai.target==0 and m.walk and u.hp==120)
 	# A miner at the silver face is detected; the hit cancels the lease.
-	var seam=r.deposits.find([43,Vector3(-53,0,-21)])
-	body.position=Vector3(-51.59,0,-21)
-	m.p=Vector3(-49.6,0,-21)
+	var seam=r.deposits.find([43,Vector3(-53,0,-21)+R.Hex.SHIFT])
+	body.position=Vector3(-51.59,0,-21)+R.Hex.SHIFT
+	m.p=Vector3(-49.6,0,-21)+R.Hex.SHIFT
 	ai.timer=0.
 	r.veins[seam]=[2,2]
 	r.action(1,body,"gather",seam,1)

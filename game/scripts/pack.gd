@@ -63,8 +63,8 @@ func add(id,key,title):
 				u.knowledge=saved.knowledge
 				continue
 			if field=="species" and (not saved.species is Array or saved.species.size()>u.species.size()): return false
-			if field=="quality" and (not saved.quality is Array or saved.quality.size() not in [size+12,size+11]): return false
-			if field=="ranks" and (not saved.ranks is Array or saved.ranks.size() not in [size+12,size+11]): return false
+			if field=="quality" and (not saved.quality is Array or saved.quality.size()!=size+maxi(11,saved.gear.size())): return false
+			if field=="ranks" and (not saved.ranks is Array or saved.ranks.size()!=size+maxi(11,saved.gear.size())): return false
 			if field=="mastered":
 				if not saved.mastered is Array or saved.mastered.size()>u.mastered.size(): return false
 				for value in saved.mastered:
@@ -89,6 +89,7 @@ func add(id,key,title):
 					u[field][i]=int(saved[field][i])
 			elif field in ["special_ready","fervor_end","satiety","ready_at","harvest"]: u[field]=float(saved[field])
 			else: u[field]=str(saved[field]) if field=="title" else int(saved[field])
+		if not saved.has("hex_map"): migrate_surveys(u)
 		if not saved.has("chapter"):
 			# Preserve legacy possessions and progress. Start the new story at the first missing step.
 			if not FileAccess.file_exists(path+".v03") and DirAccess.copy_absolute(path,path+".v03")!=OK: return false
@@ -232,7 +233,7 @@ func issue_offer(u):
 func save_user(id,draft=null):
 	if not persistent: return true
 	var u=users[id] if draft==null else draft
-	var data={"version":5}
+	var data={"version":5,"hex_map":1}
 	for field in SAVE_FIELDS: data[field]=u[field]
 	var file=FileAccess.open(u.path+".tmp",FileAccess.WRITE)
 	if not file:
@@ -543,3 +544,27 @@ func transfer(id,k,amount,seq):
 	if save_user(id,d):
 		u.merge(d,true)
 		note(id,("Odebrano • " if amount<0 else "Złożono • ")+(C.named(k,moved) if k else "materiały z torby"))
+
+# Only move already discovered sectors. If two old sites shared one survey
+# square, keep the closest match instead of revealing undiscovered deposits.
+func migrate_surveys(u):
+	var resources=preload("res://scripts/resources.gd")
+	var old=resources.sites(true)
+	var current=resources.sites()
+	for k in [40,41,42,43]:
+		var areas=u.knowledge.get(str(k),{}).get("job:0",[])
+		for index in areas.size():
+			var best=INF
+			var match_id=-1
+			for i in old.size():
+				if old[i][0]!=k or survey_sector(old[i][1])!=areas[index]: continue
+				var distance=old[i][1].distance_squared_to(current[i][1])
+				if distance<best:
+					best=distance
+					match_id=i
+			if match_id>=0: areas[index]=survey_sector(current[match_id][1])
+	for key in u.knowledge:
+		var record=u.knowledge[key]
+		var areas=record if key=="habitat:3" else record.get("mob:3",[]) if record is Dictionary else []
+		for i in areas.size():
+			if areas[i]=="-4,-1": areas[i]=survey_sector(Vector3(-49,0,-16)+resources.Hex.SHIFT)

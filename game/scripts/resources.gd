@@ -18,7 +18,7 @@ const POINTS={
 	45:[[-43,12],[-46,19],[-54,12],[-46,23]],
 	46:[[12.8,1],[16,7.5],[21,7.8],[25.5,4],[24.6,0],[22,-1.7],[17,-1.8],[21.2,13],[25.4,17]],
 	47:[[-22,10],[-32,14],[-39,12],[-44,19],[-52,15],[19,18],[26,22]],
-	48:[[-54,27],[-47,33],[-50,35],[6,-39]],
+	48:[[-44,26],[-43,33],[-40,35],[6,-39]],
 	49:[[14,3],[19,6],[24,3],[19,0],[21,5],[16,1]],
 	50:[[22.06,11],[23.88,16],[22.36,22],[23.7,29]]}
 const DEPOT=Vector3(-5.88,0,7.44)
@@ -108,13 +108,19 @@ static func award(skills,job,amount):
 	skills[job]+=earned
 	return earned
 
-static func sites():
+const Hex=preload("res://scripts/hex.gd")
+static func sites(legacy=false):
 	var list=[]
 	for k in POINTS:
 		for pos in POINTS[k]: list.append([k,Vector3(pos[0],0,pos[1])])
 	# Append sites to preserve depletion IDs of existing deposits.
 	list.append([43,Vector3(-37,0,-12)])
 	list.append([42,Vector3(-40,0,-18)])
+	if legacy: return list
+	for pair in list:
+		if pair[0]<=43 and pair[1].z< -10: pair[1]+=Hex.SHIFT
+	list[18][1]=Vector3(-76,0,-85)
+	list[22][1]=Vector3(-85,0,-85)
 	return list
 
 static func tools():
@@ -133,8 +139,9 @@ static func reach(job):
 static func within(p,point,job):
 	return absf(p.y-point.y)<=1.45 and Vector2(p.x-point.x,p.z-point.z).length()<=reach(job)
 
-const CACHE=Vector3(-33.4,0,-15)
+const CACHE=Vector3(-33.4,0,-15)+Hex.SHIFT
 static func outward(point):
+	if point.z< -44: point-=Hex.SHIFT
 	if point.z==-12: return Vector3.FORWARD
 	if point.z==-18: return Vector3.BACK
 	if point.x==-53: return Vector3.RIGHT

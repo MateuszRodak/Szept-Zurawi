@@ -13,6 +13,7 @@ const OCCLUDERS=1<<18
 var rng := RandomNumberGenerator.new()
 
 func barrier(p: Vector3, size: Vector3):
+	p+=offset
 	if routes and p.y-size.y*.5<2.: routes.add_box(p,size)
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
@@ -26,51 +27,72 @@ func barrier(p: Vector3, size: Vector3):
 func place(kind: String, p: Vector3, scale_factor: float, angle: float):
 	if not visible_world:
 		return
+	if kind in ["Fern","Sunleaf"] and p.length()>24:
+		batch_instance(kind,Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*scale_factor),p),Vector2i((Vector2(p.x,p.z)/16.).floor()))
+		return
 	if not models.has(kind):
 		models[kind] = load("res://assets/" + kind + ".glb")
 	var item = models[kind].instantiate()
 	add_child(item)
-	item.position = p
+	item.position = p+offset
 	item.rotation.y = angle
 	item.scale *= scale_factor
 	if kind in ["Birch","Alder","Fir","RimeFir0","RimeFir1"]: trees.append(item)
 	for part in item.find_children("*","MeshInstance3D",true,false):
+		part.visibility_range_end=36. if kind in ["Fern","Sunleaf"] else 67.
+		part.visibility_range_end_margin=4.
 		register_proxy(part,kind in ["Birch","Alder","Fir","RimeFir0","RimeFir1"])
 	if kind=="Sunleaf" and p.length()<24: flowers.append(item)
 	return item
 
-func build(render: bool):
-	visible_world = render
-	rng.seed = 783
-	barrier(Vector3(0,-1,0), Vector3(122,2,110))
+const Hex=preload("res://scripts/hex.gd")
+var region=0
+var offset=Vector3.ZERO
+
+var paced=false
+
+func build(render: bool,id=0):
+	region=id
+	visible_world=render
+	rng.seed=783
 	meadow()
+	rim()
+	if paced: await get_tree().process_frame
+	if region==1:
+		winter_pass()
+		await snowfield()
+		return
+	if region==2:
+		await tunnel()
+		valley_trails()
+		return
+	if render: add_child(load("res://scripts/village_fx.gd").new())
 	place("MailChest",T.DEPOT,1.34,PI/2)
 	barrier(T.DEPOT+Vector3.UP*.56,Vector3(1.2,1.12,1.78))
 	valley_trails()
+	await tunnel()
+	winter_pass()
 	for sign_value in [-1,1]:
-		barrier(Vector3(-59 if sign_value<0 else 49,3,0),Vector3(1,8,100))
-		if sign_value<0: barrier(Vector3(-5,3,-49),Vector3(112,8,1))
-		else:
-			barrier(Vector3(-31,3,49),Vector3(55,8,1))
-			barrier(Vector3(26,3,49),Vector3(45,8,1))
-			winter_pass()
 		for z in [-9,0,9]:
 			var p := Vector3(sign_value*9,0,z)
 			place("Lodge",p,1,-sign_value*PI/2)
 			barrier(p+Vector3.UP*2, Vector3(4.6,4,5.3))
 	for i in 30:
 		var h := rng.randf_range(13,36)
+		var bearing=Vector3.BACK.rotated(Vector3.UP,i*TAU/30)
+		if bearing.x< -.3 and bearing.z<0: continue
 		if visible_world:
-			var ridge=preload("res://assets/Schist.glb").instantiate()
+			var ridge=load("res://assets/Schist.glb").instantiate()
 			add_child(ridge)
 			ridge.position=Vector3(0,-h*.64,100).rotated(Vector3.UP,i*TAU/30)
 			if ridge.position.z>65: ridge.position.z+=39.
 			ridge.rotation.y=i*TAU/30
 			ridge.scale=Vector3(3.2,h*.155,2.1)
 	for i in 1050:
+		if paced and i%58==0: await get_tree().process_frame
 		var p := Vector3(rng.randf_range(-48,48),0,rng.randf_range(-48,48))
 		var s := rng.randf_range(.65,1.45)
-		if protected_site(p): continue
+		if protected_site(p) or p.z>44 or not Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),Hex.vertices(0)): continue
 		if p.z< -33 and abs(p.x)<10 and i<420: continue
 		if Vector2(p.x-19,p.z-3).length()<6.1 or abs(p.x)<2.9 or (abs(p.x)<12 and abs(p.z)<13):
 			continue
@@ -104,6 +126,8 @@ func build(render: bool):
 	for side in [-1,1]:
 		for i in 7:
 			place("Sunleaf",Vector3(side*(2.5+.25*sin(i)),0,5.+i*.72),1.5,i)
+
+	flush_batches(40.)
 
 # Query-only triangle meshes never participate in movement, spring arm or navigation.
 func register_proxy(part,tree):
@@ -171,52 +195,78 @@ func winter_pass():
 		for i in 12:
 			var z=46.+i*3.1
 			var x=side*(5.6+11.9*smoothstep(51.,61.,z))+1.1*sin(z*.44)
+			if (z<Hex.H)!=(region==0): continue
 			var scale_factor=2.1+.44*cos(i*4.+side)
 			var p=Vector3(x,0,z)
 			place("RimeCrag"+str(i%2),p,scale_factor,i*2.7)
 			barrier(p+Vector3.UP*2.,Vector3(1.95*scale_factor,5.,3.45))
 		for i in 6:
 			var x=side*(7.+3.6*i)
-			for z in [50.,84.]:
+			for z in ([50.] if region==0 else [84.]):
 				var p=Vector3(x,0,z+.86*sin(x))
 				place("RimeCrag"+str(i%2),p,2.85+.53*sin(x),x)
-				if z>80: barrier(p+Vector3.UP*2.,Vector3(4.,6.,4.))
+				barrier(p+Vector3.UP*2.,Vector3(4.,6.,4.))
 		for i in 18:
 			var z=49.+i*1.98
+			if (z<Hex.H)!=(region==0): continue
 			var x=side*(8.4+12.*smoothstep(52.,62.,z)+2.4*sin(i*7.6))
 			place("RimeFir"+str(i%2),Vector3(x,elevation(x,z)-.2,z),1.1+.36*cos(i*5.),i)
-	for i in 7:
+	for i in [0,1,5,6]:
+		if region==0: continue
 		var x=i*3.8-11.4
 		place("RimeCrag"+str(i%2),Vector3(x,0,84.+sin(x)),3.+.54*cos(x),x)
 		barrier(Vector3(x,2,84),Vector3(4,6,4))
 	var points=[[-3.4,49],[3.1,52],[-5,55],[6,56],[-8,58],[11,61],[9,62],[-13,63],[12,69],[-11,71],[-10,73],[-2,77],[-4,79],[13,77],[3,80]]
 	for i in points.size():
 		var p=Vector3(points[i][0],0,points[i][1])
+		if (p.z<Hex.H)!=(region==0): continue
 		p.y=elevation(p.x,p.z)
 		var scale_factor=.87+.24*sin(i*2.1)
 		place("RimeFir"+str(i%2),p,scale_factor,i*1.8)
 		barrier(Vector3(p.x,2,p.z),Vector3(.36*scale_factor,4,.36*scale_factor))
 
-func elevation(x,z):
-	if z>45. and absf(x)<29.:
+static func elevation(x,z):
+	if x< -40 and z< -6:
+		return -smoothstep(90.,112.,-x)*(.85+.43*sin(z*.23))
+	if z>45.:
+		var snow=.68+.56*sin(x*.13+z*.08)+.44*cos(z*.24)+.23*sin(x*.38-z*.18)
+		if z>=95.: return snow
 		var banks=smoothstep(2.6,8.,absf(x)-12.*smoothstep(51.,61.,z))
 		var drift=.32+.13*sin(.51*x+.22*z)+.12*cos(.74*z-.35*x)+.13*sin(x*.28+z*.33)
 		var apron=smoothstep(51.,56.,z)*smoothstep(12.,16.,absf(x))*(.36+.32*cos(.87*z+x))
 		var dune=.35*smoothstep(57.,62.,z)*pow(.5+.5*sin(.42*x+.31*z),5.)
-		return smoothstep(45.,54.,z)*(drift+dune+apron+banks*(4.4+1.5*sin(x*.37+z*.45))+smoothstep(80.,90.,z)*5.)
+		return lerpf(smoothstep(45.,54.,z)*(drift+dune+apron+banks*(4.4+1.5*sin(x*.37+z*.45))),snow,smoothstep(78.,95.,z))
 
 	return smoothstep(30.,54.,absf(x))*(1. if x>0 else smoothstep(6.,14.,absf(z)-maxf(0.,-x-31.)*2.7))*(5.+2.*sin(.24*z+.07*x)+1.6*cos(.45*x+.13*z))
 
-func meadow():
+var prepared_land
+static func land_surface(region_id):
+
 	var terrain=SurfaceTool.new()
 	terrain.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for z in range(-60,94):
-		for x in range(-60,61):
-			terrain.add_vertex(Vector3(x,elevation(x,z),z))
-			if x<60 and z<93:
-				var base=(x+60)+(z+60)*121
-				for n in [0,1,121,121,1,122]: terrain.add_index(base+n)
+	var center=Hex.center(region_id)
+	var cells={}
+	for r in range(-68,69):
+		for q in range(maxi(-68,-68-r),mini(68,68-r)+1):
+			var pos=center+Vector2(q+.5*r,r*Hex.H/68.)
+			var key=Vector2i(q,r)
+			cells[key]=cells.size()
+			terrain.add_vertex(Vector3(pos.x,elevation(pos.x,pos.y),pos.y))
+	for key in cells:
+		var east=key+Vector2i.RIGHT
+		var south=key+Vector2i.DOWN
+		if not cells.has(east): continue
+		for other in [south,east+Vector2i.UP]:
+			if not cells.has(other): continue
+			terrain.add_index(cells[key])
+			terrain.add_index(cells[east if other==south else other])
+			terrain.add_index(cells[other if other==south else east])
 	terrain.generate_normals()
+	return terrain
+
+func meadow():
+	var terrain=prepared_land if prepared_land else land_surface(region)
+	prepared_land=null
 	var land=MeshInstance3D.new()
 	land.mesh=terrain.commit()
 	add_child(land)
@@ -249,7 +299,10 @@ func meadow():
 		ALBEDO=mix(ALBEDO,snow,frost);
 		ROUGHNESS=.96;
 	}"""
+	if region==2:
+		earth.shader.code=earth.shader.code.replace("mix(ALBEDO,snow,frost)","mix(vec3(.045,.054,.06),vec3(.205,.159,.112),n)")
 	land.material_override=earth
+	if region!=0: return
 	var blades=SurfaceTool.new()
 	blades.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var random=RandomNumberGenerator.new()
@@ -257,7 +310,7 @@ func meadow():
 	for i in 14500:
 		var x=random.randf_range(-58,48)
 		var z=random.randf_range(-48,48)
-		if x< -30 and abs(z+15)<5: continue
+		if z>44 or (x< -43 and z< -4) or absf(x)*.866+absf(z)*.5>57.: continue
 		if x< -44 and z< -4 and z> -26: continue
 		if (x< -11 and abs(z)<1.5) or (abs(x+49)<1.6 and z<32) or (z>5 and z<34 and abs(x-23.-sin(z*.46))<1.2): continue
 		if abs(x-.63*sin(z*.38))<2.1 or Vector2(x,z).length()<5.8 or Vector2(x-19,z-3).length()<6: continue
@@ -312,6 +365,7 @@ func update_veins(veins):
 	for i in veins:
 		var ratio=1.-float(veins[i][0])/veins[i][1]
 		# Recess the mineral mesh along its local normal without moving bedrock.
+		if i>=sources.size() or not sources[i]: continue
 		var mesh=sources[i][0]
 		if not mesh.has_meta("full_depth"): mesh.set_meta("full_depth",mesh.position.z)
 		mesh.position.z=mesh.get_meta("full_depth")-.148*ratio
@@ -341,7 +395,7 @@ func refresh_sites(spent):
 	last_spent=spent
 	for i in sources.size():
 		var pair=sources[i]
-		if i in fellable: continue
+		if not pair or i in fellable: continue
 		pair[0].visible=i not in spent
 		if pair[1]: pair[1].visible=i in spent
 
@@ -360,13 +414,13 @@ func crosscut():
 		if back: back.scale.y*=2.6
 	barrier(Vector3(-31.7,2,-15),Vector3(2.,4.,9.))
 	barrier(Vector3(-39.3,4.7,-15),Vector3(13.,1.,6.))
-	place("MailChest",T.CACHE,1.,-PI/2)
-	barrier(T.CACHE+Vector3.UP*.43,Vector3(.86,.86,1.32))
+	place("MailChest",T.CACHE-offset,1.,-PI/2)
+	barrier(T.CACHE-offset+Vector3.UP*.43,Vector3(.86,.86,1.32))
 	if visible_world:
 		for j in 3:
 			var lamp=OmniLight3D.new()
 			add_child(lamp)
-			lamp.position=Vector3(-44+j*4.8,2.35,-15)
+			lamp.position=offset+Vector3(-44+j*4.8,2.35,-15)
 			lamp.light_color=Color("ffb065") if j==2 else Color("77cfc9")
 			lamp.light_energy=2.2
 			lamp.omni_range=5.
@@ -374,6 +428,9 @@ func crosscut():
 func valley_trails():
 	for i in sites.size():
 		var point=sites[i][1]
+		if Hex.region(point)!=region:
+			if visible_world: sources.append([])
+			continue
 		var spec=T.TYPES[sites[i][0]]
 		var job=spec[0]
 		var angle=i*2.39
@@ -438,36 +495,15 @@ func valley_trails():
 					resource=site.find_child("Deadfall",true,false)
 					place("Fern",point+Vector3(.87,0,.39).rotated(Vector3.UP,angle),.64,angle)
 			sources.append([resource,remnant])
+	if region==2:
+		offset=Hex.SHIFT
+		deep_gallery()
+		offset=Vector3.ZERO
+		return
 	place("items/i81",T.BENCH,1.,0.)
 	barrier(T.BENCH+Vector3.UP*.51,Vector3(1.59,1.02,.82))
 	place("Schist",Vector3(-49,0,-5),1.,0.)
-	place("Schist",Vector3(-49,0,-15),1.,0.)
-	barrier(Vector3(-49,4.2,-14.5),Vector3(8.,1.5,20.))
-	for z in [-6,-10,-14,-18,-22]:
-		var entry=Vector3(-49,0,z)
-		place("items/i79",entry,1.24,0.)
-		for side in [-1,1]:
-			barrier(entry+Vector3(2*side,1.5,0),Vector3(.44,3.,.46))
-	for j in 14:
-		var z=-5-j*1.55
-		for side in [-1,1]:
-			var p=Vector3(-49+side*7.7,-.28,z)
-			if side==1 and abs(z+15)<4.8: continue
-			var wall=place("Stone",p,2.95+.19*sin(j),j*1.42)
-			if wall: wall.scale.y*=1.56
-			barrier(p+Vector3.UP*2,Vector3(4.5,4.,2.))
-		if j>1:
-			var roof=place("Stone",Vector3(-49,4.28,z),3.7,j*.63)
-			if roof:
-				roof.rotation.y=0.1*sin(j)
-				roof.scale*=Vector3(2.4,.51,1.25)
-	place("Stone",Vector3(-44,0,-23),2.35,1.2)
-	barrier(Vector3(-44,1.7,-23),Vector3(2.,3.4,2.))
-	crosscut()
-	abandoned_shift()
-	for j in 6:
-		place("Stone",Vector3(-55+j*2,.1,-26),3.,j)
-		barrier(Vector3(-55+j*2,1,-26),Vector3(2.,2.,2.))
+	for z in [-6,-10]: brace(Vector3(-49,0,z),true)
 	for j in 6:
 		var p=Vector3(-17-j*4.6,-.14,-7.-sin(j)*1.3)
 		place("Stone",p,1.7+.6*sin(j),j)
@@ -488,6 +524,7 @@ func valley_trails():
 		place("Fern",Vector3(23.+sin(z*.46)+(-1. if j%2 else 1.)*1.61,0,z),.58+.18*sin(j),j*1.83)
 	for j in 112:
 		var p=Vector3(-57+fmod(j*6.79,22.),0,7.+fmod(j*3.23,32.))
+		if absf(p.x)*.866+p.z*.5>57.: continue
 		if abs(p.x+49+sin(p.z*.38))<1.6 or protected_site(p) or (p.z>12 and p.z<33 and p.x< -41): continue
 		p.y=elevation(p.x,p.z)
 		place(["Birch","Alder","Fir"][j%3],p,.84+.25*sin(j),j)
@@ -518,13 +555,13 @@ func abandoned_shift():
 	for point in [Vector3(-51,1.3,-12),Vector3(-48,1.9,-21.6),Vector3(-40,1.9,-15)]:
 		var glow=OmniLight3D.new()
 		add_child(glow)
-		glow.position=point
+		glow.position=offset+point
 		glow.light_color=Color("74efda")
 		glow.light_energy=2.1
 		glow.omni_range=5.
 		var dust=CPUParticles3D.new()
 		add_child(dust)
-		dust.position=point-Vector3.UP
+		dust.position=offset+point-Vector3.UP
 		dust.amount=26
 		dust.lifetime=4.
 		dust.emission_shape=CPUParticles3D.EMISSION_SHAPE_BOX
@@ -539,3 +576,195 @@ func abandoned_shift():
 		m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.albedo_color=Color("8affed")
 		dust.mesh.material=m
+
+func deep_gallery():
+	place("Schist",Vector3(-49,0,-15),1.,0.)
+	barrier(Vector3(-49,4.2,-14.5),Vector3(8.,1.5,20.))
+	for z in [-14,-18,-22]:
+		var entry=Vector3(-49,0,z)
+		place("items/i79",entry,1.24,0.)
+		for side in [-1,1]:
+			barrier(entry+Vector3(2*side,1.5,0),Vector3(.44,3.,.46))
+	for j in range(4,14):
+		var z=-5-j*1.55
+		for side in [-1,1]:
+			var p=Vector3(-49+side*7.7,-.28,z)
+			if side==1 and abs(z+15)<4.8: continue
+			var wall=place("Stone",p,2.95+.19*sin(j),j*1.42)
+			if wall: wall.scale.y*=1.56
+			barrier(p+Vector3.UP*2,Vector3(4.5,4.,2.))
+		if j>1:
+			var roof=place("Stone",Vector3(-49,4.28,z),3.7,j*.63)
+			if roof:
+				roof.rotation.y=0.1*sin(j)
+				roof.scale*=Vector3(2.4,.51,1.25)
+	place("Stone",Vector3(-44,0,-23),2.35,1.2)
+	barrier(Vector3(-44,1.7,-23),Vector3(2.,3.4,2.))
+	crosscut()
+	abandoned_shift()
+	for j in [0,1,5]:
+		place("Stone",Vector3(-55+j*2,.1,-26),3.,j)
+		barrier(Vector3(-55+j*2,1,-26),Vector3(2.,2.,2.))
+
+func brace(p,rails=false):
+	place("items/i79" if rails else "DriftFrame",p,1.24 if rails else 1.,0.)
+	if not rails and visible_world:
+		var lamp=OmniLight3D.new()
+		add_child(lamp)
+		lamp.position=p+Vector3(1.34,2.77,0)
+		lamp.light_color=Color("82ddce")
+		lamp.light_energy=1.5
+		lamp.omni_range=7.
+		lamp.distance_fade_enabled=true
+		lamp.distance_fade_begin=16.
+		lamp.distance_fade_length=6.
+	for side in [-1,1]:
+		barrier(p+Vector3(2*side,1.5,0),Vector3(.44,3.,.46))
+
+func rim():
+	var points=Hex.vertices(region)
+	for side in 6:
+		var start=points[side]
+		var end=points[(side+1)%6]
+		for j in 34:
+			var v=start.lerp(end,(j+.5)/34.)
+			var opening=false
+			for link in Hex.LINKS:
+				if region not in [link[0],link[1]]: continue
+				var distance=v.distance_to(link[2])
+				if distance>=link[3]: continue
+				opening=true
+				if region==link[0] and distance>link[4]:
+					crag(Vector3(v.x,0.,v.y),j)
+				break
+			if opening: continue
+			var normal=(v-Hex.center(region)).normalized()
+			var f=j+side*34
+			var base=Vector3(v.x,elevation(v.x,v.y),v.y)
+			var pos=base+Vector3(normal.x,0,normal.y)*(.96+.48*sin(f*1.67))
+			if visible_world:
+				var kind="RimeCrag"+str(j%2) if region==1 else "Stone"
+				var basis=Basis(Vector3.UP,f*2.7).scaled(Vector3(1.,1.8+.51*sin(f*.44)+.35*cos(f*.17),1.)*(2.6+.43*cos(f*1.9)))
+				batch_instance(kind,Transform3D(basis,pos),side)
+			barrier(base+Vector3.UP*2.,Vector3(2.35,8.,2.35))
+	flush_batches(78.)
+
+func flush_batches(distance):
+	for key in batches:
+		var transforms=batches[key]
+		var mesh=MultiMesh.new()
+		mesh.transform_format=MultiMesh.TRANSFORM_3D
+		mesh.mesh=key[0]
+		mesh.instance_count=transforms.size()
+		for j in transforms.size(): mesh.set_instance_transform(j,transforms[j])
+		var group=MultiMeshInstance3D.new()
+		group.multimesh=mesh
+		group.visibility_range_end=distance
+		group.visibility_range_end_margin=3.
+		add_child(group)
+	for rock in templates.values(): rock.free()
+	templates.clear()
+	batches.clear()
+
+var templates={}
+var batches={}
+func batch_instance(kind,pose,side):
+	if not templates.has(kind):
+		templates[kind]=load("res://assets/"+kind+".glb").instantiate()
+	for part in templates[kind].find_children("*","MeshInstance3D",true,false):
+		var key=[part.mesh,side]
+		var transform_local=part.transform
+		var node=part.get_parent()
+		while node and node!=templates[kind]:
+			transform_local=node.transform*transform_local
+			node=node.get_parent()
+		if not batches.has(key): batches[key]=[]
+		batches[key].append(pose*transform_local)
+
+func snowfield():
+	for i in 168:
+		if paced and i%20==0: await get_tree().process_frame
+		var x=rng.randf_range(-57.,57.)
+		var z=rng.randf_range(89.,174.)
+		if absf(x)*.866+absf(z-2*Hex.H)*.5>55. or absf(x-6.*sin(z*.12))<4.: continue
+		var point=Vector3(x,elevation(x,z)-.13,z)
+		var fir=i%6!=0
+		var scale_factor=rng.randf_range(.85,1.58) if fir else rng.randf_range(1.7,3.)
+		place(("RimeFir" if fir else "RimeCrag")+str(i%2),point,scale_factor,i*2.32)
+		var width=scale_factor*(.36 if fir else 1.8)
+		barrier(point+Vector3.UP*1.5,Vector3(width,3.,width))
+
+func tunnel():
+	var path=Hex.TRAIL
+	for i in range(1,path.size()):
+		var distance=path[i-1].distance_to(path[i])
+		for j in range(0,int(distance),2):
+			var p=path[i-1].lerp(path[i],j/distance)
+			if Hex.region(Vector3(p.x,0,p.y))!=region: continue
+			var anchor=Vector3(p.x,0,p.y)
+			if i==1 and j>2 and j%8==0: brace(anchor)
+			if visible_world and i==2 and j==6:
+				var lamp=OmniLight3D.new()
+				add_child(lamp)
+				lamp.position=anchor+Vector3(1.,2.35,0)
+				lamp.light_color=Color("f8b96d") if region==0 else Color("65c7c7")
+				lamp.omni_range=7.
+				lamp.light_energy=1.6
+			cave_roof(anchor,4.6)
+			for side in [-1,1]:
+				var v=p+Vector2(0,side*4.5) if i==2 else p+Vector2(side*(6.3 if (i==1 and j<4) or (i==3 and j>=4) else 4.5),0)
+				if near_path(v,path,3.8): continue
+				crag(Vector3(v.x,0,v.y),j)
+	if region!=2: return
+	for x in [-49,-65]:
+		for side in [-1,0,1]:
+			crag(Vector3(x+side*2.,0,-52 if x==-49 else -44),x+side)
+	# Rejoin the end of the original north gallery through two natural galleries.
+	var galleries=Hex.GALLERIES
+	for x in range(-124,-55,3):
+		if paced and x%2==0: await get_tree().process_frame
+		for z in range(-90,-32,3):
+			var p=Vector2(x,z)
+			if x> -72 and z> -71: continue
+			if z==-84 and x in [-76,-85]: continue
+			var a=Vector3(x,elevation(x,z),z)
+			if near_path(p,galleries,9.): cave_roof(a,6.1+.65*cos(x*.3))
+			if near_path(p,galleries,5.1) or p.distance_to(Vector2(-90,-81))<8.: continue
+			if near_path(p,galleries,9.5):
+				crag(a,x+z)
+				if visible_world and (x+z)%4!=0:
+					var v=Vector3(cos(z*1.14),0,sin(x*.86))
+					batch_instance("SlateBeds",Transform3D(Basis(Vector3.UP,x*.73).scaled(Vector3(1.,.88+.34*sin(z),1.)),a+v),int(x/16.))
+	flush_batches(38.)
+	for i in range(1,galleries.size()-1):
+		var point=galleries[i]
+		var pos=Vector3(point.x,elevation(point.x,point.y),point.y)
+		brace(pos)
+		if visible_world:
+			var glow=OmniLight3D.new()
+			add_child(glow)
+			glow.position=pos+Vector3.UP*2.6
+			glow.light_color=Color("79bbb6")
+			glow.omni_range=12.
+			glow.light_energy=.68
+			glow.distance_fade_enabled=true
+			glow.distance_fade_begin=18.
+			glow.distance_fade_length=8.
+		if i%2:
+			place("OreCart",pos+Vector3.RIGHT*3.,1.,.73*i)
+			barrier(pos+Vector3(3,.6,0),Vector3(1.35,1.2,1.5))
+
+func near_path(v,path,width):
+	for i in range(1,path.size()):
+		if Geometry2D.get_closest_point_to_segment(v,path[i-1],path[i]).distance_to(v)<width: return true
+	return false
+
+func crag(p,i):
+	var rock=place("Stone",p,2.95+.19*sin(i),i*1.42)
+	if rock: rock.scale*=Vector3(.69,2.6,.69)
+	barrier(p+Vector3.UP*2.,Vector3(3.35,6.,3.35))
+
+func cave_roof(p,h):
+	var roof=place("Stone",p+Vector3.UP*h,3.8,p.z*.33)
+	if roof: roof.scale*=Vector3(1.9,.31,1.95)
+	barrier(p+Vector3.UP*h,Vector3(5.,1.,5.))

@@ -759,13 +759,15 @@ func _draw():
 			diamond(Vector2(50,682),5,Color("67e8b3") if online else GOLD)
 			txt("Serwer lokalny  •  "+("online" if online else "łączenie…"),65,687,14,DIM)
 			txt("v 0.7.0",350,687,14,GOLD)
-	if active and not stats.is_empty() and mode in ["hud","chat"]: hud()
+	if active and not stats.is_empty() and mode in ["hud","chat"]:
+		hud()
+		region_title()
 	if mode not in ["home","hud","chat"]:
 		draw_rect(Rect2(0,0,1280,720),Color(0,.02,.05,.52))
 		if mode in ["bag","hero"]: panel(132,83,1016,554,Color("071722f9"))
 		else: panel(245,83,790,554,Color("071722f9"))
 		draw_line(Vector2(340,155),Vector2(940,155),Color("997647"))
-		txt({"passives":"Umiejętności pasywne","storage":"Magazyn poczty","bestiary":"Bestiariusz","trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":"Dolina Mgieł","quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
+		txt({"passives":"Umiejętności pasywne","storage":"Magazyn poczty","bestiary":"Bestiariusz","trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":Hex.CELLS[Hex.region(hero)].title,"quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
 		match mode:
 			"trades": draw_trades()
 			"storage": storage.paint()
@@ -818,55 +820,92 @@ func _draw():
 
 	if active and not stats.is_empty() and mode not in ["offline","connecting","chat"] and not confirm: strips()
 
-func radar(p,r,zoom):
-	draw_circle(p,r+2,GOLD)
-	draw_circle(p,r,Color("112f32ed"))
-	draw_arc(p,r-6,0,TAU,64,Color("7e9279"),1,true)
-	draw_line(p+Vector2(0,44)*zoom,p+Vector2(0,64)*zoom,Color("79959e"),6*zoom)
-	draw_circle(p+Vector2(0,68)*zoom,15*zoom,Color("7795a9"))
-	for tree in root.terrain.trees:
-		var at=Vector2(tree.position.x,tree.position.z)*zoom
-		if at.length()<r-5: draw_circle(p+at,zoom*1.35,Color("cee9f3") if tree.position.z>48 else Color("305747"))
-	draw_circle(p+Vector2(19,3)*zoom,zoom*5.7,Color("498899"))
-	if pin!=null: diamond(p+pin*zoom,6,Color("fff1a8"))
+const Hex=preload("res://scripts/hex.gd")
+var visited=0
+var arrival=-10000
 
-	for dz in range(5,35):
-		var water=p+Vector2(23.+sin(dz*.46),dz)*zoom
-		if water.distance_to(p)<r-4: draw_circle(water,maxf(1.,zoom*1.1),Color("498899"))
-	draw_line(p+Vector2(-6,0)*zoom,p+Vector2(-49,0)*zoom,Color("916f47"),maxf(2.,zoom))
-	draw_line(p+Vector2(-49,-21)*zoom,p+Vector2(-49,29)*zoom,Color("916f47"),maxf(2.,zoom))
-	for branch in [Vector2(-49,-23),Vector2(-34,-15),Vector2(-49,-10.55)]:
-		draw_line(p+Vector2(-49,-15)*zoom,p+branch*zoom,Color("79bbb6"),maxf(2.,zoom))
-	for j in range(-48,49):
-		var spot=p+Vector2(0,j)*zoom
-		if spot.distance_to(p)<r-8: draw_circle(spot,3,Color("916f47"))
-	if stats.chapter<6:
-		var goal=[R.POS[3] if stats.delivery else R.POS[0],Vector3(0,0,-25),R.POS[1],Vector3(0,0,20),Vector3(0,0,-41),R.POS[0]][stats.chapter]
-		draw_arc(p+Vector2(goal.x,goal.z)*zoom,8,0,TAU,24,Color("ffdc6b"),2,true)
-	for pos in R.POS: diamond(p+Vector2(pos.x,pos.z)*zoom,4,GOLD)
+func region_title():
+	var id=Hex.region(hero)
+	var stamp=Time.get_ticks_msec()
+	if id!=visited:
+		var pos=Vector2(hero.x,hero.z)
+		if pos.distance_to(Hex.center(visited))-pos.distance_to(Hex.center(id))>2.:
+			visited=id
+			arrival=stamp
+	var time=(stamp-arrival)*.001
+	if time<3.6:
+		var alpha=smoothstep(0.,.55,time)*(1.-smoothstep(2.2,3.6,time))
+		txt(Hex.CELLS[visited].title.to_upper(),1,106,28,Color(0,0,0,alpha),1280,true)
+		txt(Hex.CELLS[visited].title.to_upper(),0,104,28,Color(GOLD,alpha),1280,true)
+
+func atlas(active):
+	var bounds=Hex.bounds()
+	var scale_px=minf(192./bounds.size.x,258./bounds.size.y)
+	var origin=Vector2(351,302)-bounds.get_center()*scale_px
+	for i in Hex.CELLS.size():
+		var points=Hex.vertices(i)
+		for j in points.size(): points[j]=origin+points[j]*scale_px
+		draw_colored_polygon(points,Hex.CELLS[i].color)
+		points.append(points[0])
+		draw_polyline(points,DIM,1.,true)
+		var c=origin+Hex.center(i)*scale_px
+		for j in 3:
+			var summit=c+Vector2((j-1)*15,-15-6*sin(j*2.))
+			draw_colored_polygon(PackedVector2Array([summit,summit+Vector2(-11,12),summit+Vector2(12,12)]),Color(WHITE,.28))
+		var words=Hex.CELLS[i].title.split(" ")
+		for j in words.size(): txt(words[j],c.x-52,c.y+11+j*14,12,WHITE,104,true)
+	var outline=Hex.vertices(active)
+	for j in outline.size(): outline[j]=origin+outline[j]*scale_px
+	outline.append(outline[0])
+	draw_polyline(outline,GOLD,2.,true)
+	for link in Hex.LINKS: diamond(origin+link[2]*scale_px,5,GOLD)
+	return [origin,scale_px]
+
+func radar(origin,r,zoom):
+	var id=Hex.region(hero)
+	var p=origin-Hex.center(id)*zoom
+	draw_circle(origin,r+2,GOLD)
+	draw_circle(origin,r,Color("112f32ed"))
+	var outline=Hex.vertices(id)
+	for j in outline.size(): outline[j]=p+outline[j]*zoom
+	draw_colored_polygon(outline,Hex.CELLS[id].color.darkened(.24))
+	outline.append(outline[0])
+	draw_polyline(outline,Color("7e9279"),1.,true)
+	for link in Hex.LINKS:
+		if id in [link[0],link[1]]: diamond(p+link[2]*zoom,5,GOLD)
+	if pin!=null and (p+pin*zoom).distance_to(origin)<r: diamond(p+pin*zoom,6,Color("fff1a8"))
+	for tree in root.terrain.trees:
+		var at=p+Vector2(tree.position.x,tree.position.z)*zoom
+		if at.distance_to(origin)<r-5: draw_circle(at,zoom*1.35,Color("cee9f3") if tree.position.z>48 else Color("305747"))
+	if id==0:
+		valley_map(p,r,zoom)
+		var depot=p+Vector2(T.DEPOT.x,T.DEPOT.z)*zoom
+		diamond(depot,5,Color("ffcd75"))
+		if r>100:
+			txt("Magazyn poczty",depot.x-133,depot.y+6,14,GOLD)
+			for i in 5: txt(R.PEOPLE[i],275,452+i*21,13,GOLD)
+	elif id==1:
+		draw_line(p+Vector2(0,59)*zoom,p+Vector2(0,84)*zoom,Color("79959e"),6*zoom)
+		draw_circle(p+Vector2(0,70)*zoom,13*zoom,Color("7795a9"))
+	elif id==2:
+		var path=[Hex.LINKS[1][2]]+Hex.TRAIL.slice(2)+Hex.GALLERIES
+		for j in range(1,path.size()): draw_line(p+path[j-1]*zoom,p+path[j]*zoom,Color("887772"),5*zoom)
+		draw_line(p+Vector2(-65,-59)*zoom,p+Vector2(-49,-59)*zoom,Color("79bbb6"),4*zoom)
 	for m in mobs:
 		if m.hp>0 and hero.distance_to(m.p)<13: draw_circle(p+Vector2(m.p.x,m.p.z)*zoom,3,Color("ff7662"))
-	diamond(p+Vector2(0,-41)*zoom,5,Color("ad88ff"))
-	for side in [-1,1]:
-		for z in [-9,0,9]:
-			draw_rect(Rect2(p+Vector2(side*9,z)*zoom-Vector2(2,2)*zoom,Vector2(4,4)*zoom),Color("b66b4c"))
 	var here=p+Vector2(hero.x,hero.z)*zoom
 	var dir=Vector2.UP.rotated(-yaw)
+	draw_circle(here,7,Color("06222d"))
 	draw_line(here,here+dir*13,WHITE,3)
 	diamond(here,5,Color("5af9df"))
 	for direction in [Vector2.LEFT,Vector2.RIGHT,Vector2.DOWN]:
-		var place=p+direction*(r-12)
+		var place=origin+direction*(r-12)
 		if direction==Vector2.DOWN: place.x+=22
 		txt("W" if direction.x<0 else ("E" if direction.x>0 else "S"),place.x-5,place.y+5,12,GOLD)
-	txt("N",p.x-6,p.y-r+18,14,GOLD)
-	var depot=p+Vector2(T.DEPOT.x,T.DEPOT.z)*zoom
-	diamond(depot,5,Color("ffcd75"))
+	txt("N",origin.x-6,origin.y-r+18,14,GOLD)
 	if r>100:
-		txt("Magazyn poczty",depot.x-133,depot.y+6,14,GOLD)
-		txt("Północ • ruiny",278,220,15)
-		txt("Zachód • kopalnia",278,245,15)
-		txt("Wschód • łowiska",278,270,15)
-		txt("Południe • Kotlina Szadzi",278,295,15)
+		var layout=atlas(id)
+		var marked={}
 		var tracked=tracking()
 		if tracked:
 			draw_tracking(tracked,true)
@@ -874,12 +913,41 @@ func radar(p,r,zoom):
 				if track_count(tracked,k)>=tracked.needs[k]: continue
 				for sector in known_regions(k):
 					var coords=sector.split(",")
-					var center=p+Vector2(float(coords[0]),float(coords[1]))*12.*zoom
+					var world_pos=Vector2(float(coords[0]),float(coords[1]))*12.
+					var source_id=Hex.region(Vector3(world_pos.x,0,world_pos.y))
+					if source_id!=id:
+						if not marked.has(source_id):
+							marked[source_id]=true
+							var dot=layout[0]+Hex.center(source_id)*layout[1]+Vector2(0,-19)
+							diamond(dot,7,Color("ffd873"))
+						continue
+					var center=p+world_pos*zoom
+					if center.distance_to(origin)>r: continue
 					draw_circle(center,8.5*zoom,Color("ffd87330"))
 					draw_arc(center,8.5*zoom,0,TAU,36,GOLD,1.5,true)
 					if k<0: portrait(center,9,R.FOES[-k-1])
 					else: icon(k,center-Vector2(10,10),20)
-		for i in 5: txt(R.PEOPLE[i],275,308+i*28,13,GOLD)
+
+func valley_map(p,r,zoom):
+	draw_circle(p+Vector2(19,3)*zoom,zoom*5.7,Color("498899"))
+
+
+	for dz in range(5,35):
+		var water=p+Vector2(23.+sin(dz*.46),dz)*zoom
+		if water.distance_to(p)<r-4: draw_circle(water,maxf(1.,zoom*1.1),Color("498899"))
+	draw_line(p+Vector2(-6,0)*zoom,p+Vector2(-49,0)*zoom,Color("916f47"),maxf(2.,zoom))
+	draw_line(p+Vector2(-49,-33)*zoom,p+Vector2(-49,29)*zoom,Color("916f47"),maxf(2.,zoom))
+	for j in range(-48,49):
+		var spot=p+Vector2(0,j)*zoom
+		if spot.distance_to(p)<r-8: draw_circle(spot,3,Color("916f47"))
+	if stats.chapter<6:
+		var goal=[R.POS[3] if stats.delivery else R.POS[0],Vector3(0,0,-25),R.POS[1],Vector3(0,0,20),Vector3(0,0,-41),R.POS[0]][stats.chapter]
+		draw_arc(p+Vector2(goal.x,goal.z)*zoom,8,0,TAU,24,Color("ffdc6b"),2,true)
+	for pos in R.POS: diamond(p+Vector2(pos.x,pos.z)*zoom,4,GOLD)
+	diamond(p+Vector2(0,-41)*zoom,5,Color("ad88ff"))
+	for side in [-1,1]:
+		for z in [-9,0,9]:
+			draw_rect(Rect2(p+Vector2(side*9,z)*zoom-Vector2(2,2)*zoom,Vector2(4,4)*zoom),Color("b66b4c"))
 
 func meter(x,y,w,h,amount,col,title):
 	draw_rect(Rect2(x,y,w,h),Color("030d14"))
@@ -1124,11 +1192,11 @@ func slot(i):
 	if i<stats.bag.size():
 		if stats.bag.size()>30: return Vector2(605+65*(i%7),155+64*(i/7))
 		return Vector2(635+78*(i%6),176+73*(i/6))
-	i+=30-stats.bag.size()
-	if i==41: return Vector2(408,467)
-	if i in [30,32]: return Vector2(248+40*(i-30),467)
-	var left=[33,31,34,36,35]
-	var right=[39,40,37,38]
+	i-=stats.bag.size()
+	if i==11: return Vector2(408,467)
+	if i in [0,2]: return Vector2(248+40*i,467)
+	var left=[3,1,4,6,5]
+	var right=[9,10,7,8]
 	return Vector2(161,176+73*left.find(i)) if i in left else Vector2(492,176+73*right.find(i))
 
 const GHOST=[1,2,9,10,11,12,13,14,15,16,4,78]
@@ -1347,7 +1415,8 @@ func _input(e):
 			return
 	if mode=="map" and e is InputEventMouseButton and e.pressed and e.button_index in [1,2]:
 		var point=(get_local_mouse_position()-Vector2(640,354))/2.06
-		if point.x>=-58 and point.x<=48 and (point.abs().y<=48 or (point.y>48 and point.y<82 and abs(point.x)<16)):
+		point+=Hex.center(Hex.region(hero))
+		if Geometry2D.is_point_in_polygon(point,Hex.vertices(Hex.region(hero))):
 			pin=point if e.button_index==1 else null
 	if e is InputEventKey and e.keycode==KEY_ALT and mode=="hud":
 		cursor=e.pressed
@@ -2180,9 +2249,14 @@ func stock_changed(before,after):
 	if msg: notify(msg)
 	var entry=config.get_value("tracking",selected,[])
 	if not entry or entry[0]!="finish" or after.smith_seq==before.smith_seq: return
+	# A worn satchel can grow in the same snapshot as the rank change.
+	var old_items=before.bag+before.gear
 	var items=after.bag+after.gear
 	for i in items.size():
-		if items[i]==entry[1] and before.ranks[i]==entry[2] and after.ranks[i]==entry[2]+1 and (before.bag+before.gear)[i]==items[i]:
+		if items[i]!=entry[1] or after.ranks[i]!=entry[2]+1: continue
+		var previous=i if i<after.bag.size() else i-after.bag.size()+before.bag.size()
+		if previous>=old_items.size() or (i<after.bag.size() and i>=before.bag.size()): continue
+		if old_items[previous]==items[i] and before.ranks[previous]==entry[2]:
 			clear_tracking()
 			break
 

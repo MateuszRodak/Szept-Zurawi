@@ -1,13 +1,17 @@
 extends RefCounted
 var grid=AStarGrid2D.new()
 var obstacles=[]
+var sectors={}
+
+func bucket(point):
+	return Vector2i((point/8.).floor())
 var village=PackedVector2Array([Vector2(-12,-11),Vector2(-4,-14),Vector2(4,-14),Vector2(12,-11),Vector2(12,11),Vector2(4,14),Vector2(-4,14),Vector2(-12,11)])
 
 func safe(p):
 	return Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),village)
 
 func _init():
-	grid.region=Rect2i(-58,-48,107,132)
+	grid.region=Rect2i(preload("res://scripts/hex.gd").bounds().grow(2.))
 	grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.update()
 	for x in range(-13,14):
@@ -18,6 +22,13 @@ func add_box(pos,size):
 	if size.x>100: return
 	var box=Rect2(Vector2(pos.x-size.x*.5,pos.z-size.z*.5),Vector2(size.x,size.z))
 	obstacles.append(box)
+	var first=bucket(box.position)
+	var last=bucket(box.end)
+	for x in range(first.x,last.x+1):
+		for z in range(first.y,last.y+1):
+			var key=Vector2i(x,z)
+			if not sectors.has(key): sectors[key]=[]
+			sectors[key].append(box)
 	box=box.grow(.46)
 	for x in range(ceili(box.position.x),floori(box.end.x)+1):
 		for z in range(ceili(box.position.y),floori(box.end.y)+1):
@@ -26,7 +37,14 @@ func add_box(pos,size):
 func clear(a,b,padding=0.):
 	var p=Vector2(a.x,a.z)
 	var q=Vector2(b.x,b.z)
-	for rect in obstacles:
+	var bounds=Rect2(p,q-p).abs().grow(padding+.01)
+	var first=bucket(bounds.position)
+	var last=bucket(bounds.end)
+	var close=[]
+	for x in range(first.x,last.x+1):
+		for z in range(first.y,last.y+1):
+			close.append_array(sectors.get(Vector2i(x,z),[]))
+	for rect in close:
 		if not rect.grow(padding).intersects(Rect2(p,q-p).abs().grow(.01)): continue
 		var r=rect.grow(padding)
 		if r.has_point(p) or r.has_point(q): return false

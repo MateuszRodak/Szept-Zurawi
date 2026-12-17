@@ -18,7 +18,10 @@ var assists=[]
 var senses=[]
 var leg=0
 # Walk both faces via the timber-framed junction, returning by the haul road.
-const PATROL=[Vector3(-49,0,-22.6),Vector3(-49,0,-15),Vector3(-42,0,-15),
+const Hex=preload("res://scripts/hex.gd")
+var sleeping={}
+const PATROL=[Vector3(-49,0,-22.6),Vector3(-49,0,-37),Vector3(-69,0,-37),
+	Vector3(-49,0,-37),Vector3(-49,0,-22.6),Vector3(-49,0,-15),Vector3(-42,0,-15),
 	Vector3(-34.8,0,-15),Vector3(-42,0,-15),Vector3(-49,0,-15),Vector3(-49,0,-12.1),Vector3(-49,0,-15)]
 
 func _init():
@@ -26,6 +29,7 @@ func _init():
 		var k=i/5 if i<12 else mini(5,i-9)
 		var point=[Vector2(0,-25),Vector2(-10,-24),Vector2(10,-25),Vector2(-15,-34),Vector2(13,-35),Vector2(0,20),Vector2(-10,26),Vector2(11,26),Vector2(-5,36),Vector2(7,39),Vector2(-4,-42),Vector2(6,-43),Vector2(-49,-16),Vector2(-26,31),Vector2(-6,64),Vector2(7,74)][i]
 		var p=Vector3(point.x,0,point.y)
+		if k==3: p+=Hex.SHIFT
 		mobs.append({"kind":k,"p":p,"home":p,"hp":HP[k],"max":HP[k],"yaw":0.,"walk":false,"wind":0.,"recover":0.,"move_id":-1,"serial":0,"zone":[],"guard":false,"hit":0.,"fade":0.})
 		assists.append({})
 		senses.append({"lost":0.,"heal":0.,"timer":0.,"target":0,"return":false,"respawn":0.,"alert":0.,"retreat":0.,"used":false,"holds":0.,"idle":0.})
@@ -365,7 +369,24 @@ func tick(dt,actors):
 			u.rest=.35
 		elif u.rest<=0: u.sp+=dt*11
 		u.sp=clampf(u.sp,0,100)
+	var awake={}
+	for actor in actors.values():
+		for region in Hex.nearby(actor.position,12.): awake[region]=true
 	for i in mobs.size():
+		if not awake.has(Hex.region(mobs[i].home)):
+			if not sleeping.has(i): sleeping[i]=now
+			continue
+		if sleeping.has(i):
+			var elapsed=now-sleeping[i]
+			sleeping.erase(i)
+			var ai=senses[i]
+			ai.respawn-=elapsed
+			ai.target=0
+			mobs[i].fade=maxf(0,mobs[i].fade-elapsed)
+			mobs[i].recover=maxf(0,mobs[i].recover-elapsed)
+			if mobs[i].wind>0 and elapsed>=mobs[i].wind:
+				mobs[i].zone=[]
+				mobs[i].wind=0.
 		brain(i,dt,actors)
 		var target=senses[i].target
 		if users.has(target): users[target].peace=5.+dt
@@ -486,8 +507,8 @@ func brain(i,dt,actors):
 				m.hp=mini(m.max,m.hp+int(ai.heal))
 				ai.heal-=int(ai.heal)
 			if k==3:
-				if m.p.distance_to(PATROL[leg])<.36: leg=(leg+1)%PATROL.size()
-				goal=PATROL[leg]
+				if m.p.distance_to((PATROL[leg]+Hex.SHIFT))<.36: leg=(leg+1)%PATROL.size()
+				goal=(PATROL[leg]+Hex.SHIFT)
 				speed=1.64
 			elif k==5:
 				goal=m.home+Vector3(3.2*sin(now*.34+i),0,2.8*cos(now*.34+i))
@@ -532,6 +553,7 @@ func brain(i,dt,actors):
 			if m.wind>0: return
 	if goal.distance_to(m.p)<.09: return
 	var next=routes.step(m.p,goal,dt*speed)
+	if k==5 and Hex.region(next)!=1: return
 	if k==3 and not Threat.deep(next):
 		ai["return"]=true
 		return

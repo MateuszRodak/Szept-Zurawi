@@ -25,11 +25,15 @@ const ENGAGE=[2.24,3.55,3.32,2.17,2.92,2.55,2.65,2.83,3.75,2.4,3.65,2.65,2.65,4.
 const SNOW_MOVES=[15,16,17]
 const BEAR_MOVES=[12,13,14]
 const MINE_MOVES=[9,10,11]
+const Hex=preload("res://scripts/hex.gd")
 const THRESHOLD=-10.55
 static func workings():
-	return PackedVector2Array([Vector2(-54,THRESHOLD),Vector2(-45,THRESHOLD),
+	var points=PackedVector2Array([Vector2(-54,THRESHOLD),Vector2(-45,THRESHOLD),
 		Vector2(-45,-12.1),Vector2(-32.6,-12.1),Vector2(-32.6,-17.9),
-		Vector2(-45,-17.9),Vector2(-45,-25),Vector2(-54,-25)])
+		Vector2(-45,-17.9),Vector2(-45,-41.5),Vector2(-74,-41.5),
+		Vector2(-74,-32.6),Vector2(-54,-32.6)])
+	for j in points.size(): points[j]+=Vector2(Hex.SHIFT.x,Hex.SHIFT.z)
+	return points
 
 static func deep(p):
 	return Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),workings())
@@ -118,7 +122,7 @@ func _ready():
 
 func vertex(st,p,terrain,color):
 	st.set_color(color)
-	var clearance=.16 if absf(p.x+49.)<1.2 and p.y< -5. and p.y> -26. else .049
+	var clearance=.16 if absf(p.x+65.)<1.2 and p.y< -49. and p.y> -70. else .049
 	st.add_vertex(Vector3(p.x,terrain.elevation(p.x,p.y)+clearance,p.y))
 
 func triangle(st,a,b,c,terrain,color):

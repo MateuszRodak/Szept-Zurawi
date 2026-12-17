@@ -12,6 +12,7 @@ var trail
 var drawn=0.
 var worn=PackedByteArray()
 var amulet: Node3D
+var pouch: Node3D
 
 func spawn(id: int, state: Array, local: bool):
 	goal = state
@@ -216,6 +217,12 @@ func _process(delta):
 
 func dress(gear):
 	worn=gear
+	if 78 in gear and not pouch:
+		pouch=load(Gear.file(78,"glb")).instantiate()
+		socket("Hips",Vector3(.158,.948,.166)).add_child(pouch)
+		pouch.scale=Vector3.ONE*.32
+		pouch.rotation.y=.4
+	if pouch: pouch.visible=78 in gear
 	if 39 in gear and not amulet:
 		amulet=load("res://assets/items/i39.glb").instantiate()
 		socket("Chest",Vector3(0,1.193,.175)).add_child(amulet)

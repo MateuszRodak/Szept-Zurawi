@@ -2,7 +2,7 @@ extends Node3D
 const Motor = preload("res://scripts/motor.gd")
 const Avatar = preload("res://scripts/avatar.gd")
 const View = preload("res://scripts/view.gd")
-const Terrain = preload("res://scripts/terrain.gd")
+const Terrain = preload("res://scripts/regions.gd")
 var terrain: Node3D
 var args := OS.get_cmdline_user_args()
 var view: View
@@ -73,6 +73,7 @@ func _ready():
 		hud.root=self
 		hud.probe=testing
 		layer.add_child(hud)
+		beasts.resize(realm.mobs.size())
 		populate()
 		ambience=preload("res://scripts/atmosphere.gd").new()
 		add_child(ambience)
@@ -127,8 +128,20 @@ func join(id):
 		realm.users[id].kit[3]=64
 		realm.senses[0].timer=8.
 		realm.mobs[0].hp=1
+	elif testing and "--satchel" in args:
+		var user=realm.users[id]
+		user.xp=480
+		user.chapter=4
+		realm.recalc(user)
+		realm.give(user,78)
+		user.ranks[user.bag.find(78)]=9
+	elif testing and "--hex-return" in args:
+		body.position=Vector3(-92,0,-80)
+	elif testing and "--tunnel" in args:
+		body.position=Vector3(-49,.1,-7.)
 	elif testing and "--haunt" in args:
-		body.position=Vector3(-49,.1,-9.6)
+		body.position=Vector3(-65,.1,-53.6)
+		realm.leg=10
 		realm.users[id].bestiary[2]=250
 		realm.users[id].chapter=4
 	elif testing and "--provisions" in args:
@@ -209,7 +222,7 @@ func join(id):
 		realm.give(u,17)
 		realm.give(u,18,3)
 	elif testing and "--living" in args:
-		body.position=Vector3(-35.1,.1,-15)
+		body.position=Vector3(-35.1,.1,-15)+Realm.Hex.SHIFT
 		if "--pine" in args: body.position=Vector3(-17,.1,12.25)
 		if "--seam" in args:
 			for n in realm.groups[3]:
@@ -314,7 +327,7 @@ func pack_state(packet:PackedByteArray):
 	for n in private_state.get("patches",{}):
 		var point=private_state.patches[n]
 		hud.source_list[n][1]=point
-		terrain.sources[n][0].position=point
+		terrain.patch(n,point)
 
 @rpc("authority","call_remote","unreliable_ordered",2)
 func snapshot(packet: PackedByteArray):
@@ -326,6 +339,11 @@ func snapshot(packet: PackedByteArray):
 	var mobs=decoded[2]
 	if server:
 		return
+	var local_id=multiplayer.get_unique_id()
+	if states.has(local_id):
+		var focus=states[local_id][0]
+		for id in states.keys():
+			if id!=local_id and states[id][0].distance_squared_to(focus)>70.*70.: states.erase(id)
 	for id in visuals.keys():
 		if not states.has(id):
 			visuals[id].queue_free()
@@ -348,6 +366,13 @@ func snapshot(packet: PackedByteArray):
 func _physics_process(delta):
 	clock += 1
 	if server:
+		if testing and "--hex-return" in args and actors.size():
+			var actor=actors.values()[0]
+			if not actor.has_meta("arrival"): actor.set_meta("arrival",clock)
+			var age=clock-actor.get_meta("arrival")
+			if age==240: actor.position=Vector3(0,2,122)
+			if age==520: actor.position=Vector3(0,.1,4)
+		terrain.server_presence(actors)
 		realm.tick(delta,actors)
 		terrain.refresh_sites(realm.depleted.keys())
 		var states := {}
@@ -387,9 +412,12 @@ func _physics_process(delta):
 	var me := multiplayer.get_unique_id()
 	if not hud.active or not visuals.has(me):
 		return
-	terrain.observer=visuals[me]
+	terrain.stream(visuals[me])
 	view.follow(visuals[me].position)
 	var move: Vector2 = view.direction()
+	if testing and "--tunnel" in args:
+		if stage==1 or stage==3: move=Vector2.UP
+		if stage==2: move=Vector2.LEFT
 	if testing and "--haunt" in args and stage==1: move=Vector2.UP
 	if testing and "--winter" in args and stage==1: move=Vector2.DOWN
 	if testing and probe_side: move=Vector2.RIGHT
@@ -507,6 +535,7 @@ func report(event):
 	else:
 		if hud.target<0: hud.target=event[2]
 		hud.sound("hit",[.82,1.,1.32,.68,.65,.92][hud.mobs[event[2]].kind if event[2]<hud.mobs.size() else 1])
+		if not is_instance_valid(beasts[event[2]]): return
 		burst(beasts[event[2]].position+Vector3.UP,Color("ffd982") if event[4] else Color("fff5d5"))
 		var tag=label3(beasts[event[2]],str(event[3])+(" !" if event[4] else ""),2.5)
 		tag.modulate=Color.ORANGE if event[4] else Color.WHITE
@@ -527,9 +556,10 @@ func label3(parent,title,height):
 	return tag
 
 func populate():
+	villagers.clear()
 	for i in 5:
 		var model=load("res://assets/"+Realm.NPC[i]+".glb").instantiate()
-		add_child(model)
+		terrain.chunks[0].add_child(model)
 		model.position=Realm.POS[i]
 		model.rotation.y=atan2(-model.position.x,4-model.position.z)
 		model.set_meta("tag",label3(model,Realm.PEOPLE[i],2.42))
@@ -544,42 +574,43 @@ func populate():
 			badges.append(badge)
 		model.set_meta("orders",badges)
 		villagers.append(model)
-	for m in realm.mobs:
-		var model=load("res://assets/"+Realm.FOES[m.kind]+".glb").instantiate()
-		add_child(model)
-		model.position=m.home
-		model.set_meta("tag",label3(model,"",2.8))
-		if m.kind==5:
-			model.scale*=.86
-			var lance=preload("res://assets/RimeSilver.glb").instantiate()
-			add_child(lance)
-			lance.visible=false
-			model.set_meta("ice",lance)
-		if m.kind==1: model.scale*=.83
-		if m.kind==0: model.scale*=.79
-		if m.kind in [1,2]:
-			var rig=model.find_children("*","Skeleton3D",true,false)[0]
-			var joint=BoneAttachment3D.new()
-			rig.add_child(joint)
-			joint.bone_name="ForeR"
-			var weapon=load(Realm.C.file(8 if m.kind==1 else 6,"glb")).instantiate()
-			joint.add_child(weapon)
-			weapon.position.y=.221
-			weapon.rotation.x=.37
-			weapon.scale*=.78
-		var bar=label3(model,"━━━━━━",2.51)
-		bar.modulate=Color("f86d62")
-		bar.font_size=29
-		model.set_meta("bar",bar)
-		var player=model.find_child("AnimationPlayer",true,false)
-		model.set_meta("anim",player)
-		for anim in ["Walk","Idle","Guard"]:
-			player.get_animation(anim).loop_mode=Animation.LOOP_LINEAR
-		var area=Realm.Threat.new()
-		add_child(area)
-		model.set_meta("area",area)
-		beasts.append(model)
-	for item in beasts+villagers: item.visible=false
+	for item in villagers: item.visible=false
+
+func creature(m,chunk):
+	var model=load("res://assets/"+Realm.FOES[m.kind]+".glb").instantiate()
+	chunk.add_child(model)
+	model.position=m.home
+	model.set_meta("tag",label3(model,"",2.8))
+	if m.kind==5:
+		model.scale*=.86
+		var lance=load("res://assets/RimeSilver.glb").instantiate()
+		chunk.add_child(lance)
+		lance.visible=false
+		model.set_meta("ice",lance)
+	if m.kind==1: model.scale*=.83
+	if m.kind==0: model.scale*=.79
+	if m.kind in [1,2]:
+		var rig=model.find_children("*","Skeleton3D",true,false)[0]
+		var joint=BoneAttachment3D.new()
+		rig.add_child(joint)
+		joint.bone_name="ForeR"
+		var weapon=load(Realm.C.file(8 if m.kind==1 else 6,"glb")).instantiate()
+		joint.add_child(weapon)
+		weapon.position.y=.221
+		weapon.rotation.x=.37
+		weapon.scale*=.78
+	var bar=label3(model,"━━━━━━",2.51)
+	bar.modulate=Color("f86d62")
+	bar.font_size=29
+	model.set_meta("bar",bar)
+	var player=model.find_child("AnimationPlayer",true,false)
+	model.set_meta("anim",player)
+	for anim in ["Walk","Idle","Guard"]:
+		player.get_animation(anim).loop_mode=Animation.LOOP_LINEAR
+	var area=Realm.Threat.new()
+	chunk.add_child(area)
+	model.set_meta("area",area)
+	return model
 
 func mine_effect(point):
 	hud.sound("ore",randf_range(.9,1.12))
@@ -614,7 +645,9 @@ func update_realm(s,mobs):
 	hud.npc=-1
 	var t=Time.get_ticks_msec()*.001
 	var nearest=2.85
-	for i in 5:
+	var village=terrain.chunks.has(0) and not terrain.asleep.has(0)
+	if village and not is_instance_valid(villagers[0]): populate()
+	for i in (5 if village else 0):
 		var n=villagers[i]
 		n.visible=true
 		var close=n.position.distance_to(me.position)<2.9
@@ -641,6 +674,9 @@ func update_realm(s,mobs):
 	if hud.mode in ["talk","shop","sale","forge"] and hud.npc<0: hud.show_page("hud")
 	for i in mobs.size():
 		var m=mobs[i]
+		var region=Realm.Hex.region(m.home)
+		if not terrain.chunks.has(region) or terrain.asleep.has(region): continue
+		if not is_instance_valid(beasts[i]): beasts[i]=creature(m,terrain.chunks[region])
 		var n=beasts[i]
 		if not m.hp and n.get_meta("alive",true): burst(n.position+Vector3.UP,Color("91e2c9"))
 		n.set_meta("alive",m.hp>0)
@@ -758,6 +794,60 @@ func gallery():
 		print("RETURN ",hud.mode," ",hud.online)
 		get_tree().quit(0 if hud.mode=="home" and hud.online else 1)
 		return
+	if "--satchel" in args:
+		hud.play()
+		await get_tree().create_timer(1.).timeout
+		hud.show_page("bag")
+		var e=InputEventMouseButton.new()
+		e.button_index=1
+		e.pressed=true
+		e.double_click=true
+		e.position=hud.slot(hud.stats.bag.find(78))+Vector2.ONE*30.
+		hud._input(e)
+		await photo("satchel_full")
+		assert(hud.stats.bag.size()==42 and hud.stats.gear.back()==78)
+		e.position=hud.slot(53)+Vector2.ONE*30.
+		hud._input(e)
+		await photo("satchel_empty")
+		assert(hud.stats.bag.size()==30 and hud.stats.ranks[hud.stats.bag.find(78)]==9)
+		print("PASS satchel equip and remove")
+		get_tree().quit()
+		return
+	if "--hex-return" in args:
+		hud.play()
+		await get_tree().create_timer(1.7).timeout
+		assert(terrain.asleep.has(0))
+		terrain.asleep[0]-=19000
+		await photo("deep_gallery")
+		assert(not terrain.chunks.has(0))
+		while hud.hero.z<115: await get_tree().process_frame
+		await get_tree().create_timer(1.).timeout
+		await photo("ice_woods")
+		while hud.hero.z>8: await get_tree().process_frame
+		await photo("valley_return")
+		assert(terrain.chunks[0].is_inside_tree() and is_instance_valid(villagers[0]))
+		print("PASS three regions and released valley reload")
+		get_tree().quit()
+		return
+	if "--tunnel" in args:
+		hud.play()
+		view.pitch=-.22
+		view.zoom=3.
+		await get_tree().create_timer(1.).timeout
+		stage=1
+		while hud.hero.z> -47.7: await get_tree().process_frame
+		view.yaw=PI/2.
+		stage=2
+		while hud.hero.x> -64.7: await get_tree().process_frame
+		view.yaw=0.
+		stage=3
+		while hud.hero.z> -54.: await get_tree().process_frame
+		stage=0
+		await photo("tunnel_exit")
+		assert(terrain.asleep.has(0) or not terrain.chunks.has(0) or hud.hero.distance_to(Vector3(-49,0,-33))<30.)
+		print("PASS tunnel ",hud.hero)
+		get_tree().quit()
+		return
 	if "--sigils" in args:
 		hud.play()
 		await get_tree().create_timer(1.3).timeout
@@ -831,7 +921,7 @@ func gallery():
 		await photo("mine_sill")
 		assert(hud.stats.hp==hud.stats.maxhp)
 		stage=1
-		while hud.hero.z> -14: await get_tree().process_frame
+		while hud.hero.z> -58: await get_tree().process_frame
 		stage=2
 		await photo("mine_deep")
 		while hud.mobs[12].wind<.6: await get_tree().process_frame
