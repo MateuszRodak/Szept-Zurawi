@@ -73,8 +73,6 @@ func build(render: bool,id=0):
 		valley_trails()
 		return
 	if render: add_child(load("res://scripts/village_fx.gd").new())
-	place("Lapidary",Vector3(6,0,4),1,PI/2)
-	barrier(Vector3(6,.5,4),Vector3(.86,1,1.8))
 	seal=place("Wings",Vector3(0,0,Hex.SEAL_Z),1,0)
 	place("SealGate",Vector3(0,0,Hex.SEAL_Z),1,0)
 	for side in [-1,1]:
@@ -259,7 +257,9 @@ static func elevation(x,z):
 		return -smoothstep(90.,112.,-x)*(.85+.43*sin(z*.23))
 	if z>45.:
 		var snow=.68+.56*sin(x*.13+z*.08)+.44*cos(z*.24)+.23*sin(x*.38-z*.18)
-		if z>=95.: return snow
+		if z>=95.:
+			var yard=maxf(absf(x-19.)-7.,absf(z-122.)-5.)
+			return lerpf(1.,snow,smoothstep(0.,3.5,yard))
 		var banks=smoothstep(2.6,8.,absf(x)-12.*smoothstep(51.,61.,z))
 		var drift=.32+.13*sin(.51*x+.22*z)+.12*cos(.74*z-.35*x)+.13*sin(x*.28+z*.33)
 		var apron=smoothstep(51.,56.,z)*smoothstep(12.,16.,absf(x))*(.36+.32*cos(.87*z+x))
@@ -717,7 +717,31 @@ func batch_instance(kind,pose,side):
 		if not batches.has(key): batches[key]=[]
 		batches[key].append(pose*transform_local)
 
+func frost_garden():
+	# Keep the approach from the south road and the tower path open.
+	for prop in [
+		["WinterStore",13.9,122.9,PI*.5,1.88,3.04,2.38],
+		["WoodBay",23.5,123.1,PI,3.03,1.91,2.27],
+		["Windbreak",25.5,120.8,-PI*.5,.45,7.53,2.32],
+		["SnowSupplies",23.7,120.85,PI,1.96,1.42,.89],
+		["FrostNursery",20.95,121.34,PI,2.46,.92,1.8],
+		["Lapidary",17.35,121.1,PI,1.82,.86,1.21]]:
+		var at=Vector3(prop[1],1.,prop[2])
+		place(prop[0],at,1.,prop[3])
+		barrier(at+Vector3.UP*prop[6]*.5,Vector3(prop[4],prop[6],prop[5]))
+	if visible_world:
+		for x in [17.35,20.95]:
+			var glow=OmniLight3D.new()
+			add_child(glow)
+			glow.position=Vector3(x,3.,120.48)
+			glow.light_color=Color("ffb65c" if x<19 else "74efff")
+			glow.light_energy=1.5
+			glow.omni_range=3.8
+			glow.distance_fade_enabled=true
+			glow.distance_fade_begin=22.
+
 func snowfield():
+	frost_garden()
 	var tower=Vector3(Hex.SPIRE.x,elevation(Hex.SPIRE.x,Hex.SPIRE.y),Hex.SPIRE.y)
 	var spire=place("Watchspire",tower,1.,-.28)
 	if spire:
@@ -733,7 +757,7 @@ func snowfield():
 		var point=Vector3(x,elevation(x,z)-.13,z)
 		var fir=i%6!=0
 		var scale_factor=rng.randf_range(.85,1.58) if fir else rng.randf_range(1.7,3.)
-		var clearing=point.distance_to(tower)<8.
+		var clearing=point.distance_to(tower)<8. or (absf(x-19.)<9. and absf(z-122.)<7.)
 		if z>126 and z<155 and absf(x-Hex.SPIRE.x)<4.+sin(z*.42): clearing=true
 		for home in Hex.SNOW_CLEARINGS:
 			if Vector2(x,z).distance_to(home)<8.: clearing=true

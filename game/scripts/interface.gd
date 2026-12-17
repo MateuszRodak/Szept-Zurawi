@@ -347,7 +347,9 @@ func show_page(next):
 			gem_controls()
 		"talk":
 			if npc==5:
-				button("Szlif kryształów",486,411,308,open_gems,true)
+				button("Szlif kryształów",486,424,308,open_gems,true)
+				if not stats.seal_quest:
+					button("Pokaż otwarty slot" if stats.orb_open else "Przyjmij • Serce ze śniegu",466,477,348,accept_seal)
 			if npc==1 and stats.chapter>=2:
 				button("Obejrzyj towary",324,411,203,show_page.bind("shop"))
 				button("Warsztat",541,411,203,show_page.bind("forge"),true)
@@ -372,7 +374,7 @@ func show_page(next):
 				button("Sprzedaj",648,411,207,show_page.bind("sale"))
 			if npc in [1,4]:
 				button("Stół i narzędzia" if npc==1 else "Kuchnia",324,475,245,open_trade.bind(2 if npc==1 else 3,0))
-			order_button=button("Zlecenia",580,475,172,open_trade.bind(4,0))
+			if npc!=5: order_button=button("Zlecenia",580,475,172,open_trade.bind(4,0))
 			update_orders()
 
 		"storage":
@@ -824,6 +826,9 @@ func _draw():
 					txt(count(i)+"   •   %d PD   •   %d zł"%[R.REWARD[i],R.COINS[i]],260,405,17,GOLD,760)
 					if i>0: txt("Dalej   /   "+R.QUEST[i+1],260,462,17,DIM,760)
 				txt("Ukończono %d z 6 etapów"%i,260,512,15,DIM,760)
+				if stats.seal_quest:
+					var state="Ukończono" if stats.seal_quest==2 else ("Użyj pieczęci w torbie" if C.SEAL in stats.bag else "Znajdź Pieczęć Białego Kuriera u bałwanów w zimowej krainie")
+					txt("Serce ze śniegu   •   "+state,260,577,15,GOLD,760)
 				if stats.get("dispatch",0)==1:
 					txt("List spod skał   •   Oddaj Rucie meldunek ze sztolni   ·   12 zł",260,489,15,GOLD,760)
 				if stats.herbal==1:
@@ -911,9 +916,11 @@ func radar(origin,r,zoom):
 		diamond(depot,5,Color("ffcd75"))
 		if r>100:
 			txt("Magazyn poczty",depot.x-133,depot.y+6,14,GOLD)
-			for i in R.POS.size(): txt(R.PEOPLE[i],275,452+i*21,13,GOLD)
+			for i in 5: txt(R.PEOPLE[i],275,452+i*21,13,GOLD)
 	elif id==1:
 		diamond(p+Hex.SPIRE*zoom,5,GOLD)
+		diamond(p+Vector2(R.POS[5].x,R.POS[5].z)*zoom,4,GOLD)
+		if r>100: txt("Witosz • Czarodziej Szadzi",275,464,14,GOLD)
 		if r>100: txt("Wieża magów",p.x+Hex.SPIRE.x*zoom+8,p.y+Hex.SPIRE.y*zoom,13,GOLD)
 		draw_line(p+Vector2(0,59)*zoom,p+Vector2(0,84)*zoom,Color("79959e"),6*zoom)
 		draw_circle(p+Vector2(0,70)*zoom,13*zoom,Color("7795a9"))
@@ -977,7 +984,7 @@ func valley_map(p,r,zoom):
 	if stats.chapter<6:
 		var goal=[R.POS[3] if stats.delivery else R.POS[0],Vector3(0,0,-25),R.POS[1],Vector3(0,0,20),Vector3(0,0,-41),R.POS[0]][stats.chapter]
 		draw_arc(p+Vector2(goal.x,goal.z)*zoom,8,0,TAU,24,Color("ffdc6b"),2,true)
-	for pos in R.POS: diamond(p+Vector2(pos.x,pos.z)*zoom,4,GOLD)
+	for pos in R.POS.slice(0,5): diamond(p+Vector2(pos.x,pos.z)*zoom,4,GOLD)
 	diamond(p+Vector2(0,Hex.SEAL_Z)*zoom,5,Color("ad88ff"))
 	for side in [-1,1]:
 		for z in [-9,0,9]:
@@ -1174,7 +1181,8 @@ func hud():
 	meter(137,110,157,8,s.satiety,"dcaa58","")
 	if s.bandage>0: meter(545,601,190,10,100.-40.*s.bandage,"53c5a5","")
 	if cursor and Rect2(98,98,204,34).has_point(get_local_mouse_position()):
-		panel(101,136,331,70)
+		panel(101,136,365,96)
+		txt("Odzyskanie 10% maks. HP kosztuje 1 pkt najedzenia",116,211,13,DIM)
 		txt("%s   •   %s/100"%[C.fullness(s.satiety),C.points(s.satiety)],116,163,17,GOLD)
 		txt("Po walce   +%.1f%% HP/s"%C.regen(s.satiety)+("   •   przerwa" if s.peace>0 else ""),116,188,15)
 	elif s.broken>0: txt("Przełamana garda",32,154,17,GOLD)
@@ -1377,7 +1385,7 @@ func inventory():
 	elif i==stats.ranks.size():
 		panel(245,471,240,54,Color("051220fc"))
 		txt("Slot kryształu" if stats.orb_open else "Pieczęć Białego Kuriera",246,493,15,GOLD,238)
-		txt("Kryształy sprzedaje Ruta" if stats.orb_open else "Bałwan Śnieżny • Kotlina Szadzi",246,514,13,WHITE,238)
+		txt("Rzadkie łupy z przeciwników" if stats.orb_open else "Bałwan Śnieżny • Kotlina Szadzi",246,514,13,WHITE,238)
 	elif i>=stats.bag.size(): txt(C.SLOTS[i-stats.bag.size()],490,550,15,GOLD,110)
 
 func set_panel_key(key,code):
@@ -1535,7 +1543,15 @@ func _input(e):
 			show_page("loot")
 		elif e.keycode==KEY_R and nearby(): root.send("pickup",0)
 
+func accept_seal():
+	root.send("seal_quest")
+	show_page("hud")
+
 func dialogue():
+	if npc==5:
+		if stats.orb_open: return "Widzę ślad otwartej pieczęci! Nie potrzebujesz drugiej. Przynieś mi też zbędne kryształy z walk, a przeleję ich moc w wybrany okaz."
+		if C.SEAL in stats.bag: return "Masz Pieczęć Białego Kuriera! Kliknij ją w torbie. Otworzy miejsce na magiczny kryształ. Sam kryształ musisz znaleźć w łupach."
+		return "Moje maleństwa pod kloszem? Jeszcze nie gryzą. Duże bałwany czasem skrywają Pieczęć Białego Kuriera. Kliknij ją w torbie, by otworzyć miejsce na magiczny kryształ."
 	if npc==1 and stats.get("dispatch",0)==0 and stats.chapter>=3:
 		return "Za drugim łukiem srebro obrosło sztygara. Górnicy porzucili wózek i uciekli. Za trzecim skręć w prawo. Za meldunek ze skrzyni dam 12 zł."
 	if npc==4: return "Syty szybciej odzyskasz siły po walce. Przy opatrywaniu unikaj ciosów. Upiekę mięso lub dodam zioła do gulaszu. Przynieś dwa krwawniki z łąki na wschód od północnej bramy, a dam ci prowiant."
@@ -2546,12 +2562,12 @@ func draw_bestiary():
 		for j in R.Threat.SPECIALS[family].size():
 			var entry=R.Threat.SPECIALS[family][j]
 			var y=384+j*100
-			var known=rank>=entry[2]
+			var known=R.Threat.learned(stats,entry)
 			panel(524,y,473,91,Color("153b3a") if known else Color("102330"))
 			txt(entry[0],608,y+33,18,GOLD)
 			if not known:
 				draw_texture(LOCKED,Vector2(552,y+30),GOLD)
-				txt("Od poziomu %d"%entry[2],608,y+62,15,DIM)
+				txt("Po użyciu przez wroga • 1%% po walce • %d / %d"%[stats.style_lore.get(entry[4],0),R.Threat.PITY],608,y+62,13,DIM)
 				continue
 			var shape=R.Threat.outline(entry[1],Vector2.ZERO,PI) if entry[1]>=0 else PackedVector2Array([Vector2.ZERO])
 			if entry[1]<0:

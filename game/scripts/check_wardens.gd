@@ -27,6 +27,8 @@ func _initialize():
 	u.bestiary[2]=1800
 	assert(server.observed_mobs(1)[i].zone.is_empty())
 	u.bestiary[6]=200
+	assert(server.observed_mobs(1)[i].zone.is_empty())
+	u.style_lore.riposte=-1
 	assert(not server.observed_mobs(1)[i].zone.is_empty())
 	actor.position.x+=6
 	var hp=u.hp

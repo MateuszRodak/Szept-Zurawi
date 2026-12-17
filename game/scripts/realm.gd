@@ -1,7 +1,7 @@
 extends "res://scripts/trades.gd"
-const NPC = ["Elder","Smith","Trader","Scout","Healer","Runemaster"]
-const PEOPLE = ["Mirost • Starszy","Ruta • Kowalka","Iwo • Kupiec","Żelis • Strażnik","Malwa • Uzdrowicielka","Witosz • Runiarz"]
-const POS = [Vector3(1,0,1),Vector3(-5,0,-8),Vector3(5,0,-1),Vector3(2,0,-12),Vector3(-5,0,2),Vector3(5,0,4)]
+const NPC = ["Elder","Smith","Trader","Scout","Healer","SnowKeeper"]
+const PEOPLE = ["Mirost • Starszy","Ruta • Kowalka","Iwo • Kupiec","Żelis • Strażnik","Malwa • Uzdrowicielka","Witosz • Czarodziej Szadzi"]
+const POS = [Vector3(1,0,1),Vector3(-5,0,-8),Vector3(5,0,-1),Vector3(2,0,-12),Vector3(-5,0,2),Vector3(19,1,121)]
 const TEXT=["Twoja sakwa nosi znak poczty. Żurawie zniknęły, a ich ostatni list wrócił do nas. Idź na północ za łuk.","Znak na klamrze? Gobliny przemykają z naszą pocztą na południe. Dobierz broń do rytmu swoich kroków.","Kupię znaleziska z traktu. Wybierz towar w torbie, sprawdź cenę i dopiero wtedy potwierdź.","Wilk skacze na wprost. Zejdź mu z drogi. Strażnicy na północy opuszczają gardę przed zamachem.","Przynieś dwa krwawniki spod północnej kapliczki. W zamian przygotuję posiłek na drogę.","Każdy kryształ pamięta swój blask. Mogę przenieść go do drugiego kamienia."]
 const FOES = Book.SPECIES
 const NAMES = ["Wilk mgielny","Goblin tarniny","Strażnik ruin","Sztygar Pustej Zmiany","Niedźwiedź srebrnogrzywy","Bałwan Śnieżny","Niedźwiedź śnieżny","Szkielet tarczownik","Szkielet włócznik"]
@@ -89,9 +89,22 @@ func continue_series(id,body,u):
 
 const MEALS=[[30,0,[21]],[31,0,[21,38]],[32,0,[38,38]]]
 
+func interrupt_cast(u):
+	if u.pose!=4: return
+	u.pose=0
+	u.lock=0.
+
 func action(id,body,op,a,b,from_queue=false):
 	var u=users[id]
 	if u.hp<=0: return
+	if op=="seal_quest":
+		if body.position.distance_to(POS[5])>2.9 or u.seal_quest!=0: return
+		var copy=u.duplicate()
+		copy.seal_quest=2 if u.orb_open else 1
+		if save_user(id,copy):
+			u.seal_quest=copy.seal_quest
+			note(id,"Serce ze śniegu • "+("Ukończono" if u.orb_open else "Otwórz pieczęć z bałwana"))
+		return
 	if op=="infuse":
 		if body.position.distance_to(POS[5])>2.9 or b!=u.smith_seq or a<0 or u.lock>0: return
 		var main=a&63
@@ -204,12 +217,14 @@ func action(id,body,op,a,b,from_queue=false):
 	if not from_queue and u.focus>=0 and a==1 and u.level>=2:
 		u.queued=1
 		return
+	if u.pose==4 and a in [0,2]: interrupt_cast(u)
 	if u.lock>0:
 		if a!=2 or u.focus<0 or u.pose!=1 or u.sp<(16 if u.pathway==2 else 22): return
 		u.attack={}
 		u.chain=0.
 	if a==2: u.queued=-1
 	var special=C.SPECIALS[u.special]
+	if a==1 and u.special==C.FERVOR and (body.jump or body.command.length_squared()>.0001 or (body.is_inside_tree() and not body.is_on_floor())): return
 	if a==1 and (u.level<special.level or u.fervor>0): return
 	var k=u.gear[0]
 	var practice=a==0 and u.chapter==1 and u.trained==0 and u.practice<=0 and body.position.distance_to(POS[3])<=2.4 and routes.safe(body.position)
@@ -359,9 +374,9 @@ func defeat(i):
 		var counts=users[id].bestiary
 		for message in Book.award(counts,k).split("\n"): note(id,message)
 		if Book.STYLE.has(k):
-			var wins=counts[Book.STYLE[k]]
 			for ability in Threat.SPECIALS.get(Book.STYLE[k],[]):
-				if wins*Book.XP==Book.threshold(ability[2]): note(id,"Poznano • "+ability[0])
+				if ai.get("demonstrated",{}).has(ability[4]) and Threat.study(users[id],ability):
+					note(id,"Poznano • "+ability[0])
 		# A hunt records habitat even when the roll produced no item.
 		var habitat="habitat:"+str(k)
 		var sector=survey_sector(m.home)
@@ -374,6 +389,7 @@ func defeat(i):
 		var ground=m.p
 		if k==6: ground.y=preload("res://scripts/terrain.gd").elevation(ground.x,ground.z)
 		carcasses[1000+i]=[ground,skinner,now+52.,k]
+	ai.erase("demonstrated")
 	assists[i].clear()
 
 func tick(dt,actors):
@@ -383,6 +399,7 @@ func tick(dt,actors):
 		var u=users[id]
 		var body=actors[id]
 		body.override_move=null
+		if u.pose==4 and (body.jump or body.command.length_squared()>.0001 or (body.is_inside_tree() and not body.is_on_floor())): interrupt_cast(u)
 		body.stance=false
 		u.outside=.6 if routes.safe(body.position) else maxf(0,u.outside-dt)
 		if u.practice>0:
@@ -476,9 +493,7 @@ func hurt(m,victim,body):
 		if victim.sp==0: victim.broken=1.1
 		damage=ceili(damage*(100-victim.reduction)/100.)
 	if m.move_id==21: victim.slow=Threat.SLOW_TIME
-	if victim.pose==4:
-		victim.pose=0
-		victim.lock=0.
+	interrupt_cast(victim)
 	if victim.task: stop_work(users.find_key(victim))
 	victim.peace=5.
 	victim.bandage=0.
@@ -490,6 +505,12 @@ func hurt(m,victim,body):
 		victim.attack={}
 		victim.pose=0
 		victim.block=false
+
+func demonstrate(ai,kind,move):
+	var entry=Threat.special(kind,move)
+	if entry:
+		if not ai.has("demonstrated"): ai.demonstrated={}
+		ai.demonstrated[entry[4]]=true
 
 func brain(i,dt,actors):
 	var m=mobs[i]
@@ -514,17 +535,20 @@ func brain(i,dt,actors):
 	if m.wind>0:
 		m.wind=maxf(0,m.wind-dt)
 		if m.wind<=0 and m.move_id>=0:
+			demonstrate(ai,k,m.move_id)
 			for id in actors:
 				if users.has(id): hurt(m,users[id],actors[id])
 			m.recover=Threat.MOVES[m.move_id][3]
 			m.zone=[]
 			if k==2: ai.holds=1.15+m.recover
 		return
+	if k==2 and ai.holds>0 and not m.guard: demonstrate(ai,k,-1)
 	m.guard=ai.holds>0
 	if k==7 and m.has("raising"):
 		m.raising-=dt
 		if m.raising<=0:
 			m.erase("raising")
+			demonstrate(ai,k,19)
 			ai.holds=1.72
 			m.guard=true
 		return
@@ -567,6 +591,7 @@ func brain(i,dt,actors):
 				ai.used=false
 				ai.idle=0.
 				ai.heal=0.
+				ai.erase("demonstrated")
 				assists[i].clear()
 		else:
 			ai.idle+=dt
@@ -717,16 +742,14 @@ func produce(id,recipe,amount,owner,plan=[]):
 
 # Never alter the shared polygons used by hurt() while tailoring a snapshot.
 func observed_mobs(id):
-	var counts=users[id].bestiary
 	var result=mobs.duplicate()
 	for i in mobs.size():
 		var m=mobs[i]
-		if m.kind==2 and m.guard and Book.level(counts[Book.STYLE[2]])>=Threat.required_level(2,-1):
+		if m.kind==2 and m.guard and Threat.known(users[id],m.kind,-1):
 			result[i]=m.duplicate()
 			result[i].read_guard=true
 		if m.zone.is_empty() or m.move_id<0: continue
-		var required=Threat.required_level(m.kind,m.move_id)
-		if Book.level(counts[Threat.knowledge(m.kind,m.move_id)])<required:
+		if not Threat.known(users[id],m.kind,m.move_id):
 			result[i]=m.duplicate()
 			result[i].zone=[]
 	return result

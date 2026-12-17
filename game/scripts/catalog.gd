@@ -78,10 +78,10 @@ const D=[
 ["Kirys przełęczy", 1, 5, 2, 112, "Pancerz +4", "Warsztat Ruty"],
 ["Topór Przesieki",0,3,1,62,"Zajmuje obie ręce","Warsztat Ruty"],
 ["Srebrzysty szron",-2,4,2,14,"Dwie grudki i węgiel dają srebro","Kotlina Szadzi"],
-["Pieczęć Białego Kuriera",-1,1,3,60,"Otwiera slot z Kryształem Witalności","Bałwan Śnieżny"],
-["Kryształ Witalności",-5,1,2,18,"+36 maks. HP","Pieczęć lub Ruta"],
-["Kryształ Ochrony",-5,1,2,18,"+2 pancerza","Ruta"],
-["Kryształ Precyzji",-5,1,2,18,"+7 pp. szansy na krytyk","Ruta"],
+["Pieczęć Białego Kuriera",-1,1,3,60,"Otwiera pusty slot kryształu","Bałwan Śnieżny"],
+["Kryształ Witalności",-5,1,2,18,"+36 maks. HP","Niedźwiedzie i bałwany"],
+["Kryształ Ochrony",-5,1,2,18,"+2 pancerza","Strażnicy, tarczownicy i sztygar"],
+["Kryształ Precyzji",-5,1,2,18,"+7 pp. szansy na krytyk","Gobliny i włócznicy"],
 ["Sakwa gościńca",11,2,1,39,"+3 miejsca","Warsztat Ruty"]]
 const SEAL=74
 const ORBS={75:{"health":36},76:{"armor":2},77:{"crit":7}}
@@ -95,7 +95,7 @@ static func regen(value):
 	return 1. if value>=80 else (.5 if value>=50 else (.2 if value>=20 else 0.))
 static func fullness(value):
 	return "Najedzony" if value>=80 else ("Syty" if value>=50 else ("Głodny" if value>=20 else "Bardzo głodny"))
-const SHOP={1:[7,9,11,8,6,10,3,75,76,77],4:[28,31],2:[28,18,29,14,12,13,15,16,4]}
+const SHOP={1:[7,9,11,8,6,10,3],4:[28,31],2:[28,18,29,14,12,13,15,16,4]}
 # First strike, reach, interval, windup, stamina, type.
 const WEAPONS={
 	1:[Vector2i(10,14),2.45,.8,.25,7,"Miecz jednoręczny"],
@@ -217,13 +217,13 @@ static func file(k,ext):
 	if k==73: return "res://assets/RimeSilver.glb" if ext=="glb" else "res://assets/items/i84.png"
 	return "res://assets/items/i%02d."%(83 if k==LONG_AXE else k)+ext
 const SKIN={0:19,4:22,6:22}
-const DROPS=[{20:.14,21:.35,33:.09,34:.09},{35:.12,23:.2,29:.14,14:.03},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05},{23:1.,43:1.},{21:.68,20:.25},{73:.72,41:.32,25:.12,SEAL:.005},{21:.85,20:.42,25:.15},{24:.26,35:.17,36:.14,37:.08},{24:.24,35:.1,36:.13,23:.11}]
+const HEAL_COST=10.
+const DROPS=[{20:.14,21:.35,33:.09,34:.09},{35:.12,23:.2,29:.14,14:.03,77:.009},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05,76:.014},{23:1.,43:1.,76:.03},{21:.68,20:.25,75:.019},{73:.72,41:.32,25:.12,SEAL:.005,75:.012},{21:.85,20:.42,25:.15,75:.025},{24:.26,35:.17,36:.14,37:.08,76:.02},{24:.24,35:.1,36:.13,23:.11,77:.02}]
 static func roll(kind):
-	if kind==3: return [[23,2],[43,1]]
 	var items=[]
 	var odds=DROPS[kind]
 	for k in odds:
-		if randf()<odds[k]: items.append([k,2 if k==23 and randf()<.3 else 1])
+		if randf()<odds[k]: items.append([k,2 if k==23 and (kind==3 or randf()<.3) else 1])
 	var die=randf()
 	if kind==1:
 		if die<.002: items.append([3,1])

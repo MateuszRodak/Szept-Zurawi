@@ -99,4 +99,10 @@ Jakość egzemplarza broni wynosi od −100% do +100%. Oba końce bazowego zakre
 
 Od poziomu 4 w zakładce Umiejętności (K) otwórz Pasywne. Jeden wybór można zmieniać lub wyłączać za darmo poza walką. Potęga witalności daje 1% maksymalnego HP jako bazowy DPS. Ofensywne poświęcenie zamienia 20% pancerza (zaokrąglenie do najbliższego punktu, minimum jeden przy dodatnim pancerzu) na 1,45 DPS za punkt. Premia do trafienia to DPS razy odstęp ataków broni. Ułamek określa szansę na dodatkowy punkt. Krytyk, Zapał bojowy i mistrzostwo działają dalej na wynik.
 
-Pieczęć Białego Kuriera wypada z Bałwanów Śnieżnych (1,25% na uprawnioną postać). Kliknięcie pieczęci w torbie odblokowuje slot z Kryształem Witalności. U Ruty można kupić Witalność (+36 HP), Ochronę (+2 pancerza) i Precyzję (+7 pp. szansy na krytyk) po 18 zł. Dwuklik lub przeciągnięcie wymienia kryształ. Kolejna pieczęć nie otwiera drugiego slotu.
+Witosz mieszka pod wieżą magów w zimowej krainie. W zadaniu „Serce ze śniegu” opowie o Pieczęci Białego Kuriera. Bałwan Śnieżny ma 0,5% szansy na pozostawienie pieczęci. Kliknięcie jej w torbie odblokowuje jeden pusty slot. Dwuklik lub przeciągnięcie wymienia kryształ. U Witosza można poświęcić zapasowe kryształy na rozwój wybranego egzemplarza.
+
+Kryształy wyposażenia można zdobyć wyłącznie w łupach. Witalność wypada z niedźwiedzi i bałwanów, Ochrona ze strażników ruin, tarczowników i sztygara, a Precyzja z goblinów i włóczników.
+
+Przez 2 sekundy przygotowania Zapału bojowego stój w miejscu. Ruch, skok, unik, atak i otrzymanie obrażeń przerywają przygotowanie. Możesz obracać kamerę. Naturalne odzyskanie 10% maksymalnych HP kosztuje 1 punkt najedzenia.
+
+W bestiariuszu ataki stworzeń są nadal odkrywane przez poziomy mistrzostwa. Umiejętności stylów mają po 1% szansy na odkrycie za pokonanie wroga, który wykorzystał daną zdolność. Najpóźniej przy 175. takim zwycięstwie poznasz ją na stałe.

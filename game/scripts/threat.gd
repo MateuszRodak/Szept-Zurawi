@@ -52,9 +52,21 @@ const TIER=[0,1,1,0,0,2,2,2,1,0,1,2,0,1,2,0,1,2,0,2,0,1,2,1,2,1]
 const LINE=[1,2,8,10,13,16,20,22,23,25]
 const VARIANTS={7:[18,23,24],8:[20,25,22]}
 const SPECIALS={
-	5:[["Garda",-1,3,"Chroni przód przez 1,15 s. Ciężki cios przełamuje gardę."]],
-	6:[["Blok i kontratak",19,11,"Blok przez 1,72 s. Trafienie wyzwala kontrę po 1,4 s."]],
-	7:[["Podcięcie",21,6,"Trafienie spowalnia ruch o 35% na 2,5 s."]]}
+	5:[["Garda",-1,3,"Chroni przód przez 1,15 s. Ciężki cios przełamuje gardę.","guard"]],
+	6:[["Blok i kontratak",19,11,"Blok przez 1,72 s. Trafienie wyzwala kontrę po 1,4 s.","riposte"]],
+	7:[["Podcięcie",21,6,"Trafienie spowalnia ruch o 35% na 2,5 s.","trip"]]}
+const PITY=175
+static func learned(u,entry):
+	return u.style_lore.get(entry[4],0)==-1
+
+static func study(u,entry):
+	if learned(u,entry): return false
+	var key=entry[4]
+	var count=int(u.style_lore.get(key,0))+1
+	var unlocked=count>=PITY or randi_range(1,100)==1
+	u.style_lore[key]=-1 if unlocked else count
+	return unlocked
+
 const SLOW_TIME=2.5
 const SLOW_FACTOR=.65
 static func special(kind,move):
@@ -62,10 +74,11 @@ static func special(kind,move):
 	for entry in SPECIALS.get(Book.STYLE.get(kind,-1),[]):
 		if entry[1]==move: return entry
 	return []
-static func required_level(kind,move):
+static func known(u,kind,move):
 	const Book=preload("res://scripts/bestiary.gd")
 	var entry=special(kind,move)
-	return entry[2] if entry else Book.UNLOCK[TIER[move]]
+	if entry: return learned(u,entry)
+	return Book.level(u.bestiary[Book.FAMILY[kind]])>=Book.UNLOCK[TIER[move]]
 
 static func knowledge(kind,move):
 	const Book=preload("res://scripts/bestiary.gd")

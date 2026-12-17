@@ -2,7 +2,7 @@ extends RefCounted
 const C=preload("res://scripts/catalog.gd")
 const Forge=preload("res://scripts/forge.gd")
 const Book=preload("res://scripts/bestiary.gd")
-const SAVE_FIELDS=["charges","orb_xp","passive","orb_open","orb","special","special_ready","fervor_end","species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","orders","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
+const SAVE_FIELDS=["seal_quest","style_lore","charges","orb_xp","passive","orb_open","orb","special","special_ready","fervor_end","species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","orders","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
 var users={}
 var events=[]
 var persistent=true
@@ -20,7 +20,7 @@ func note(id,msg):
 
 func add(id,key,title):
 	var path="user://hero-"+key.sha256_text()+".json"
-	var u={"passive":0,"orb_open":0,"orb":0,"special":0,"special_ready":0.,"fervor_end":0.,"slow":0.,"fervor":0.,"stock":[],"stock_seq":0,"bestiary":Book.empty(),"dispatch":0,"skills":[0,0,0,0,0],"kit":[0,0,0,0,0],"orders":[0,0,0,0,0],"task":{},"locks":0,"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[0,0,0,0,0,0],"chapter":0,"cd":[0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
+	var u={"seal_quest":0,"style_lore":{},"passive":0,"orb_open":0,"orb":0,"special":0,"special_ready":0.,"fervor_end":0.,"slow":0.,"fervor":0.,"stock":[],"stock_seq":0,"bestiary":Book.empty(),"dispatch":0,"skills":[0,0,0,0,0],"kit":[0,0,0,0,0],"orders":[0,0,0,0,0],"task":{},"locks":0,"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[0,0,0,0,0,0],"chapter":0,"cd":[0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
 	for field in ["bag","qty","gear"]:
 		u[field].resize(C.SLOTS.size() if field=="gear" else 30)
 		u[field].fill(0)
@@ -62,6 +62,13 @@ func add(id,key,title):
 		for field in SAVE_FIELDS:
 			if not saved.has(field): continue
 			if field in ["requests","goals","payouts","tallies","tickets","skills","kit","orders"] and (not saved[field] is Array or saved[field].size()!=5): return false
+			if field=="style_lore":
+				if not saved.style_lore is Dictionary: return false
+				for key_id in saved.style_lore:
+					var v=saved.style_lore[key_id]
+					if typeof(v) not in [TYPE_INT,TYPE_FLOAT] or v!=int(v) or v< -1: return false
+					u.style_lore[key_id]=int(v)
+				continue
 			if field=="knowledge":
 				if not saved.knowledge is Dictionary: return false
 				u.knowledge=saved.knowledge
@@ -132,6 +139,10 @@ func add(id,key,title):
 			# Historical undead counts combine two species; never guess their split.
 			u.species[0]=u.bestiary[0]
 			u.species[1]=u.bestiary[1]
+		if not saved.has("style_lore"):
+			# Only the three historically rank-gated abilities are grandfathered.
+			for legacy in [[5,3,"guard"],[6,11,"riposte"],[7,6,"trip"]]:
+				if Book.level(u.bestiary[legacy[0]])>=legacy[1]: u.style_lore[legacy[2]]=-1
 		migrate=not saved.has("mastered")
 		var equipment=u.bag+u.gear
 		for i in equipment.size():
@@ -370,11 +381,11 @@ func inventory(id,op,a,b):
 		var draft=u.duplicate(true)
 		take(draft,a)
 		draft.orb_open=1
-		draft.orb=75
+		if draft.seal_quest==1: draft.seal_quest=2
 		recalc(draft)
 		if save_user(id,draft):
 			u.merge(draft,true)
-			note(id,"Pieczęć otwarta • Osadzono Kryształ Witalności")
+			note(id,("Serce ze śniegu • Ukończono • " if draft.seal_quest==2 else "")+"Odblokowano miejsce na kryształ")
 		return
 	if op=="swap" and n+12 in [a,b]:
 		var slot=b if a==n+12 else a
@@ -489,7 +500,9 @@ func sustain(id,dt):
 		u.fraction=0.
 		return
 	u.fraction+=free_time*u.maxhp*C.regen(u.satiety)/100.
-	u.hp=mini(u.maxhp,u.hp+int(u.fraction))
+	var recovered=mini(u.maxhp-u.hp,int(u.fraction))
+	u.hp+=recovered
+	u.satiety=maxf(0.,u.satiety-C.HEAL_COST*recovered/u.maxhp)
 	u.fraction-=int(u.fraction)
 
 func trade(id,op,a,b):

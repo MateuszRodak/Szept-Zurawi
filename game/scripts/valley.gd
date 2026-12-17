@@ -135,6 +135,8 @@ func join(id):
 		realm.recalc(user)
 		realm.give(user,78)
 		user.ranks[user.bag.find(78)]=9
+	elif testing and "--keeper" in args:
+		body.position=Realm.POS[5]+Vector3(0,.1,-2.16)
 	elif testing and "--forge-yard" in args:
 		body.position=Realm.T.WORKSHOP+Vector3.BACK*1.04
 		realm.users[id].chapter=4
@@ -157,7 +159,7 @@ func join(id):
 		user.xp=950
 		realm.recalc(user)
 	elif testing and "--relics" in args:
-		body.position=Vector3(4,.1,4)
+		body.position=Realm.POS[5]+Vector3(0,.1,-1.7)
 		var user=realm.users[id]
 		user.orb_open=1
 		user.orb=75
@@ -339,6 +341,7 @@ func intent(move: Vector2, sprint: bool, jump: bool, guard: bool, facing:float):
 	if body == null or body.get_meta("tick",-1)==clock:
 		return
 	body.set_meta("tick",clock)
+	if jump or move.length_squared()>.0001: realm.interrupt_cast(realm.users[multiplayer.get_remote_sender_id()])
 	body.command = move
 	body.sprint = sprint
 	body.jump = jump
@@ -604,13 +607,14 @@ func label3(parent,title,height):
 	tag.modulate=Color("ffe5a7")
 	return tag
 
-func populate():
-	villagers.clear()
+func populate(region=0):
+	villagers.resize(Realm.POS.size())
 	for i in Realm.POS.size():
+		if Realm.Hex.region(Realm.POS[i])!=region: continue
 		var model=load("res://assets/"+Realm.NPC[i]+".glb").instantiate()
-		terrain.chunks[0].add_child(model)
+		terrain.chunks[region].add_child(model)
 		model.position=Realm.POS[i]
-		model.rotation.y=atan2(-model.position.x,4-model.position.z)
+		model.rotation.y=PI if i==5 else atan2(-model.position.x,4-model.position.z)
 		model.set_meta("tag",label3(model,Realm.PEOPLE[i],2.42))
 		var badges=[]
 		for kind in ["new","ready"]:
@@ -622,8 +626,8 @@ func populate():
 			model.add_child(badge)
 			badges.append(badge)
 		model.set_meta("orders",badges)
-		villagers.append(model)
-	for item in villagers: item.visible=false
+		villagers[i]=model
+		model.visible=false
 
 func creature(m,chunk):
 	var model=load("res://assets/"+Realm.FOES[m.kind]+".glb").instantiate()
@@ -698,7 +702,10 @@ func update_realm(s,mobs):
 	if village:
 		terrain.chunks[0].gate_open=(mobs[10].hp<=0 and mobs[11].hp<=0) or (me.position.z<Realm.Hex.SEAL_Z and absf(me.position.x)<2.5 and me.position.z> -61)
 	if village and not is_instance_valid(villagers[0]): populate()
-	for i in (Realm.POS.size() if village else 0):
+	var snow=terrain.chunks.has(1) and not terrain.asleep.has(1)
+	if snow and not is_instance_valid(villagers[5]): populate(1)
+	for i in Realm.POS.size():
+		if not (snow if i==5 else village): continue
 		var n=villagers[i]
 		n.visible=true
 		var close=n.position.distance_to(me.position)<2.9
@@ -706,12 +713,14 @@ func update_realm(s,mobs):
 		if distance<nearest:
 			hud.npc=i
 			nearest=distance
-		n.position.y=.018*sin(t*2+i)
+		n.position.y=Realm.POS[i].y+.018*sin(t*2+i)
 		if i!=5: n.find_child("ArmR",true,false).rotation.x=(1.1+.3*sin(t*6)) if close else .08*sin(t*2)
 		var objective=(i==0 and (s.chapter==5 or (s.chapter==0 and not s.delivery))) or (i==3 and s.chapter==0 and s.delivery) or (i==1 and s.chapter==2)
 		n.get_meta("tag").text=("◆  " if objective else "")+(Realm.PEOPLE[i].split(" •")[0] if close else "")
 		if i==4 and s.herbal==1 and hud.available(38)>=2: n.get_meta("tag").text="◆  "+("Malwa" if close else "")
 		var flags=hud.order_flags(i) if i!=5 and distance<14. and hud.mode=="hud" else 0
+		if i==5 and distance<14 and hud.mode=="hud" and s.seal_quest==0:
+			flags=2 if s.orb_open or Realm.C.SEAL in s.bag else 1
 		var badges=n.get_meta("orders")
 		for j in 2:
 			var badge=badges[j]
@@ -864,6 +873,21 @@ func gallery():
 		await photo("satchel_empty")
 		assert(hud.stats.bag.size()==30 and hud.stats.ranks[hud.stats.bag.find(78)]==9)
 		print("PASS satchel equip and remove")
+		get_tree().quit()
+		return
+	if "--keeper" in args:
+		hud.play()
+		view.yaw=PI
+		view.pitch=-.16
+		await get_tree().create_timer(1.7).timeout
+		assert(hud.npc==5)
+		await photo("keeper")
+		hud.show_page("talk")
+		await photo("keeper_talk")
+		hud.accept_seal()
+		await get_tree().create_timer(.34).timeout
+		assert(hud.stats.seal_quest==1)
+		print("PASS winter wizard and quest")
 		get_tree().quit()
 		return
 	if "--forge-yard" in args:

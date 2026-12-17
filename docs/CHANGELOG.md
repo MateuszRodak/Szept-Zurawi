@@ -116,3 +116,9 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 - Kamienny łuk i dwaj strażnicy pozostali w Dolinie. Pieczęć strzeże przełęczy, a na końcu placu w Krainie Ruin stoi zamknięta brama zamczyska.
 - Zapał bojowy wymaga 2 s przygotowania. Trafienie zadające obrażenia przerywa przygotowanie. Koszt i odnowienie liczą się od rozpoczęcia.
 - W kuźni Ruty stół z bronią otwiera warsztat, kowadło otwiera ulepszanie. W śledzonych recepturach można wytwarzać bezpośrednio przy stanowisku i zmieniać liczbę partii.
+
+17.12.2026 • Serce ze śniegu
+- Ruch, skok, unik, atak lub obrażenia przerywają Zapał bojowy w trakcie przygotowania. Obrót kamery nie przeszkadza.
+- Naturalna regeneracja zużywa 1 punkt najedzenia na każde 10% maksymalnego HP faktycznie odzyskane.
+- Witosz przeniósł się pod wieżę. Przyjmuje zlecenia szlifowania i opowiada o pieczęci odblokowującej pusty slot. Kryształy wyposażenia wypadają z przeciwników.
+- Poznanie specjalnych umiejętności stylów wymaga walki z przeciwnikiem, który skorzystał z danej zdolności. Jedno losowanie na pokonanie, 1% szansy i gwarancja najpóźniej przy 175. próbie.
