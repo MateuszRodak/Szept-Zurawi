@@ -135,6 +135,13 @@ func join(id):
 		realm.recalc(user)
 		realm.give(user,78)
 		user.ranks[user.bag.find(78)]=9
+	elif testing and "--relics" in args:
+		body.position=Vector3(4,.1,4)
+		var user=realm.users[id]
+		user.orb_open=1
+		user.orb=75
+		realm.give(user,76)
+		realm.recalc(user)
 	elif testing and "--hex-return" in args:
 		body.position=Vector3(-92,0,-80)
 	elif testing and "--tunnel" in args:
@@ -366,6 +373,12 @@ func snapshot(packet: PackedByteArray):
 func _physics_process(delta):
 	clock += 1
 	if server:
+		if testing and "--relics" in args and actors.size():
+			var actor=actors.values()[0]
+			if not actor.has_meta("arrival"): actor.set_meta("arrival",clock)
+			var age=clock-actor.get_meta("arrival")
+			if age==240: actor.position=Vector3(0,.1,-36)
+			if age==370: actor.position=Vector3(0,2,-81)
 		if testing and "--hex-return" in args and actors.size():
 			var actor=actors.values()[0]
 			if not actor.has_meta("arrival"): actor.set_meta("arrival",clock)
@@ -377,7 +390,10 @@ func _physics_process(delta):
 		terrain.refresh_sites(realm.depleted.keys())
 		var states := {}
 		for id in actors:
+			var before=actors[id].position
 			actors[id].advance(delta)
+			if realm.sealed_crossing(before,actors[id].position):
+				actors[id].position=before
 			states[id] = actors[id].state()
 			var u=realm.users[id]
 			states[id].append_array([u.title,u.pose,u.combo,u.block,u.dead,u.flash,u.gear[0],u.lock,u.gear[2],u.attack.get("wind",0.),PackedByteArray(u.gear),u.look,u.bandage,[] if not u.task else [u.task.job,u.task.tool,(realm.now-u.task.start)/u.task.duration,u.task.point,u.task.serial,u.task.item,u.task.duration]])
@@ -385,7 +401,7 @@ func _physics_process(delta):
 			for id in actors:
 				var data=realm.users[id].duplicate()
 				var personal=realm.resource_state(id)
-				for field in ["species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","skills","kit","orders","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
+				for field in ["charges","species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","skills","kit","orders","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
 					personal[field]=data[field]
 					data.erase(field)
 				if private_cache.get(id)!=personal:
@@ -557,7 +573,7 @@ func label3(parent,title,height):
 
 func populate():
 	villagers.clear()
-	for i in 5:
+	for i in Realm.POS.size():
 		var model=load("res://assets/"+Realm.NPC[i]+".glb").instantiate()
 		terrain.chunks[0].add_child(model)
 		model.position=Realm.POS[i]
@@ -646,8 +662,10 @@ func update_realm(s,mobs):
 	var t=Time.get_ticks_msec()*.001
 	var nearest=2.85
 	var village=terrain.chunks.has(0) and not terrain.asleep.has(0)
+	if village:
+		terrain.chunks[0].gate_open=(mobs[10].hp<=0 and mobs[11].hp<=0) or (me.position.z< -41 and absf(me.position.x)<2. and me.position.z> -48)
 	if village and not is_instance_valid(villagers[0]): populate()
-	for i in (5 if village else 0):
+	for i in (Realm.POS.size() if village else 0):
 		var n=villagers[i]
 		n.visible=true
 		var close=n.position.distance_to(me.position)<2.9
@@ -656,11 +674,11 @@ func update_realm(s,mobs):
 			hud.npc=i
 			nearest=distance
 		n.position.y=.018*sin(t*2+i)
-		n.find_child("ArmR",true,false).rotation.x=(1.1+.3*sin(t*6)) if close else .08*sin(t*2)
+		if i!=5: n.find_child("ArmR",true,false).rotation.x=(1.1+.3*sin(t*6)) if close else .08*sin(t*2)
 		var objective=(i==0 and (s.chapter==5 or (s.chapter==0 and not s.delivery))) or (i==3 and s.chapter==0 and s.delivery) or (i==1 and s.chapter==2)
 		n.get_meta("tag").text=("◆  " if objective else "")+(Realm.PEOPLE[i].split(" •")[0] if close else "")
 		if i==4 and s.herbal==1 and hud.available(38)>=2: n.get_meta("tag").text="◆  "+("Malwa" if close else "")
-		var flags=hud.order_flags(i) if distance<14. and hud.mode=="hud" else 0
+		var flags=hud.order_flags(i) if i!=5 and distance<14. and hud.mode=="hud" else 0
 		var badges=n.get_meta("orders")
 		for j in 2:
 			var badge=badges[j]
@@ -670,6 +688,7 @@ func update_realm(s,mobs):
 				badge.position.y=(2.91 if n.get_meta("tag").text!="" else 2.45)+(.43*j if flags==3 else 0.)
 		if i==3 and s.practice>0:
 			n.find_child("ArmR",true,false).rotation.x=-1.9 if s.practice>.47 else -.35
+	if hud.mode=="gems" and hud.npc!=5: hud.show_page("hud")
 	if hud.mode=="storage" and not Realm.T.at_depot(hud.hero): hud.show_page("hud")
 	if hud.mode in ["talk","shop","sale","forge"] and hud.npc<0: hud.show_page("hud")
 	for i in mobs.size():
@@ -811,6 +830,29 @@ func gallery():
 		await photo("satchel_empty")
 		assert(hud.stats.bag.size()==30 and hud.stats.ranks[hud.stats.bag.find(78)]==9)
 		print("PASS satchel equip and remove")
+		get_tree().quit()
+		return
+	if "--relics" in args:
+		hud.play()
+		await get_tree().create_timer(1.6).timeout
+		assert(hud.npc==5)
+		hud.show_page("talk")
+		hud.open_gems()
+		hud.pick_gem(hud.stats.bag.size())
+		hud.pick_gem(hud.stats.bag.find(76))
+		await photo("relics")
+		send("infuse",(hud.gem_feed<<6)|hud.gem_main,hud.gem_seq)
+		await get_tree().create_timer(.4).timeout
+		assert(hud.stats.orb_xp==10)
+		hud.show_page("hud")
+		view.yaw=0.
+		while hud.hero.z> -34: await get_tree().process_frame
+		await get_tree().create_timer(.7).timeout
+		await photo("arch")
+		while hud.hero.z> -70: await get_tree().process_frame
+		await get_tree().create_timer(1.).timeout
+		await photo("ruins")
+		print("PASS relics")
 		get_tree().quit()
 		return
 	if "--hex-return" in args:

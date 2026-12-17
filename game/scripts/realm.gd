@@ -1,8 +1,8 @@
 extends "res://scripts/trades.gd"
-const NPC = ["Elder","Smith","Trader","Scout","Healer"]
-const PEOPLE = ["Mirost • Starszy","Ruta • Kowalka","Iwo • Kupiec","Żelis • Strażnik","Malwa • Uzdrowicielka"]
-const POS = [Vector3(1,0,1),Vector3(-5,0,-8),Vector3(5,0,-1),Vector3(2,0,-12),Vector3(-5,0,2)]
-const TEXT=["Twoja sakwa nosi znak poczty. Żurawie zniknęły, a ich ostatni list wrócił do nas. Idź na północ za łuk.","Znak na klamrze? Gobliny przemykają z naszą pocztą na południe. Dobierz broń do rytmu swoich kroków.","Kupię znaleziska z traktu. Wybierz towar w torbie, sprawdź cenę i dopiero wtedy potwierdź.","Wilk skacze na wprost. Zejdź mu z drogi. Strażnicy na północy opuszczają gardę przed zamachem.","Przynieś dwa krwawniki spod północnej kapliczki. W zamian przygotuję posiłek na drogę."]
+const NPC = ["Elder","Smith","Trader","Scout","Healer","Runemaster"]
+const PEOPLE = ["Mirost • Starszy","Ruta • Kowalka","Iwo • Kupiec","Żelis • Strażnik","Malwa • Uzdrowicielka","Witosz • Runiarz"]
+const POS = [Vector3(1,0,1),Vector3(-5,0,-8),Vector3(5,0,-1),Vector3(2,0,-12),Vector3(-5,0,2),Vector3(5,0,4)]
+const TEXT=["Twoja sakwa nosi znak poczty. Żurawie zniknęły, a ich ostatni list wrócił do nas. Idź na północ za łuk.","Znak na klamrze? Gobliny przemykają z naszą pocztą na południe. Dobierz broń do rytmu swoich kroków.","Kupię znaleziska z traktu. Wybierz towar w torbie, sprawdź cenę i dopiero wtedy potwierdź.","Wilk skacze na wprost. Zejdź mu z drogi. Strażnicy na północy opuszczają gardę przed zamachem.","Przynieś dwa krwawniki spod północnej kapliczki. W zamian przygotuję posiłek na drogę.","Każdy kryształ pamięta swój blask. Mogę przenieść go do drugiego kamienia."]
 const FOES = Book.SPECIES
 const NAMES = ["Wilk mgielny","Goblin tarniny","Strażnik ruin","Sztygar Pustej Zmiany","Niedźwiedź srebrnogrzywy","Bałwan Śnieżny"]
 const HP=[145,210,320,350,285,265]
@@ -86,6 +86,30 @@ const MEALS=[[30,0,[21]],[31,0,[21,38]],[32,0,[38,38]]]
 func action(id,body,op,a,b,from_queue=false):
 	var u=users[id]
 	if u.hp<=0: return
+	if op=="infuse":
+		if body.position.distance_to(POS[5])>2.9 or b!=u.smith_seq or a<0 or u.lock>0: return
+		var main=a&63
+		var mask=a>>6
+		var n=u.bag.size()
+		if main>n or not mask or mask>>n or mask&(1<<main): return
+		if (u.orb if main==n else u.bag[main]) not in C.ORBS: return
+		var xp=u.orb_xp if main==n else u.charges[main]
+		if xp>=C.GEM_XP.back(): return
+		var draft=u.duplicate(true)
+		var total=xp
+		for feed in n:
+			if not (mask&(1<<feed)): continue
+			if u.bag[feed] not in C.ORBS or u.qty[feed]!=1: return
+			total+=10+u.charges[feed]
+			take(draft,feed)
+		total=mini(total,C.GEM_XP.back())
+		if main==n: draft.orb_xp=total
+		else: draft.charges[main]=total
+		recalc(draft)
+		if save_user(id,draft):
+			u.merge(draft,true)
+			note(id,"Kryształ • +%d PD"%(total-xp))
+		return
 	if op=="assign_passive":
 		if u.level<C.PASSIVE_LEVEL or a<0 or a>=C.PASSIVES.size() or a==u.passive: return
 		if u.peace>0 or u.lock>0 or u.focus>=0 or u.attack or u.queued>=0: return
@@ -638,3 +662,7 @@ func observed_mobs(id):
 			result[i]=m.duplicate()
 			result[i].zone=[]
 	return result
+
+func sealed_crossing(before,after):
+	# A one-way plane leaves retreat possible even on the respawn tick.
+	return before.z>=-41. and after.z< -41. and absf(after.x)<2. and (mobs[10].hp>0 or mobs[11].hp>0)

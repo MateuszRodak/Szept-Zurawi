@@ -30,9 +30,9 @@ var drag = -1
 var selected = "Nela"
 var config = ConfigFile.new()
 var profiles = {}
-var options = [0,0,1,1,1,1,1,1,2,2,1,0]
-const SETTINGS = ["Rozdzielczość","Pełny ekran","VSync","Limit FPS","Cienie","Filtr ikon UI","Zasięg","Iskry","Muzyka","Efekty","Czułość","Ruch"]
-const VALUES = [["1280 × 720","1920 × 1080","2560 × 1440","3840 × 2160"],["Nie","Tak"],["Nie","Tak"],["30","60","120"],["Wył.","Średnie","Dalekie"],["Liniowe","Anizotropowe"],["45 m","85 m","130 m"],["Wył.","Wł."],["0%","25%","50%","75%","100%"],["0%","25%","50%","75%","100%"],["0,5×","1×","1,5×"],["WASD","Strzałki"]]
+var options = [0,0,1,1,1,1,1,1,2,2,1,0,0]
+const SETTINGS = ["Rozdzielczość","Pełny ekran","VSync","Limit FPS","Cienie","Filtr ikon UI","Zasięg","Iskry","Muzyka","Efekty","Czułość","Ruch","Licznik FPS"]
+const VALUES = [["1280 × 720","1920 × 1080","2560 × 1440","3840 × 2160"],["Nie","Tak"],["Nie","Tak"],["30","60","120"],["Wył.","Średnie","Dalekie"],["Liniowe","Anizotropowe"],["45 m","85 m","130 m"],["Wył.","Wł."],["0%","25%","50%","75%","100%"],["0%","25%","50%","75%","100%"],["0,5×","1×","1,5×"],["WASD","Strzałki"],["Wył.","Wł."]]
 var music = AudioStreamPlayer.new()
 var root
 var first_row=0
@@ -134,6 +134,7 @@ func _ready():
 	selected=config.get_value("game","selected",selected)
 	auto_enabled=config.get_value("game","auto_attack",false)
 	options=config.get_value("game","options",options)
+	if options.size()==12: options.append(0)
 	if not profiles.has(selected):
 		profiles[selected]=Crypto.new().generate_random_bytes(24).hex_encode()
 		if not probe: store()
@@ -259,7 +260,7 @@ func show_page(next):
 	special_buttons.clear()
 	if next!="trades" or mode!="trades":
 		tab_history.clear()
-		from_talk=mode=="talk" and next in ["shop","sale","upgrade","forge","trades"]
+		from_talk=mode=="talk" and next in ["shop","sale","upgrade","forge","trades","gems"]
 	list_bar=null
 	if next!="trades": order_owner=-1
 	order_button=null
@@ -326,17 +327,22 @@ func show_page(next):
 			button("Domyślny",450,504,157,reset_look)
 			button("Utwórz",760,572,218,func(): create_hero(field.text),true)
 		"settings":
-			button("Automatyczny atak  •  "+("Wł." if auto_enabled else "Wył."),465,519,350,toggle_auto,false,36)
+			button("Automatyczny atak  •  "+("Wł." if auto_enabled else "Wył."),648,519,336,toggle_auto,false,36)
 			for key in PANEL_KEYS:
 				key_buttons[key]=button(panel_label(key),293 if key=="bestiary" else 648,464,336,assign_key.bind(key))
 				key_buttons[key].tooltip_text="Kliknij i naciśnij wolny klawisz. Esc anuluje."
-			for i in SETTINGS.size():
+			button(SETTINGS[12]+"  •  "+VALUES[12][options[12]],293,519,322,change_option.bind(12),false,36)
+			for i in 12:
 				button(SETTINGS[i]+"  •  "+VALUES[i][options[i]],293+355*(i%2),166+49*(i/2),336,change_option.bind(i))
 		"chat":
 			text_input(20,605,355,120,func(s):
 				if s.strip_edges()!="": root.chat.rpc_id(1,s)
 				show_page("hud"))
+		"gems":
+			gem_controls()
 		"talk":
+			if npc==5:
+				button("Szlif kryształów",486,411,308,open_gems,true)
 			if npc==1 and stats.chapter>=2:
 				button("Obejrzyj towary",324,411,203,show_page.bind("shop"))
 				button("Warsztat",541,411,203,show_page.bind("forge"),true)
@@ -445,7 +451,7 @@ func show_page(next):
 		"offline":
 			button("Połącz ponownie",480,320,320,func(): get_tree().call_deferred("reload_current_scene"))
 			button("Wyjdź",480,380,320,get_tree().quit)
-	if next in ["talk","shop","sale","upgrade","forge","trades"]:
+	if next in ["talk","shop","sale","upgrade","forge","trades","gems"]:
 		button("×",974,99,44,show_page.bind("hud"),false,40).tooltip_text="Zamknij"
 		if from_talk or (next=="trades" and tab_history):
 			button("Wstecz",261,99,110,previous_service,false,40)
@@ -679,6 +685,7 @@ func guide():
 	return ""
 
 func _process(dt):
+	if mode=="gems" and gem_seq!=stats.smith_seq: open_gems()
 	if mode=="skills": refresh_specials()
 	if mode=="passives": refresh_passives()
 	if mode=="forge": update_forge()
@@ -748,6 +755,9 @@ func portrait(p,r,key="Courier"):
 	diamond(p+Vector2.DOWN*(r+1),3,GOLD)
 
 func _draw():
+	if active and options[12]:
+		draw_rect(Rect2(1197,2,79,23),Color("06141ace"))
+		txt("%d FPS"%Engine.get_frames_per_second(),1197,19,14,WHITE,79)
 	if not active:
 		for i in 170:
 			draw_rect(Rect2(i*5,0,5,720),Color(.014,.047,.085,clampf(1.17-i*.007,0,1)))
@@ -767,9 +777,10 @@ func _draw():
 		if mode in ["bag","hero"]: panel(132,83,1016,554,Color("071722f9"))
 		else: panel(245,83,790,554,Color("071722f9"))
 		draw_line(Vector2(340,155),Vector2(940,155),Color("997647"))
-		txt({"passives":"Umiejętności pasywne","storage":"Magazyn poczty","bestiary":"Bestiariusz","trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":Hex.CELLS[Hex.region(hero)].title,"quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
+		txt({"gems":"Szlif kryształów","passives":"Umiejętności pasywne","storage":"Magazyn poczty","bestiary":"Bestiariusz","trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":Hex.CELLS[Hex.region(hero)].title,"quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
 		match mode:
 			"trades": draw_trades()
+			"gems": draw_gems()
 			"storage": storage.paint()
 			"bestiary": draw_bestiary()
 			"skills":
@@ -784,7 +795,8 @@ func _draw():
 				txt("Szept Żurawi  •  Mateusz i Codex",245,380,24,WHITE,790,true)
 				txt("Godot Engine    /    Blender    /    muzyka i grafika autorska",245,430,16,DIM,790)
 			"talk":
-				portrait(Vector2(640,233),58,R.NPC[npc])
+				if npc==5: icon(77,Vector2(588,176),104)
+				else: portrait(Vector2(640,233),58,R.NPC[npc])
 				draw_multiline_string(ui,Vector2(355,330),dialogue(),HORIZONTAL_ALIGNMENT_CENTER,570,18)
 			"map": radar(Vector2(640,354),185,2.06)
 			"quests":
@@ -883,10 +895,14 @@ func radar(origin,r,zoom):
 		diamond(depot,5,Color("ffcd75"))
 		if r>100:
 			txt("Magazyn poczty",depot.x-133,depot.y+6,14,GOLD)
-			for i in 5: txt(R.PEOPLE[i],275,452+i*21,13,GOLD)
+			for i in R.POS.size(): txt(R.PEOPLE[i],275,452+i*21,13,GOLD)
 	elif id==1:
 		draw_line(p+Vector2(0,59)*zoom,p+Vector2(0,84)*zoom,Color("79959e"),6*zoom)
 		draw_circle(p+Vector2(0,70)*zoom,13*zoom,Color("7795a9"))
+	elif id==3:
+		draw_line(p+Vector2(0,-59)*zoom,p+Vector2(0,-149)*zoom,Color("d4ba91"),4*zoom)
+		for z in [-93,-122,-146]:
+			draw_rect(Rect2(p+Vector2(-9,z-8)*zoom,Vector2(18,16)*zoom),GOLD,false,2)
 	elif id==2:
 		var path=[Hex.LINKS[1][2]]+Hex.TRAIL.slice(2)+Hex.GALLERIES
 		for j in range(1,path.size()): draw_line(p+path[j-1]*zoom,p+path[j]*zoom,Color("887772"),5*zoom)
@@ -1036,7 +1052,7 @@ func weapon_card(k,x,y,rank=0,quality=null):
 		if id in C.TWO_HANDED: gear[2]=0
 		var ranks=stats.ranks.slice(stats.bag.size())
 		ranks[0]=tier
-		var t=C.build_stats(gear,ranks,stats.level,stats.orb,stats.passive)
+		var t=C.build_stats(gear,ranks,stats.level,stats.orb,stats.passive,stats.orb_xp)
 		var projected=C.dps(id,t.damage,q)+t.rate
 		txt(C.title(id,tier),left+31,y+48,11,color(id),127)
 		var values=[w[5],str(info(id)[2])+" · "+C.TIER[info(id)[3]],C.span(id,boost,q),C.build_span(id,t,q),"%.2f s"%C.interval(id),"%.2f"%(1./C.interval(id)),"%.1f"%projected,"%.2f m"%w[1],str(w[4])]
@@ -1088,7 +1104,7 @@ func market_panel():
 		txt(C.title(k,rank)+C.quantity(row[1]),368,y+22,16,color(k))
 		var q=market_quality(row)
 		if k in C.WEAPONS: txt("Jakość "+grade(q),584,y+22,13,quality_color(q))
-		txt(C.TIER[info(k)[3]]+"   •   "+C.detail(k,rank,q if q!=null else 0),368,y+43,13,DIM)
+		txt(C.TIER[info(k)[3]]+"   •   "+(C.gem_text(k,stats.charges[row[2]]) if mode=="sale" and k in C.ORBS else C.detail(k,rank,q if q!=null else 0)),368,y+43,13,DIM)
 		if mode=="loot":
 			txt("Pozostało %d s"%ceili(row[3]-stats.now),739,y+32,13,DIM)
 			txt("Podnieś",896,y+32,16,GOLD)
@@ -1105,7 +1121,7 @@ func market_panel():
 	elif not confirm and hovered and (info(hovered[0])[1]>=0 or hovered[0] in C.ORBS):
 		var k=hovered[0]
 		var dest=info(k)[1]
-		var diff=comparison(k,stats.ranks[hovered[2]] if mode=="sale" else 0)
+		var diff=comparison(k,stats.ranks[hovered[2]] if mode=="sale" else 0,stats.charges[hovered[2]] if mode=="sale" else 0)
 		var x=12 if p.x>640 else 820
 		panel(x,181,445,68+21*diff.size(),Color("04111dfc"))
 		var worn=stats.orb if dest<0 else stats.gear[dest]
@@ -1204,9 +1220,9 @@ func fits(k,i):
 	if i==stats.ranks.size(): return stats.orb_open and k in C.ORBS
 	return i<stats.bag.size() or (k>0 and info(k)[1]==i-stats.bag.size() and stats.level>=info(k)[2])
 
-func bonuses(gear,ranks,orb):
+func bonuses(gear,ranks,orb,charge=-1):
 	var w=C.WEAPONS.get(gear[0],[0,0.,0.,0.,0])
-	var t=C.build_stats(gear,ranks,stats.level,orb,stats.passive)
+	var t=C.build_stats(gear,ranks,stats.level,orb,stats.passive,stats.orb_xp if charge<0 else charge)
 	var avg=C.dps(gear[0],t.damage,stats.quality[stats.bag.size()] if gear[0]==stats.gear[0] else 0)*C.interval(gear[0])+t.extra if gear[0] else t.damage
 	return {"Miejsca":t.capacity,"Śr. obrażenia":avg,"Zasięg (m)":w[1],"Odstęp (s)":C.interval(gear[0]) if gear[0] else 0.,"Zamach (s)":w[3],"Koszt WYT":w[4],"HP":t.health,"Pancerz":t.armor,"Krytyk (pp.)":t.crit,"Sprint (WYT/s)":-t.sprint,"Blok (%)":t.block}
 
@@ -1216,7 +1232,7 @@ func index_at(p):
 		if Rect2(slot(i),Vector2(62,62)).has_point(p): return i
 	return -1
 
-func comparison(k,rank=0):
+func comparison(k,rank=0,charge=0):
 	var dest=info(k)[1]
 	var changes=[]
 	var next=stats.gear.duplicate()
@@ -1225,7 +1241,7 @@ func comparison(k,rank=0):
 	var ranks=stats.ranks.slice(stats.bag.size())
 	var before=bonuses(stats.gear,ranks,stats.orb)
 	if dest>=0: ranks[dest]=rank
-	var after=bonuses(next,ranks,k if k in C.ORBS else stats.orb)
+	var after=bonuses(next,ranks,k if k in C.ORBS else stats.orb,charge if k in C.ORBS else -1)
 	for key in before:
 		var delta=after[key]-before[key]
 		if delta==0: continue
@@ -1296,12 +1312,12 @@ func inventory():
 		txt(stats.title,560,334,25,GOLD,395,true)
 		var weapon=all[stats.bag.size()]
 		var labels=["Poziom %d    •    %d PD"%[stats.level,stats.xp],"Zdrowie   %d / %d"%[stats.hp,stats.maxhp],"Pierwszy cios   %s   ·   %.1f DPS"%[C.span(weapon,stats.power,stats.quality[stats.bag.size()]),C.dps(weapon,stats.power,stats.quality[stats.bag.size()])] if weapon else "Załóż broń","Pancerz   +%d"%stats.armor,"Krytyk   %d%%"%(stats.crit),"Najedzenie   "+C.points(stats.satiety)+"/100"]
-		var t=C.build_stats(stats.gear,stats.ranks.slice(stats.bag.size()),stats.level,stats.orb,stats.passive)
+		var t=C.build_stats(stats.gear,stats.ranks.slice(stats.bag.size()),stats.level,stats.orb,stats.passive,stats.orb_xp)
 		if weapon:
 			labels[2]="Broń %s   ·   poziom i sprzęt +%d"%[C.span(weapon,0,stats.quality[stats.bag.size()]),stats.power]
 			labels.append("Pierwszy cios  %s  ·  %.1f DPS"%[C.build_span(weapon,t,stats.quality[stats.bag.size()]),C.dps(weapon,stats.power,stats.quality[stats.bag.size()])+t.rate])
 		labels.append(C.PASSIVES[stats.passive]+("  ·  śr. +%.2f na cios"%t.extra if t.extra else "")+("  ·  −%d pancerza"%t.sacrifice if t.sacrifice else ""))
-		labels.append(info(stats.orb)[0]+"   ·   "+info(stats.orb)[5] if stats.orb else "Bez kryształu")
+		labels.append(info(stats.orb)[0]+"   ·   "+C.gem_text(stats.orb,stats.orb_xp) if stats.orb else "Bez kryształu")
 		for i in labels.size(): txt(labels[i],558,361+i*24,15,WHITE,457)
 	else: txt(hint_once("equip","Dwuklik zakłada kaftan") if 2 in stats.bag and stats.chapter==1 else "",551,550,14,DIM)
 	var p=get_local_mouse_position()
@@ -1319,13 +1335,13 @@ func inventory():
 		var x=clampf(p.x+21,561,886)
 		var y=clampf(p.y-150,10,384)
 		var rank=stats.ranks[i] if i<stats.ranks.size() else 0
-		var changes=comparison(k,rank) if i<stats.bag.size() and (dest>=0 or k in C.ORBS) else []
+		var changes=comparison(k,rank,stats.charges[i]) if i<stats.bag.size() and (dest>=0 or k in C.ORBS) else []
 		panel(x,y,380,165+21*changes.size(),Color("051220fc"))
 		icon(k,Vector2(x+9,y+8),52)
 		txt(C.title(k,rank),x+68,y+26,18,color(k),-1,true)
 		var kind="Kryształ" if k in C.ORBS else "Pieczęć" if k==C.SEAL else C.SLOTS[dest] if dest>=0 else ("Żywność" if k in C.FOOD else ("Opatrunek" if k==17 else ("Zadanie" if dest==-3 else "Materiał")))
 		txt(C.TIER[info(k)[3]]+"  •  Poz. %d  •  "%info(k)[2]+kind,x+68,y+49,14,DIM)
-		txt(C.detail(k,rank),x+13,y+79,14)
+		txt(C.gem_text(k,stats.charges[i] if i<stats.bag.size() else stats.orb_xp) if k in C.ORBS else C.detail(k,rank),x+13,y+79,14)
 		txt("Źródło • "+(sources_for(k) if C.material(k) else info(k)[6]),x+13,y+101,13,DIM)
 		txt("Sprzedaż  %d zł"%C.price(k) if C.price(k) else "Nie na sprzedaż",x+13,y+123,13,GOLD)
 		if k==17 and stats.cd[3]>0: txt("Gotowy za %d s"%ceili(stats.cd[3]),x+13,y+146,13,GOLD)
@@ -2414,7 +2430,7 @@ func draw_passives():
 	for i in range(1,C.PASSIVES.size()):
 		var x=282+367*(i-1)
 		var active_slot=i==stats.passive
-		var t=C.build_stats(stats.gear,stats.ranks.slice(stats.bag.size()),stats.level,stats.orb,i)
+		var t=C.build_stats(stats.gear,stats.ranks.slice(stats.bag.size()),stats.level,stats.orb,i,stats.orb_xp)
 		panel(x,207,346,322,Color("193a40") if active_slot else Color("102330"))
 		draw_circle(Vector2(x+173,251),37,Color("051220"))
 		draw_arc(Vector2(x+173,251),37,0,TAU,48,GOLD,1.5,true)
@@ -2505,3 +2521,76 @@ func draw_bestiary():
 		txt("Widoczne",857,y+30,15,accent)
 	txt("Za udział w pokonaniu",278,521,14,DIM,222)
 	txt("przeciwnika  +10 PD",278,542,15,GOLD,222)
+
+var gem_main=-1
+var gem_feed=0
+var gem_seq=-1
+func open_gems():
+	gem_main=-1
+	gem_feed=0
+	gem_seq=stats.smith_seq
+	show_page("gems")
+
+func gem_xp(i):
+	return stats.orb_xp if i==stats.bag.size() else stats.charges[i]
+
+func pick_gem(i):
+	if gem_main<0 or i==stats.bag.size() or i==gem_main:
+		gem_main=-1 if i==gem_main else i
+		gem_feed=0
+	else:
+		gem_feed^=1<<i
+	show_page("gems")
+
+func gem_controls():
+	from_talk=true
+	var items=stats.bag+[stats.orb]
+	var j=0
+	for i in items.size():
+		var k=items[i]
+		if k not in C.ORBS: continue
+		var b=button("",285+51*(j%14),361+48*(j/14),46,pick_gem.bind(i),i==gem_main or bool(gem_feed&(1<<i)),45)
+		b.icon=load(C.file(k,"png"))
+		b.expand_icon=true
+		b.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		b.tooltip_text=info(k)[0]+(" • założony" if i==stats.bag.size() else "")+"\n"+C.gem_text(k,gem_xp(i))
+		if gem_feed&(1<<i): b.modulate=Color("ff8979")
+		j+=1
+	var submit=button("Potwierdź szlif",493,566,294,func(): root.send("infuse",(gem_feed<<6)|gem_main,gem_seq),true)
+	submit.disabled=not gem_feed or gem_xp(gem_main)>=C.GEM_XP.back()
+
+func draw_gems():
+	var items=stats.bag+[stats.orb]
+	for i in 2:
+		var x=292+i*365
+		var idx=gem_main
+		if i:
+			var counts={}
+			for j in stats.bag.size():
+				if gem_feed&(1<<j): counts[items[j]]=counts.get(items[j],0)+1
+			for k in counts:
+				icon(k,Vector2(x,206),45)
+				txt(C.quantity(counts[k]),x+47,235,16,WHITE)
+				x+=100
+			if counts:
+				txt("Zniszczysz",657,190,17,Color("ff9880"))
+				continue
+			idx=-1
+		txt(["Zachowasz","Zniszczysz"][i],x,190,17,GOLD if not i else Color("ff9880"))
+		panel(x,201,57,57,Color("112935"))
+		if idx>=0:
+			icon(items[idx],Vector2(x+4,205),49)
+			txt(info(items[idx])[0],x+66,223,16,WHITE)
+			txt(C.gem_text(items[idx],gem_xp(idx)),x+66,247,13,DIM)
+	if gem_main<0:
+		txt("Wybierz kryształ do rozwoju",268,315,18,GOLD,744)
+		return
+	var xp=gem_xp(gem_main)
+	var total=xp
+	for j in stats.bag.size():
+		if gem_feed&(1<<j): total+=10+gem_xp(j)
+	if total>C.GEM_XP.back(): txt("Nadmiar • %d PD"%(total-C.GEM_XP.back()),820,326,14,Color("ff9880"))
+	total=mini(total,C.GEM_XP.back())
+	for data in [[130,Color("172735")],[total,GOLD],[xp,Color("49b5b2")]]:
+		draw_rect(Rect2(292,281,696*data[0]/130.,9),data[1])
+	txt("+%d PD    •    %s"%[total-xp,C.gem_text(items[gem_main],total)],270,325,18,GOLD,740)

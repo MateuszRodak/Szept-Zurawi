@@ -2,7 +2,7 @@ extends RefCounted
 const C=preload("res://scripts/catalog.gd")
 const Forge=preload("res://scripts/forge.gd")
 const Book=preload("res://scripts/bestiary.gd")
-const SAVE_FIELDS=["passive","orb_open","orb","special","special_ready","fervor_end","species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","orders","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
+const SAVE_FIELDS=["charges","orb_xp","passive","orb_open","orb","special","special_ready","fervor_end","species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","orders","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
 var users={}
 var events=[]
 var persistent=true
@@ -28,6 +28,10 @@ func add(id,key,title):
 		u[field]=[]
 		u[field].resize(42 if field=="quality" else 5)
 		u[field].fill(0)
+	u.charges=[]
+	u.charges.resize(30)
+	u.charges.fill(0)
+	u.orb_xp=0
 	u.species=[]
 	u.species.resize(Book.SPECIES.size())
 	u.species.fill(0)
@@ -146,6 +150,9 @@ func add(id,key,title):
 	else:
 		u.quality[30]=C.roll_quality()
 		give(u,26)
+	if u.orb_xp<0 or u.orb_xp>C.GEM_XP.back() or (u.orb_xp and not u.orb): return false
+	for j in u.bag.size():
+		if u.charges[j]<0 or u.charges[j]>C.GEM_XP.back() or (u.charges[j] and u.bag[j] not in C.ORBS): return false
 	if u.orb_open not in [0,1] or (u.orb and (not u.orb_open or u.orb not in C.ORBS)): return false
 	if u.passive<0 or u.passive>=C.PASSIVES.size() or (u.passive and C.level(u.xp)<C.PASSIVE_LEVEL): return false
 	users[id]=u
@@ -166,7 +173,7 @@ func add(id,key,title):
 
 func recalc(u):
 	u.level=C.level(u.xp)
-	var bonuses=C.build_stats(u.gear,u.ranks.slice(u.bag.size()),u.level,u.orb,u.passive)
+	var bonuses=C.build_stats(u.gear,u.ranks.slice(u.bag.size()),u.level,u.orb,u.passive,u.orb_xp)
 	u.passive_hit=bonuses.extra
 	u.armor=bonuses.armor
 	u.maxhp=bonuses.health
@@ -185,10 +192,10 @@ func resize_pack(u,size):
 	for i in range(size,old):
 		if not u.bag[i]: continue
 		var j=u.bag.find(0)
-		for field in ["bag","qty","quality","ranks"]:
+		for field in ["bag","qty","quality","ranks","charges"]:
 			u[field][j]=u[field][i]
 			u[field][i]=0
-	for field in ["bag","qty","quality","ranks"]:
+	for field in ["bag","qty","quality","ranks","charges"]:
 		var tail=u[field].slice(old)
 		u[field].resize(size)
 		for i in range(old,size): u[field][i]=0
@@ -267,6 +274,9 @@ func give(u,k,qty=1,rolled=null):
 	return false
 
 func take(u,i):
+	if u.bag[i] in C.ORBS:
+		u.charges[i]=0
+		u.smith_seq+=1
 	u.qty[i]-=1
 	if not u.qty[i]:
 		if C.D[u.bag[i]][1]>=0 and u.has("ranks"):
@@ -376,6 +386,8 @@ func inventory(id,op,a,b):
 		draft.bag[slot]=u.orb
 		draft.qty[slot]=int(u.orb!=0)
 		draft.orb=item
+		draft.orb_xp=u.charges[slot]
+		draft.charges[slot]=u.orb_xp
 		draft.smith_seq+=1
 		recalc(draft)
 		if save_user(id,draft): u.merge(draft,true)
@@ -420,6 +432,10 @@ func inventory(id,op,a,b):
 			all[other]=0
 			qty[other]=0
 		u=u.duplicate(true)
+		if a<n and b<n:
+			var charge=u.charges[a]
+			u.charges[a]=u.charges[b]
+			u.charges[b]=charge
 		u.quality=quality
 		u.ranks=ranks
 		u.smith_seq+=1

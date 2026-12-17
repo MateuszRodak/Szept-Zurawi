@@ -286,9 +286,9 @@ static func special_description(index):
 
 
 # Resolve once from base values, including hypothetical loadouts for comparisons.
-static func build_stats(gear,ranks,level_value,orb,passive):
+static func build_stats(gear,ranks,level_value,orb,passive,charge=0):
 	var result=totals(gear,ranks)
-	for key in ORBS.get(orb,{}): result[key]+=ORBS[orb][key]
+	for key in ORBS.get(orb,{}): result[key]+=gem_value(orb,charge)
 	result.health+=120+8*(level_value-1)
 	result.crit+=6
 	result.damage+=level_value-1
@@ -303,3 +303,17 @@ static func build_stats(gear,ranks,level_value,orb,passive):
 static func build_span(k,stats,q):
 	var bounds=damage_range(k,stats.damage,1,false,q)
 	return "%d–%d"%[bounds.x+floori(stats.extra),bounds.y+ceili(stats.extra)]
+
+const GEM_XP=[0,10,30,70,130]
+static func gem_level(xp):
+	return GEM_XP.bsearch(xp,false)
+
+static func gem_value(k,xp):
+	var key=ORBS[k].keys()[0]
+	return ORBS[k][key]+(gem_level(xp)-1)*(9 if k==75 else 1)
+
+static func gem_text(k,xp):
+	var lv=gem_level(xp)
+	var unit={75:" HP",76:" pancerza",77:" pp. krytyka"}[k]
+	var progress="MAX" if lv==GEM_XP.size() else "%d/%d PD  →  +%d"%[xp,GEM_XP[lv],gem_value(k,GEM_XP[lv])]
+	return "Poz. %d   +%d%s   ·   %s"%[lv,gem_value(k,xp),unit,progress]

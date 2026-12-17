@@ -41,6 +41,9 @@ func place(kind: String, p: Vector3, scale_factor: float, angle: float):
 	for part in item.find_children("*","MeshInstance3D",true,false):
 		part.visibility_range_end=36. if kind in ["Fern","Sunleaf"] else 67.
 		part.visibility_range_end_margin=4.
+		if kind=="Schist" or (kind=="Crosscut" and part.name.begins_with("Folded")):
+			install_cutaway(part)
+			continue
 		register_proxy(part,kind in ["Birch","Alder","Fir","RimeFir0","RimeFir1"])
 	if kind=="Sunleaf" and p.length()<24: flowers.append(item)
 	return item
@@ -58,6 +61,9 @@ func build(render: bool,id=0):
 	meadow()
 	rim()
 	if paced: await get_tree().process_frame
+	if region==3:
+		await sanctum()
+		return
 	if region==1:
 		winter_pass()
 		await snowfield()
@@ -67,6 +73,14 @@ func build(render: bool,id=0):
 		valley_trails()
 		return
 	if render: add_child(load("res://scripts/village_fx.gd").new())
+	place("Lapidary",Vector3(6,0,4),1,PI/2)
+	barrier(Vector3(6,.5,4),Vector3(.86,1,1.8))
+	seal=place("Wings",Vector3(0,0,-41),1,0)
+	for side in [-1,1]:
+		for j in 4:
+			var base=Vector3(side*(2.32+.25*sin(j)),0,-43.45-4.9*j)
+			place("Remnant",base,1.1,PI/2)
+			barrier(base+Vector3.UP*1.35,Vector3(1.,2.7,5.55))
 	place("MailChest",T.DEPOT,1.34,PI/2)
 	barrier(T.DEPOT+Vector3.UP*.56,Vector3(1.2,1.12,1.78))
 	valley_trails()
@@ -85,6 +99,7 @@ func build(render: bool,id=0):
 			var ridge=load("res://assets/Schist.glb").instantiate()
 			add_child(ridge)
 			ridge.position=Vector3(0,-h*.64,100).rotated(Vector3.UP,i*TAU/30)
+			if ridge.position.z< -65: ridge.position.z-=95.
 			if ridge.position.z>65: ridge.position.z+=39.
 			ridge.rotation.y=i*TAU/30
 			ridge.scale=Vector3(3.2,h*.155,2.1)
@@ -158,22 +173,25 @@ func fade_surface(area):
 		var c=copy.albedo_color
 		var leaves=proxies[area][1] and c.g>c.r
 		var floor_alpha=.28 if leaves else (.72 if proxies[area][1] else .48)
+		if mesh.has_meta("roof"):  floor_alpha=0.
 		layers.append([i,mesh.get_surface_override_material(i),copy,c,floor_alpha])
 		mesh.set_surface_override_material(i,copy)
 	fading[area]=[0.,layers]
 
 func _physics_process(dt):
+	if seal: seal.position.y=move_toward(seal.position.y,-3. if gate_open else 0.,dt*4.8)
 	if not visible_world: return
 	var camera=get_viewport().get_camera_3d()
 	var hits={}
 	if camera and is_instance_valid(observer):
+		for mat in ceilings: mat.set_shader_parameter("eye_target",observer.global_position+Vector3.UP*1.25)
 		var query=PhysicsRayQueryParameters3D.create(camera.global_position,observer.global_position+Vector3.UP*1.25,OCCLUDERS)
 		query.collide_with_bodies=false
 		query.collide_with_areas=true
 		var exclude:Array[RID]=[]
 		for height in [1.25,1.66,.84]:
 			query.to=observer.global_position+Vector3.UP*height
-			for i in 6:
+			for i in 14:
 				query.exclude=exclude
 				var hit=get_world_3d().direct_space_state.intersect_ray(query)
 				if hit.is_empty(): break
@@ -226,6 +244,9 @@ func winter_pass():
 		barrier(Vector3(p.x,2,p.z),Vector3(.36*scale_factor,4,.36*scale_factor))
 
 static func elevation(x,z):
+	if z< -60 and absf(x)<65 and Hex.region(Vector3(x,0,z))==3:
+		var hillside=smoothstep(7.,34.,absf(x))*(3.4+2.*sin(z*.19)+1.4*cos(x*.28))
+		return smoothstep(60.,78.,-z)*(hillside+smoothstep(80.,101.,-z)*1.3+smoothstep(115.,118.,-z)*.76+smoothstep(137.,164.,-z)*2.)
 	if x< -40 and z< -6:
 		return -smoothstep(90.,112.,-x)*(.85+.43*sin(z*.23))
 	if z>45.:
@@ -301,6 +322,8 @@ func meadow():
 	}"""
 	if region==2:
 		earth.shader.code=earth.shader.code.replace("mix(ALBEDO,snow,frost)","mix(vec3(.045,.054,.06),vec3(.205,.159,.112),n)")
+	if region==3:
+		earth.shader.code=earth.shader.code.replace("mix(ALBEDO,snow,frost)","mix(vec3(.13,.185,.092),vec3(.39,.335,.215),smoothstep(.31,.82,n+0.32*(1.-smoothstep(1.,4.,abs(p.x)))))")
 	land.material_override=earth
 	if region!=0: return
 	var blades=SurfaceTool.new()
@@ -596,6 +619,7 @@ func deep_gallery():
 		if j>1:
 			var roof=place("Stone",Vector3(-49,4.28,z),3.7,j*.63)
 			if roof:
+				mark_vault(roof)
 				roof.rotation.y=0.1*sin(j)
 				roof.scale*=Vector3(2.4,.51,1.25)
 	place("Stone",Vector3(-44,0,-23),2.35,1.2)
@@ -764,7 +788,80 @@ func crag(p,i):
 	if rock: rock.scale*=Vector3(.69,2.6,.69)
 	barrier(p+Vector3.UP*2.,Vector3(3.35,6.,3.35))
 
+func mark_vault(roof):
+	for part in roof.find_children("*","MeshInstance3D",true,false): part.set_meta("roof",true)
+
 func cave_roof(p,h):
 	var roof=place("Stone",p+Vector3.UP*h,3.8,p.z*.33)
+	if roof: mark_vault(roof)
 	if roof: roof.scale*=Vector3(1.9,.31,1.95)
 	barrier(p+Vector3.UP*h,Vector3(5.,1.,5.))
+
+var ceilings=[]
+var cut_shader=Shader.new()
+func install_cutaway(part):
+	if ceilings.is_empty():
+		cut_shader.code="""shader_type spatial;
+		render_mode cull_disabled;
+		uniform vec4 tint : source_color;
+		uniform vec3 eye_target;
+		varying vec3 world;
+		void vertex(){world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
+		void fragment(){
+			vec3 line=CAMERA_POSITION_WORLD-eye_target;
+			float t=dot(world-eye_target,line)/max(dot(line,line),0.01);
+			float radius=distance(world,eye_target+line*clamp(t,0.,1.));
+			if(world.y>3.1 && t>0. && t<1.12 && radius<1.65) discard;
+			ALBEDO=tint.rgb;
+			ROUGHNESS=.88;
+		}"""
+	for i in part.mesh.get_surface_count():
+		var mat=ShaderMaterial.new()
+		mat.shader=cut_shader
+		mat.set_shader_parameter("tint",part.get_active_material(i).albedo_color)
+		part.set_surface_override_material(i,mat)
+		ceilings.append(mat)
+
+var seal
+var gate_open=false
+
+func sanctum():
+	# Three successive postal courts, their colonnades broken by roots.
+	for side in [-1,1]:
+		for j in 6:
+			crag(Vector3(side*(4.8+.65*j),0,-62.-j*2.7),j)
+		for z in [-93,-122,-146]:
+			for j in 5:
+				if (j+z+side)%5==0 or (side==1 and z==-122 and j>2): continue
+				var x=side*7.
+				var depth=z+j*3.-6.
+				var p=Vector3(x,elevation(x,depth),depth)
+				var h=.42 if (j+side+z)%3==0 else 1.
+				if z==-146: p.x*=1.34
+				var pillar=place("Pillar",p,1,PI*j/3.)
+				if pillar: pillar.scale.y=h
+				barrier(p+Vector3.UP*2*h,Vector3(1.48,4*h,1.48))
+				place("Fern",p+Vector3(side*.87,0,.68),1.45,j)
+			for j in 3:
+				var p=Vector3(side*12.,0,z+4.9*(j-1))
+				p.y=elevation(p.x,p.z)-.23
+				place("Remnant",p,1.,PI/2*side)
+				barrier(p+Vector3.UP,Vector3(.92,2.1,4.88))
+			if z==-122 and side==1:
+				place("Alder",Vector3(7,2,-118),1.6,.6)
+				barrier(Vector3(7,4,-118),Vector3(.88,4,.88))
+			if paced: await get_tree().process_frame
+		for i in 106:
+			var p=Vector3(side*rng.randf_range(15.,54.),0,rng.randf_range(-164.,-78.))
+			if not Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),Hex.vertices(3)): continue
+			p.y=elevation(p.x,p.z)-.12
+			var kind=["Birch","Alder","Stone","Fern","Fern"][i%5]
+			place(kind,p,rng.randf_range(.85,1.32),i)
+			if i%5<3:
+				var w=1.48 if kind=="Stone" else .62
+				barrier(p+Vector3.UP,Vector3(w,2,w))
+			if paced and i%20==0: await get_tree().process_frame
+	place("Procession",Vector3(0,1.24,-115.3),1,0)
+	place("SealGate",Vector3(0,elevation(0,-153),-153),1,0)
+	for x in [-2,2]: barrier(Vector3(x,4,-153),Vector3(1.15,4,1.15))
+	flush_batches(46.)

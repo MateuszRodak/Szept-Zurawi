@@ -100,3 +100,5 @@ Nowa animacja Mine z oburęcznym chwytem i efektami kontaktu. Wszystkie profesje
 Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejność torby i przesuwa metadane sprzętu. Sprawdzono zamianę, blokadę zmniejszenia pełnej torby, pieczęć i jakość.
 
 17.12.2026 • Dolina Mgieł, Zimowa kraina i Nawiedzona kopalnia mają równe sześciokątne obszary. Przesmyk za goblinami prowadzi na południe, sztolnia za bezpiecznymi złożami skręca na zachód. W kopalni powstała pętla grot z nowymi podporami i dłuższą trasą Sztygara. Dodano atlas, oznaczenie bieżącej lokacji i wygaszaną nazwę. Klient odłącza odległe regiony, serwer uwzględnia obecność wszystkich graczy. Sakwa jest widoczna przy biodrze kuriera.
+
+17.12.2026 • Licznik FPS w ustawieniach, pięć poziomów kryształów i szlif u Witosza. Miejscowe odsłanianie sklepienia w kopalni. Za strażnikami otwiera się droga do północnej Krainy Ruin.
