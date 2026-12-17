@@ -912,7 +912,7 @@ func market():
 	if mode=="loot":
 		for d in nearby(): list.append([d[1],d[2],d[3],d[4],d[5]])
 	elif mode=="sale":
-		for i in 30:
+		for i in stats.bag.size():
 			var k=stats.bag[i]
 			if k and C.price(k): list.append([k,stats.qty[i],i,0])
 	else:
@@ -958,15 +958,15 @@ func weapon_card(k,x,y,rank=0,quality=null):
 			continue
 		var w=C.WEAPONS[id]
 		icon(id,Vector2(left,y+29),30)
-		var tier=rank if col else stats.ranks[30]
+		var tier=rank if col else stats.ranks[stats.bag.size()]
 		var boost=C.STEPS.damage[tier]
-		var rolled=quality if col else stats.quality[30]
+		var rolled=quality if col else stats.quality[stats.bag.size()]
 		var q=rolled if rolled!=null else 0
 		txt(grade(rolled),left,y+262,14,quality_color(rolled),158)
 		var gear=stats.gear.duplicate()
 		gear[0]=id
 		if id in C.TWO_HANDED: gear[2]=0
-		var ranks=stats.ranks.slice(30)
+		var ranks=stats.ranks.slice(stats.bag.size())
 		ranks[0]=tier
 		var t=C.build_stats(gear,ranks,stats.level,stats.orb,stats.passive)
 		var projected=C.dps(id,t.damage,q)+t.rate
@@ -976,7 +976,7 @@ func weapon_card(k,x,y,rank=0,quality=null):
 			var tint=WHITE
 			if col and old and j in [6,7,8]:
 				var before=C.WEAPONS[old]
-				var diff={6:projected-C.dps(old,stats.power,stats.quality[30])-stats.passive_hit/C.interval(old),7:w[1]-before[1],8:before[4]-w[4]}[j]
+				var diff={6:projected-C.dps(old,stats.power,stats.quality[stats.bag.size()])-stats.passive_hit/C.interval(old),7:w[1]-before[1],8:before[4]-w[4]}[j]
 				if absf(diff)>.001: tint=Color("82d9af") if diff>0 else Color("ff9f87")
 			txt(values[j],left,y+82+j*20,14,tint,158)
 	txt("Jakość",x+13,y+262,14,DIM)
@@ -1028,7 +1028,7 @@ func market_panel():
 			txt("Poz. "+str(info(k)[2]),748,y+33,14,DIM)
 			txt(("Kup  %d zł"%info(k)[4]) if mode=="shop" else ("Sprzedaj  %d zł"%C.price(k)),824,y+33,15,GOLD,153)
 
-	txt("Torba %d/30    •    %d zł"%[30-stats.bag.count(0),stats.gold],760,553,14,GOLD)
+	txt("Torba %d/%d    •    %d zł"%[stats.bag.size()-stats.bag.count(0),stats.bag.size(),stats.gold],760,553,14,GOLD)
 	var hovered=row_at(p)
 	if not confirm and hovered and hovered[0] in C.FOOD:
 		food_card(hovered[0],14 if p.x>640 else 864,172)
@@ -1041,7 +1041,7 @@ func market_panel():
 		var x=12 if p.x>640 else 820
 		panel(x,181,445,68+21*diff.size(),Color("04111dfc"))
 		var worn=stats.orb if dest<0 else stats.gear[dest]
-		txt("Slot zamknięty • wymaga pieczęci" if dest<0 and not stats.orb_open else "Założono • "+(C.title(worn,0 if dest<0 else stats.ranks[30+dest]) if worn else "brak"),x+14,207,16,GOLD)
+		txt("Slot zamknięty • wymaga pieczęci" if dest<0 and not stats.orb_open else "Założono • "+(C.title(worn,0 if dest<0 else stats.ranks[stats.bag.size()+dest]) if worn else "brak"),x+14,207,16,GOLD)
 		if not diff: txt("Bez zmian statystyk",x+14,231,14,DIM)
 		for j in diff.size(): txt(diff[j][0],x+14,232+21*j,14,Color("80deb7") if diff[j][1] else Color("ff9880"))
 	if confirm:
@@ -1120,27 +1120,31 @@ func hud():
 	if s.dead>0: txt("Odrodzenie za "+str(ceili(s.dead)),390,374,29,WHITE,500,true)
 
 func slot(i):
-	if i==41: return Vector2(492,468)
-	if i<30: return Vector2(635+78*(i%6),176+73*(i/6))
-	if i in [30,32]: return Vector2(285+41*(i-30),467)
+	if i==stats.ranks.size(): return Vector2(492,468)
+	if i<stats.bag.size():
+		if stats.bag.size()>30: return Vector2(605+65*(i%7),155+64*(i/7))
+		return Vector2(635+78*(i%6),176+73*(i/6))
+	i+=30-stats.bag.size()
+	if i==41: return Vector2(408,467)
+	if i in [30,32]: return Vector2(248+40*(i-30),467)
 	var left=[33,31,34,36,35]
 	var right=[39,40,37,38]
 	return Vector2(161,176+73*left.find(i)) if i in left else Vector2(492,176+73*right.find(i))
 
-const GHOST=[1,2,9,10,11,12,13,14,15,16,4]
+const GHOST=[1,2,9,10,11,12,13,14,15,16,4,78]
 func fits(k,i):
-	if i==41: return stats.orb_open and k in C.ORBS
-	return i<30 or (k>0 and info(k)[1]==i-30 and stats.level>=info(k)[2])
+	if i==stats.ranks.size(): return stats.orb_open and k in C.ORBS
+	return i<stats.bag.size() or (k>0 and info(k)[1]==i-stats.bag.size() and stats.level>=info(k)[2])
 
 func bonuses(gear,ranks,orb):
 	var w=C.WEAPONS.get(gear[0],[0,0.,0.,0.,0])
 	var t=C.build_stats(gear,ranks,stats.level,orb,stats.passive)
-	var avg=C.dps(gear[0],t.damage,stats.quality[30] if gear[0]==stats.gear[0] else 0)*C.interval(gear[0])+t.extra if gear[0] else t.damage
-	return {"Śr. obrażenia":avg,"Zasięg (m)":w[1],"Odstęp (s)":C.interval(gear[0]) if gear[0] else 0.,"Zamach (s)":w[3],"Koszt WYT":w[4],"HP":t.health,"Pancerz":t.armor,"Krytyk (pp.)":t.crit,"Sprint (WYT/s)":-t.sprint,"Blok (%)":t.block}
+	var avg=C.dps(gear[0],t.damage,stats.quality[stats.bag.size()] if gear[0]==stats.gear[0] else 0)*C.interval(gear[0])+t.extra if gear[0] else t.damage
+	return {"Miejsca":t.capacity,"Śr. obrażenia":avg,"Zasięg (m)":w[1],"Odstęp (s)":C.interval(gear[0]) if gear[0] else 0.,"Zamach (s)":w[3],"Koszt WYT":w[4],"HP":t.health,"Pancerz":t.armor,"Krytyk (pp.)":t.crit,"Sprint (WYT/s)":-t.sprint,"Blok (%)":t.block}
 
 func index_at(p):
-	for i in 42:
-		if mode=="hero" and i<30: continue
+	for i in (stats.ranks.size()+1):
+		if mode=="hero" and i<stats.bag.size(): continue
 		if Rect2(slot(i),Vector2(62,62)).has_point(p): return i
 	return -1
 
@@ -1150,7 +1154,7 @@ func comparison(k,rank=0):
 	var next=stats.gear.duplicate()
 	if dest>=0: next[dest]=k
 	if next[0] in C.TWO_HANDED and next[2]: next[2 if dest==0 else 0]=0
-	var ranks=stats.ranks.slice(30)
+	var ranks=stats.ranks.slice(stats.bag.size())
 	var before=bonuses(stats.gear,ranks,stats.orb)
 	if dest>=0: ranks[dest]=rank
 	var after=bonuses(next,ranks,k if k in C.ORBS else stats.orb)
@@ -1192,42 +1196,42 @@ func food_card(k,x,y,bag=false):
 
 func inventory():
 	var all=stats.bag+stats.gear+[stats.orb]
-	for i in 42:
-		if mode=="hero" and i<30: continue
+	for i in (stats.ranks.size()+1):
+		if mode=="hero" and i<stats.bag.size(): continue
 		var p=slot(i)
 		var k=all[i]
 		panel(p.x,p.y,62,62,Color("162b36"))
-		if i==41 and not k:
+		if i==stats.ranks.size() and not k:
 			if not stats.orb_open: draw_texture_rect(LOCKED,Rect2(p+Vector2(15,15),Vector2(32,32)),false,GOLD)
 			else:
 				draw_texture_rect(load(C.file(77,"png")),Rect2(p+Vector2(7,7),Vector2(48,48)),false,Color(.7,.82,.95,.32))
-		elif i>=30 and not k:
-			var ghost=GHOST[i-30]
+		elif i>=stats.bag.size() and not k:
+			var ghost=GHOST[i-stats.bag.size()]
 			if not icons.has(ghost): icons[ghost]=load(C.file(ghost,"png"))
 			draw_texture_rect(icons[ghost],Rect2(p+Vector2(5,5),Vector2(52,52)),false,Color(.78,.87,.96,.46))
 		if k:
 			draw_rect(Rect2(p,Vector2(62,62)),color(k),false,2)
 			icon(k,p+Vector2(3,3),56)
-			if i<41 and stats.ranks[i]: txt("+%d"%stats.ranks[i],p.x+39,p.y+56,15,GOLD)
-			if i<30 and stats.qty[i]>1: txt(stats.qty[i],p.x+39,p.y+56,15,WHITE)
-		if drag>=0 and i>=30 and drag<30:
+			if i<stats.ranks.size() and stats.ranks[i]: txt("+%d"%stats.ranks[i],p.x+39,p.y+56,15,GOLD)
+			if i<stats.bag.size() and stats.qty[i]>1: txt(stats.qty[i],p.x+39,p.y+56,15,WHITE)
+		if drag>=0 and i>=stats.bag.size() and drag<stats.bag.size():
 			var over=index_at(get_local_mouse_position())==i
 			if fits(all[drag],i):
 				draw_rect(Rect2(p,Vector2(62,62)),Color("ffe08a") if over else Color("58d9ba"),false,4 if over else 2)
 			else: draw_rect(Rect2(p,Vector2(62,62)),Color("030b15bd"))
-	txt("%d zł    •    Torba %d / 30"%[stats.gold,30-stats.bag.count(0)],282,553,15,GOLD)
+	txt("%d zł    •    Torba %d / %d"%[stats.gold,stats.bag.size()-stats.bag.count(0),stats.bag.size()],282,553,15,GOLD)
 	if mode=="hero":
 		txt(R.PATHS[stats.get("pathway",0)],544,210,22,GOLD,450,true)
 		txt("Strażnik • tańszy blok, tarcza opóźnia kolejny cios" if stats.gear[2]==9 else "Strażnik • wymaga puklerza",540,248,14,WHITE,460)
 		txt("Tropiciel • dalszy unik za 16 WYT",540,271,14,WHITE,460)
 		txt("Zmienisz na placu od poziomu 2",540,298,13,DIM,460)
 		txt(stats.title,560,334,25,GOLD,395,true)
-		var weapon=all[30]
-		var labels=["Poziom %d    •    %d PD"%[stats.level,stats.xp],"Zdrowie   %d / %d"%[stats.hp,stats.maxhp],"Pierwszy cios   %s   ·   %.1f DPS"%[C.span(weapon,stats.power,stats.quality[30]),C.dps(weapon,stats.power,stats.quality[30])] if weapon else "Załóż broń","Pancerz   +%d"%stats.armor,"Krytyk   %d%%"%(stats.crit),"Najedzenie   "+C.points(stats.satiety)+"/100"]
-		var t=C.build_stats(stats.gear,stats.ranks.slice(30),stats.level,stats.orb,stats.passive)
+		var weapon=all[stats.bag.size()]
+		var labels=["Poziom %d    •    %d PD"%[stats.level,stats.xp],"Zdrowie   %d / %d"%[stats.hp,stats.maxhp],"Pierwszy cios   %s   ·   %.1f DPS"%[C.span(weapon,stats.power,stats.quality[stats.bag.size()]),C.dps(weapon,stats.power,stats.quality[stats.bag.size()])] if weapon else "Załóż broń","Pancerz   +%d"%stats.armor,"Krytyk   %d%%"%(stats.crit),"Najedzenie   "+C.points(stats.satiety)+"/100"]
+		var t=C.build_stats(stats.gear,stats.ranks.slice(stats.bag.size()),stats.level,stats.orb,stats.passive)
 		if weapon:
-			labels[2]="Broń %s   ·   poziom i sprzęt +%d"%[C.span(weapon,0,stats.quality[30]),stats.power]
-			labels.append("Pierwszy cios  %s  ·  %.1f DPS"%[C.build_span(weapon,t,stats.quality[30]),C.dps(weapon,stats.power,stats.quality[30])+t.rate])
+			labels[2]="Broń %s   ·   poziom i sprzęt +%d"%[C.span(weapon,0,stats.quality[stats.bag.size()]),stats.power]
+			labels.append("Pierwszy cios  %s  ·  %.1f DPS"%[C.build_span(weapon,t,stats.quality[stats.bag.size()]),C.dps(weapon,stats.power,stats.quality[stats.bag.size()])+t.rate])
 		labels.append(C.PASSIVES[stats.passive]+("  ·  śr. +%.2f na cios"%t.extra if t.extra else "")+("  ·  −%d pancerza"%t.sacrifice if t.sacrifice else ""))
 		labels.append(info(stats.orb)[0]+"   ·   "+info(stats.orb)[5] if stats.orb else "Bez kryształu")
 		for i in labels.size(): txt(labels[i],558,361+i*24,15,WHITE,457)
@@ -1246,8 +1250,8 @@ func inventory():
 		var dest=info(k)[1]
 		var x=clampf(p.x+21,561,886)
 		var y=clampf(p.y-150,10,384)
-		var rank=stats.ranks[i] if i<41 else 0
-		var changes=comparison(k,rank) if i<30 and (dest>=0 or k in C.ORBS) else []
+		var rank=stats.ranks[i] if i<stats.ranks.size() else 0
+		var changes=comparison(k,rank) if i<stats.bag.size() and (dest>=0 or k in C.ORBS) else []
 		panel(x,y,380,165+21*changes.size(),Color("051220fc"))
 		icon(k,Vector2(x+9,y+8),52)
 		txt(C.title(k,rank),x+68,y+26,18,color(k),-1,true)
@@ -1259,17 +1263,17 @@ func inventory():
 		if k==17 and stats.cd[3]>0: txt("Gotowy za %d s"%ceili(stats.cd[3]),x+13,y+146,13,GOLD)
 		elif k==C.SEAL and stats.orb_open: txt("Slot już otwarty",x+13,y+146,13,GOLD)
 		elif dest==-1: txt("Kliknij, aby użyć",x+13,y+146,13,GOLD)
-		if k in C.ORBS and i<30:
+		if k in C.ORBS and i<stats.bag.size():
 			txt("Wymaga Pieczęci Białego Kuriera" if not stats.orb_open else "Dwuklik • osadź kryształ",x+13,y+146,14,GOLD)
-		if dest>=0 and i<30:
-			txt("Względem • "+(C.title(stats.gear[dest],stats.ranks[30+dest]) if stats.gear[dest] else "pustego miejsca"),x+13,y+146,14,GOLD)
+		if dest>=0 and i<stats.bag.size():
+			txt("Względem • "+(C.title(stats.gear[dest],stats.ranks[stats.bag.size()+dest]) if stats.gear[dest] else "pustego miejsca"),x+13,y+146,14,GOLD)
 		for j in changes.size():
 			txt(changes[j][0],x+13,y+169+j*21,14,Color("7be5b0") if changes[j][1] else Color("ff9283"))
-	elif i==41:
+	elif i==stats.ranks.size():
 		panel(245,471,240,54,Color("051220fc"))
 		txt("Slot kryształu" if stats.orb_open else "Pieczęć Białego Kuriera",246,493,15,GOLD,238)
 		txt("Kryształy sprzedaje Ruta" if stats.orb_open else "Bałwan Śnieżny • Kotlina Szadzi",246,514,13,WHITE,238)
-	elif i>=30: txt(C.SLOTS[i-30],490,550,15,GOLD,110)
+	elif i>=stats.bag.size(): txt(C.SLOTS[i-stats.bag.size()],490,550,15,GOLD,110)
 
 func set_panel_key(key,code):
 	var event=InputEventKey.new()
@@ -1331,7 +1335,7 @@ func _input(e):
 		if Rect2(518,168,244,138).has_point(pos) and sacrifice>=0:
 			choose_upgrade(sacrifice)
 			return
-		for i in 41:
+		for i in stats.ranks.size():
 			if upgrade_rect(i).has_point(pos):
 				choose_upgrade(i)
 				get_viewport().set_input_as_handled()
@@ -1364,12 +1368,12 @@ func _input(e):
 			if k and e.double_click:
 				drag=-1
 				if info(k)[1]>=0 or k in C.ORBS:
-					var dest=stats.bag.find(0) if i>=30 else (41 if k in C.ORBS else 30+info(k)[1])
+					var dest=stats.bag.find(0) if i>=stats.bag.size() else (stats.ranks.size() if k in C.ORBS else stats.bag.size()+info(k)[1])
 					if dest<0: notify("Brak miejsca w torbie")
 					else: root.send("swap",i,dest)
 			elif k: drag=i
 		elif not e.pressed:
-			if drag>=0 and drag==i and i<30 and stats.bag[i] and info(stats.bag[i])[1]==-1: root.send("use",i,stats.bag[i])
+			if drag>=0 and drag==i and i<stats.bag.size() and stats.bag[i] and info(stats.bag[i])[1]==-1: root.send("use",i,stats.bag[i])
 			elif drag>=0 and i>=0 and drag!=i and fits((stats.bag+stats.gear+[stats.orb])[drag],i): root.send("swap",drag,i)
 			drag=-1
 	if e is InputEventKey and e.pressed and not e.echo:
@@ -1828,7 +1832,7 @@ func draw_forge():
 	var height=67+20*maxi(1,diff.size())
 	var top=forge_y(hover)+84 if hover<2 else forge_y(hover)-height-2
 	panel(305,top,489,height,Color("04111dfc"))
-	txt("Porównanie  ·  "+(C.title(old,stats.ranks[30+info(item)[1]]) if old else "puste miejsce"),320,top+24,15,GOLD)
+	txt("Porównanie  ·  "+(C.title(old,stats.ranks[stats.bag.size()+info(item)[1]]) if old else "puste miejsce"),320,top+24,15,GOLD)
 	if diff.is_empty(): txt("Bez zmian statystyk",320,top+47,14,DIM)
 	for j in diff.size():
 		txt(diff[j][0],320,top+47+20*j,14,Color("7be5b0") if diff[j][1] else Color("ff9283"))
@@ -2185,11 +2189,12 @@ func stock_changed(before,after):
 var pending_until=0
 
 func upgrade_rect(i):
-	if i>=30: return Rect2(367+(i-30)*50,344,45,45)
+	if i>=stats.bag.size(): return Rect2(367+(i-stats.bag.size())*50,344,45,45)
+	if stats.bag.size()>30: return Rect2(292+(i%21)*33,433+(i/21)*45,32,32)
 	return Rect2(295+(i%15)*46,433+(i/15)*49,42,42)
 
 func compatible(all,i):
-	return main_slot>=0 and i>=0 and i<30 and i!=main_slot and all[i]==all[main_slot] and stats.ranks[i]==stats.ranks[main_slot]
+	return main_slot>=0 and i>=0 and i<stats.bag.size() and i!=main_slot and all[i]==all[main_slot] and stats.ranks[i]==stats.ranks[main_slot]
 
 func choose_upgrade(i):
 	if Time.get_ticks_msec()<pending_until or selection_seq!=stats.smith_seq: return
@@ -2227,7 +2232,7 @@ func submit_upgrade():
 	var k=(stats.bag+stats.gear)[main_slot]
 	pending_until=Time.get_ticks_msec()+1800
 	upgrade_button.disabled=true
-	root.send("upgrade",(k*41+main_slot)*30+sacrifice,selection_seq)
+	root.send("upgrade",(k*stats.ranks.size()+main_slot)*stats.bag.size()+sacrifice,selection_seq)
 
 func draw_upgrade():
 	if selection_seq!=stats.smith_seq: return
@@ -2267,7 +2272,7 @@ func draw_upgrade():
 	else: txt("Torba",278,419,15,GOLD,724)
 	var hover=-1
 	var matches=0
-	for i in 41:
+	for i in stats.ranks.size():
 		var rect=upgrade_rect(i)
 		var k=all[i]
 		var valid=k and info(k)[1]>=0 and stats.ranks[i]<C.CHANCES.size()
@@ -2335,7 +2340,7 @@ func draw_passives():
 	for i in range(1,C.PASSIVES.size()):
 		var x=282+367*(i-1)
 		var active_slot=i==stats.passive
-		var t=C.build_stats(stats.gear,stats.ranks.slice(30),stats.level,stats.orb,i)
+		var t=C.build_stats(stats.gear,stats.ranks.slice(stats.bag.size()),stats.level,stats.orb,i)
 		panel(x,207,346,322,Color("193a40") if active_slot else Color("102330"))
 		draw_circle(Vector2(x+173,251),37,Color("051220"))
 		draw_arc(Vector2(x+173,251),37,0,TAU,48,GOLD,1.5,true)

@@ -24,13 +24,13 @@ func _initialize():
 	var base=u.power
 	assert(r.give(u,1))
 	var copy=u.bag.find(1)
-	var pair=(41+30)*30+copy
+	var pair=(42+30)*30+copy
 	var seq=u.smith_seq
 	r.deny=true
 	r.action(1,body,"upgrade",pair,seq)
 	assert(u.bag[copy]==1 and u.ranks[30]==0)
 	r.deny=false
-	r.action(1,body,"upgrade",(41+copy)*30+copy,seq)
+	r.action(1,body,"upgrade",(42+copy)*30+copy,seq)
 	assert(u.bag[copy]==1)
 	r.action(1,body,"upgrade",pair,seq)
 	assert(r.last_chance==100 and u.bag[copy]==0 and u.ranks[30]==1 and u.power==base+1)
@@ -83,8 +83,8 @@ func _initialize():
 	other.inventory(2,"swap",21,30)
 	assert(other.users[2].power==base+9)
 	var loaded=other.users[2]
-	loaded.gear=[1,71,9,10,11,12,13,14,15,39,4]
-	for i in range(30,41): loaded.ranks[i]=2
+	loaded.gear=[1,71,9,10,11,12,13,14,15,39,4,0]
+	for i in range(30,42): loaded.ranks[i]=2
 	other.recalc(loaded)
 	assert(C.attributes(12,9).sprint<11)
 	assert(loaded.armor==12 and loaded.crit==10 and loaded.sprint_cost==5 and loaded.reduction==78)

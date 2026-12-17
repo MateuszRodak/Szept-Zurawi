@@ -18,7 +18,7 @@ func _initialize():
 	assert(server.give(u,1,1,-52))
 	var slot=u.bag.find(1)
 	assert(server.give(u,1,1,99) and u.quality[slot]==-52)
-	var pair=(41+30)*30+slot
+	var pair=(42+30)*30+slot
 	server.action(1,body,"upgrade",pair,u.smith_seq)
 	assert(u.ranks[30]==1 and u.quality[30]==87 and u.quality[slot]==0)
 	assert(server.give(u,1,1,-52))
@@ -65,7 +65,7 @@ func _initialize():
 	file.store_string(JSON.stringify(saved))
 	file.close()
 	assert(next.add(3,key,"Łuna"))
-	assert(next.users[3].quality.count(0)==41 and next.users[3].ranks==v.ranks)
+	assert(next.users[3].quality.count(0)==42 and next.users[3].ranks==v.ranks)
 	assert(next.users[3].requests==v.requests and next.users[3].tickets==v.tickets)
 	for k in next.C.WEAPONS:
 		var low=next.C.damage_range(k,0,1,false,-100)

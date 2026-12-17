@@ -32,7 +32,7 @@ func _initialize():
 	assert(u.passive==1)
 	assert(server.give(u,76) and server.give(u,C.SEAL))
 	var second=u.bag.find(76)
-	server.inventory(1,"swap",second,41)
+	server.inventory(1,"swap",second,42)
 	assert(not u.orb and 76 in u.bag)
 	server.inventory(1,"use",u.bag.find(C.SEAL),C.SEAL)
 	assert(u.orb_open and u.orb==75 and u.maxhp==base+36 and C.SEAL not in u.bag)
@@ -45,7 +45,7 @@ func _initialize():
 	server.action(1,body,"assign_passive",2,0)
 	assert(u.passive==1)
 	u.peace=0.
-	server.inventory(1,"swap",second,41)
+	server.inventory(1,"swap",second,42)
 	assert(u.orb==76 and u.bag[second]==75 and u.maxhp==base and u.armor==protection+2)
 	server.action(1,body,"assign_passive",2,0)
 	assert(u.armor==protection and is_equal_approx(u.passive_hit/C.interval(C.LONG_AXE),2.9))
@@ -71,12 +71,12 @@ func _initialize():
 	assert(server.add(2,key,"Sarna"))
 	var v=server.users[2]
 	assert(v.passive==2 and v.orb==76 and v.orb_open and v.quality[30]==87 and v.ranks[31]==4)
-	server.inventory(2,"swap",41,v.bag.find(0))
+	server.inventory(2,"swap",42,v.bag.find(0))
 	assert(not v.orb and v.orb_open and 76 in v.bag)
 	server.trade(2,"buy",1,77)
 	v.gold=18
 	server.trade(2,"buy",1,77)
-	server.inventory(2,"swap",41,v.bag.find(77))
+	server.inventory(2,"swap",42,v.bag.find(77))
 	assert(v.crit==13 and v.gold==0)
 	assert(C.DROPS[5][C.SEAL]==.0125 and not C.material(C.SEAL))
 	for k in [74,75,76,77]:

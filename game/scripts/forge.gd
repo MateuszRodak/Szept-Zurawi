@@ -7,7 +7,7 @@ const FEES=[3,3,3,4,4,5]
 const WEIGHTS=[100,44,12,1,0]
 # Item -> gold, ingredients (one entry per unit), earliest chapter.
 const RECIPES={
-	11:[4,[19],3], 14:[3,[19,20],3], 12:[5,[19,33],3],
+	78:[7,[51,51,19,20],3], 11:[4,[19],3], 14:[3,[19,20],3], 12:[5,[19,33],3],
 	13:[5,[19,34],3], 2:[5,[19,19],3], 7:[6,[54,52],3],
 	9:[6,[54,53,51],3], 8:[11,[55,52],3], C.LONG_AXE:[14,[55,55,52,51],3],
 	6:[16,[55,55,52,51],4], 10:[11,[55,35],4], 15:[9,[56,24],4],
@@ -19,7 +19,7 @@ const RECIPES={
 static func plan(u,k):
 	var base=RECIPES[k]
 	var slot=C.D[k][1]
-	var worn=u.ranks[30+slot] if u.gear[slot]==k else 0
+	var worn=u.ranks[u.bag.size()+slot] if u.gear[slot]==k else 0
 	var rank=worn-1 if worn>=2 and u.mastered[k]>=worn else 0
 	return [base[0],base[1],rank,1<<rank]
 
@@ -63,6 +63,7 @@ static func draw(u):
 # Success-only finishing materials keyed by equipment slot and target rank.
 # The same table drives the transaction, tracker, opportunity notice and preview.
 const FINISH={
+	11:{4:23,6:22,8:37,9:25},
 	0:{4:23,6:55,8:36,9:25}, # weapon
 	1:{4:35,6:55,8:36,9:56}, # chest
 	2:{4:45,6:35,8:55,9:36}, # shield
@@ -97,7 +98,7 @@ static func opportunity(before,after):
 		var m=finish(k,rank)
 		if not m: continue
 		var key=k*10+rank
-		if seen.has(key) and seen[key]<30 and supply(before,m)==0 and supply(after,m)>0:
+		if seen.has(key) and seen[key]<after.bag.size() and supply(before,m)==0 and supply(after,m)>0:
 			return "%s • Możesz ulepszyć: %s"%[C.D[m][0],C.title(k,rank+1)]
 		seen[key]=i
 	return ""

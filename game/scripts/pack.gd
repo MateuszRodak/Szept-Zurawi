@@ -26,7 +26,7 @@ func add(id,key,title):
 		u[field].fill(0)
 	for field in ["quality","requests","goals","payouts","tallies","tickets"]:
 		u[field]=[]
-		u[field].resize(41 if field=="quality" else 5)
+		u[field].resize(42 if field=="quality" else 5)
 		u[field].fill(0)
 	u.species=[]
 	u.species.resize(Book.SPECIES.size())
@@ -38,7 +38,7 @@ func add(id,key,title):
 	u.stock.resize(C.D.size())
 	u.stock.fill(0)
 	u.ranks=[]
-	u.ranks.resize(41)
+	u.ranks.resize(42)
 	u.ranks.fill(0)
 	u.smith_seq=0
 	u.gear[0]=1
@@ -48,8 +48,10 @@ func add(id,key,title):
 		var saved=JSON.parse_string(FileAccess.get_file_as_string(path))
 		if not saved is Dictionary or not saved.has_all(["xp","gold","bag","gear","quests","title"]): return false
 		if not saved.bag is Array or not saved.gear is Array or not saved.quests is Array: return false
-		if saved.bag.size()!=30 or saved.gear.size() not in [2,C.SLOTS.size()]: return false
-		if saved.has("chapter") and (int(saved.get("version",0)) not in [4,5] or not saved.get("qty") is Array or saved.qty.size()!=30 or saved.quests.size()!=6): return false
+		var size=saved.bag.size()
+		if size<30 or size>42 or saved.gear.size() not in [2,11,C.SLOTS.size()]: return false
+		resize_pack(u,size)
+		if saved.has("chapter") and (int(saved.get("version",0)) not in [4,5] or not saved.get("qty") is Array or saved.qty.size()!=size or saved.quests.size()!=6): return false
 		if saved.has("version") and int(saved.version) not in [4,5]: return false
 		resumed=saved.get("version",0)==5
 		if not resumed and not FileAccess.file_exists(path+".pre_survival") and DirAccess.copy_absolute(path,path+".pre_survival")!=OK: return false
@@ -61,8 +63,8 @@ func add(id,key,title):
 				u.knowledge=saved.knowledge
 				continue
 			if field=="species" and (not saved.species is Array or saved.species.size()>u.species.size()): return false
-			if field=="quality" and (not saved.quality is Array or saved.quality.size()!=41): return false
-			if field=="ranks" and (not saved.ranks is Array or saved.ranks.size()!=41): return false
+			if field=="quality" and (not saved.quality is Array or saved.quality.size() not in [size+12,size+11]): return false
+			if field=="ranks" and (not saved.ranks is Array or saved.ranks.size() not in [size+12,size+11]): return false
 			if field=="mastered":
 				if not saved.mastered is Array or saved.mastered.size()>u.mastered.size(): return false
 				for value in saved.mastered:
@@ -94,14 +96,14 @@ func add(id,key,title):
 			if old.size()!=5: return false
 			u.quests=[int(old[0]),mini(2,int(old[1])),int(old[4]),mini(3,int(old[2])),0,0]
 			while u.chapter<6 and u.quests[u.chapter]>=NEED[u.chapter]: u.chapter+=1
-			for i in 30: u.qty[i]=int(u.bag[i]!=0)
+			for i in u.bag.size(): u.qty[i]=int(u.bag[i]!=0)
 			if u.gear[1]==4:
 				u.gear[10]=4
 				u.gear[1]=0
 			if u.chapter==0: give(u,26)
 		if not resumed:
 			var kept=false
-			for i in 30:
+			for i in u.bag.size():
 				if u.bag[i]!=17: continue
 				if u.qty[i]<1 or u.qty[i]>20: return false
 				u.gold+=7*(u.qty[i]-int(not kept))
@@ -134,10 +136,11 @@ func add(id,key,title):
 			# Before direct crafting, only successful merges produced ranked gear.
 			if migrate and u.ranks[i]>0:
 				u.mastered[equipment[i]]=maxi(u.mastered[equipment[i]],u.ranks[i])
+		if capacity(u)!=size: return false
 		if u.chapter<0 or u.chapter>6 or u.gold<0 or u.xp<0: return false
 		for i in u.gear.size():
 			if u.gear[i] and C.D[u.gear[i]][1]!=i: return false
-		for i in 30:
+		for i in u.bag.size():
 			if (u.bag[i]==0)!=(u.qty[i]==0) or u.qty[i]<0 or u.qty[i]>C.stack(u.bag[i]): return false
 	else:
 		u.quality[30]=C.roll_quality()
@@ -162,7 +165,7 @@ func add(id,key,title):
 
 func recalc(u):
 	u.level=C.level(u.xp)
-	var bonuses=C.build_stats(u.gear,u.ranks.slice(30),u.level,u.orb,u.passive)
+	var bonuses=C.build_stats(u.gear,u.ranks.slice(u.bag.size()),u.level,u.orb,u.passive)
 	u.passive_hit=bonuses.extra
 	u.armor=bonuses.armor
 	u.maxhp=bonuses.health
@@ -172,20 +175,40 @@ func recalc(u):
 	u.reduction=bonuses.block
 	u.sprint_cost=11-bonuses.sprint
 
+func capacity(u):
+	return 30+(C.attributes(78,u.ranks.back()).capacity if u.gear.back()==78 else 0)
+
+func resize_pack(u,size):
+	var old=u.bag.size()
+	if old-u.bag.count(0)>size: return false
+	for i in range(size,old):
+		if not u.bag[i]: continue
+		var j=u.bag.find(0)
+		for field in ["bag","qty","quality","ranks"]:
+			u[field][j]=u[field][i]
+			u[field][i]=0
+	for field in ["bag","qty","quality","ranks"]:
+		var tail=u[field].slice(old)
+		u[field].resize(size)
+		for i in range(old,size): u[field][i]=0
+		u[field].append_array(tail)
+	return true
+
 func roll_upgrade(chance):
 	return randi_range(1,100)<=chance
 
 func upgrade(id,selection,sequence):
 	var u=users[id]
 	if sequence!=u.smith_seq or selection<0 or u.task or u.lock>0 or u.block: return
-	var secondary=selection%30
-	var main=selection/30%41
-	var k=selection/(30*41)
+	var n=u.bag.size()
+	var secondary=selection%n
+	var main=selection/n%(n+12)
+	var k=selection/(n*(n+12))
 	var all=u.bag+u.gear
 	if main==secondary or k<=0 or all[main]!=k or all[secondary]!=k: return
 	var rank=u.ranks[main]
 	if rank>=C.CHANCES.size() or rank!=u.ranks[secondary] or C.D[k][1]<0: return
-	if u.qty[secondary]!=1 or (main<30 and u.qty[main]!=1): return
+	if u.qty[secondary]!=1 or (main<n and u.qty[main]!=1): return
 	var draft=u.duplicate(true)
 	var material=Forge.finish(k,rank)
 	if material and Forge.supply(u,material)<1: return
@@ -195,10 +218,11 @@ func upgrade(id,selection,sequence):
 		if material and not consume(draft,material): return
 		draft.ranks[main]+=1
 		draft.mastered[k]=maxi(draft.mastered[k],rank+1)
+	if k==78 and not resize_pack(draft,capacity(draft)): return
 	recalc(draft)
 	if save_user(id,draft):
 		u.merge(draft,true)
-		note(id,("Sukces • " if success else "Niepowodzenie • pozostaje ")+C.title(k,u.ranks[main]))
+		note(id,("Sukces • " if success else "Niepowodzenie • pozostaje ")+C.title(k,rank+int(success)))
 
 func issue_offer(u):
 	if u.chapter<3 or not u.offer.is_empty(): return false
@@ -226,11 +250,11 @@ func save_user(id,draft=null):
 
 func give(u,k,qty=1,rolled=null):
 	var free=0
-	for i in 30:
+	for i in u.bag.size():
 		if u.bag[i] in [0,k]: free+=C.stack(k)-u.qty[i]
 	if free<qty: return false
 	for pass_id in [k,0]:
-		for i in 30:
+		for i in u.bag.size():
 			if u.bag[i]!=pass_id: continue
 			var n=mini(qty,C.stack(k)-u.qty[i])
 			if n==0: continue
@@ -329,8 +353,9 @@ func collect(id,p,token):
 
 func inventory(id,op,a,b):
 	var u=users[id]
+	var n=u.bag.size()
 	if op=="use" and b==C.SEAL:
-		if a<0 or a>=30 or u.bag[a]!=b or u.qty[a]!=1 or u.orb_open or u.lock>0: return
+		if a<0 or a>=n or u.bag[a]!=b or u.qty[a]!=1 or u.orb_open or u.lock>0: return
 		var draft=u.duplicate(true)
 		take(draft,a)
 		draft.orb_open=1
@@ -340,9 +365,9 @@ func inventory(id,op,a,b):
 			u.merge(draft,true)
 			note(id,"Pieczęć otwarta • Osadzono Kryształ Witalności")
 		return
-	if op=="swap" and 41 in [a,b]:
-		var slot=b if a==41 else a
-		if slot<0 or slot>=30 or not u.orb_open or u.lock>0 or u.block: return
+	if op=="swap" and n+12 in [a,b]:
+		var slot=b if a==n+12 else a
+		if slot<0 or slot>=n or not u.orb_open or u.lock>0 or u.block: return
 		var item=u.bag[slot]
 		if item and (item not in C.ORBS or u.qty[slot]!=1): return
 		if not item and not u.orb: return
@@ -354,15 +379,15 @@ func inventory(id,op,a,b):
 		recalc(draft)
 		if save_user(id,draft): u.merge(draft,true)
 		return
-	if op=="swap" and a>=0 and b>=0 and a<41 and b<41 and a!=b:
-		if u.lock>0 or (u.block and 32 not in [a,b]): return
+	if op=="swap" and a>=0 and b>=0 and a<n+12 and b<n+12 and a!=b:
+		if u.lock>0 or (u.block and n+2 not in [a,b]): return
 		var all=u.bag+u.gear
 		var qty=u.qty.duplicate()
 		for item in u.gear: qty.append(int(item!=0))
 		for pair in [[a,b],[b,a]]:
 			var k=all[pair[0]]
-			if k and pair[1]>=30:
-				if C.D[k][1]!=pair[1]-30: return
+			if k and pair[1]>=n:
+				if C.D[k][1]!=pair[1]-n: return
 				if u.level<C.D[k][2]:
 					note(id,"Wymagany poziom %d"%C.D[k][2])
 					return
@@ -379,12 +404,12 @@ func inventory(id,op,a,b):
 		tmp=ranks[a]
 		ranks[a]=ranks[b]
 		ranks[b]=tmp
-		if all[30] in C.TWO_HANDED and all[32]:
-			var free=all.slice(0,30).find(0)
+		if all[n] in C.TWO_HANDED and all[n+2]:
+			var free=all.slice(0,n).find(0)
 			if free<0:
 				note(id,"Zwolnij miejsce na tarczę lub broń dwuręczną")
 				return
-			var other=32 if 30 in [a,b] else 30
+			var other=n+2 if n in [a,b] else n
 			all[free]=all[other]
 			quality[free]=quality[other]
 			quality[other]=0
@@ -393,18 +418,23 @@ func inventory(id,op,a,b):
 			qty[free]=1
 			all[other]=0
 			qty[other]=0
+		u=u.duplicate(true)
 		u.quality=quality
 		u.ranks=ranks
 		u.smith_seq+=1
-		u.bag=all.slice(0,30)
-		u.qty=qty.slice(0,30)
-		u.gear=all.slice(30)
+		u.bag=all.slice(0,n)
+		u.qty=qty.slice(0,n)
+		u.gear=all.slice(n)
 		if u.gear[2]!=9:
 			u.block=false
 			u.guard=false
+		if not resize_pack(u,capacity(u)):
+			note(id,"Za mało miejsca w mniejszej torbie")
+			return
 		recalc(u)
-		save_user(id)
-	if op=="use" and a>=0 and a<30 and u.bag[a]==b:
+		if save_user(id,u): users[id].merge(u,true)
+		return
+	if op=="use" and a>=0 and a<n and u.bag[a]==b:
 		if b==17:
 			if u.cd[3]>0 or u.lock>0 or u.block or u.hp>=u.maxhp:
 				note(id,"Odnowienie • %d s"%ceili(u.cd[3]) if u.cd[3]>0 else "Pełne zdrowie lub trwa inna akcja")
@@ -454,7 +484,7 @@ func trade(id,op,a,b):
 		if remaining<=1 and C.D[b][2]<=u.level:
 			note(id,"Zachowaj ostatnią broń na szlak")
 			return
-	if op=="sell" and a>=0 and a<30 and u.bag[a]==b and b>0 and C.price(b)>0:
+	if op=="sell" and a>=0 and a<u.bag.size() and u.bag[a]==b and b>0 and C.price(b)>0:
 		var sold=C.title(b,u.ranks[a])
 		take(u,a)
 		u.gold+=C.price(b)

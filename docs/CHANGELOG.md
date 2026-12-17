@@ -96,3 +96,5 @@ Nowa animacja Mine z oburęcznym chwytem i efektami kontaktu. Wszystkie profesje
 17.12.2026 • Dodano Kotlinę Szadzi, przejście za goblinami, zimową pogodę, mapę i dwa patrolujące bałwany. Osobne mistrzostwo i trzy strefy. Wytop srebra z dwóch grudek srebrzystego szronu i węgla u Ruty od 2. poziomu górnictwa.
 
 17.12.2026 • Wybór pasywu od poziomu 4, Pieczęć Białego Kuriera i jeden slot magiczny z trzema wymiennymi kryształami. Porównania przedmiotów uwzględniają wpływ wyposażenia na wybrany pasyw.
+
+Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejność torby i przesuwa metadane sprzętu. Sprawdzono zamianę, blokadę zmniejszenia pełnej torby, pieczęć i jakość.

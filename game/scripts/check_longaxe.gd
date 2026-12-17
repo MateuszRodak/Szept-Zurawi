@@ -27,7 +27,7 @@ func _initialize():
 	u.gear[2]=9
 	server.inventory(1,"swap",u.bag.find(AXE),30)
 	assert(u.gear[0]==AXE and u.gear[2]==0 and 9 in u.bag)
-	server.action(1,body,"upgrade",(AXE*41+30)*30+u.bag.find(AXE),u.smith_seq)
+	server.action(1,body,"upgrade",(AXE*42+30)*30+u.bag.find(AXE),u.smith_seq)
 	assert(u.ranks[30]==1 and AXE not in u.bag and u.power==3)
 	var wolf=server.mobs[0]
 	body.position=wolf.home+Vector3.BACK*2.9

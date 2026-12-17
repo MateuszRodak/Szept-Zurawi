@@ -1,6 +1,6 @@
 extends RefCounted
 
-const SLOTS=["Broń","Kaftan","Tarcza","Głowa","Dłonie","Stopy","Nogi","Pas","Pierścień","Naszyjnik","Peleryna"]
+const SLOTS=["Broń","Kaftan","Tarcza","Głowa","Dłonie","Stopy","Nogi","Pas","Pierścień","Naszyjnik","Peleryna","Sakwa"]
 const TIER=["Zwykły","Niezwykły","Rzadki","Epicki","Legendarny"]
 # name, slot, level, grade, price, effect, source
 const D=[
@@ -81,7 +81,8 @@ const D=[
 ["Pieczęć Białego Kuriera",-1,1,3,60,"Otwiera slot z Kryształem Witalności","Bałwan Śnieżny"],
 ["Kryształ Witalności",-5,1,2,18,"+36 maks. HP","Pieczęć lub Ruta"],
 ["Kryształ Ochrony",-5,1,2,18,"+2 pancerza","Ruta"],
-["Kryształ Precyzji",-5,1,2,18,"+7 pp. szansy na krytyk","Ruta"]]
+["Kryształ Precyzji",-5,1,2,18,"+7 pp. szansy na krytyk","Ruta"],
+["Sakwa gościńca",11,2,1,39,"+3 miejsca","Warsztat Ruty"]]
 const SEAL=74
 const ORBS={75:{"health":36},76:{"armor":2},77:{"crit":7}}
 const PASSIVE_LEVEL=4
@@ -162,6 +163,7 @@ static func title(k,rank):
 
 static func attributes(k,rank):
 	var values={}
+	if k==78: values["capacity"]=3+rank
 	if k in WEAPONS or k==11: values["damage"]=STEPS.damage[rank]+int(k==11)
 	if k in BASE_HP: values["health"]=BASE_HP[k]+STEPS.health[rank]
 	if k in BASE_ARMOR:
@@ -175,7 +177,7 @@ static func attributes(k,rank):
 	return values
 
 static func totals(gear,ranks):
-	var result={"damage":0,"health":0,"armor":0,"crit":0,"block":0,"sprint":0}
+	var result={"capacity":0,"damage":0,"health":0,"armor":0,"crit":0,"block":0,"sprint":0}
 	for i in gear.size():
 		if not gear[i]: continue
 		var part=attributes(gear[i],ranks[i])
@@ -183,6 +185,7 @@ static func totals(gear,ranks):
 	return result
 
 static func detail(k,rank,quality=0):
+	if k==78: return "+%d miejsc • torba %d"%[3+rank,33+rank]+(" → %d po ulepszeniu"%(34+rank) if rank<9 else "")
 	if k in FOOD: return summary(k)
 	if k in WEAPONS:
 		var bonus=STEPS.damage[rank]
@@ -210,7 +213,7 @@ static func price(k):
 static func stack(k):
 	return 20 if k not in [17,SEAL] and D[k][1] in [-1,-2] else 1
 static func file(k,ext):
-	if k in ORBS or k==SEAL: return "res://assets/items/i%d."%(k+11)+ext
+	if k==78 or k in ORBS or k==SEAL: return "res://assets/items/i%d."%(k+11)+ext
 	if k==73: return "res://assets/RimeSilver.glb" if ext=="glb" else "res://assets/items/i84.png"
 	return "res://assets/items/i%02d."%(83 if k==LONG_AXE else k)+ext
 const SKIN={0:19,4:22}

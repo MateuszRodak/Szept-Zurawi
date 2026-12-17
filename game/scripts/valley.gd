@@ -112,7 +112,7 @@ func join(id):
 		u.gear[0]=8 if trial==1 else 3
 		if trial==0: u.gear[0]=1; u.xp=50
 		u.gear[1]=2
-		if trial==2: u.gear=[3,2,9,10,11,12,13,14,15,16,4]
+		if trial==2: u.gear=[3,2,9,10,11,12,13,14,15,16,4,0]
 		u.chapter=[1,3,4][trial]
 		realm.recalc(u)
 		u.hp=u.maxhp
@@ -255,7 +255,7 @@ func join(id):
 	elif testing and "--gear-test" in args:
 		body.position=Realm.POS[4]+Vector3.RIGHT*1.35
 		var hero=realm.users[id]
-		hero.gear=[1,2,9,10,11,12,13,14,15,16,4]
+		hero.gear=[1,2,9,10,11,12,13,14,15,16,4,0]
 		hero.xp=1100
 		realm.recalc(hero)
 		hero.hp=72
@@ -792,7 +792,18 @@ func gallery():
 		view.pitch=-.22
 		await photo("winter_pass")
 		stage=1
-		while hud.hero.z<61: await get_tree().process_frame
+		var started=Time.get_ticks_usec()
+		var tick=started
+		var cpu=cpu_ticks()
+		var samples=[]
+		while hud.hero.z<61:
+			await get_tree().process_frame
+			var stamp=Time.get_ticks_usec()
+			samples.append((stamp-tick)/1000.)
+			tick=stamp
+		var elapsed=(tick-started)/1000000.
+		samples.sort()
+		print("PASSAGE fps rssMiB cpu% p95ms worstms ",[samples.size()/elapsed,int(FileAccess.open("/proc/self/statm",FileAccess.READ).get_line().split(" ")[1])/256.,(cpu_ticks()-cpu)/elapsed,samples[int(samples.size()*.95)],samples.back()])
 		stage=2
 		view.yaw=2.2
 		await photo("winter_basin")
@@ -1213,7 +1224,7 @@ func gallery():
 		get_tree().quit()
 		return
 	if "--forge-test" in args:
-		hud.records["Lipa"]=[563,[1,2,9,10,11,12,13,14,15,16,4],3,"Las"]
+		hud.records["Lipa"]=[563,[1,2,9,10,11,12,13,14,15,16,4,0],3,"Las"]
 		hud.profiles["Lipa"]="test"
 		hud.choose("Lipa")
 		await photo("selected_courier")
@@ -1611,3 +1622,7 @@ func store_material(k:int,amount:int,seq:int):
 	if not server or not actors.has(id) or not realm.users.has(id): return
 	if not Realm.T.at_depot(actors[id].position): return
 	realm.transfer(id,k,amount,seq)
+
+func cpu_ticks():
+	var fields=FileAccess.open("/proc/self/stat",FileAccess.READ).get_line().split(" ")
+	return int(fields[13])+int(fields[14])

@@ -150,7 +150,7 @@ func action(id,body,op,a,b,from_queue=false):
 			progress(id,2)
 			if not u.gear[0] and not u.bag.any(func(k): return k in C.WEAPONS and C.D[k][2]<=u.level):
 				u.gear[0]=1
-				u.quality[30]=C.roll_quality()
+				u.quality[u.bag.size()]=C.roll_quality()
 				note(id,"Ruta wydała służbowy kord")
 				save_user(id)
 		if a==4 and not u.herbal:
@@ -254,7 +254,7 @@ func strike(id,body):
 		return
 	var m=mobs[target]
 	var crit=randf()<u.crit*.01
-	var bounds=C.damage_range(k,u.power,u.combo,swing.heavy,u.quality[30])
+	var bounds=C.damage_range(k,u.power,u.combo,swing.heavy,u.quality[u.bag.size()])
 	var base=randi_range(bounds.x,bounds.y)
 	# Unbiased fractional carry keeps a dagger and a heavy axe on the same bonus per second.
 	if u.passive_hit>0:
