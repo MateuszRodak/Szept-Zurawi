@@ -33,8 +33,8 @@ func run():
 	var c=u.bag.find(77)
 	r.action(1,body,"infuse",(64<<b)|(64<<c)|n,u.smith_seq)
 	assert(u.orb_xp==30 and not u.bag[b] and not u.bag[c])
-	var start=Vector3(0,0,-40)
-	var finish=Vector3(0,0,-42)
+	var start=Vector3(0,0,-54)
+	var finish=Vector3(0,0,-56)
 	assert(r.sealed_crossing(start,finish))
 	r.mobs[10].hp=0
 	assert(r.sealed_crossing(start,finish))

@@ -31,6 +31,8 @@ static func veins():
 	return [[0],[8],[14],[1,2,3],[4,5,6,7],[9,10],[11,12,13],[15,16,17],[18,19,end-1],[20,22],[21,end-2]]
 
 const YIELDS={40:[2,5],41:[2,3],42:[2,4],43:[2,3]}
+const WORKSHOP=Vector3(-3.85,0,-11.34)
+const ANVIL=Vector3(-2.87,0,-8.16)
 const BENCH=Vector3(-4,0,-5.7)
 const HEARTH=Vector3(-5,0,2)
 const ORDERS=[

@@ -66,12 +66,12 @@ func update(hud,dt):
 	if env:
 		env.fog_light_color=Color("abc0bc").lerp(Color("aec9e3"),winter)
 		env.fog_light_color=env.fog_light_color.lerp(Color("23404b"),depth)
-		env.fog_density=.01+.012*winter+.045*depth+.016*dusk
-		env.fog_light_color=env.fog_light_color.lerp(Color("445267"),dusk)
-		env.ambient_light_energy=.38-.093*dusk
+		env.fog_density=.01+.012*winter+.045*depth+.013*dusk
+		env.fog_light_color=env.fog_light_color.lerp(Color("303948"),dusk)
+		env.ambient_light_energy=.38-.135*dusk
 		env.sky.sky_material.sky_horizon_color=Color("f2c7a2").lerp(Color("d2e7fb"),winter).lerp(Color("566076"),dusk)
 	hud.root.view.sun.light_color=Color("ffe6bf").lerp(Color("dbeaff"),winter).lerp(Color("99b8da"),dusk)
-	hud.root.view.sun.light_energy=.52-.23*dusk
+	hud.root.view.sun.light_energy=.52-.29*dusk
 	var proximity=clampf(1.-hud.hero.distance_to(Vector3(-3.65,0,4))/9.,0.,1.)
 	for i in loops.size():
 		loops[i].stream_paused=i!=0 and (depth>.85 or winter>.8 or loops[i].position.distance_squared_to(hud.hero)>2500.)

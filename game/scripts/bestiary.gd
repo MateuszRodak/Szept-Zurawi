@@ -11,7 +11,7 @@ const STYLE_START=5
 const XP=10
 const CAP=31
 const UNLOCK=[3,6,11]
-const ZONES=["podstawowe","zaawansowane","mocne"]
+const ZONES=["podstawowe","średnie","mocne"]
 
 static func empty():
 	var counts=[]
@@ -44,7 +44,7 @@ static func award_group(counts,f):
 	if rank==before:
 		return NAMES[f]+("  +%d PD"%XP if rank<CAP else "  •  %d zwycięstw"%counts[f])
 	var msg="%s  •  poz. %d  •  +%.2f%% obrażeń"%[NAMES[f],rank,percent(f,rank)]
-	if rank in UNLOCK: msg+="  •  Strefy "+ZONES[UNLOCK.find(rank)]
+	if f<STYLE_START and rank in UNLOCK: msg+="  •  Strefy "+ZONES[UNLOCK.find(rank)]
 	return msg
 
 static func damage(base,counts,kind):

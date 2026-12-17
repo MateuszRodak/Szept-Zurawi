@@ -1,6 +1,6 @@
 from pathlib import Path
 src=Path(__file__).with_name('bestiary.py').read_text()
-exec(src.split("def export(name,h):")[0])
+exec(src.split("def export(name,h")[0])
 def group(o_list,label,pivot=None):
     if not o_list:return
     b.ops.object.select_all(action='DESELECT')

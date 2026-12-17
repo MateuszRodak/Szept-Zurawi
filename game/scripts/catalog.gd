@@ -275,13 +275,14 @@ static func roll_quality():
 			return value
 	return 0
 
+const CAST_TIME=2.0
 const FERVOR=1
 const SPECIALS=[
 	{"title":"Ciężki atak","icon":"heavy","level":2,"cost":24,"duration":0,"cooldown":3.8,"bonus":15},
 	{"title":"Zapał bojowy","icon":"fervor","level":3,"cost":30,"duration":30,"cooldown":75.,"bonus":20}]
 static func special_description(index):
 	var spec=SPECIALS[index]
-	if index==FERVOR: return "+%d%% obrażeń przez %d s"%[spec.bonus,spec.duration]
+	if index==FERVOR: return "2 s skupienia · +%d%% przez %d s"%[spec.bonus,spec.duration]
 	return "+%d obrażeń, łamie gardę"%spec.bonus
 
 

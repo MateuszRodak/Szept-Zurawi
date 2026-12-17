@@ -110,3 +110,9 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 - Tarczownik podnosi tarczę przez 0,64 s. Niebieski krąg oznacza 1,72 s gardy. Trafienie redukuje obrażenia o około 80% i wywołuje jedną kontrę po 1,4 s.
 - Włócznik kontroluje dystans pchnięciami na 8 i 10 m oraz zamachem o kącie 166°. Zwiększone strefy pozostałych przeciwników.
 - Bestiariusz przyznaje po 10 PD za stworzenie i przypisany styl. Premie sumują się do 30% za stworzenie i 10% za styl. Progi widoczności pozostają na poziomach 3, 6 i 11.
+
+17.12.2026 • U wrót zamczyska
+- Stworzenia mają atak podstawowy, średni i mocny. Style odsłaniają Gardę od poz. 3, Blok i kontratak od poz. 11 lub Podcięcie od poz. 6. Podcięcie spowalnia o 35% na 2,5 s bez osłabiania uniku.
+- Kamienny łuk i dwaj strażnicy pozostali w Dolinie. Pieczęć strzeże przełęczy, a na końcu placu w Krainie Ruin stoi zamknięta brama zamczyska.
+- Zapał bojowy wymaga 2 s przygotowania. Trafienie zadające obrażenia przerywa przygotowanie. Koszt i odnowienie liczą się od rozpoczęcia.
+- W kuźni Ruty stół z bronią otwiera warsztat, kowadło otwiera ulepszanie. W śledzonych recepturach można wytwarzać bezpośrednio przy stanowisku i zmieniać liczbę partii.

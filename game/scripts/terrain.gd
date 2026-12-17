@@ -75,12 +75,14 @@ func build(render: bool,id=0):
 	if render: add_child(load("res://scripts/village_fx.gd").new())
 	place("Lapidary",Vector3(6,0,4),1,PI/2)
 	barrier(Vector3(6,.5,4),Vector3(.86,1,1.8))
-	seal=place("Wings",Vector3(0,0,-41),1,0)
+	seal=place("Wings",Vector3(0,0,Hex.SEAL_Z),1,0)
+	place("SealGate",Vector3(0,0,Hex.SEAL_Z),1,0)
 	for side in [-1,1]:
-		for j in 4:
-			var base=Vector3(side*(2.32+.25*sin(j)),0,-43.45-4.9*j)
-			place("Remnant",base,1.1,PI/2)
-			barrier(base+Vector3.UP*1.35,Vector3(1.,2.7,5.55))
+		barrier(Vector3(side*2,2,Hex.SEAL_Z),Vector3(1,4,1))
+		for j in 5:
+			crag(Vector3(side*(3.52+2.7*j),0,Hex.SEAL_Z-.58*j+.35*sin(j*side)),j+side)
+		crag(Vector3(side*3.77,0,-57.7),side)
+		crag(Vector3(side*5.2,0,-52.7),side)
 	place("MailChest",T.DEPOT,1.34,PI/2)
 	barrier(T.DEPOT+Vector3.UP*.56,Vector3(1.2,1.12,1.78))
 	valley_trails()
@@ -121,20 +123,26 @@ func build(render: bool,id=0):
 			barrier(p+Vector3.UP*.43*s,Vector3(1.55,.86,1.55)*s)
 	for i in 85:
 		var p := Vector3(rng.randf_range(3,6.6)*(-1 if i%2 else 1),0,rng.randf_range(-12,12))
+		if p.x<0 and p.z< -5.: continue
 		if p.length()>6 and abs(p.z)>1.3 and abs(abs(p.z)-9)>1.3:
 			place("Sunleaf",p,.85,i)
 	for side in [-1,1]:
-		var site=Vector3(side*3.6,0,side*10.6)
+		var site=Vector3(-5.2,0,-12.75) if side<0 else Vector3(3.6,0,10.6)
 		place("Shrine",site,1.,-side*.82)
 		barrier(site+Vector3.UP*.94,Vector3(1.34,1.88,.55))
-		place("Birch",Vector3(side*5.95,0,side*6.2),.85,side*1.7)
-		barrier(Vector3(side*5.95,2,side*6.2),Vector3(.56,4,.56))
+		var birch=Vector3(-7.3,0,-4.62) if side<0 else Vector3(5.95,0,6.2)
+		place("Birch",birch,.85,side*1.7)
+		barrier(birch+Vector3.UP*2,Vector3(.56,4,.56))
 	place("items/i38",preload("res://scripts/catalog.gd").PATCH+Vector3.LEFT*.3,.48,.65)
 	place("items/i38",preload("res://scripts/catalog.gd").PATCH+Vector3(.32,0,-.02),.39,-.41)
-	for stand in [["Kiln",-5.98,-8.25],["FruitExchange",5.99,-1.15],["Apothecary",-5.99,2.38]]:
+	place("AnvilBlock",T.ANVIL,1.,.23)
+	barrier(T.ANVIL+Vector3.UP*.56,Vector3(1.05,1.12,.84))
+	place("ArmourersTable",T.WORKSHOP,1.,0.)
+	barrier(T.WORKSHOP+Vector3.UP*.58,Vector3(2.24,1.16,.94))
+	for stand in [["RutaHearth",-6.09,-8.25],["FruitExchange",5.99,-1.15],["Apothecary",-5.99,2.38]]:
 		var anchor = Vector3(stand[1],0,stand[2])
-		place(stand[0],anchor,.82,-signf(anchor.x)*PI/2)
-		barrier(anchor+Vector3.UP*.56,Vector3(1.05,1.12,2.5))
+		place(stand[0],anchor,.99 if stand[0]=="RutaHearth" else .82,-signf(anchor.x)*PI/2)
+		barrier(anchor+Vector3.UP*.56,Vector3(1.24,1.38,3.) if stand[0]=="RutaHearth" else Vector3(1.05,1.12,2.5))
 	for z in [-41,-14,14]:
 		place("SealGate" if z==-41 else "Arch",Vector3(0,0,z),1,0)
 		for side in [-1,1]: barrier(Vector3(side*2,2,z),Vector3(1,4,1))
@@ -323,7 +331,7 @@ func meadow():
 	if region==2:
 		earth.shader.code=earth.shader.code.replace("mix(ALBEDO,snow,frost)","mix(vec3(.045,.054,.06),vec3(.205,.159,.112),n)")
 	if region==3:
-		earth.shader.code=earth.shader.code.replace("mix(ALBEDO,snow,frost)","mix(vec3(.065,.098,.083),vec3(.285,.272,.256),smoothstep(.31,.82,n+0.38*(1.-smoothstep(1.,4.,abs(p.x+.54*sin(p.y*.43))))*smoothstep(.02,.09,min(abs(fract(p.y*1.6)-.5),abs(fract(p.x+.5*floor(p.y*1.6))-.5)))))")
+		earth.shader.code=earth.shader.code.replace("mix(ALBEDO,snow,frost)","mix(vec3(.065,.098,.083),vec3(.285,.272,.256),smoothstep(.31,.82,n+0.38*(1.-smoothstep(5.,11.,abs(p.x+.54*sin(p.y*.43))))*smoothstep(.02,.09,min(abs(fract(p.y*1.6)-.5),abs(fract(p.x+.5*floor(p.y*1.6))-.5)))))")
 	land.material_override=earth
 	if region!=0: return
 	var blades=SurfaceTool.new()
@@ -846,7 +854,7 @@ func sanctum():
 	for side in [-1,1]:
 		for j in 6:
 			crag(Vector3(side*(4.8+.65*j),0,-62.-j*2.7),j)
-		for z in [-93,-122,-146]:
+		for z in [-93,-122,-144]:
 			var snag=Vector3(side*5.,0,z+10.*side)
 			snag.y=elevation(snag.x,snag.z)
 			place("AshSnag",snag,1.22,z*.7)
@@ -869,7 +877,7 @@ func sanctum():
 				var depth=z+j*3.-6.
 				var p=Vector3(x,elevation(x,depth),depth)
 				var h=.42 if (j+side+z)%3==0 else 1.
-				if z==-146: p.x*=1.34
+				p.x*=1.34 if z==-144 else 1.14
 				var pillar=place("Pillar",p,1,PI*j/3.)
 				if pillar: pillar.scale.y=h
 				barrier(p+Vector3.UP*2*h,Vector3(1.48,4*h,1.48))
@@ -894,6 +902,11 @@ func sanctum():
 				barrier(p+Vector3.UP,Vector3(w,2,w))
 			if paced and i%20==0: await get_tree().process_frame
 	place("Procession",Vector3(0,1.24,-115.3),1,0)
-	place("SealGate",Vector3(0,elevation(0,-153),-153),1,0)
-	for x in [-2,2]: barrier(Vector3(x,4,-153),Vector3(1.15,4,1.15))
+	var keep=place("MourningKeep",Vector3(0,elevation(0,-156),-156),1,0)
+	if keep:
+		for part in keep.find_children("*","MeshInstance3D",true,false): part.visibility_range_end=120.
+	barrier(Vector3(0,10,-161),Vector3(44,23,11))
+	for side in [-1,1]:
+		for x in [6.4,19.]:
+			barrier(Vector3(x*side,9,-156),Vector3(6.7,18,6.7))
 	flush_batches(46.)

@@ -135,6 +135,11 @@ func join(id):
 		realm.recalc(user)
 		realm.give(user,78)
 		user.ranks[user.bag.find(78)]=9
+	elif testing and "--forge-yard" in args:
+		body.position=Realm.T.WORKSHOP+Vector3.BACK*1.04
+		realm.users[id].chapter=4
+	elif testing and "--court" in args:
+		body.position=Vector3(0,3,-135)
 	elif testing and "--wardens" in args:
 		body.position=Vector3(3,2,-106) if "--pike" in args else Vector3(-2,2,-93)
 	elif testing and "--frost-plan" in args:
@@ -389,6 +394,10 @@ func snapshot(packet: PackedByteArray):
 func _physics_process(delta):
 	clock += 1
 	if server:
+		if testing and "--forge-yard" in args and actors.size():
+			var smith_guest=actors.values()[0]
+			if not smith_guest.has_meta("arrival"): smith_guest.set_meta("arrival",clock)
+			if clock-smith_guest.get_meta("arrival")==230: smith_guest.position=Realm.T.ANVIL+Vector3.BACK
 		if testing and "--frost-plan" in args and actors.size():
 			var actor=actors.values()[0]
 			if not actor.has_meta("arrival"): actor.set_meta("arrival",clock)
@@ -435,6 +444,8 @@ func _physics_process(delta):
 				data.bench_blocked=Realm.T.within(pos,Realm.T.BENCH,5) and not realm.reachable(realm.routes,pos,Realm.T.BENCH)
 				data.hearth_blocked=Realm.T.within(pos,Realm.T.HEARTH,5) and not realm.reachable(realm.routes,pos,Realm.T.HEARTH)
 				data.cache_blocked=pos.distance_to(Realm.T.CACHE)<=2.1 and not realm.reachable(realm.routes,pos,Realm.T.CACHE)
+				data.anvil=realm.at_smith_station(pos,Realm.T.ANVIL)
+				data.workshop=realm.at_smith_station(pos,Realm.T.WORKSHOP)
 				data.now=realm.now
 				data.safe=realm.routes.safe(actors[id].position)
 				snapshot.rpc_id(id,var_to_bytes([states,data,realm.observed_mobs(id)]).compress(FileAccess.COMPRESSION_DEFLATE))
@@ -685,7 +696,7 @@ func update_realm(s,mobs):
 	var nearest=2.85
 	var village=terrain.chunks.has(0) and not terrain.asleep.has(0)
 	if village:
-		terrain.chunks[0].gate_open=(mobs[10].hp<=0 and mobs[11].hp<=0) or (me.position.z< -41 and absf(me.position.x)<2. and me.position.z> -48)
+		terrain.chunks[0].gate_open=(mobs[10].hp<=0 and mobs[11].hp<=0) or (me.position.z<Realm.Hex.SEAL_Z and absf(me.position.x)<2.5 and me.position.z> -61)
 	if village and not is_instance_valid(villagers[0]): populate()
 	for i in (Realm.POS.size() if village else 0):
 		var n=villagers[i]
@@ -712,7 +723,8 @@ func update_realm(s,mobs):
 			n.find_child("ArmR",true,false).rotation.x=-1.9 if s.practice>.47 else -.35
 	if hud.mode=="gems" and hud.npc!=5: hud.show_page("hud")
 	if hud.mode=="storage" and not Realm.T.at_depot(hud.hero): hud.show_page("hud")
-	if hud.mode in ["talk","shop","sale","forge"] and hud.npc<0: hud.show_page("hud")
+	if hud.mode in ["forge","upgrade"] and not hud.smith_near(hud.mode): hud.show_page("hud")
+	if hud.mode in ["talk","shop","sale"] and hud.npc<0: hud.show_page("hud")
 	for i in mobs.size():
 		var m=mobs[i]
 		var region=Realm.Hex.region(m.home)
@@ -854,6 +866,34 @@ func gallery():
 		print("PASS satchel equip and remove")
 		get_tree().quit()
 		return
+	if "--forge-yard" in args:
+		hud.play()
+		view.yaw=0.
+		await get_tree().create_timer(1.45).timeout
+		await photo("forge_yard")
+		assert(hud.smith_station()=="forge")
+		hud.show_page(hud.smith_station())
+		await get_tree().create_timer(.25).timeout
+		assert(hud.mode=="forge")
+		hud.show_page("hud")
+		view.yaw=1.24
+		await photo("forge_side")
+		await get_tree().create_timer(1.6).timeout
+		assert(hud.smith_station()=="upgrade")
+		print("PASS workshop and anvil")
+		get_tree().quit()
+		return
+	if "--court" in args:
+		hud.play()
+		view.yaw=0.
+		view.pitch=.08
+		await get_tree().create_timer(1.45).timeout
+		await photo("court")
+		hud.select_family(7)
+		await photo("court_style")
+		print("PASS castle")
+		get_tree().quit()
+		return
 	if "--wardens" in args:
 		hud.play()
 		view.yaw=0.
@@ -872,6 +912,13 @@ func gallery():
 		hud.open_tree_view()
 		await photo("frost_tree")
 		assert(hud.tree_snapshot.totals[43]==3 and hud.tree_snapshot.runs[2]==3)
+		if "--direct" in args:
+			await pointer_press(hud.production_buttons[0][5])
+			await get_tree().create_timer(2.4).timeout
+			assert(hud.available(56)==4 and not hud.tree_snapshot.totals.has(43))
+			print("PASS tracked manufacture")
+			get_tree().quit()
+			return
 		hud.fold_row(0)
 		assert(hud.production_rows.size()==2)
 		hud.fold_row(0)
@@ -1294,8 +1341,9 @@ func gallery():
 		assert(hud.stats.special==1)
 		hud.show_page("hud")
 		hud.trigger("heavy")
-		await photo("fervor")
-		assert(hud.stats.fervor>28 and hud.stats.cd[1]>73)
+		await photo("casting")
+		await get_tree().create_timer(1.7).timeout
+		assert(hud.stats.fervor>28 and hud.stats.cd[1]>71)
 		hud.select_family(3)
 		await photo("bear_split")
 		print("PASS special selection, buff and bear page")

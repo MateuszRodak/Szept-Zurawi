@@ -25,9 +25,11 @@ const MOVES=[
 	["Thrust",.96,.21,.56,8.,1.1],
 	["Arc",1.14,.25,.7,4.8,83.],
 	["Reach",1.46,.29,.95,10.,1.5],
-	["Strike",1.07,.2,.61,6.45,1.44]]
+	["Strike",1.07,.2,.61,6.45,1.44],
+	["Riposte",1.33,.26,.81,4.85,180.],
+	["Thrust",1.12,.24,.63,8.65,1.4]]
 # Keep melee engagement distance independent from the footprint.
-const ENGAGE=[2.24,3.55,3.32,2.17,2.92,2.55,2.65,2.83,3.75,2.4,3.65,2.65,2.65,4.1,3.05,2.9,6.6,3.35,2.52,3.6,5.6,3.45,7.,3.8]
+const ENGAGE=[2.24,3.55,3.32,2.17,2.92,2.55,2.65,2.83,3.75,2.4,3.65,2.65,2.65,4.1,3.05,2.9,6.6,3.35,2.52,3.6,5.6,3.45,7.,3.8,2.7,5.9]
 const SNOW_MOVES=[15,16,17]
 const BEAR_MOVES=[12,13,14]
 const MINE_MOVES=[9,10,11]
@@ -45,23 +47,40 @@ static func deep(p):
 	return Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),workings())
 
 const BY_FAMILY=[[0,1,6],[3,2,7],[4,8,5]]
-const LABELS=["Ugryzienie","Skok","Wypad","Cięcie","Zamach","Obrót","Rozszarpanie","Rozłupanie","Pchnięcie","Szpon","Przebicie","Tąpnięcie","Zamach łapą","Szarża","Przygniecenie","Lodowa gałąź","Sopel","Pęknięcie szadzi","Rąbanie","Kontra","Sztych","Łuk włóczni","Przeszycie","Wypad zza tarczy"]
-const TIER=[0,1,1,0,0,2,2,2,1,0,1,2,0,1,2,0,1,2,0,2,0,1,2,1]
-const LINE=[1,2,8,10,13,16,20,22,23]
-const STYLES={5:[4,8,5],6:[18,23,19],7:[20,21,22]}
-const STYLE_ATTACKS=[8,5,18,19,20,21,22,23]
+const LABELS=["Ugryzienie","Skok","Wypad","Cięcie","Zamach","Obrót","Rozszarpanie","Rozłupanie","Pchnięcie","Szpon","Przebicie","Tąpnięcie","Zamach łapą","Szarża","Przygniecenie","Lodowa gałąź","Sopel","Pęknięcie szadzi","Rąbanie","Kontra","Sztych","Łuk włóczni","Przeszycie","Wypad zza tarczy","Obrót tarczą","Przebicie"]
+const TIER=[0,1,1,0,0,2,2,2,1,0,1,2,0,1,2,0,1,2,0,2,0,1,2,1,2,1]
+const LINE=[1,2,8,10,13,16,20,22,23,25]
+const VARIANTS={7:[18,23,24],8:[20,25,22]}
+const SPECIALS={
+	5:[["Garda",-1,3,"Chroni przód przez 1,15 s. Ciężki cios przełamuje gardę."]],
+	6:[["Blok i kontratak",19,11,"Blok przez 1,72 s. Trafienie wyzwala kontrę po 1,4 s."]],
+	7:[["Podcięcie",21,6,"Trafienie spowalnia ruch o 35% na 2,5 s."]]}
+const SLOW_TIME=2.5
+const SLOW_FACTOR=.65
+static func special(kind,move):
+	const Book=preload("res://scripts/bestiary.gd")
+	for entry in SPECIALS.get(Book.STYLE.get(kind,-1),[]):
+		if entry[1]==move: return entry
+	return []
+static func required_level(kind,move):
+	const Book=preload("res://scripts/bestiary.gd")
+	var entry=special(kind,move)
+	return entry[2] if entry else Book.UNLOCK[TIER[move]]
+
 static func knowledge(kind,move):
 	const Book=preload("res://scripts/bestiary.gd")
-	if move in STYLE_ATTACKS and Book.STYLE.has(kind): return Book.STYLE[kind]
+	if special(kind,move): return Book.STYLE[kind]
 	return Book.FAMILY[kind]
 
 static func choose(kind,distance,previous,serial=0):
 	if kind==7:
+		if serial%4==3 and distance<2.56: return 24
 		if serial%3==1: return 4
 		return 23 if distance>2.36 or serial%4==3 else 18
 	if kind==8:
 		if serial%4==3: return 22
-		return 21 if distance<3.3 and previous!=21 else 20
+		if distance<3.3 and previous!=21: return 21
+		return 25 if serial%3==1 else 20
 	if kind==5:
 		if serial%3==2 and distance<3.2: return 17
 		return 16 if distance>2.7 or serial%4==1 else 15
@@ -128,6 +147,7 @@ static func inside(parts,p):
 		if Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),part): return true
 	return false
 
+var guard_transform=Vector3.INF
 var stamp=-1
 var tint=StandardMaterial3D.new()
 
@@ -159,17 +179,21 @@ func triangle(st,a,b,c,terrain,color):
 	for p in [a,b,c]: vertex(st,p,terrain,color)
 
 func show_attack(m,terrain):
-	if m.kind==7 and m.guard and m.hp>0:
+	if (m.kind==7 or m.get("read_guard",false)) and m.guard and m.hp>0:
 		show()
-		if stamp==-2-m.serial: return
+		var key=Vector3(m.p.x,m.yaw,m.p.z)
+		if stamp==-2-m.serial and guard_transform==key: return
+		guard_transform=key
 		stamp=-2-m.serial
 		tint.albedo_color=Color.WHITE
 		var ring=SurfaceTool.new()
 		ring.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var center=Vector2(m.p.x,m.p.z)
+		var half=acos(.1) if m.kind==2 else PI
 		for j in 48:
-			var a=Vector2.from_angle(j*TAU/48.)
-			var b=Vector2.from_angle((j+1)*TAU/48.)
+			var start=PI*.5-m.yaw-half
+			var a=Vector2.from_angle(start+j*half/24.)
+			var b=Vector2.from_angle(start+(j+1)*half/24.)
 			triangle(ring,center,center+a*1.25,center+b*1.25,terrain,Color(.06,.35,1.,.34))
 			for v in [a,a*1.1,b*1.1,a,b*1.1,b]: vertex(ring,center+v*1.25,terrain,Color(.21,.76,1.))
 		mesh=ring.commit()

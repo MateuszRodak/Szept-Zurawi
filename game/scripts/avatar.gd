@@ -176,7 +176,7 @@ func _process(delta):
 		flare.omni_range=2.3
 		flare.position=Vector3(0,1.3,.55)
 		add_child(flare)
-	if flare: flare.light_energy=2.6*sin(PI*clampf(goal[11]/.55,0.,1.)) if action==4 else 0.
+	if flare: flare.light_energy=2.6*sin(PI*clampf(goal[11]/Gear.CAST_TIME,0.,1.)) if action==4 else 0.
 	drawn=move_toward(drawn,1.,delta*2)
 	shield.rotation.x=lerp_angle(shield.rotation.x,-1.69 if goal[7] else -.35,alpha)
 	shield.rotation.y=lerp_angle(shield.rotation.y,.16 if goal[7] else 1.15,alpha)
@@ -190,7 +190,7 @@ func _process(delta):
 	var speed=goal[2]
 	if goal[8]>0: animate("Death",elapsed/.73)
 	elif action==4:
-		var pulse=sin(PI*clampf(1.-goal[11]/.55,0.,1.))
+		var pulse=sin(PI*clampf(1.-goal[11]/Gear.CAST_TIME,0.,1.))
 		if weapon_id==Gear.LONG_AXE: animate("AxeSmash",.36*pulse)
 		else: animate("Draw",.97-.55*pulse)
 	elif action==3: animate("Dodge",1.-goal[11]/.44)

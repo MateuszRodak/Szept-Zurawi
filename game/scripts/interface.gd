@@ -382,7 +382,7 @@ func show_page(next):
 			if family==3:
 				button("Srebrnogrzywy" if miner_page else "Niedźwiedź śnieżny",697,565,304,toggle_miner)
 			if family==2:
-				button(("Strażnik ruin" if miner_page else "Sztygar Pustej Zmiany"),697,565,304,toggle_miner)
+				button(R.NAMES[UNDEAD_VARIANTS[(undead_index+1)%UNDEAD_VARIANTS.size()]],697,565,304,toggle_miner)
 			var styles=family>=R.Book.STYLE_START
 			button("Stworzenia",278,168,113,select_family.bind(0),not styles,38).add_theme_font_size_override("font_size",14)
 			button("Style walki",393,168,113,select_family.bind(R.Book.STYLE_START),styles,38).add_theme_font_size_override("font_size",14)
@@ -644,7 +644,7 @@ func refresh_specials():
 		var status="Na pasku · "+shortcut("heavy") if selected else ("Zablokowane" if locked else ("Po walce" if busy else "Przypisz"))
 		btn.text="%s · poz. %d · %s\n%s · %s s odnowy · %d WYT"%[spec.title,spec.level,status,C.special_description(i),spec.cooldown,spec.cost]
 		btn.add_theme_color_override("font_disabled_color",GOLD if selected else DIM)
-		btn.tooltip_text="Wspólny czas odnowienia slotu. Zmiana poza walką."
+		btn.tooltip_text="Obrażenia przerywają przygotowanie. Koszt i odnowienie liczą się od rozpoczęcia." if i==C.FERVOR else "Wspólny czas odnowienia slotu. Zmiana poza walką."
 
 func bind_supply(item):
 	set_quick(item)
@@ -978,7 +978,7 @@ func valley_map(p,r,zoom):
 		var goal=[R.POS[3] if stats.delivery else R.POS[0],Vector3(0,0,-25),R.POS[1],Vector3(0,0,20),Vector3(0,0,-41),R.POS[0]][stats.chapter]
 		draw_arc(p+Vector2(goal.x,goal.z)*zoom,8,0,TAU,24,Color("ffdc6b"),2,true)
 	for pos in R.POS: diamond(p+Vector2(pos.x,pos.z)*zoom,4,GOLD)
-	diamond(p+Vector2(0,-41)*zoom,5,Color("ad88ff"))
+	diamond(p+Vector2(0,Hex.SEAL_Z)*zoom,5,Color("ad88ff"))
 	for side in [-1,1]:
 		for z in [-9,0,9]:
 			draw_rect(Rect2(p+Vector2(side*9,z)*zoom-Vector2(2,2)*zoom,Vector2(4,4)*zoom),Color("b66b4c"))
@@ -1157,6 +1157,7 @@ func hud():
 	var s=stats
 	var idx=s.chapter
 	panel(19,19,291,112)
+	if s.get("slow",0.)>0: txt("Podcięcie  %.1f s"%s.slow,328,110,14,Color("98cefa"))
 	if s.fervor>0:
 		var badge=Rect2(318,24,39,39)
 		draw_texture_rect(special_icon(C.FERVOR),badge,false)
@@ -1199,7 +1200,9 @@ func hud():
 	if mode=="hud":
 		var tracked=tracking()
 		if tracked and not messages: draw_tracking(tracked,false)
-		work_hud()
+		if s.pose==4 and s.lock>0:
+			meter(523,600,234,17,100.*(1.-s.lock/C.CAST_TIME),"d28e45","Zapał bojowy")
+		else: work_hud()
 		var list=nearby()
 		if list.size():
 			var row=list[0]
@@ -1515,6 +1518,8 @@ func _input(e):
 				root.send("stop_mining",stats.task.node)
 			elif T.at_depot(hero):
 				show_page("storage")
+			elif smith_station()!="":
+				show_page(smith_station())
 			elif at_bench():
 				learned("done_bench")
 				open_trade(2,0)
@@ -1857,7 +1862,7 @@ func update_forge():
 	shown_revision=stats.revision
 	shown_fee=Forge.fee(stats.level)
 	refresh.text="Odśwież   %d zł"%shown_fee
-	refresh.disabled=stats.gold<shown_fee or stats.offer.is_empty() or stats.locks==Forge.ALL_LOCKED or npc!=1
+	refresh.disabled=stats.gold<shown_fee or stats.offer.is_empty() or stats.locks==Forge.ALL_LOCKED or not smith_near("forge")
 	for i in craft_buttons.size():
 		var work=craft_buttons[i]
 		work.visible=i<shown_items.size()
@@ -1875,7 +1880,7 @@ func update_forge():
 		bookmarks[i].tooltip_text="Przestań śledzić" if tracked else "Śledź składniki • "+C.title(k,plan[2])
 		work.text="Wykonaj   %d zł"%plan[0]
 		var missing=plan[1].any(func(m): return available(m)<plan[1].count(m)*plan[3])
-		work.disabled=missing or stats.gold<plan[0] or stats.level<info(k)[2] or npc!=1
+		work.disabled=missing or stats.gold<plan[0] or stats.level<info(k)[2] or not smith_near("forge")
 		var tip="Brakuje materiałów" if missing else ("Za mało złota" if stats.gold<plan[0] else "Wykonaj • "+C.title(k,plan[2]))
 		var shown=[]
 		for ingredient in plan[1]:
@@ -1948,6 +1953,19 @@ var trade_actions=[]
 var batch=1
 var source_list=T.sites()
 
+func smith_near(page):
+	return npc==1 or stats.get("workshop" if page=="forge" else "anvil",false)
+
+func smith_station():
+	var best=hero.distance_to(R.POS[npc]) if npc>=0 else INF
+	if at_bench(): best=minf(best,hero.distance_to(T.BENCH))
+	var anvil=hero.distance_to(T.ANVIL) if stats.chapter>=2 and stats.get("anvil",false) else INF
+	var table=T.WORKSHOP
+	table.x+=clampf(hero.x-table.x,-.94,.94)
+	if stats.chapter>=3 and stats.get("workshop",false) and hero.distance_to(table)<minf(best,anvil): return "forge"
+	if anvil<best: return "upgrade"
+	return ""
+
 func at_bench():
 	return T.within(hero,T.BENCH,5) and (npc<0 or hero.distance_to(T.BENCH)<hero.distance_to(R.POS[npc])) and not stats.get("bench_blocked",false)
 
@@ -2018,6 +2036,13 @@ func work_hud():
 		remind("depot","Otwórz magazyn")
 		panel(510,590,260,43)
 		txt("Magazyn poczty",510,618,17,GOLD,260,true)
+		return
+	var smith=smith_station()
+	if smith!="":
+		var title="Kowadło · Ulepszanie" if smith=="upgrade" else "Warsztat Ruty"
+		remind(smith,title)
+		panel(510,590,260,43)
+		txt(title,510,618,17,GOLD,260,true)
 		return
 	if at_bench():
 		remind("bench","Narzędzia")
@@ -2328,7 +2353,7 @@ func sync_upgrade():
 		finish_button.modulate=Color.WHITE if tracked else Color("94a8af")
 		finish_button.tooltip_text="Przestań śledzić" if tracked else "Śledź • "+info(material)[0]
 		missing=available(material)<1
-	upgrade_button.disabled=missing or npc!=1 or sacrifice<0 or Time.get_ticks_msec()<pending_until or not compatible(stats.bag+stats.gear,sacrifice) or not stats.task.is_empty() or stats.lock>0
+	upgrade_button.disabled=missing or not smith_near("upgrade") or sacrifice<0 or Time.get_ticks_msec()<pending_until or not compatible(stats.bag+stats.gear,sacrifice) or not stats.task.is_empty() or stats.lock>0
 
 func submit_upgrade():
 	sync_upgrade()
@@ -2484,12 +2509,16 @@ func draw_skills():
 		index+=1
 
 var family=0
+var undead_index=0
+const UNDEAD_VARIANTS=[2,3,7,8]
 var miner_page=false
 func toggle_miner():
-	miner_page=not miner_page
+	if family==2: undead_index=(undead_index+1)%UNDEAD_VARIANTS.size()
+	else: miner_page=not miner_page
 	show_page("bestiary")
 
 func select_family(index):
+	undead_index=0
 	miner_page=false
 	family=index
 	show_page("bestiary")
@@ -2502,6 +2531,7 @@ func draw_bestiary():
 	var capped=rank==R.Book.CAP
 	panel(524,183,473,151,Color("122c36"))
 	var kind=(6 if family==3 else 3) if miner_page and family in [2,3] else R.Book.FAMILY.find(family)
+	if family==2: kind=UNDEAD_VARIANTS[undead_index]
 	if family>=R.Book.STYLE_START: kind=R.Book.STYLE.find_key(family)
 	portrait(Vector2(598,257),54,R.FOES[kind])
 	txt("%s   ·   Poz. %d   ·   %d HP   ·   Pokonano %d"%[R.NAMES[kind],R.LEVEL[kind],R.HP[kind],stats.species[kind]],528,327,13,WHITE,463)
@@ -2511,11 +2541,30 @@ func draw_bestiary():
 	meter(678,258,295,19,100. if capped else 100.*(kills*R.Book.XP-current)/(next-current),"28746b",xp_label)
 	txt("Obrażenia  +%.2f%%"%R.Book.percent(family,rank),678,308,16,Color("92e1b5"))
 	if not capped: txt("Dalej  +%.2f%%"%R.Book.percent(family,rank+1),865,308,15,DIM)
+	if family>=R.Book.STYLE_START:
+		txt("Umiejętności specjalne",529,367,19,GOLD,-1,true)
+		for j in R.Threat.SPECIALS[family].size():
+			var entry=R.Threat.SPECIALS[family][j]
+			var y=384+j*100
+			var known=rank>=entry[2]
+			panel(524,y,473,91,Color("153b3a") if known else Color("102330"))
+			txt(entry[0],608,y+33,18,GOLD)
+			if not known:
+				draw_texture(LOCKED,Vector2(552,y+30),GOLD)
+				txt("Od poziomu %d"%entry[2],608,y+62,15,DIM)
+				continue
+			var shape=R.Threat.outline(entry[1],Vector2.ZERO,PI) if entry[1]>=0 else PackedVector2Array([Vector2.ZERO])
+			if entry[1]<0:
+				for n in 25: shape.append(Vector2.UP.rotated(acos(.1)*(n/12.-1.))*5.)
+			for n in shape.size(): shape[n]=Vector2(565,y+46)+shape[n]*5.
+			draw_colored_polygon(shape,Color("70bafa") if entry[1]<0 else Color("ef9973"))
+			txt(entry[3],608,y+62,13,WHITE)
+		return
 	txt("Widoczne strefy ataków",529,367,19,GOLD,-1,true)
 	for tier in 3:
 		var y=380+tier*54
 		var required=R.Book.UNLOCK[tier]
-		var move=R.Threat.STYLES[family][tier] if family>=R.Book.STYLE_START else R.Threat.SNOW_MOVES[tier] if kind==5 else R.Threat.BEAR_MOVES[tier] if kind in [4,6] else R.Threat.MINE_MOVES[tier] if kind==3 else R.Threat.BY_FAMILY[family][tier]
+		var move=R.Threat.VARIANTS[kind][tier] if R.Threat.VARIANTS.has(kind) else R.Threat.SNOW_MOVES[tier] if kind==5 else R.Threat.BEAR_MOVES[tier] if kind in [4,6] else R.Threat.MINE_MOVES[tier] if kind==3 else R.Threat.BY_FAMILY[family][tier]
 		var key=R.Threat.knowledge(kind,move)
 		var known=R.Book.level(stats.bestiary[key])>=required
 		var accent=Color("89e3bc") if known else DIM
@@ -2616,6 +2665,114 @@ var production_key=[]
 var production_data={}
 var production_return=""
 var production_buttons=[]
+var direct_counts={}
+var goal_controls=[]
+var direct_state=[]
+func make_controls(row,x,y):
+	var minus=button("−",x,y,29,adjust_runs.bind(row,-1),false,34)
+	var plus=button("+",x+62,y,29,adjust_runs.bind(row,1),false,34)
+	var work=button("Wytwórz",x+96,y,92,direct_make.bind(row),true,34)
+	work.add_theme_font_size_override("font_size",15)
+	return [minus,plus,work]
+
+func direct_spec(row):
+	if row>=0:
+		if row+first_row>=production_rows.size(): return []
+		var index=production_rows[row+first_row].index
+		return ["process",index,tree_snapshot.runs.get(index,0)]
+	var item=tracked_design()
+	if item: return ["craft",item,1]
+	var entry=config.get_value("tracking",selected,[])
+	if entry and entry[0]=="work": return ["process",entry[1],entry[2]]
+	if entry and entry[0]=="meal": return ["cook",entry[1],1]
+	return []
+
+func runs_for(spec):
+	return direct_counts.get(str(spec),clampi(spec[2],1,10))
+
+func adjust_runs(row,delta):
+	var spec=direct_spec(row)
+	if not spec: return
+	direct_counts[str(spec)]=clampi(runs_for(spec)+delta,1,10)
+	update_tree_rows()
+
+func direct_reason(spec,n):
+	if stats.task or stats.lock>0 or stats.hp<=0 or stats.block or stats.bandage>0 or stats.focus>=0: return "Zakończ bieżącą czynność"
+	var materials=[]
+	var fee=0
+	var factor=n
+	var result=0
+	var output=1
+	var index=spec[1]
+	if spec[0]=="process":
+		var plan=T.recipe(index)
+		var food=index>=T.MILL.size() and index<T.MILL.size()+T.KITCHEN.size()
+		if not station_here(index): return "Podejdź do paleniska Malwy" if food else "Podejdź do stołu Ruty"
+		if T.rank(stats.skills[plan[4]],plan[4])<plan[5]: return T.JOBS[plan[4]]+" · poz. "+str(plan[5])
+		result=plan[0]
+		if result in range(61,71) and stats.kit[plan[4]]>=result: return "Narzędzie już w zestawie"
+		materials=plan[1]
+		fee=plan[2]*n
+		output=plan[3]*n
+	elif spec[0]=="craft":
+		if not smith_near("forge"): return "Podejdź do Ruty lub warsztatu"
+		if stats.chapter<3 or index not in stats.offer: return "Receptura niedostępna"
+		var plan=Forge.plan(stats,index)
+		materials=plan[1]
+		fee=plan[0]
+		factor=plan[3]
+		result=index
+	else:
+		if npc!=4: return "Podejdź do Malwy"
+		var plan=R.MEALS[index]
+		result=plan[0]
+		materials=plan[2]
+		fee=plan[1]
+	if stats.level<info(result)[2]: return "Wymagany poziom postaci "+str(info(result)[2])
+	if stats.gold<fee: return "Brakuje złota"
+	var needs={}
+	for k in materials: needs[k]=needs.get(k,0)+factor
+	for k in needs:
+		if available(k)<needs[k]: return "Brakuje składnika • "+info(k)[0]
+	if result not in range(61,71):
+		var space=0
+		for i in stats.bag.size():
+			var k=stats.bag[i]
+			if k==0 or k==result: space+=C.stack(result)-stats.qty[i]
+			elif needs.has(k):
+				if needs[k]>=stats.qty[i]: space+=C.stack(result)
+				needs[k]-=stats.qty[i]
+		if space<output: return "Zwolnij miejsce w torbie"
+	return ""
+
+func sync_direct(row,controls):
+	var spec=direct_spec(row)
+	for btn in controls: btn.hide()
+	if not spec or spec[2]<1: return
+	var n=runs_for(spec)
+	var change=spec[0]=="process" and spec[1]<T.MILL.size()+T.KITCHEN.size()
+	controls[0].visible=change
+	controls[1].visible=change
+	controls[0].disabled=n<=1
+	controls[1].disabled=n>=10
+	var reason=direct_reason(spec,n)
+	controls[2].show()
+	controls[2].disabled=reason!=""
+	controls[2].tooltip_text=reason if reason else ("Partie: %d • Wynik: %d szt."%[n,n*T.recipe(spec[1])[3]] if change else "Wytwórz przedmiot")
+
+func direct_make(row):
+	var spec=direct_spec(row)
+	if not spec or spec[2]<1: return
+	var amount=runs_for(spec)
+	if direct_reason(spec,amount)!="": return
+	if spec[0]=="craft": root.send("craft",spec[1]+1000*Forge.plan(stats,spec[1])[2],stats.revision)
+	else: root.send(spec[0],spec[1],amount)
+	direct_counts.erase(str(spec))
+
+func draw_runs(row,controls):
+	if controls[0].visible:
+		txt(str(runs_for(direct_spec(row))),controls[0].position.x+29,controls[0].position.y+23,15,GOLD,33)
+
 var production_rows=[]
 var collapsed={}
 var tree_snapshot={}
@@ -2650,26 +2807,32 @@ func open_tree_view():
 	show_page("production")
 
 func exit_tree_view():
-	show_page("hud" if production_return=="forge" and npc!=1 else production_return)
-	if mode=="forge" and npc==1:
+	show_page("hud" if production_return=="forge" and not smith_near("forge") else production_return)
+	if mode=="forge" and npc==1 and smith_station()=="":
 		from_talk=true
 		button("Wstecz",261,99,110,previous_service,false,40)
 
 func prepare_tree():
 	production_buttons.clear()
+	direct_counts.clear()
+	goal_controls=make_controls(-1,270,568)
 	for i in 6:
 		var y=218+i*55
 		var fold=button("",270,y,36,fold_row.bind(i),false,36)
-		var change=button("Wariant",733,y,95,change_variant.bind(i),false,36)
-		var jump=button("",835,y,155,jump_to_recipe.bind(i),false,36)
-		production_buttons.append([fold,change,jump])
+		var change=button("Wariant",616,y+18,79,change_variant.bind(i),false,36)
+		var jump=button("",699,y,99,jump_to_recipe.bind(i),false,36)
+		change.add_theme_font_size_override("font_size",13)
+		change.position.y=y+14
+		change.custom_minimum_size.y=24
+		jump.add_theme_font_size_override("font_size",14)
+		production_buttons.append([fold,change,jump]+make_controls(i,803,y))
 	button("Zakończ śledzenie",518,566,245,func(): set_tracking(0,[]); show_page("hud"))
 	target_button=button("Cel produkcji",793,566,196,open_target)
 	refresh_production(true)
 
 func open_target():
 	if tracked_design():
-		if npc==1: show_page("forge")
+		if smith_near("forge"): show_page("forge")
 		return
 	var entry=config.get_value("tracking",selected,[])
 	if not entry or entry[0]!="work": return
@@ -2684,16 +2847,20 @@ func open_target():
 	focus_production(tab,index,entry[2])
 
 func station_here(index):
-	var kitchen=index>=T.MILL.size()
+	var kitchen=index>=T.MILL.size() and index<T.MILL.size()+T.KITCHEN.size()
 	return T.within(hero,T.HEARTH if kitchen else T.BENCH,5) and not stats.get("hearth_blocked" if kitchen else "bench_blocked",false)
 
 func refresh_production(force=false):
 	var data=tracking()
+	var state=[npc,stats.get("workshop",false),station_here(0),station_here(T.MILL.size()),stats.gold,stats.level,not stats.task.is_empty(),stats.lock>0,stats.focus,stats.block,stats.bandage>0,stats.hp>0,stats.kit]
+	if state!=direct_state:
+		direct_state=state.duplicate(true)
+		force=true
 	if not force and (is_same(tree_snapshot,data) or (not data.has("rows") and tree_snapshot==data)): return
 	tree_snapshot=data
 	var entry=config.get_value("tracking",selected,[])
-	target_button.visible=bool(tracked_design()) or bool(entry and entry[0]=="work")
-	target_button.disabled=bool(tracked_design()) and npc!=1
+	target_button.visible=bool(tracked_design()) or (not entry.is_empty() and entry[0]=="work")
+	target_button.disabled=bool(tracked_design()) and not smith_near("forge")
 	target_button.tooltip_text="Odwiedź Rutę przy kuźni" if target_button.disabled else "Otwórz śledzoną recepturę"
 	production_rows=[]
 	if data.has("rows"): flatten_production(data.rows,[])
@@ -2714,6 +2881,7 @@ func flatten_production(rows,path):
 		if not collapsed.has(key): flatten_production(row.children,branch)
 
 func update_tree_rows():
+	sync_direct(-1,goal_controls)
 	for j in production_buttons.size():
 		var controls=production_buttons[j]
 		for btn in controls: btn.hide()
@@ -2729,6 +2897,7 @@ func update_tree_rows():
 		controls[2].text="Otwórz • %d"%tree_snapshot.runs.get(row.index,0)
 		controls[2].tooltip_text="Pokaż recepturę i ustaw liczbę partii (do 10 naraz)"
 		controls[2].disabled=not tree_snapshot.runs.has(row.index)
+		sync_direct(j,controls.slice(3))
 
 func fold_row(i):
 	var key=production_rows[first_row+i].path
@@ -2761,6 +2930,7 @@ func draw_production():
 	if not tree_snapshot.has("rows"):
 		txt("Brak śledzonej receptury",260,282,20,DIM,760)
 		return
+	draw_runs(-1,goal_controls)
 	if tree_snapshot.product: icon(tree_snapshot.product,Vector2(272,160),45)
 	txt(tree_snapshot.title,326,190,20,GOLD,-1,true)
 	txt("Torba i magazyn",765,189,14,DIM,220)
@@ -2773,8 +2943,9 @@ func draw_production():
 		panel(266,y,734,51,Color("113431") if ready else Color("112936"))
 		draw_rect(Rect2(x-4,y+6,3,39),accent)
 		icon(row.k,Vector2(x+2,y+5),41)
-		txt(info(row.k)[0],x+50,y+21,15,WHITE)
-		txt("%d / %d"%[row.have,row.required],626,y+21,15,accent,98)
+		txt(info(row.k)[0],x+50,y+21,15,WHITE,540-x)
+		draw_runs(j,production_buttons[j].slice(3))
+		txt("%d / %d"%[row.have,row.required],594,y+19,14,accent,100)
 		var source=sources_for(row.k)
 		for merchant in C.SHOP:
 			if row.k in C.SHOP[merchant] and lessons.has("merchant_"+str(merchant)):
@@ -2786,4 +2957,4 @@ func draw_production():
 			source=("Stół Ruty" if row.index<T.MILL.size() else "Palenisko Malwy")+"   ·   %d szt. / partię"%plan[3]
 			if station_here(row.index): source+="   ·   tutaj"
 			if collapsed.has(row.path): source+="   ·   "+info(plan[1][0])[0]
-		txt(source,x+50,y+41,13,accent if ready else DIM)
+		txt(source,x+50,y+41,13,accent if ready else DIM,555-x if production_buttons[j][1].visible else 645-x)

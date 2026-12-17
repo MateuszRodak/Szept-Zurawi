@@ -27,7 +27,7 @@ const PATROL=[Vector3(-49,0,-22.6),Vector3(-49,0,-37),Vector3(-69,0,-37),
 func _init():
 	var homes=[Vector2(0,-25),Vector2(-10,-24),Vector2(10,-25),Vector2(-15,-34),Vector2(13,-35),Vector2(0,20),Vector2(-10,26),Vector2(11,26),Vector2(-5,36),Vector2(7,39),Vector2(-4,-42),Vector2(6,-43),Vector2(-49,-16),Vector2(-26,31),Vector2(-6,64),Vector2(7,74)]+Hex.SNOW_CLEARINGS
 	var old_count=homes.size()
-	var courts=[[2,0,-81],[7,-2,-96],[8,3,-111],[2,-4,-127],[7,-3,-146],[8,4,-151]]
+	var courts=[[2,0,-83],[7,-3,-98],[8,3,-113],[2,-4,-127],[7,-3,-145],[8,4,-149]]
 	for post in courts: homes.append(Vector2(post[1],post[2]))
 	for i in homes.size():
 		var k=courts[i-old_count][0] if i>=old_count else 6 if i==old_count-1 else (i/5 if i<12 else mini(5,i-9))
@@ -157,9 +157,9 @@ func action(id,body,op,a,b,from_queue=false):
 		produce(id,MEALS[a],1,"Malwa")
 		return
 	if op=="upgrade":
-		if u.chapter>=2 and body.position.distance_to(POS[1])<3: upgrade(id,a,b)
+		if u.chapter>=2 and (body.position.distance_to(POS[1])<3 or at_smith_station(body.position,T.ANVIL)): upgrade(id,a,b)
 		return
-	if op in ["craft","reroll","pin_design"] and body.position.distance_to(POS[1])<3:
+	if op in ["craft","reroll","pin_design"] and (body.position.distance_to(POS[1])<3 or at_smith_station(body.position,T.WORKSHOP)):
 		forge(id,op,a,b)
 		return
 	if op=="pathway" and a in [1,2] and u.level>=2 and routes.safe(body.position) and u.lock<=0:
@@ -233,10 +233,8 @@ func action(id,body,op,a,b,from_queue=false):
 		var stamp=Time.get_unix_time_from_system()
 		u.special_ready=stamp+special.cooldown
 		if u.special==C.FERVOR:
-			u.fervor=float(special.duration)
-			u.fervor_end=stamp+special.duration
 			u.pose=4
-			u.lock=.55
+			u.lock=C.CAST_TIME
 			save_user(id)
 			return
 	u.lock=[spec[2]-.1,C.heavy_lock(k),.44][a]
@@ -358,7 +356,12 @@ func defeat(i):
 		spawn_loot(id,m.p,drops)
 		if k<3: progress(id,[1,3,4][k])
 		users[id].species[k]+=1
-		for message in Book.award(users[id].bestiary,k).split("\n"): note(id,message)
+		var counts=users[id].bestiary
+		for message in Book.award(counts,k).split("\n"): note(id,message)
+		if Book.STYLE.has(k):
+			var wins=counts[Book.STYLE[k]]
+			for ability in Threat.SPECIALS.get(Book.STYLE[k],[]):
+				if wins*Book.XP==Book.threshold(ability[2]): note(id,"Poznano • "+ability[0])
 		# A hunt records habitat even when the roll produced no item.
 		var habitat="habitat:"+str(k)
 		var sector=survey_sector(m.home)
@@ -385,7 +388,7 @@ func tick(dt,actors):
 		if u.practice>0:
 			u.practice=maxf(0,u.practice-dt)
 			if u.practice<=0: note(id,"Żelis • Spróbuj ponownie. Unik na złoty sygnał.")
-		for field in ["fervor","lock","chain","roll","flash","dead","rest","broken","stance"]: u[field]=maxf(0,u[field]-dt)
+		for field in ["slow","fervor","lock","chain","roll","flash","dead","rest","broken","stance"]: u[field]=maxf(0,u[field]-dt)
 		for j in 4: u.cd[j]=maxf(0,u.cd[j]-dt)
 		while u.loot.size() and u.loot[0][4]<=now: u.loot.pop_front()
 		if u.hp<=0:
@@ -397,7 +400,12 @@ func tick(dt,actors):
 				u.sp=100.
 				body.position=Vector3(0,.1,4)
 			continue
-		if u.lock<=0: u.pose=0
+		if u.lock<=0:
+			if u.pose==4:
+				u.fervor=float(C.SPECIALS[C.FERVOR].duration)
+				u.fervor_end=Time.get_unix_time_from_system()+u.fervor
+				save_user(id)
+			u.pose=0
 		if u.attack.size():
 			u.attack.wind-=dt
 			body.facing=u.attack.dir
@@ -408,6 +416,9 @@ func tick(dt,actors):
 		if u.sp<2 or u.block: body.sprint=false
 		if u.roll>0: body.override_move=u.dash*(10. if u.pathway==2 else 8.)
 		elif u.block: body.override_move=body.command*1.4
+		if u.slow>0 and u.roll<=0:
+			var pace=body.override_move if u.block else body.command.limit_length()*(7 if body.sprint else 4)
+			body.override_move=pace*Threat.SLOW_FACTOR
 		if u.block: u.sp-=dt*4
 		elif body.sprint and body.command.length()>.1:
 			u.sp-=dt*u.sprint_cost
@@ -464,6 +475,10 @@ func hurt(m,victim,body):
 			senses[index].retreat=.54
 		if victim.sp==0: victim.broken=1.1
 		damage=ceili(damage*(100-victim.reduction)/100.)
+	if m.move_id==21: victim.slow=Threat.SLOW_TIME
+	if victim.pose==4:
+		victim.pose=0
+		victim.lock=0.
 	if victim.task: stop_work(users.find_key(victim))
 	victim.peace=5.
 	victim.bandage=0.
@@ -633,6 +648,11 @@ func brain(i,dt,actors):
 
 const PATHS=["Bez specjalizacji","Strażnik Szlaku","Tropiciel Mgły"]
 
+func at_smith_station(p,point):
+	var anchor=point
+	if point==T.WORKSHOP: anchor.x+=clampf(p.x-point.x,-.94,.94)
+	return p.distance_to(anchor)<2.2 and reachable(routes,p,anchor)
+
 func forge(id,op,item,revision):
 	var u=users[id]
 	if u.chapter<3 or u.offer.is_empty() or revision!=u.revision: return
@@ -701,8 +721,11 @@ func observed_mobs(id):
 	var result=mobs.duplicate()
 	for i in mobs.size():
 		var m=mobs[i]
+		if m.kind==2 and m.guard and Book.level(counts[Book.STYLE[2]])>=Threat.required_level(2,-1):
+			result[i]=m.duplicate()
+			result[i].read_guard=true
 		if m.zone.is_empty() or m.move_id<0: continue
-		var required=Book.UNLOCK[Threat.TIER[m.move_id]]
+		var required=Threat.required_level(m.kind,m.move_id)
 		if Book.level(counts[Threat.knowledge(m.kind,m.move_id)])<required:
 			result[i]=m.duplicate()
 			result[i].zone=[]
@@ -710,4 +733,4 @@ func observed_mobs(id):
 
 func sealed_crossing(before,after):
 	# A one-way plane leaves retreat possible even on the respawn tick.
-	return before.z>=-41. and after.z< -41. and absf(after.x)<2. and (mobs[10].hp>0 or mobs[11].hp>0)
+	return before.z>=Hex.SEAL_Z and after.z<Hex.SEAL_Z and absf(after.x)<9. and (mobs[10].hp>0 or mobs[11].hp>0)
