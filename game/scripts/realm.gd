@@ -82,6 +82,14 @@ const MEALS=[[30,0,[21]],[31,0,[21,38]],[32,0,[38,38]]]
 func action(id,body,op,a,b,from_queue=false):
 	var u=users[id]
 	if u.hp<=0: return
+	if op=="assign_passive":
+		if u.level<C.PASSIVE_LEVEL or a<0 or a>=C.PASSIVES.size() or a==u.passive: return
+		if u.peace>0 or u.lock>0 or u.focus>=0 or u.attack or u.queued>=0: return
+		var draft=u.duplicate()
+		draft.passive=a
+		recalc(draft)
+		if save_user(id,draft): u.merge(draft,true)
+		return
 	if op=="assign_special":
 		if a<0 or a>=C.SPECIALS.size() or u.level<C.SPECIALS[a].level or a==u.special: return
 		if u.peace>0 or u.lock>0 or u.focus>=0 or u.attack or u.queued>=0: return
@@ -248,6 +256,9 @@ func strike(id,body):
 	var crit=randf()<u.crit*.01
 	var bounds=C.damage_range(k,u.power,u.combo,swing.heavy,u.quality[30])
 	var base=randi_range(bounds.x,bounds.y)
+	# Unbiased fractional carry keeps a dagger and a heavy axe on the same bonus per second.
+	if u.passive_hit>0:
+		base+=floori(u.passive_hit)+int(randf()<fposmod(u.passive_hit,1.))
 	var dmg=modified_damage(base,crit,u.fervor)
 	if m.guard and facing(m.yaw,body.position-m.p,.1):
 		if k==8 or swing.heavy:

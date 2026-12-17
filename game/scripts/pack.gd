@@ -2,7 +2,7 @@ extends RefCounted
 const C=preload("res://scripts/catalog.gd")
 const Forge=preload("res://scripts/forge.gd")
 const Book=preload("res://scripts/bestiary.gd")
-const SAVE_FIELDS=["special","special_ready","fervor_end","species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","orders","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
+const SAVE_FIELDS=["passive","orb_open","orb","special","special_ready","fervor_end","species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","orders","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
 var users={}
 var events=[]
 var persistent=true
@@ -20,7 +20,7 @@ func note(id,msg):
 
 func add(id,key,title):
 	var path="user://hero-"+key.sha256_text()+".json"
-	var u={"special":0,"special_ready":0.,"fervor_end":0.,"fervor":0.,"stock":[],"stock_seq":0,"bestiary":Book.empty(),"dispatch":0,"skills":[0,0,0,0,0],"kit":[0,0,0,0,0],"orders":[0,0,0,0,0],"task":{},"locks":0,"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[0,0,0,0,0,0],"chapter":0,"cd":[0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
+	var u={"passive":0,"orb_open":0,"orb":0,"special":0,"special_ready":0.,"fervor_end":0.,"fervor":0.,"stock":[],"stock_seq":0,"bestiary":Book.empty(),"dispatch":0,"skills":[0,0,0,0,0],"kit":[0,0,0,0,0],"orders":[0,0,0,0,0],"task":{},"locks":0,"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[0,0,0,0,0,0],"chapter":0,"cd":[0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
 	for field in ["bag","qty","gear"]:
 		u[field].resize(C.SLOTS.size() if field=="gear" else 30)
 		u[field].fill(0)
@@ -142,6 +142,8 @@ func add(id,key,title):
 	else:
 		u.quality[30]=C.roll_quality()
 		give(u,26)
+	if u.orb_open not in [0,1] or (u.orb and (not u.orb_open or u.orb not in C.ORBS)): return false
+	if u.passive<0 or u.passive>=C.PASSIVES.size() or (u.passive and C.level(u.xp)<C.PASSIVE_LEVEL): return false
 	users[id]=u
 	recalc(u)
 	if not resumed: u.hp=u.maxhp
@@ -160,12 +162,13 @@ func add(id,key,title):
 
 func recalc(u):
 	u.level=C.level(u.xp)
-	var bonuses=C.totals(u.gear,u.ranks.slice(30))
+	var bonuses=C.build_stats(u.gear,u.ranks.slice(30),u.level,u.orb,u.passive)
+	u.passive_hit=bonuses.extra
 	u.armor=bonuses.armor
-	u.maxhp=120+8*(u.level-1)+bonuses.health
+	u.maxhp=bonuses.health
 	u.hp=mini(u.hp,u.maxhp)
-	u.power=u.level-1+bonuses.damage
-	u.crit=6+bonuses.crit
+	u.power=bonuses.damage
+	u.crit=bonuses.crit
 	u.reduction=bonuses.block
 	u.sprint_cost=11-bonuses.sprint
 
@@ -326,6 +329,31 @@ func collect(id,p,token):
 
 func inventory(id,op,a,b):
 	var u=users[id]
+	if op=="use" and b==C.SEAL:
+		if a<0 or a>=30 or u.bag[a]!=b or u.qty[a]!=1 or u.orb_open or u.lock>0: return
+		var draft=u.duplicate(true)
+		take(draft,a)
+		draft.orb_open=1
+		draft.orb=75
+		recalc(draft)
+		if save_user(id,draft):
+			u.merge(draft,true)
+			note(id,"Pieczęć otwarta • Osadzono Kryształ Witalności")
+		return
+	if op=="swap" and 41 in [a,b]:
+		var slot=b if a==41 else a
+		if slot<0 or slot>=30 or not u.orb_open or u.lock>0 or u.block: return
+		var item=u.bag[slot]
+		if item and (item not in C.ORBS or u.qty[slot]!=1): return
+		if not item and not u.orb: return
+		var draft=u.duplicate(true)
+		draft.bag[slot]=u.orb
+		draft.qty[slot]=int(u.orb!=0)
+		draft.orb=item
+		draft.smith_seq+=1
+		recalc(draft)
+		if save_user(id,draft): u.merge(draft,true)
+		return
 	if op=="swap" and a>=0 and b>=0 and a<41 and b<41 and a!=b:
 		if u.lock>0 or (u.block and 32 not in [a,b]): return
 		var all=u.bag+u.gear

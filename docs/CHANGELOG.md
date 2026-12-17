@@ -94,3 +94,5 @@ Nowa animacja Mine z oburęcznym chwytem i efektami kontaktu. Wszystkie profesje
 17.12.2026 • Ruta wymaga materiałów wykończeniowych na +4, +6, +8 i +9. Składnik przepada tylko po sukcesie. Dodano śledzenie, podgląd zapasów i powiadomienie po zdobyciu brakującego składnika do posiadanej pary.
 
 17.12.2026 • Dodano Kotlinę Szadzi, przejście za goblinami, zimową pogodę, mapę i dwa patrolujące bałwany. Osobne mistrzostwo i trzy strefy. Wytop srebra z dwóch grudek srebrzystego szronu i węgla u Ruty od 2. poziomu górnictwa.
+
+17.12.2026 • Wybór pasywu od poziomu 4, Pieczęć Białego Kuriera i jeden slot magiczny z trzema wymiennymi kryształami. Porównania przedmiotów uwzględniają wpływ wyposażenia na wybrany pasyw.

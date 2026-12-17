@@ -94,3 +94,9 @@ Jedna interakcja uruchamia wydobywanie do wyczerpania tej samej żyły. Kolejna 
 Po ukończeniu początkowych zleceń danego NPC pojawia się kolejne. Ruta, Iwo i Malwa odbierają dostawy z torby. Żelis liczy pokonanych przeciwników po przyjęciu zlecenia zgodnie z zasadami udziału w walce. Nowa oferta zastępuje rozliczoną bez oczekiwania.
 
 Jakość egzemplarza broni wynosi od −100% do +100%. Oba końce bazowego zakresu obrażeń są mnożone przez 1 + 0,0015 × jakość i zaokrąglane do liczb całkowitych. Dopiero potem gra dodaje premie. W warsztacie i sklepie przed powstaniem egzemplarza widać wartości bazowe. Ulepszanie zachowuje jakość przedmiotu głównego.
+
+### Umiejętności pasywne i kryształy
+
+Od poziomu 4 w zakładce Umiejętności (K) otwórz Pasywne. Jeden wybór można zmieniać lub wyłączać za darmo poza walką. Potęga witalności daje 1% maksymalnego HP jako bazowy DPS. Ofensywne poświęcenie zamienia 20% pancerza (zaokrąglenie do najbliższego punktu, minimum jeden przy dodatnim pancerzu) na 1,45 DPS za punkt. Premia do trafienia to DPS razy odstęp ataków broni. Ułamek określa szansę na dodatkowy punkt. Krytyk, Zapał bojowy i mistrzostwo działają dalej na wynik.
+
+Pieczęć Białego Kuriera wypada z Bałwanów Śnieżnych (1,25% na uprawnioną postać). Kliknięcie pieczęci w torbie odblokowuje slot z Kryształem Witalności. U Ruty można kupić Witalność (+36 HP), Ochronę (+2 pancerza) i Precyzję (+7 pp. szansy na krytyk) po 18 zł. Dwuklik lub przeciągnięcie wymienia kryształ. Kolejna pieczęć nie otwiera drugiego slotu.

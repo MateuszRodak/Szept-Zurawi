@@ -158,6 +158,15 @@ func join(id):
 		realm.users[id].skills=[150,172,6000,80,150]
 		realm.users[id].satiety=78.43
 		realm.users[id].bestiary=[0,137,500,0,0]
+	elif testing and "--sigils" in args:
+		var user=realm.users[id]
+		user.xp=480
+		user.peace=0.
+		user.gear[0]=Realm.C.LONG_AXE
+		user.gear[1]=71
+		user.ranks[31]=4
+		for k in [74,76,77]: realm.give(user,k)
+		realm.recalc(user)
 	elif testing and "--winter" in args:
 		body.position=Vector3(0,.15,43)
 		realm.users[id].bestiary[4]=201
@@ -748,6 +757,33 @@ func gallery():
 		await get_tree().create_timer(.4).timeout
 		print("RETURN ",hud.mode," ",hud.online)
 		get_tree().quit(0 if hud.mode=="home" and hud.online else 1)
+		return
+	if "--sigils" in args:
+		hud.play()
+		await get_tree().create_timer(1.3).timeout
+		hud.show_page("passives")
+		await pointer_press(hud.passive_buttons[0])
+		await photo("sigils_passive")
+		assert(hud.stats.passive==1)
+		hud.show_page("bag")
+		var e=InputEventMouseButton.new()
+		e.button_index=1
+		e.position=hud.slot(hud.stats.bag.find(74))+Vector2.ONE*30.
+		for state in [true,false]:
+			e.pressed=state
+			hud._input(e)
+		await photo("sigils_bag")
+		assert(hud.stats.orb==75)
+		e.pressed=true
+		e.double_click=true
+		e.position=hud.slot(hud.stats.bag.find(76))+Vector2.ONE*30.
+		hud._input(e)
+		await get_tree().create_timer(.3).timeout
+		assert(hud.stats.orb==76 and 75 in hud.stats.bag)
+		hud.show_page("hero")
+		await photo("sigils_hero")
+		print("PASS passive, seal, replacement and character page")
+		get_tree().quit()
 		return
 	if "--winter" in args:
 		hud.play()

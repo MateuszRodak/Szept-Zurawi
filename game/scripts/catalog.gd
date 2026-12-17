@@ -77,7 +77,15 @@ const D=[
 ["Wędka mistrza", -4, 1, 1, 0, "Szybsza praca i dodatkowy urobek", "Stół Ruty"],
 ["Kirys przełęczy", 1, 5, 2, 112, "Pancerz +4", "Warsztat Ruty"],
 ["Topór Przesieki",0,3,1,62,"Zajmuje obie ręce","Warsztat Ruty"],
-["Srebrzysty szron",-2,4,2,14,"Dwie grudki i węgiel dają srebro","Kotlina Szadzi"]]
+["Srebrzysty szron",-2,4,2,14,"Dwie grudki i węgiel dają srebro","Kotlina Szadzi"],
+["Pieczęć Białego Kuriera",-1,1,3,60,"Otwiera slot z Kryształem Witalności","Bałwan Śnieżny"],
+["Kryształ Witalności",-5,1,2,18,"+36 maks. HP","Pieczęć lub Ruta"],
+["Kryształ Ochrony",-5,1,2,18,"+2 pancerza","Ruta"],
+["Kryształ Precyzji",-5,1,2,18,"+7 pp. szansy na krytyk","Ruta"]]
+const SEAL=74
+const ORBS={75:{"health":36},76:{"armor":2},77:{"crit":7}}
+const PASSIVE_LEVEL=4
+const PASSIVES=["Bez pasywu","Potęga witalności","Ofensywne poświęcenie"]
 const LONG_AXE=72
 const TWO_HANDED=[6,LONG_AXE]
 const FOOD={28: 10, 18: 20, 29: 30, 30: 40, 57: 50, 58: 60, 31: 70, 32: 80, 59: 90, 60: 100}
@@ -86,7 +94,7 @@ static func regen(value):
 	return 1. if value>=80 else (.5 if value>=50 else (.2 if value>=20 else 0.))
 static func fullness(value):
 	return "Najedzony" if value>=80 else ("Syty" if value>=50 else ("Głodny" if value>=20 else "Bardzo głodny"))
-const SHOP={1:[7,9,11,8,6,10,3],4:[28,31],2:[28,18,29,14,12,13,15,16,4]}
+const SHOP={1:[7,9,11,8,6,10,3,75,76,77],4:[28,31],2:[28,18,29,14,12,13,15,16,4]}
 # First strike, reach, interval, windup, stamina, type.
 const WEAPONS={
 	1:[Vector2i(10,14),2.45,.8,.25,7,"Miecz jednoręczny"],
@@ -200,12 +208,13 @@ static func level(xp):
 static func price(k):
 	return int(D[k][4]/3)
 static func stack(k):
-	return 20 if k!=17 and D[k][1] in [-1,-2] else 1
+	return 20 if k not in [17,SEAL] and D[k][1] in [-1,-2] else 1
 static func file(k,ext):
+	if k in ORBS or k==SEAL: return "res://assets/items/i%d."%(k+11)+ext
 	if k==73: return "res://assets/RimeSilver.glb" if ext=="glb" else "res://assets/items/i84.png"
 	return "res://assets/items/i%02d."%(83 if k==LONG_AXE else k)+ext
 const SKIN={0:19,4:22}
-const DROPS=[{20:.14,21:.35,33:.09,34:.09},{35:.12,23:.2,29:.14,14:.03},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05},{23:1.,43:1.},{21:.68,20:.25},{73:.72,41:.32,25:.12}]
+const DROPS=[{20:.14,21:.35,33:.09,34:.09},{35:.12,23:.2,29:.14,14:.03},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05},{23:1.,43:1.},{21:.68,20:.25},{73:.72,41:.32,25:.12,SEAL:.0125}]
 static func roll(kind):
 	if kind==3: return [[23,2],[43,1]]
 	var items=[]
@@ -271,3 +280,23 @@ static func special_description(index):
 	var spec=SPECIALS[index]
 	if index==FERVOR: return "+%d%% obrażeń przez %d s"%[spec.bonus,spec.duration]
 	return "+%d obrażeń, łamie gardę"%spec.bonus
+
+
+# Resolve once from base values, including hypothetical loadouts for comparisons.
+static func build_stats(gear,ranks,level_value,orb,passive):
+	var result=totals(gear,ranks)
+	for key in ORBS.get(orb,{}): result[key]+=ORBS[orb][key]
+	result.health+=120+8*(level_value-1)
+	result.crit+=6
+	result.damage+=level_value-1
+	result.sacrifice=maxi(1,roundi(result.armor*.2)) if passive==2 and result.armor>0 else 0
+	result.armor-=result.sacrifice
+	result.rate=0.
+	if passive==1: result.rate=result.health*.01
+	if passive==2: result.rate=result.sacrifice*1.45
+	result.extra=result.rate*interval(gear[0]) if gear[0] else 0.
+	return result
+
+static func build_span(k,stats,q):
+	var bounds=damage_range(k,stats.damage,1,false,q)
+	return "%d–%d"%[bounds.x+floori(stats.extra),bounds.y+ceili(stats.extra)]
