@@ -66,8 +66,8 @@ def export(name,h,custom=None):
     mesh.modifiers.new(name='Armature',type='ARMATURE').object=arm
     arm.animation_data_create()
     scene.frame_start=1;scene.frame_end=25
-    wolf=name in ('Wolf','Bear')
-    clips=['Idle','Walk','Strike','Guard','Hurt','Fall',{'Wolf':'Pounce','Goblin':'Lunge','Bones':'Sweep','Foreman':'Bore','Bear':'Rush','Snowman':'Lance'}[name],{'Wolf':'Maul','Goblin':'Cleave','Bones':'Pierce','Foreman':'Quake','Bear':'Crush','Snowman':'Burst'}[name]]
+    wolf=name in ('Wolf','Bear','RimeBear')
+    clips=['Idle','Walk','Strike','Guard','Hurt','Fall',{'Wolf':'Pounce','Goblin':'Lunge','Bones':'Sweep','Foreman':'Bore','Bear':'Rush','Snowman':'Lance'}['Bear' if name=='RimeBear' else name],{'Wolf':'Maul','Goblin':'Cleave','Bones':'Pierce','Foreman':'Quake','Bear':'Crush','Snowman':'Burst'}['Bear' if name=='RimeBear' else name]]
     for title in clips:
         action=b.data.actions.new(title)
         action.use_fake_user=True

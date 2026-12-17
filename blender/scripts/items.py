@@ -167,7 +167,7 @@ def make(i):
         gem(0,.37,.442,.37,hide);band(0,.74,.19,.34,.26,hide)
         band(0,.646,.27,.25,.13,gold);jewel(0,.4,-.41,gold,.116)
 valley_ids=[*range(40,78),79,80,81,82,83]
-for i in ([83] if "--longaxe" in sys.argv else [47] if "--bolete" in sys.argv else range(72,78) if "--sites" in sys.argv else valley_ids if "--riches" in sys.argv else [39] if "--crane" in sys.argv else [17,18,21,*range(28,39)] if "--supplies" in sys.argv else [*range(40),*valley_ids]):
+for i in (range(72,76) if "--ore" in sys.argv else [83] if "--longaxe" in sys.argv else [47] if "--bolete" in sys.argv else range(72,78) if "--sites" in sys.argv else valley_ids if "--riches" in sys.argv else [39] if "--crane" in sys.argv else [17,18,21,*range(28,39)] if "--supplies" in sys.argv else [*range(40),*valley_ids]):
     b.ops.wm.read_factory_settings(use_empty=True)
     s=b.context.scene;s.unit_settings.system='METRIC'
     make(i)

@@ -50,15 +50,37 @@ def riches(i):
             for (x,z),(u,v) in zip(path,path[1:]):
                 timber((x,-.078,z),(u,-.078,v),.115,'242231',.074)
         layer('Bedrock')
-        for path in paths:
-            for (x,z),(u,v) in zip(path,path[1:]):
-                timber((x,-.16,z),(u,-.16,v),.057,colors[0],.024)
+        # Stepped fan lobes rooted inside the original bedding plane.
+        for cx,cz,width in [(-.54,.87,.39),(.01,1.15,.58),(.56,1.52,.38),(-.19,1.69,.24)]:
+            if k%2: cx=-cx
+            for tier in range([3,4,3,2][k]):
+                w=width*(1-.15*tier)*rng.uniform(.86,1.14)
+                z=cz+tier*.105
+                depth=w*[.94,.83,.76,1.02][k]
+                n=[12,7,9,10][k]
+                ring=[]
+                for j in range(n):
+                    a=math.tau*j/n
+                    ring.append((w*math.cos(a)*rng.uniform(.84,1.16),depth*math.sin(a)*rng.uniform(.8,1.14)))
+                vs=[];fs=[]
+                for h,r in [(-.115,.58),(-.015,1),(.058,.94),(.105,.66)]:
+                    for x,y in ring: vs.append((cx+r*x,-.025+r*y,z+h+.19*x+rng.uniform(-.022,.022)))
+                for t in range(3):
+                    for j in range(n):
+                        a=t*n+j;u=t*n+(j+1)%n
+                        fs.append((a,u,u+n,a+n))
+                fs.extend([tuple(reversed(range(n))),tuple(range(3*n,4*n))])
+                mesh=b.data.meshes.new('Cleavage')
+                mesh.from_pydata(vs,[],fs)
+                o=b.data.objects.new('Shelf',mesh);s.collection.objects.link(o)
+                for c in colors:paint(o,c)
+                for f in mesh.polygons:
+                    f.material_index=rng.choice([0,0,1,2]) if f.index>=n else 2
                 for j in range(5):
-                    a=j/5
-                    px=x+a*(u-x);pz=z+a*(v-z)+rng.uniform(-.05,.05)
-                    c=rng.choice(colors)
-                    if k==3:band(px,pz,.042,.014,rng.uniform(.09,.31),c,-.19,a=.38,n=5)
-                    else:gem(px,pz,rng.uniform(.04,.11),[.075,.125,.047][k],c,-.17,.085,a=-.49)
+                    a=math.pi*(.17+.16*j)
+                    x=.68*w*math.cos(a)
+                    y=-.76*depth*math.sin(a)
+                    band(cx+x,z+.082+.19*x,.09,.036,rng.uniform(.15,.43) if k==3 else .135,rng.choice(colors),y,.88,rng.uniform(-.6,.6),5+k)
         layer('Vein')
         return
     if i in (76,77):

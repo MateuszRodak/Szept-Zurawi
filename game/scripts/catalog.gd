@@ -216,8 +216,8 @@ static func file(k,ext):
 	if k==78 or k in ORBS or k==SEAL: return "res://assets/items/i%d."%(k+11)+ext
 	if k==73: return "res://assets/RimeSilver.glb" if ext=="glb" else "res://assets/items/i84.png"
 	return "res://assets/items/i%02d."%(83 if k==LONG_AXE else k)+ext
-const SKIN={0:19,4:22}
-const DROPS=[{20:.14,21:.35,33:.09,34:.09},{35:.12,23:.2,29:.14,14:.03},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05},{23:1.,43:1.},{21:.68,20:.25},{73:.72,41:.32,25:.12,SEAL:.0125}]
+const SKIN={0:19,4:22,6:22}
+const DROPS=[{20:.14,21:.35,33:.09,34:.09},{35:.12,23:.2,29:.14,14:.03},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05},{23:1.,43:1.},{21:.68,20:.25},{73:.72,41:.32,25:.12,SEAL:.005},{21:.85,20:.42,25:.15}]
 static func roll(kind):
 	if kind==3: return [[23,2],[43,1]]
 	var items=[]

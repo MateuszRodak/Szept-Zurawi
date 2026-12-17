@@ -6,12 +6,14 @@ const H=R*sqrt(3.)*.5
 # Append only: stable indices are used by gates, actor homes and local maps.
 const CELLS=[
 	{"axial":Vector2i.ZERO,"title":"Dolina Mgieł","color":Color("315947"),"assets":["DriftFrame","Fir","Alder","Birch","Sunleaf","Lodge","Fern","Shrine","Schist","Stone"]},
-	{"axial":Vector2i(0,1),"title":"Zimowa kraina","color":Color("406686"),"assets":["RimeCrag0","RimeCrag1","RimeFir0","RimeFir1"]},
+	{"axial":Vector2i(0,1),"title":"Zimowa kraina","color":Color("406686"),"assets":["RimeCrag0","RimeCrag1","RimeFir0","RimeFir1","Watchspire","RimeBear"]},
 	{"axial":Vector2i(-1,0),"title":"Nawiedzona kopalnia","color":Color("524657"),"assets":["DriftFrame","SlateBeds","Crosscut","OreCart","items/i79","items/i75","Schist","Stone"]},
 	{"axial":Vector2i(0,-1),"title":"Kraina Ruin","color":Color("786b47"),"assets":["Remnant","Pillar","Procession","Alder","Fern","Birch","Stone","SealGate"]}
 ]
 # Endpoints, shared gate in XZ, setback for peaks, traversable half-width.
 const LINKS=[[0,1,Vector2(0,H),14.5,8.],[0,2,Vector2(-49,-2.*H+49.*sqrt(3.)),10.,7.2],[0,3,Vector2(0,-H),8.,3.]]
+const SPIRE=Vector2(19,128)
+const SNOW_CLEARINGS=[Vector2(-19,97),Vector2(25,106),Vector2(3,151),Vector2(-23,134)]
 const GALLERIES=[Vector2(-65,-69),Vector2(-65,-81),Vector2(-90,-81),Vector2(-113,-65),Vector2(-105,-42),Vector2(-84,-42),Vector2(-84,-62),Vector2(-90,-81)]
 const SHIFT=Vector3(-16,0,-44)
 const TRAIL=[Vector2(-49,-9),Vector2(-49,-48),Vector2(-65,-48),Vector2(-65,-56)]

@@ -63,6 +63,7 @@ func configure_list(count,capacity,top,height):
 func scroll_list(value):
 	first_row=int(value)
 	if mode=="trades": update_trade_buttons()
+	if mode=="production": update_tree_rows()
 	queue_redraw()
 
 func previous_service():
@@ -289,6 +290,10 @@ func show_page(next):
 		music.stream=load("res://sound/"+track+".wav")
 		music.play()
 	match next:
+		"production":
+			button("Wstecz",261,99,110,exit_tree_view,false,40)
+			button("×",974,99,44,show_page.bind("hud"),false,40)
+			prepare_tree()
 		"trades": trade_controls()
 		"home":
 			apply_profile(root.view.courier,selected)
@@ -374,6 +379,8 @@ func show_page(next):
 			storage=preload("res://scripts/storage.gd").new()
 			storage.open(self)
 		"bestiary":
+			if family==3:
+				button("Srebrnogrzywy" if miner_page else "Niedźwiedź śnieżny",697,565,304,toggle_miner)
 			if family==2:
 				button(("Strażnik ruin" if miner_page else "Sztygar Pustej Zmiany"),697,565,304,toggle_miner)
 			for i in R.Book.NAMES.size():
@@ -382,7 +389,7 @@ func show_page(next):
 				pick.expand_icon=true
 				pick.add_theme_constant_override("icon_max_width",62)
 				pick.add_theme_font_size_override("font_size",17)
-			button("Wróć",393 if family==2 else 535,565,210,show_page.bind("hud"))
+			button("Wróć",393 if family in [2,3] else 535,565,210,show_page.bind("hud"))
 		"skills":
 			for i in C.SPECIALS.size():
 				var btn=button("",266+378*i,338,370,root.send.bind("assign_special",i),false,57)
@@ -460,6 +467,9 @@ func show_page(next):
 		fitting.hide()
 		mannequin.goal[14]=PackedByteArray(stats.gear)
 		mannequin.goal[15]=stats.get("look",0)
+	if next=="shop" and npc>=0: learned("merchant_"+str(npc))
+	if next in ["forge","trades","map"]:
+		button("Śledzone receptury",778,102,188,open_tree_view,false,34)
 	if next=="map" and tracking():
 		button("Zakończ śledzenie",823,569,203,clear_tracking,false,38)
 	if next in ["select","create","credits","settings","hero","bag","map","quests"]:
@@ -686,6 +696,7 @@ func guide():
 
 func _process(dt):
 	if mode=="gems" and gem_seq!=stats.smith_seq: open_gems()
+	if mode=="production": refresh_production()
 	if mode=="skills": refresh_specials()
 	if mode=="passives": refresh_passives()
 	if mode=="forge": update_forge()
@@ -777,9 +788,10 @@ func _draw():
 		if mode in ["bag","hero"]: panel(132,83,1016,554,Color("071722f9"))
 		else: panel(245,83,790,554,Color("071722f9"))
 		draw_line(Vector2(340,155),Vector2(940,155),Color("997647"))
-		txt({"gems":"Szlif kryształów","passives":"Umiejętności pasywne","storage":"Magazyn poczty","bestiary":"Bestiariusz","trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":Hex.CELLS[Hex.region(hero)].title,"quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
+		txt({"production":"Śledzone receptury","gems":"Szlif kryształów","passives":"Umiejętności pasywne","storage":"Magazyn poczty","bestiary":"Bestiariusz","trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":Hex.CELLS[Hex.region(hero)].title,"quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
 		match mode:
 			"trades": draw_trades()
+			"production": draw_production()
 			"gems": draw_gems()
 			"storage": storage.paint()
 			"bestiary": draw_bestiary()
@@ -897,6 +909,8 @@ func radar(origin,r,zoom):
 			txt("Magazyn poczty",depot.x-133,depot.y+6,14,GOLD)
 			for i in R.POS.size(): txt(R.PEOPLE[i],275,452+i*21,13,GOLD)
 	elif id==1:
+		diamond(p+Hex.SPIRE*zoom,5,GOLD)
+		if r>100: txt("Wieża magów",p.x+Hex.SPIRE.x*zoom+8,p.y+Hex.SPIRE.y*zoom,13,GOLD)
 		draw_line(p+Vector2(0,59)*zoom,p+Vector2(0,84)*zoom,Color("79959e"),6*zoom)
 		draw_circle(p+Vector2(0,70)*zoom,13*zoom,Color("7795a9"))
 	elif id==3:
@@ -925,8 +939,8 @@ func radar(origin,r,zoom):
 		var tracked=tracking()
 		if tracked:
 			draw_tracking(tracked,true)
-			for k in tracked.needs:
-				if track_count(tracked,k)>=tracked.needs[k]: continue
+			for k in tracked.get("totals",tracked.needs):
+				if track_count(tracked,k)>=tracked.get("totals",tracked.needs)[k]: continue
 				for sector in known_regions(k):
 					var coords=sector.split(",")
 					var world_pos=Vector2(float(coords[0]),float(coords[1]))*12.
@@ -1374,7 +1388,7 @@ func assign_key(key):
 	key_buttons[key].text="Naciśnij klawisz…"
 
 func _input(e):
-	if mode in ["shop","sale","loot","trades","talk","forge","upgrade"] and e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+	if mode in ["production","shop","sale","loot","trades","talk","forge","upgrade"] and e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 		if e.pressed and list_bar and list_bar.visible and not confirm:
 			list_bar.value+=1 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1
 		get_viewport().set_input_as_handled()
@@ -1683,7 +1697,7 @@ func source_name(key):
 	if key=="hearth": return "Palenisko"
 	var id=int(key.get_slice(":",1))
 	if key.begins_with("job:"): return ["Złoża rud","Drzewa i pnie","Runo leśne","Skórowanie","Łowiska"][id] if id<5 else T.JOBS[id]
-	if key.begins_with("skin:"): return "Skórowanie · "+R.NAMES[id].get_slice(" ",0)
+	if key.begins_with("skin:"): return "Skórowanie · "+R.NAMES[id]
 	return R.NAMES[id]
 
 func source_icon(key,pos):
@@ -1708,13 +1722,7 @@ func known_regions(k):
 	for key in known(k):
 		for area in known(k)[key]:
 			if area not in regions: regions.append(area)
-		if key=="bench":
-			for recipe in T.MILL:
-				if recipe[0]!=k: continue
-				for ingredient in recipe[1]:
-					for places in known(ingredient).values():
-						for area in places:
-							if area not in regions: regions.append(area)
+
 	return regions
 
 func set_tracking(forge_id,entry):
@@ -1733,7 +1741,7 @@ func track_design(i):
 	set_tracking(0 if tracked_design()==item else item,[])
 	update_forge()
 
-func tracking():
+func target_recipe():
 	var item=tracked_design()
 	var entry=config.get_value("tracking",selected,[])
 	var parts=[]
@@ -1749,20 +1757,21 @@ func tracking():
 		if entry[0]=="finish":
 			var ingredient=Forge.finish(i,entry[2])
 			if not ingredient: return {}
-			return {"title":C.title(i,entry[2]+1),"needs":{ingredient:1},"delivery":false}
+			return {"title":C.title(i,entry[2]+1),"needs":{ingredient:1},"delivery":false,"product":i}
 		if entry[0]=="order":
 			if stats.orders[i]!=1 or stats.tickets[i]!=entry[2]: return {}
 			var o=T.order(stats,i)
 			return {"title":o[4],"needs":{o[1]:o[2]},"delivery":o[1]>0,"order":i}
 		var meal=entry[0]=="meal"
 		var plan=R.MEALS[i] if meal else T.recipe(i)
-		title=info(plan[0])[0]
+		item=plan[0]
+		title=C.named(item,1 if meal else plan[3]*entry[2])
 		parts=plan[2] if meal else plan[1]
 		multiplier=entry[2]
 	else: return {}
 	var needs={}
 	for k in parts: needs[k]=needs.get(k,0)+multiplier
-	return {"title":title,"needs":needs,"delivery":false}
+	return {"title":title,"needs":needs,"delivery":false,"product":item}
 
 func track_count(data,k):
 	return stats.tallies[data.order] if k<0 else available(k)
@@ -2082,6 +2091,7 @@ func update_orders():
 		else: show_page("trades")
 
 func open_trade(tab,_offset=0):
+	recipe_focus=-1
 	if mode=="talk": order_owner=npc
 	elif mode!="trades": order_owner=-1
 	if tab==4 and T.order_ids(stats.orders,order_owner).is_empty(): return
@@ -2211,7 +2221,7 @@ func draw_trades():
 		for i in range(first_row,mini(first_row+5,trade_actions.size())):
 			var plan=trade_rows[recipe_ids[i]]
 			var y=210+(i-first_row)*63
-			panel(274,y,732,60)
+			panel(274,y,732,60,Color("224e49") if recipe_focus==i else Color("102330"))
 			icon(plan[0],Vector2(280,y+4),52)
 			txt(C.named(plan[0],batch*plan[3]),341,y+22,16,GOLD)
 			txt(C.summary(plan[0]),341,y+45,12,WHITE)
@@ -2487,7 +2497,7 @@ func draw_bestiary():
 	var next=R.Book.threshold(rank+1)
 	var capped=rank==R.Book.CAP
 	panel(524,183,473,151,Color("122c36"))
-	var kind=3 if miner_page else R.Book.FAMILY.find(family)
+	var kind=(6 if family==3 else 3) if miner_page and family in [2,3] else R.Book.FAMILY.find(family)
 	portrait(Vector2(598,257),54,R.FOES[kind])
 	txt("%s   ·   Poz. %d   ·   %d HP   ·   Pokonano %d"%[R.NAMES[kind],R.LEVEL[kind],R.HP[kind],stats.species[kind]],528,327,13,WHITE,463)
 	txt(R.Book.SPECIALTY[family],678,218,20,GOLD,-1,true)
@@ -2508,7 +2518,7 @@ func draw_bestiary():
 			txt(R.Book.ZONES[tier].capitalize(),588,y+30,16,WHITE)
 			txt("Od poz. %d"%required,857,y+30,15,DIM)
 			continue
-		var move=R.Threat.SNOW_MOVES[tier] if kind==5 else R.Threat.BEAR_MOVES[tier] if kind==4 else R.Threat.MINE_MOVES[tier] if kind==3 else R.Threat.BY_FAMILY[family][tier]
+		var move=R.Threat.SNOW_MOVES[tier] if kind==5 else R.Threat.BEAR_MOVES[tier] if kind in [4,6] else R.Threat.MINE_MOVES[tier] if kind==3 else R.Threat.BY_FAMILY[family][tier]
 		var shape=R.Threat.outline(move,Vector2.ZERO,PI)
 		for j in shape.size():
 			shape[j]=Vector2(556,y+(24 if move in [5,11] else 35))+shape[j]*6.4
@@ -2594,3 +2604,180 @@ func draw_gems():
 	for data in [[130,Color("172735")],[total,GOLD],[xp,Color("49b5b2")]]:
 		draw_rect(Rect2(292,281,696*data[0]/130.,9),data[1])
 	txt("+%d PD    •    %s"%[total-xp,C.gem_text(items[gem_main],total)],270,325,18,GOLD,740)
+
+var planner=preload("res://scripts/production.gd").new()
+var production_key=[]
+var production_data={}
+var production_return=""
+var production_buttons=[]
+var production_rows=[]
+var collapsed={}
+var tree_snapshot={}
+var target_button
+var recipe_focus=-1
+
+func tracking():
+	var data=target_recipe()
+	if not data or data.needs.keys().any(func(k): return k<0): return data
+	var preferences=config.get_value("variants",selected,{})
+	var key=[selected,data,stats.bag,stats.qty,stats.stock,stats.skills,preferences]
+	if key!=production_key:
+		production_key=key.duplicate(true)
+		var result=planner.build(data.needs,available,stats.skills,preferences)
+		result.title=data.title
+		result.product=data.get("product",0)
+		result.delivery=data.delivery
+		result.needs={}
+		# Raw shortfalls first, then the remaining work at the stations.
+		for phase in 3:
+			for k in result.totals:
+				var complete=available(k)>=result.totals[k]
+				if phase!=(2 if complete else int(planner.choices.has(k))): continue
+				if complete and not data.needs.has(k): continue
+				if result.needs.size()<4: result.needs[k]=result.totals[k]
+		production_data=result
+	return production_data
+
+func open_tree_view():
+	production_return=mode
+	collapsed.clear()
+	show_page("production")
+
+func exit_tree_view():
+	show_page("hud" if production_return=="forge" and npc!=1 else production_return)
+	if mode=="forge" and npc==1:
+		from_talk=true
+		button("Wstecz",261,99,110,previous_service,false,40)
+
+func prepare_tree():
+	production_buttons.clear()
+	for i in 6:
+		var y=218+i*55
+		var fold=button("",270,y,36,fold_row.bind(i),false,36)
+		var change=button("Wariant",733,y,95,change_variant.bind(i),false,36)
+		var jump=button("",835,y,155,jump_to_recipe.bind(i),false,36)
+		production_buttons.append([fold,change,jump])
+	button("Zakończ śledzenie",518,566,245,func(): set_tracking(0,[]); show_page("hud"))
+	target_button=button("Cel produkcji",793,566,196,open_target)
+	refresh_production(true)
+
+func open_target():
+	if tracked_design():
+		if npc==1: show_page("forge")
+		return
+	var entry=config.get_value("tracking",selected,[])
+	if not entry or entry[0]!="work": return
+	var index=entry[1]
+	var tab=1
+	if index>=T.MILL.size():
+		tab=3
+		index-=T.MILL.size()
+		if index>=T.KITCHEN.size():
+			tab=2
+			index-=T.KITCHEN.size()
+	focus_production(tab,index,entry[2])
+
+func station_here(index):
+	var kitchen=index>=T.MILL.size()
+	return T.within(hero,T.HEARTH if kitchen else T.BENCH,5) and not stats.get("hearth_blocked" if kitchen else "bench_blocked",false)
+
+func refresh_production(force=false):
+	var data=tracking()
+	if not force and (is_same(tree_snapshot,data) or (not data.has("rows") and tree_snapshot==data)): return
+	tree_snapshot=data
+	var entry=config.get_value("tracking",selected,[])
+	target_button.visible=bool(tracked_design()) or bool(entry and entry[0]=="work")
+	target_button.disabled=bool(tracked_design()) and npc!=1
+	target_button.tooltip_text="Odwiedź Rutę przy kuźni" if target_button.disabled else "Otwórz śledzoną recepturę"
+	production_rows=[]
+	if data.has("rows"): flatten_production(data.rows,[])
+	configure_list(production_rows.size(),6,210,330)
+	first_row=int(list_bar.value)
+	update_tree_rows()
+
+func flatten_production(rows,path):
+	var sorted=rows.duplicate()
+	sorted.sort_custom(func(a,b): return a.runs>0 and station_here(a.index) and not (b.runs>0 and station_here(b.index)))
+	for row in sorted:
+		var branch=path+[row.k]
+		var key=str(branch)
+		var entry=row.duplicate()
+		entry.path=key
+		entry.depth=path.size()
+		production_rows.append(entry)
+		if not collapsed.has(key): flatten_production(row.children,branch)
+
+func update_tree_rows():
+	for j in production_buttons.size():
+		var controls=production_buttons[j]
+		for btn in controls: btn.hide()
+		if first_row+j>=production_rows.size(): continue
+		var row=production_rows[first_row+j]
+		if row.index<0 or row.have==row.required: continue
+		controls[0].visible=not row.children.is_empty()
+		controls[0].text="+" if collapsed.has(row.path) else "−"
+		controls[0].position.x=270+mini(4,row.depth)*21
+		controls[1].visible=planner.choices[row.k].size()>1
+		controls[1].tooltip_text="Zmienia składniki i wydajność dla całego planu"
+		controls[2].visible=true
+		controls[2].text="Otwórz • %d"%tree_snapshot.runs.get(row.index,0)
+		controls[2].tooltip_text="Pokaż recepturę i ustaw liczbę partii (do 10 naraz)"
+		controls[2].disabled=not tree_snapshot.runs.has(row.index)
+
+func fold_row(i):
+	var key=production_rows[first_row+i].path
+	if not collapsed.erase(key): collapsed[key]=true
+	refresh_production(true)
+
+func change_variant(i):
+	var row=production_rows[first_row+i]
+	var ids=planner.choices[row.k]
+	var prefs=config.get_value("variants",selected,{}).duplicate()
+	prefs[row.k]=ids[(ids.find(row.index)+1)%ids.size()]
+	config.set_value("variants",selected,prefs)
+	store()
+	refresh_production(true)
+
+func jump_to_recipe(i):
+	var row=production_rows[first_row+i]
+	var kitchen=row.index>=T.MILL.size()
+	var amount=tree_snapshot.runs[row.index]
+	focus_production(3 if kitchen else 1,row.index-T.MILL.size() if kitchen else row.index,amount)
+
+func focus_production(tab,index,amount):
+	open_trade(tab)
+	batch=clampi(amount,1,10)
+	recipe_focus=recipe_ids.find(index)
+	list_bar.value=recipe_focus
+	update_trade_buttons()
+
+func draw_production():
+	if not tree_snapshot.has("rows"):
+		txt("Brak śledzonej receptury",260,282,20,DIM,760)
+		return
+	if tree_snapshot.product: icon(tree_snapshot.product,Vector2(272,160),45)
+	txt(tree_snapshot.title,326,190,20,GOLD,-1,true)
+	txt("Torba i magazyn",765,189,14,DIM,220)
+	for j in mini(6,production_rows.size()-first_row):
+		var row=production_rows[first_row+j]
+		var y=210+55*j
+		var x=310+mini(row.depth,4)*21
+		var ready=row.have==row.required
+		var accent=Color("82ddb2") if ready else Color("f6ae7d")
+		panel(266,y,734,51,Color("113431") if ready else Color("112936"))
+		draw_rect(Rect2(x-4,y+6,3,39),accent)
+		icon(row.k,Vector2(x+2,y+5),41)
+		txt(info(row.k)[0],x+50,y+21,15,WHITE)
+		txt("%d / %d"%[row.have,row.required],626,y+21,15,accent,98)
+		var source=sources_for(row.k)
+		for merchant in C.SHOP:
+			if row.k in C.SHOP[merchant] and lessons.has("merchant_"+str(merchant)):
+				source=("" if source=="Nieznane" else source+" · ")+R.PEOPLE[merchant].get_slice(" ",0)
+		if ready: source="Gotowe"
+		elif row.extra and not row.runs: source="Z nadwyżki zaplanowanej partii"
+		elif row.index>=0:
+			var plan=planner.recipes[row.index]
+			source=("Stół Ruty" if row.index<T.MILL.size() else "Palenisko Malwy")+"   ·   %d szt. / partię"%plan[3]
+			if station_here(row.index): source+="   ·   tutaj"
+			if collapsed.has(row.path): source+="   ·   "+info(plan[1][0])[0]
+		txt(source,x+50,y+41,13,accent if ready else DIM)

@@ -2,7 +2,12 @@
 from pathlib import Path
 exec((Path(__file__).parent/'bestiary.py').read_text().split("fur='445b78'")[0])
 reset()
+snow='--snow' in sys.argv
+species='RimeBear' if snow else 'Bear'
+
 dark='35242b';fur='704031';chest='4c302b';honey='ad7250';silver='c1aa91';black='211d25'
+if snow:
+    dark,fur,chest,honey,silver='455574','d4e4eb','9bafc6','f3e8d2','f6fcff'
 def coat(name,loops,col):
     verts=[];faces=[]
     for y,z,w,h in loops:
@@ -28,7 +33,17 @@ for side in [-1,1]:
     for j in range(6):
         y=-.35+j*.21
         shard((side*.48,y,.92),(side*.46,y+.19,.46),.125,chest)
-joint('Neck',(0,-.72,1.22))
+if snow:
+    # Wind-combed double ruff from shoulder to spine.
+    for side in (-1,1):
+        for j in range(10):
+            t=.14+j*.245
+            p=Vector((side*.52*sin(t),-.54,1.12+.62*cos(t)))
+            shard(p,p+Vector((side*.21*sin(t),.46,.27*cos(t)-.12)),.17,silver if j%3 else fur)
+        for j in range(7):
+            p=Vector((side*.13,-.41+j*.15,1.72-.038*j))
+            shard(p,p+Vector((side*.07,.23,.26-.023*j)),.112,'86becf' if j%2 else 'b2dfef')
+joint('Neck' ,(0,-.72,1.22))
 coat('Skull',[(-1.59,1.1,.14,.12),(-1.36,1.13,.25,.23),(-1.22,1.22,.39,.35),(-1.,1.26,.45,.43),(-.74,1.26,.36,.33)],chest)
 oval((0,-1.45,1.11),(.23,.26,.16),honey)
 oval((0,-1.678,1.155),(.159,.086,.091),black)
@@ -91,17 +106,18 @@ def pose(bone,title,t,side,draw,hit,angles,f):
         if rush and 'Arm' in k:a=.25*draw-(.48+.38*side)*hit
         if rear and 'Arm' in k:y=side*(.66*draw+.19*hit)
         if 'Leg' in k:a=(.83 if rear else -.08)*draw+(.40 if rush else .12)*hit
+    if snow and k=='Neck' and title=='Rush': a+=.21*draw-.15*hit
     return a,y,z
-export('Bear',1.96,pose)
+export(species,1.96,pose)
 scene=b.context.scene;cam=scene.camera
 scene.render.film_transparent=True
 scene.render.resolution_x=scene.render.resolution_y=192
 cam.location=(1.16,-4.,1.81)
 cam.rotation_euler=(Vector((0,-1.15,1.27))-cam.location).to_track_quat('-Z','Y').to_euler()
 cam.data.ortho_scale=1.39
-scene.render.filepath=str(root/'game/assets/faces/Bear.png')
+scene.render.filepath=str(root/'game/assets/faces'/(species+'.png'))
 b.ops.render.render(write_still=True)
-if '--review' in sys.argv:
+if '--review' in sys.argv and not snow:
     scene.render.film_transparent=False
     cam.location=(4,-3.3,2.)
     cam.rotation_euler=(Vector((0,-.2,1.1))-cam.location).to_track_quat('-Z','Y').to_euler()

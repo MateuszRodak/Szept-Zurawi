@@ -107,7 +107,7 @@ func build(render: bool,id=0):
 		if paced and i%58==0: await get_tree().process_frame
 		var p := Vector3(rng.randf_range(-48,48),0,rng.randf_range(-48,48))
 		var s := rng.randf_range(.65,1.45)
-		if protected_site(p) or p.z>44 or not Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),Hex.vertices(0)): continue
+		if below_ground(p.x,p.z) or protected_site(p) or p.z>44 or not Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),Hex.vertices(0)): continue
 		if p.z< -33 and abs(p.x)<10 and i<420: continue
 		if Vector2(p.x-19,p.z-3).length()<6.1 or abs(p.x)<2.9 or (abs(p.x)<12 and abs(p.z)<13):
 			continue
@@ -311,7 +311,7 @@ func meadow():
 		road=min(road,max(abs(p.x+49.+sin(p.y*.38))-.86,abs(p.y-5.)-29.));
 		vec3 moss=mix(vec3(.045,.109,.066),vec3(.35,.44,.134),n);
 		vec3 clay=mix(vec3(.23,.115,.073),vec3(.57,.376,.19),n);
-		float shaft=(1.-smoothstep(3.4,4.2,abs(p.x+49.)))*smoothstep(3.,7.,-p.y)*(1.-smoothstep(24.,26.,-p.y));
+		float shaft=(1.-smoothstep(4.5,5.6,abs(p.x+49.)))*smoothstep(3.,7.,-p.y);
 		shaft=max(shaft,(1.-smoothstep(2.9,4.5,abs(p.y+15.)))*(1.-smoothstep(7.,9.,abs(p.x+40.))));
 		ALBEDO=mix(mix(clay,moss,smoothstep(-.28,.51,road+n*1.25-.64)),vec3(.11,.085,.075)*(.42+n),shaft);
 		float frost=smoothstep(40.,55.,p.y+8.*(n-.5)+min(abs(p.x)*.46,2.));
@@ -339,6 +339,7 @@ func meadow():
 		if abs(x-.63*sin(z*.38))<2.1 or Vector2(x,z).length()<5.8 or Vector2(x-19,z-3).length()<6: continue
 		if abs(x)<7 and abs(z)<11 and abs(z-9*round(z/9.))<1.2: continue
 		var height=random.randf_range(.085,.29)*(1.+.45*sin(x*1.4)*cos(z*.7))
+		if below_ground(x,z): continue
 		var pt=Vector3(x,elevation(x,z),z)
 		for j in 5:
 			var dir=Vector3.RIGHT.rotated(Vector3.UP,j*2.4+x)
@@ -367,6 +368,9 @@ var sources=[]
 var fellable={}
 var last_spent=null
 
+static func below_ground(x,z):
+	return (absf(x+49.)<6.4 and z< -4.) or (x< -30. and x> -46. and absf(z+15.)<5.4)
+
 func protected_site(p):
 	if p.x< -29 and p.x> -46 and abs(p.z+15)<6: return true
 	if p.x< -41 and p.z<5: return true
@@ -391,7 +395,7 @@ func update_veins(veins):
 		if i>=sources.size() or not sources[i]: continue
 		var mesh=sources[i][0]
 		if not mesh.has_meta("full_depth"): mesh.set_meta("full_depth",mesh.position.z)
-		mesh.position.z=mesh.get_meta("full_depth")-.148*ratio
+		mesh.position.z=mesh.get_meta("full_depth")-.42*ratio
 
 func refresh_sites(spent):
 	if last_spent==spent: return
@@ -706,6 +710,13 @@ func batch_instance(kind,pose,side):
 		batches[key].append(pose*transform_local)
 
 func snowfield():
+	var tower=Vector3(Hex.SPIRE.x,elevation(Hex.SPIRE.x,Hex.SPIRE.y),Hex.SPIRE.y)
+	var spire=place("Watchspire",tower,1.,-.28)
+	if spire:
+		for part in spire.find_children("*","MeshInstance3D",true,false): part.visibility_range_end=145.
+	barrier(tower+Vector3.UP*7.,Vector3(6.7,17,6.7))
+	for side in [-1,1]:
+		barrier(tower+Vector3(3.43*side,3.,.45*side),Vector3(1.58,9.,2.34))
 	for i in 168:
 		if paced and i%20==0: await get_tree().process_frame
 		var x=rng.randf_range(-57.,57.)
@@ -714,6 +725,11 @@ func snowfield():
 		var point=Vector3(x,elevation(x,z)-.13,z)
 		var fir=i%6!=0
 		var scale_factor=rng.randf_range(.85,1.58) if fir else rng.randf_range(1.7,3.)
+		var clearing=point.distance_to(tower)<8.
+		if z>126 and z<155 and absf(x-Hex.SPIRE.x)<4.+sin(z*.42): clearing=true
+		for home in Hex.SNOW_CLEARINGS:
+			if Vector2(x,z).distance_to(home)<8.: clearing=true
+		if clearing: continue
 		place(("RimeFir" if fir else "RimeCrag")+str(i%2),point,scale_factor,i*2.32)
 		var width=scale_factor*(.36 if fir else 1.8)
 		barrier(point+Vector3.UP*1.5,Vector3(width,3.,width))

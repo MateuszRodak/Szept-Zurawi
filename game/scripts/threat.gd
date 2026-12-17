@@ -47,6 +47,9 @@ static func choose(kind,distance,previous,serial=0):
 	if kind==5:
 		if serial%3==2 and distance<3.2: return 17
 		return 16 if distance>2.7 or serial%4==1 else 15
+	if kind==6:
+		if distance>2.65 and previous!=13: return 13
+		return 14 if serial%3==1 and distance<2.9 else 12
 	if kind==4:
 		if serial%3==2 and distance<2.9: return 14
 		return 13 if distance>2.45 and previous!=13 else 12

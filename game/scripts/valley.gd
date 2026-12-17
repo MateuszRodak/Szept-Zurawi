@@ -135,6 +135,20 @@ func join(id):
 		realm.recalc(user)
 		realm.give(user,78)
 		user.ranks[user.bag.find(78)]=9
+	elif testing and "--frost-plan" in args:
+		body.position=Realm.T.BENCH+Vector3.BACK*1.1
+		var user=realm.users[id]
+		user.offer=[15,11,14]
+		user.gear[Realm.C.D[15][1]]=15
+		user.mastered[15]=3
+		user.ranks[user.bag.size()+Realm.C.D[15][1]]=3
+		user.skills[0]=200
+		user.stock[56]=1
+		user.stock[43]=3
+		user.stock[41]=3
+		user.chapter=4
+		user.xp=950
+		realm.recalc(user)
 	elif testing and "--relics" in args:
 		body.position=Vector3(4,.1,4)
 		var user=realm.users[id]
@@ -373,6 +387,12 @@ func snapshot(packet: PackedByteArray):
 func _physics_process(delta):
 	clock += 1
 	if server:
+		if testing and "--frost-plan" in args and actors.size():
+			var actor=actors.values()[0]
+			if not actor.has_meta("arrival"): actor.set_meta("arrival",clock)
+			var age=clock-actor.get_meta("arrival")
+			if age==370: actor.position=Vector3(19,2,152)
+			if age==530: actor.position=Vector3(-23,2,139)
 		if testing and "--relics" in args and actors.size():
 			var actor=actors.values()[0]
 			if not actor.has_meta("arrival"): actor.set_meta("arrival",clock)
@@ -550,7 +570,7 @@ func report(event):
 		hud.notify(event[1])
 	else:
 		if hud.target<0: hud.target=event[2]
-		hud.sound("hit",[.82,1.,1.32,.68,.65,.92][hud.mobs[event[2]].kind if event[2]<hud.mobs.size() else 1])
+		hud.sound("hit",[.82,1.,1.32,.68,.65,.92,.59][hud.mobs[event[2]].kind if event[2]<hud.mobs.size() else 1])
 		if not is_instance_valid(beasts[event[2]]): return
 		burst(beasts[event[2]].position+Vector3.UP,Color("ffd982") if event[4] else Color("fff5d5"))
 		var tag=label3(beasts[event[2]],str(event[3])+(" !" if event[4] else ""),2.5)
@@ -703,7 +723,7 @@ func update_realm(s,mobs):
 		n.position=m.p
 		n.rotation.y=m.yaw
 		n.position.y=terrain.elevation(m.p.x,m.p.z)
-		if m.hp==0 and m.kind not in [0,4]: n.position.y-=.49*(1.-m.fade)
+		if m.hp==0 and m.kind not in [0,4,6]: n.position.y-=.49*(1.-m.fade)
 		if m.kind==5:
 			var lance=n.get_meta("ice")
 			lance.visible=m.hp>0 and m.move_id==16 and (m.wind>0 or m.recover>.48)
@@ -726,7 +746,7 @@ func update_realm(s,mobs):
 			if m.wind>0 and n.get_meta("warning",-1)!=m.serial:
 				n.set_meta("warning",m.serial)
 				if me.position.distance_to(m.p)<8.:
-					hud.sound(["growl","slash","ore","ore","growl","ore"][m.kind],[1.,1.24,.71][Realm.Threat.TIER[m.move_id]])
+					hud.sound(["growl","slash","ore","ore","growl","ore","growl"][m.kind],[1.,1.24,.71][Realm.Threat.TIER[m.move_id]])
 			var release=clampf(1.-m.wind/move[2],0.,1.)
 			var extension=release if m.wind>0 else m.recover/move[3]
 			var travel=[.48,2.46,1.21,.38,.54,0.,.62,.76,1.34,.26,.69,0.,.54,2.65,.72,.44,.05,0.][m.move_id]
@@ -745,7 +765,7 @@ func update_realm(s,mobs):
 		if m.hit>0: action="Hurt"
 		if m.hp<=0: action="Fall"
 		var was=n.get_meta("clip","")
-		if m.hp==0 and m.kind in [0,4]:
+		if m.hp==0 and m.kind in [0,4,6]:
 			if was!="Fall":
 				n.set_meta("clip","Fall")
 				player.play("Fall",.08)
@@ -830,6 +850,37 @@ func gallery():
 		await photo("satchel_empty")
 		assert(hud.stats.bag.size()==30 and hud.stats.ranks[hud.stats.bag.find(78)]==9)
 		print("PASS satchel equip and remove")
+		get_tree().quit()
+		return
+	if "--frost-plan" in args:
+		hud.play()
+		await get_tree().create_timer(1.45).timeout
+		hud.set_tracking(15,[])
+		hud.open_trade(1)
+		hud.open_tree_view()
+		await photo("frost_tree")
+		assert(hud.tree_snapshot.totals[43]==3 and hud.tree_snapshot.runs[2]==3)
+		hud.fold_row(0)
+		assert(hud.production_rows.size()==2)
+		hud.fold_row(0)
+		hud.jump_to_recipe(0)
+		assert(hud.batch==3 and hud.recipe_ids[hud.recipe_focus]==2)
+		hud.root_trade(2)
+		await get_tree().create_timer(2.4).timeout
+		assert(hud.available(56)==4 and not hud.tracking().totals.has(43))
+		hud.show_page("hud")
+		view.yaw=0.
+		while hud.hero.z<120: await get_tree().process_frame
+		await get_tree().create_timer(.7).timeout
+		view.pitch=.115
+		await photo("frost_tower")
+		view.pitch=-.22
+		while hud.hero.x>0: await get_tree().process_frame
+		await photo("frost_bear")
+		hud.select_family(3)
+		hud.toggle_miner()
+		await photo("snow_record")
+		print("PASS workshop tree, batch, storage, winter")
 		get_tree().quit()
 		return
 	if "--relics" in args:
@@ -951,7 +1002,7 @@ func gallery():
 		await photo("winter_book")
 		hud.show_page("map")
 		await photo("winter_map")
-		assert(hud.mobs.size()==16 and hud.mobs[14].serial>0)
+		assert(hud.mobs.size()==realm.mobs.size() and hud.mobs[14].serial>0)
 		print("PASS winter walk, attack and mastery")
 		get_tree().quit()
 		return
