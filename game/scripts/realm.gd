@@ -180,7 +180,7 @@ func action(id,body,op,a,b,from_queue=false):
 		if a==2: copy.gold+=24
 		if save_user(id,copy):
 			u.merge(copy,true)
-			note(id,"Dzwon powrotu • Uderz w dzwon przy schodach w Ruinach" if a==0 else "Mirost • Pierwszy raz od lat usłyszeliśmy ich powrót. +24 zł")
+			note(id,"Dzwon powrotu • Uderz w dzwon w zachodnim lesie Ruin" if a==0 else "Mirost • Pierwszy raz od lat usłyszeliśmy ich powrót. +24 zł")
 		return
 	if op=="ledger":
 		if u.task or a!=near_record(u,body.position) or a<0: return
@@ -459,7 +459,7 @@ func defeat(i):
 		var participant=users[id]
 		if participant.echo_job==1 and Hex.region(m.home)==3 and Book.FAMILY[k]==2 and k<C.ECHOES.size():
 			participant.echo_job=C.ECHOES[k]
-			note(id,"Schwytano echo • Wróć do listu Miry za pomnikiem kurierów")
+			note(id,"Schwytano echo • Wróć do listu Miry za posągiem w zachodnim lesie")
 		participant.sp=minf(100,participant.sp+echo_power(participant,83))
 		var refund=echo_power(participant,81)
 		if refund and participant.cd[4]>0:

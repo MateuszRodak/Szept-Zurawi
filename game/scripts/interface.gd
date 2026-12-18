@@ -1070,11 +1070,11 @@ func radar(origin,r,zoom):
 		if stats.get("toll",0)==1:
 			var bell=p+Vector2(Hex.MEMORIAL.x,Hex.MEMORIAL.z)*zoom
 			diamond(bell,5,GOLD)
-			if r>100: txt("Dzwon powrotu",bell.x+9,bell.y,13,GOLD)
+			if r>100: txt("Dzwon powrotu",bell.x+9,bell.y+15,13,GOLD)
 		if stats.get("echo_job",0) not in [0,4]:
 			var letter=p+Vector2(Hex.LETTER.x,Hex.LETTER.z)*zoom
-			diamond(letter,5,GOLD)
-			if r>100: txt("List Miry",letter.x+8,letter.y,13,GOLD)
+			diamond(letter,4,Color("98e8d0"))
+			if r>100: txt("List Miry",letter.x+8,letter.y-5,13,GOLD)
 		for z in [-93,-122,-146]:
 			draw_rect(Rect2(p+Vector2(-9,z-8)*zoom,Vector2(18,16)*zoom),GOLD,false,2)
 	elif id==4:
@@ -1756,8 +1756,8 @@ func bell_offer(stage):
 func dialogue():
 	if npc==0 and bell_story:
 		return [
-			"Dzwon przy schodach w Ruinach witał kurierów. Ostatniej zmianie nikt nie zadzwonił. Uderz dla nich w dzwon i wróć do mnie.",
-			"Za pierwszym dziedzińcem, po lewej od schodów, zobaczysz skrzydła z brązu. Pod nimi wisi dzwon.",
+			"Dzwon w zachodnim lesie Ruin witał kurierów. Ostatniej zmianie nikt nie zadzwonił. Uderz dla nich w dzwon i wróć do mnie.",
+			"Za pierwszym dziedzińcem skręć na zachód. Wśród martwych drzew wypatruj skrzydeł z brązu. Pod nimi wisi dzwon.",
 			"Słyszałem go aż tutaj. Choć raz rodziny naszych kurierów mogły usłyszeć sygnał powrotu. Dziękuję."
 		][stats.toll]
 	if npc==5:
@@ -3304,7 +3304,7 @@ func draw_journal():
 		1:
 			var step=stats.echo_job
 			if step:
-				var goal="Wróć do listu Miry za pomnikiem kurierów po jajo."
+				var goal="Odbierz jajo przy liście za posągiem w zachodnim lesie."
 				if step==1: goal="Pokonaj nieumarłego w Krainie Ruin."
 				if step==3: goal="Wróć do listu Miry z jajem na pasie." if stats.eggs.any(func(k): return k!=0) else "Przeciągnij jajo do kieszeni pasa lub kliknij je dwukrotnie."
 				journal_card(y,"Echo na pasie",goal,"Jajo echa   ·   18 zł","Mira   /   Kraina Ruin",step if step in C.EGGS else C.ECHOES[2],step==4)
@@ -3315,7 +3315,7 @@ func draw_journal():
 				y+=115
 		2:
 			if stats.toll:
-				journal_card(y,"Dzwon powrotu","Uderz w dzwon przy schodach w Krainie Ruin." if stats.toll==1 else "Wróć do Mirosta na placu.","24 zł","Mirost",27,stats.toll==3)
+				journal_card(y,"Dzwon powrotu","Uderz w dzwon w zachodnim lesie Krainy Ruin." if stats.toll==1 else "Wróć do Mirosta na placu.","24 zł","Mirost",27,stats.toll==3)
 				y+=115
 			if stats.dispatch:
 				journal_card(y,"List spod skał","Oddaj Rucie meldunek ze sztolni.","12 zł","Ruta   /   Kuźnia",26,stats.dispatch==2)

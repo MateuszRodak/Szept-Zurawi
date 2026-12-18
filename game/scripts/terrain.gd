@@ -304,7 +304,10 @@ static func elevation(x,z):
 		return 4.06+smoothstep(248.,260.,-z)*1.8+outer
 	if z< -60 and absf(x)<65 and Hex.region(Vector3(x,0,z))==3:
 		var hillside=smoothstep(7.,34.,absf(x))*(3.4+2.*sin(z*.19)+1.4*cos(x*.28))
-		return smoothstep(60.,78.,-z)*(hillside*(1.-smoothstep(157.,175.,-z)* (1.-smoothstep(16.,30.,absf(x))))+smoothstep(80.,101.,-z)*1.3+smoothstep(115.,118.,-z)*.76+smoothstep(137.,164.,-z)*2.)
+		var ground=smoothstep(60.,78.,-z)*(hillside*(1.-smoothstep(157.,175.,-z)* (1.-smoothstep(16.,30.,absf(x))))+smoothstep(80.,101.,-z)*1.3+smoothstep(115.,118.,-z)*.76+smoothstep(137.,164.,-z)*2.)
+		# A level shelf for the plinth and the book, blending back into the hillside.
+		var distance=Vector2(x-Hex.MEMORIAL.x,z-Hex.MEMORIAL.z).length()
+		return lerpf(Hex.MEMORIAL.y,ground,smoothstep(4.5,10.,distance))
 	if x< -40 and z< -6:
 		var shore=Vector2((x+120.)/6.,(z+54.)/4.55).length()
 		if shore<1.53:
@@ -973,6 +976,16 @@ func sanctum():
 	for side in [-1,1]:
 		place("Fern",desk+Vector3(side*.59,0,-.17),1.2,side)
 		place("Stone",shrine+Vector3(1.3*side,-.13,-.92),.55,side)
+	# Leave the southern approach and the path around the plinth clear.
+	for spec in [[-4.8,1.9,1.3],[3.9,.8,1.16],[-3.7,-3.6,1.08],[3.6,-4.7,1.42],[6.,5.6,.9],[-6.3,6.8,1.2]]:
+		var tree=shrine+Vector3(spec[0],0,spec[1])
+		tree.y=elevation(tree.x,tree.z)-.07
+		place("AshSnag",tree,spec[2],spec[0])
+		barrier(tree+Vector3.UP*1.65,Vector3(.54*spec[2],3.4,.54*spec[2]))
+		for j in 3:
+			var fern=tree+Vector3(.93,0,0).rotated(Vector3.UP,spec[0]+j*1.86)
+			fern.y=elevation(fern.x,fern.z)
+			place("Fern",fern,.85+j*.18,j+spec[0])
 	# Three successive postal courts, their colonnades broken by roots.
 	for side in [-1,1]:
 		for j in 6:
@@ -983,11 +996,6 @@ func sanctum():
 			place("AshSnag",snag,1.22,z*.7)
 			barrier(snag+Vector3.UP*2,Vector3(.66,4,.66))
 			if visible_world:
-				var relic=load(preload("res://scripts/catalog.gd").file(9,"glb"))
-				var buckler=relic.instantiate()
-				add_child(buckler)
-				buckler.position=snag+Vector3(.33,.24,.14)
-				buckler.rotation=Vector3(-.72,z,.27)
 				var ember=OmniLight3D.new()
 				add_child(ember)
 				ember.position=snag+Vector3(0,1.1,.4)
@@ -1019,7 +1027,9 @@ func sanctum():
 			if not Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),Hex.vertices(3)): continue
 			p.y=elevation(p.x,p.z)-.12
 			var kind=["AshSnag","AshSnag","Stone","Fern","Fern"][i%5]
-			place(kind,p,rng.randf_range(.85,1.32),i)
+			var scale_factor=rng.randf_range(.85,1.32)
+			if Vector2(p.x-shrine.x,p.z-shrine.z).length()<8.5: continue
+			place(kind,p,scale_factor,i)
 			if i%5<3:
 				var w=1.48 if kind=="Stone" else .62
 				barrier(p+Vector3.UP,Vector3(w,2,w))

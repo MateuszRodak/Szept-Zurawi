@@ -18,6 +18,11 @@ func run():
 	assert(server.routes.clear(Vector3(0,4,-151),Vector3(0,4,-204),.36))
 	for v in H.WINDING:
 		assert(not server.routes.grid.is_point_solid(Vector2i(v)))
+	var approach=Vector2i(roundi(H.MEMORIAL.x),roundi(H.MEMORIAL.z+2.))
+	var reading=Vector2i(roundi(H.LETTER.x-1.6),roundi(H.LETTER.z))
+	assert(server.routes.grid.get_id_path(Vector2i(0,-104),approach).size()>1)
+	assert(server.routes.grid.get_id_path(approach,reading).size()>1)
+	assert(not server.routes.clear(H.MEMORIAL+Vector3.BACK*2,H.LETTER))
 	var body=preload("res://scripts/motor.gd").new()
 	root.add_child(body)
 	var key=Crypto.new().generate_random_bytes(18).hex_encode()

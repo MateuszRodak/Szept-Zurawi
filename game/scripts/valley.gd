@@ -430,6 +430,7 @@ func _physics_process(delta):
 			var visitor=actors.values()[0]
 			if not visitor.has_meta("arrival"): visitor.set_meta("arrival",clock)
 			var age=clock-visitor.get_meta("arrival")
+			if age==152: visitor.position=Vector3(4.,1.65,-80.)
 			if age==240: visitor.position=Realm.Hex.MEMORIAL+Vector3(0,.35,2.38)
 			if age==425: visitor.position=Realm.Hex.LETTER+Vector3(-1.3,.4,-.78)
 			if age==565: visitor.position=Vector3(-109,.2,-81)
@@ -1059,13 +1060,15 @@ func gallery():
 		await pointer_press(hud.bell_button)
 		await photo("votive_story")
 		await pointer_press(hud.bell_button)
-		while hud.hero.z> -110: await get_tree().process_frame
+		while hud.hero.z> -70: await get_tree().process_frame
+		await photo("votive_tree")
+		while hud.hero.x> -40: await get_tree().process_frame
 		await photo("votive_memorial")
 		assert(hud.stats.ledger==4)
 		send("ledger",4)
 		await get_tree().create_timer(.4).timeout
 		assert(hud.stats.toll==2)
-		while hud.hero.z> -121: await get_tree().process_frame
+		while hud.hero.z>Realm.Hex.LETTER.z: await get_tree().process_frame
 		view.yaw=PI+.51
 		await photo("votive_book")
 		assert(hud.stats.ledger==3)
