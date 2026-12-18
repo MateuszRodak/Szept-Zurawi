@@ -24,15 +24,55 @@ func barrier(p: Vector3, size: Vector3, obstacle=true):
 	add_child(body)
 	return body
 
+# Static flower petals share one opaque material. Bake the imported colours
+# once per region, retaining individual roots for sway and occlusion.
+var sunleaf_mesh
+func scenery(kind):
+	if not models.has(kind):
+		models[kind]=load("res://assets/"+kind+".glb")
+	if kind!="Sunleaf": return models[kind].instantiate()
+	if not sunleaf_mesh:
+		var template=models[kind].instantiate()
+		var surface=SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var material=StandardMaterial3D.new()
+		material.vertex_color_use_as_albedo=true
+		material.vertex_color_is_srgb=true
+		material.cull_mode=BaseMaterial3D.CULL_DISABLED
+		material.roughness=.86
+		surface.set_material(material)
+		for part in template.find_children("*","MeshInstance3D",true,false):
+			var pose=part.transform
+			var parent=part.get_parent()
+			while parent!=template:
+				pose=parent.transform*pose
+				parent=parent.get_parent()
+			var normal=pose.basis.inverse().transposed()
+			for i in part.mesh.get_surface_count():
+				var arrays=part.mesh.surface_get_arrays(i)
+				var tint=part.get_active_material(i).albedo_color
+				var indices=arrays[Mesh.ARRAY_INDEX]
+				if indices==null: indices=range(arrays[Mesh.ARRAY_VERTEX].size())
+				for j in indices:
+					surface.set_color(tint)
+					surface.set_normal((normal*arrays[Mesh.ARRAY_NORMAL][j]).normalized())
+					surface.add_vertex(pose*arrays[Mesh.ARRAY_VERTEX][j])
+		template.free()
+		surface.index()
+		sunleaf_mesh=surface.commit()
+	var plant=Node3D.new()
+	var bloom=MeshInstance3D.new()
+	bloom.mesh=sunleaf_mesh
+	plant.add_child(bloom)
+	return plant
+
 func place(kind: String, p: Vector3, scale_factor: float, angle: float):
 	if not visible_world:
 		return
 	if kind in ["Fern","Sunleaf"] and p.length()>24:
 		batch_instance(kind,Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*scale_factor),p),Vector2i((Vector2(p.x,p.z)/16.).floor()))
 		return
-	if not models.has(kind):
-		models[kind] = load("res://assets/" + kind + ".glb")
-	var item = models[kind].instantiate()
+	var item=scenery(kind)
 	add_child(item)
 	item.position = p+offset
 	item.rotation.y = angle
@@ -737,7 +777,7 @@ var templates={}
 var batches={}
 func batch_instance(kind,pose,side):
 	if not templates.has(kind):
-		templates[kind]=load("res://assets/"+kind+".glb").instantiate()
+		templates[kind]=scenery(kind)
 	for part in templates[kind].find_children("*","MeshInstance3D",true,false):
 		var key=[part.mesh,side]
 		var transform_local=part.transform

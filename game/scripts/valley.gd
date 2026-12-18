@@ -214,6 +214,8 @@ func join(id):
 	elif testing and "--orders" in args:
 		body.position=Realm.POS[2]+Vector3(-2.2,.1,0)
 		realm.give(realm.users[id],49,2)
+	elif testing and "--town-profile" in args and "--street" in args:
+		body.position=Vector3(0,.1,4)
 	elif testing and "--pantry" in args:
 		realm.users[id].satiety=75.
 		realm.give(realm.users[id],31,2)
@@ -896,6 +898,9 @@ func photo(key):
 	get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../logs/"+key+".png"))
 
 func gallery():
+	if "--town-profile" in args:
+		await preload("res://scripts/town_profile.gd").run(self)
+		return
 	if get_tree().has_meta("returned"):
 		await get_tree().create_timer(.4).timeout
 		print("RETURN ",hud.mode," ",hud.online)
@@ -1371,7 +1376,7 @@ func gallery():
 		await get_tree().create_timer(1.7).timeout
 		var e=InputEventKey.new()
 		e.pressed=true
-		for pair in [[KEY_L,"bestiary"],[KEY_L,"hud"],[KEY_P,"trades"],[KEY_P,"hud"],[KEY_F9,"settings"]]:
+		for pair in [[KEY_B,"bestiary"],[KEY_B,"hud"],[KEY_P,"trades"],[KEY_P,"hud"],[KEY_F9,"settings"]]:
 			e.keycode=pair[0]
 			hud._input(e)
 			assert(hud.mode==pair[1])

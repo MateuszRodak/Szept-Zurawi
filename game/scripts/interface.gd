@@ -87,7 +87,8 @@ var headshot=null
 var portrait_key=-1
 
 const DEFAULTS={"cut":MOUSE_BUTTON_LEFT,"guard":MOUSE_BUTTON_RIGHT,"support":KEY_3,"heavy":KEY_1,"dodge":KEY_Q,"drink":KEY_2,"cycle":KEY_TAB,"stop":KEY_X}
-const PANEL_KEYS={"bestiary":KEY_L,"trades":KEY_P}
+const PANEL_KEYS={"bestiary":KEY_B,"trades":KEY_P}
+var forge_key=KEY_L
 var assigning=""
 var key_buttons={}
 const INTERACT={"interact":KEY_E,"loot":KEY_F}
@@ -128,6 +129,13 @@ func _ready():
 			var saved=config.get_value("tracking",profile)
 			if saved is Array and saved.size()==3 and saved[0]=="recipe":
 				config.set_value("tracking",profile,["work",saved[1]+int(saved[1]>=9),saved[2]])
+	# Keep custom bindings. Old profiles may explicitly store the former default.
+	if not config.has_section_key("panels","bestiary_b_migrated"):
+		if config.get_value("panels","bestiary",KEY_B)==KEY_L:
+			config.set_value("panels","bestiary",KEY_B)
+		config.set_value("panels","bestiary_b_migrated",true)
+	if KEY_L in [config.get_value("panels","trades",KEY_P),config.get_value("panels","bestiary",KEY_B)]:
+		forge_key=KEY_U if config.get_value("panels","bestiary",KEY_B)!=KEY_U else KEY_Y
 	for key in PANEL_KEYS:
 		set_panel_key(key,config.get_value("panels",key,PANEL_KEYS[key]))
 	records=config.get_value("game","records",{})
@@ -887,7 +895,7 @@ func _draw():
 				draw_skills()
 			"passives": draw_passives()
 			"help":
-				var lines_help=["WASD • ruch      Mysz • widok      Kółko • odległość","E • rozmowa      J • dziennik      M • mapa i znacznik","I • torba      Dwuklik • załóż lub użyj      C • postać","%s • zamach     %s • wybór     %s • przerwij serię"%[shortcut("cut"),shortcut("cycle"),shortcut("stop")],"F • obejrzyj łup      R • zbierz wszystko","%s • unik     %s • umiejętność     %s • zapas     K • umiejętności"%[shortcut("dodge"),shortcut("heavy"),shortcut("drink")],"Alt • kursor     F9 • ustawienia autoataku     B • warsztat","E • zbiór lub stół Ruty     Ikona kilofa • profesje"]
+				var lines_help=["WASD • ruch      Mysz • widok      Kółko • odległość","E • rozmowa      J • dziennik      M • mapa i znacznik","I • torba      Dwuklik • załóż lub użyj      C • postać","%s • zamach     %s • wybór     %s • przerwij serię"%[shortcut("cut"),shortcut("cycle"),shortcut("stop")],"F • obejrzyj łup      R • zbierz wszystko","%s • unik     %s • umiejętność     %s • zapas     K • umiejętności"%[shortcut("dodge"),shortcut("heavy"),shortcut("drink")],"Alt • kursor     F9 • ustawienia autoataku     %s • warsztat"%OS.get_keycode_string(forge_key),"E • zbiór lub stół Ruty     Ikona kilofa • profesje"]
 				if stats.gear[2]==9: lines_help.append(shortcut("guard")+" • osłoń się tarczą od przodu")
 				for j in lines_help.size(): txt(lines_help[j],266,202+j*36,16,WHITE,748)
 			"credits":
@@ -983,6 +991,39 @@ func atlas(active):
 	for link in Hex.LINKS: diamond(origin+link[2]*scale_px,5,GOLD)
 	return [origin,scale_px]
 
+# Local pixels relative to the world origin; moving actors and quest markers
+# are drawn separately. Rebuild only when the set of attached regions changes.
+var map_revision=[]
+var map_layers={}
+func tree_layer(id,zoom,r):
+	var vertices=PackedVector2Array()
+	var colors=PackedColorArray()
+	var indices=PackedInt32Array()
+	var center=Hex.center(id)
+	var ring=PackedVector2Array()
+	for i in 12: ring.append(Vector2.from_angle(i*TAU/12.)*zoom*1.35)
+	for tree in root.terrain.trees:
+		var at=Vector2(tree.position.x,tree.position.z)
+		if at.distance_to(center)*zoom>=r-5: continue
+		var tint=Color("cee9f3") if at.y>48 else Color("305747")
+		var base=vertices.size()
+		for offset in ring:
+			vertices.append(at*zoom+offset)
+			colors.append(tint)
+		for j in range(1,11):
+			indices.append(base)
+			indices.append(base+j)
+			indices.append(base+j+1)
+	if not vertices: return null
+	var mesh=ArrayMesh.new()
+	var arrays=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=vertices
+	arrays[Mesh.ARRAY_COLOR]=colors
+	arrays[Mesh.ARRAY_INDEX]=indices
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	return mesh
+
 func radar(origin,r,zoom):
 	var id=Hex.region(hero)
 	var p=origin-Hex.center(id)*zoom
@@ -996,9 +1037,12 @@ func radar(origin,r,zoom):
 	for link in Hex.LINKS:
 		if id in [link[0],link[1]]: diamond(p+link[2]*zoom,5,GOLD)
 	if pin!=null and (p+pin*zoom).distance_to(origin)<r: diamond(p+pin*zoom,6,Color("fff1a8"))
-	for tree in root.terrain.trees:
-		var at=p+Vector2(tree.position.x,tree.position.z)*zoom
-		if at.distance_to(origin)<r-5: draw_circle(at,zoom*1.35,Color("cee9f3") if tree.position.z>48 else Color("305747"))
+	if map_revision!=root.terrain.last_visible:
+		map_revision=root.terrain.last_visible
+		map_layers.clear()
+	var key=Vector2(id,zoom)
+	if not map_layers.has(key): map_layers[key]=tree_layer(id,zoom,r)
+	if map_layers[key]: draw_mesh(map_layers[key],null,Transform2D(0.,p))
 	if id==0:
 		valley_map(p,r,zoom)
 		var depot=p+Vector2(T.DEPOT.x,T.DEPOT.z)*zoom
@@ -1093,14 +1137,12 @@ func valley_map(p,r,zoom):
 	draw_circle(p+Vector2(19,3)*zoom,zoom*5.7,Color("498899"))
 
 
-	for dz in range(5,35):
-		var water=p+Vector2(23.+sin(dz*.46),dz)*zoom
-		if water.distance_to(p)<r-4: draw_circle(water,maxf(1.,zoom*1.1),Color("498899"))
+	var stream=PackedVector2Array()
+	for dz in range(5,35): stream.append(p+Vector2(23.+sin(dz*.46),dz)*zoom)
+	draw_polyline(stream,Color("498899"),maxf(2.,zoom*2.2))
 	draw_line(p+Vector2(-6,0)*zoom,p+Vector2(-49,0)*zoom,Color("916f47"),maxf(2.,zoom))
 	draw_line(p+Vector2(-49,-33)*zoom,p+Vector2(-49,29)*zoom,Color("916f47"),maxf(2.,zoom))
-	for j in range(-48,49):
-		var spot=p+Vector2(0,j)*zoom
-		if spot.distance_to(p)<r-8: draw_circle(spot,3,Color("916f47"))
+	draw_line(p+Vector2.UP*48*zoom,p+Vector2.DOWN*48*zoom,Color("916f47"),6.)
 	if stats.chapter<6:
 		var goal=[R.POS[3] if stats.delivery else R.POS[0],Vector3(0,0,-25),R.POS[1],Vector3(0,0,20),Vector3(0,0,-41),R.POS[0]][stats.chapter]
 		draw_arc(p+Vector2(goal.x,goal.z)*zoom,8,0,TAU,24,Color("ffdc6b"),2,true)
@@ -1573,7 +1615,7 @@ func _input(e):
 		var key=assigning
 		if e.keycode!=KEY_ESCAPE:
 			var code=e.keycode
-			var busy=code<KEY_A or code>KEY_Z or code in [KEY_A,KEY_W,KEY_S,KEY_D,KEY_B,KEY_I,KEY_J,KEY_K,KEY_C,KEY_M,KEY_R]
+			var busy=code<KEY_A or code>KEY_Z or code in [KEY_A,KEY_W,KEY_S,KEY_D,forge_key,KEY_I,KEY_J,KEY_K,KEY_C,KEY_M,KEY_R]
 			for action in DEFAULTS.merged(INTERACT).merged(PANEL_KEYS):
 				if action!=key and e.is_action_pressed("courier_"+action): busy=true
 			if busy or e.get_modifiers_mask()!=0:
@@ -1682,7 +1724,7 @@ func _input(e):
 		var pages={KEY_K:"skills",KEY_F9:"settings",KEY_I:"bag",KEY_J:"quests",KEY_C:"hero",KEY_M:"map",KEY_ENTER:"chat"}
 		for key in PANEL_KEYS:
 			if e.is_action_pressed("courier_"+key): pages[e.keycode]=key
-		if npc==1 and stats.chapter>=3: pages[KEY_B]="forge"
+		if npc==1 and stats.chapter>=3: pages[forge_key]="forge"
 		if pages.has(e.keycode):
 			if pages[e.keycode]=="trades" and mode!="trades":
 				open_trade(0,0)
@@ -1759,7 +1801,7 @@ func dialogue():
 var raising=false
 var art={}
 var quick=17
-const NAV=[["bestiary","Bestiariusz",""],["trades","Profesje",""],["bag","Ekwipunek","I"],["hero","Postać","C"],["quests","Dziennik","J"],["map","Mapa","M"],["skills","Umiejętności","K"],["forge","Warsztat Ruty","B"],["settings","Ustawienia","F9"]]
+const NAV=[["bestiary","Bestiariusz",""],["trades","Profesje",""],["bag","Ekwipunek","I"],["hero","Postać","C"],["quests","Dziennik","J"],["map","Mapa","M"],["skills","Umiejętności","K"],["forge","Warsztat Ruty",""],["settings","Ustawienia","F9"]]
 
 func available(k):
 	return count_item(k)+stats.stock[k]
@@ -1780,7 +1822,7 @@ func buttons():
 	var result=[]
 	for nav in NAV:
 		if nav[0]=="forge" and (npc!=1 or stats.chapter<3): continue
-		var binding=shortcut(nav[0]) if nav[0] in PANEL_KEYS else nav[2]
+		var binding=shortcut(nav[0]) if nav[0] in PANEL_KEYS else (OS.get_keycode_string(forge_key) if nav[0]=="forge" else nav[2])
 		result.append([nav[0],61 if nav[0]=="trades" else nav[0],nav[1]+("   ·   "+binding if binding else ""),0.,0,""])
 	var x=1262-result.size()*49
 	for i in result.size(): result[i].append(Rect2(x+i*49,657,44,44))

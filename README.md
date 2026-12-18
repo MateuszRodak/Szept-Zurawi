@@ -34,7 +34,7 @@ Ruszaj myszą, by obrócić kamerę. Rolka zmienia odległość. W grze kursor j
 
 LPM wykonuje zamach wyposażoną bronią, również w powietrze. Tab tylko zmienia wskazanie przeciwnika. W F9 możesz włączyć opcję „Automatyczny atak”. Domyślnie jest wyłączona. Trafienie ręcznym podstawowym atakiem rozpoczyna serię na trafionym przeciwniku. Samodzielnie wybierasz kierunek i utrzymujesz dystans. Obrócenie się plecami, przeszkoda lub zbyt duża odległość wstrzymują kolejne ciosy. X, Esc lub otwarcie panelu kończy serię. Po śmierci celu kolejna walka wymaga nowego trafienia LPM.
 
-Na dole po prawej są panele. K pozwala przypisać opatrunek lub jedzenie do slotu 2. B otwiera warsztat po jego odblokowaniu w pobliżu Ruty. F9 otwiera ustawienia. Zapasów użyjesz także klikając je w torbie. Żelis wydaje chleb i wielorazowy opatrunek. Jeśli zabrakło miejsca, zestaw odbierzesz u Malwy. Podpowiedzi są zapamiętywane lokalnie dla każdej postaci. Esc → Pomoc i samouczek pozwala je zresetować.
+Na dole po prawej są panele. K pozwala przypisać opatrunek lub jedzenie do slotu 2. L otwiera warsztat po jego odblokowaniu w pobliżu Ruty. F9 otwiera ustawienia. Zapasów użyjesz także klikając je w torbie. Żelis wydaje chleb i wielorazowy opatrunek. Jeśli zabrakło miejsca, zestaw odbierzesz u Malwy. Podpowiedzi są zapamiętywane lokalnie dla każdej postaci. Esc → Pomoc i samouczek pozwala je zresetować.
 
 ## Zapasy i wyposażenie 0.5.4
 
@@ -44,7 +44,7 @@ Dwuklik zakłada lub zdejmuje sprzęt. Podczas przeciągania podświetlają się
 
 ## Warsztat Ruty
 
-Po zadaniu „Złamana klamra” otwórz warsztat w rozmowie z Rutą lub klawiszem B przy kuźni. Trzy wylosowane receptury należą do postaci. Zostaną z nią również po awansie, wykonaniu przedmiotu i wylogowaniu. Najedź na przedmiot, aby porównać statystyki i sprawdzić źródła materiałów.
+Po zadaniu „Złamana klamra” otwórz warsztat w rozmowie z Rutą lub klawiszem L przy kuźni. Trzy wylosowane receptury należą do postaci. Zostaną z nią również po awansie, wykonaniu przedmiotu i wylogowaniu. Najedź na przedmiot, aby porównać statystyki i sprawdzić źródła materiałów.
 
 Odświeżenie kosztuje 3 zł na poziomach 1–3, 4 zł na poziomach 4–5 i 5 zł od poziomu 6. Zmienia się co najmniej jeden projekt. Pierwszą ofertę otrzymujesz za darmo. Po ukończeniu „Ostatniej pieczęci” na poziomie 6 możesz trafić na epickie Skrzydła Przełęczy.
 
@@ -66,7 +66,7 @@ Przy stole Ruty przetworzysz partie do 10 sztuk. Przy Malwie działa zakładka K
 
 ### Zapasy i górnictwo
 
-- L otwiera i zamyka bestiariusz, P panel profesji. Obie litery można zmienić w ustawieniach. B nadal otwiera warsztat przy Rucie.
+- B otwiera i zamyka bestiariusz, P panel profesji. Obie litery można zmienić w ustawieniach. L otwiera warsztat przy Rucie.
 - Najedź na żywność, żeby sprawdzić efekt posiłku. Kliknięcie w torbie zużywa jedną porcję, chyba że pasek jest pełny. Przytrzymaj Alt i najedź na pasek najedzenia, aby zobaczyć regenerację.
 - Magazyn poczty oznaczono na mapie. Podejdź do skrzyni przy domu na południowym zachodzie wioski i użyj interakcji (domyślnie E). Stanowiska nadal korzystają z zapasów bez wypłaty.
 - Każde wydobycie wymaga osobnej interakcji. Miedź wystarcza na 2–5 cykli, żelazo na 2–4, węgiel i srebro na 2–3. Żyły są wspólne dla wszystkich górników. Po wyczerpaniu szukaj kolejnej żyły w tej samej okolicy.

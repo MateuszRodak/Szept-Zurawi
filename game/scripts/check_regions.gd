@@ -59,5 +59,22 @@ func run():
 	client.stream(actors[1],false)
 	assert(not client.chunks[2].sources[18][0].visible)
 	assert(client.chunks[2].sources[22][0].has_meta("full_depth"))
+	# Move away from all passes, then fast-forward just the retention timer.
+	for id in [2,1,3,4,0]:
+		var chunk=client.chunks[id]
+		var instance=weakref(chunk)
+		var unique=["Sunleaf","Watchspire","Choir0","ReturnBell","BellWalk"][id]
+		var asset=weakref(chunk.models[unique])
+		var next=[1,3,1,4,0][id]
+		var center=R.Hex.center(next)
+		actors[1].position=Vector3(center.x,0,center.y)
+		client.stream(actors[1],false)
+		assert(client.asleep.has(id) and not chunk.is_inside_tree() and not chunk.can_process())
+		for sleeping in client.asleep: client.asleep[sleeping]-=19000
+		client.stream(actors[1],false)
+		await process_frame
+		assert(not instance.get_ref() and not asset.get_ref())
+		assert(client.chunks.keys()==[next] and client.warming.is_empty())
+		print("Released ",id," and ",unique)
 	print("PASS two occupants, timed wake, release, ore restore")
 	quit()
