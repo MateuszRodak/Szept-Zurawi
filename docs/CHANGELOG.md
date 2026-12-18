@@ -136,3 +136,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 18.12.2026 • Kuchnia pozostaje u Malwy. Oznaczenia zadań mają priorytet czerwony, żółty, biały. Droga kopalniana omija dom, rozsunięto cokoły przy zachodnim trakcie. Bestiariusz pomija opis PD za udział. Uśpione heksagony pozostają w pamięci, dopóki wystarcza RAM.
 
 18.12.2026 • Poprawiono namioty przy drodze do kopalni. Dziennik rozdziela fabułę, rozwój, zadania poboczne i zlecenia. Przejście do drzewka produkcji pojawia się jako ikona zakładki po rozpoczęciu śledzenia.
+
+18.12.2026 • Opisy przedmiotów są nad filtrami i suwakiem. Kowadło pomija puste i niedozwolone miejsca, a po wyborze pokazuje zgodne kopie. Pod minimapą pozostają cele i receptura. Powiadomienia zanikają po lewej nad czatem.

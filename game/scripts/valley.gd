@@ -908,6 +908,29 @@ func gallery():
 		hud.play()
 		await get_tree().create_timer(1.).timeout
 		hud.show_page("bag")
+		if "--ui-review" in args:
+			hud.warp_mouse(hud.slot(hud.bag_view[0])+Vector2(24,22))
+			await photo("overlay_bag")
+			assert(hud.card.is_valid())
+			hud.show_page("hud")
+			hud.set_tracking(0,["work",1,3])
+			hud.messages.clear()
+			hud.notify("Wilk mgielny   ·   +12 PD   ·   +3 zł")
+			hud.notify("Odkryto źródło • Wilczy kieł",[33,"mob:0"])
+			hud.notify("Skóra wilka ×2")
+			await photo("overlay_hud")
+			hud.show_page("chat")
+			await photo("overlay_chat")
+			assert(hud.notices[2].position.y<510)
+			hud.notify("Ostatnia nagroda")
+			hud.messages[0][1]=.52
+			await get_tree().create_timer(.16).timeout
+			assert(hud.notices[0].modulate.a<1. and hud.notices[0].modulate.a>0.)
+			await get_tree().create_timer(.55).timeout
+			assert(hud.messages.size()==3 and hud.messages[0][2] and hud.messages[2][0]=="Ostatnia nagroda")
+			print("PASS overlays")
+			get_tree().quit()
+			return
 		assert(hud.category==0)
 		assert(hud.bag_view.count(hud.stats.bag.find(0))==0)
 		assert(hud.bag_view.size()-hud.bag_view.count(-1)==hud.stats.bag.size()-hud.stats.bag.count(0))
@@ -1721,7 +1744,17 @@ func gallery():
 		if "--upgrade-test" in args:
 			hud.show_page("upgrade")
 			var gloves=hud.stats.bag.find(11)
-			hud.choose_upgrade(gloves)
+			var layout=hud.upgrade_layout()
+			assert(layout.has(gloves))
+			for index in layout:
+				assert(Realm.C.D[(hud.stats.bag+hud.stats.gear)[index]][1]>=0)
+			await photo("overlay_anvil")
+			var pick=InputEventMouseButton.new()
+			pick.button_index=MOUSE_BUTTON_LEFT
+			pick.pressed=true
+			pick.position=layout[gloves].get_center()
+			hud._input(pick)
+			assert(hud.main_slot==gloves)
 			hud.choose_upgrade(hud.stats.bag.rfind(11))
 			assert(hud.upgrade_button.disabled and hud.finish_button.visible)
 			await pointer_press(hud.finish_button)
