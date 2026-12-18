@@ -1111,7 +1111,9 @@ func gallery():
 		await get_tree().create_timer(1.45).timeout
 		hud.set_tracking(15,[])
 		hud.open_trade(1)
-		hud.open_tree_view()
+		assert(hud.tree_link.visible)
+		await pointer_press(hud.tree_link)
+		assert(hud.mode=="production")
 		await photo("frost_tree")
 		assert(hud.tree_snapshot.totals[43]==3 and hud.tree_snapshot.runs[2]==3)
 		if "--direct" in args:
@@ -1342,6 +1344,20 @@ func gallery():
 		await get_tree().create_timer(1.7).timeout
 		assert(hud.npc==2 and hud.order_flags(2)==1 and hud.order_flags(0)==0)
 		view.yaw=-PI/2+.24
+		if "--journal-review" in args:
+			hud.show_page("quests")
+			await photo("journal0")
+			for tab in [1,2,3]:
+				hud.choose_journal(tab)
+				await get_tree().create_timer(.3).timeout
+				hud.stats=hud.stats.duplicate(true)
+				hud.stats.merge({"echo_job":3,"seal_quest":1,"toll":1,"dispatch":1,"herbal":1,"orders":[1,1,1,1,1]},true)
+				hud.queue_redraw()
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../logs/journal%d.png"%tab))
+			print("PASS journal")
+			get_tree().quit()
+			return
 		await photo("orders_available")
 		var key=InputEventKey.new()
 		key.keycode=KEY_E

@@ -134,3 +134,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 18.12.2026 • B otwiera i zamyka bestiariusz, L uruchamia warsztat przy Rucie. Statyczne symbole drzew na mapie są rysowane wspólnie. Kwiaty współdzielą połączoną geometrię z kolorami wierzchołków, zachowując cienie i kołysanie.
 
 18.12.2026 • Kuchnia pozostaje u Malwy. Oznaczenia zadań mają priorytet czerwony, żółty, biały. Droga kopalniana omija dom, rozsunięto cokoły przy zachodnim trakcie. Bestiariusz pomija opis PD za udział. Uśpione heksagony pozostają w pamięci, dopóki wystarcza RAM.
+
+18.12.2026 • Poprawiono namioty przy drodze do kopalni. Dziennik rozdziela fabułę, rozwój, zadania poboczne i zlecenia. Przejście do drzewka produkcji pojawia się jako ikona zakładki po rozpoczęciu śledzenia.

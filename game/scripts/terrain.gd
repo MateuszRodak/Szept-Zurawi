@@ -616,8 +616,8 @@ func valley_trails():
 		place("Stone",p,1.7+.6*sin(j),j)
 		barrier(p+Vector3.UP*.65,Vector3(2.3,1.3,2.1))
 	for p in [Vector3(-44,0,15),Vector3(-53,0,21)]:
-		place("items/i80",p,1.,.28)
-		barrier(p+Vector3.UP*.68,Vector3(2.1,1.36,1.67))
+		place("items/i80",p,1.,-.69 if p.z==15 else 2.15)
+		barrier(p+Vector3.UP*.68,Vector3(2.1,1.36,1.92))
 	# Keep paired plinths apart and inside the rock rim, flanking the track.
 	for p in [Vector3(-52,0,23),Vector3(-51,0,27),Vector3(-46,0,29),Vector3(-42,0,30)]:
 		place("items/i82",p,1.,0.)

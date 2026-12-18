@@ -358,6 +358,7 @@ func show_page(next):
 		music.stream=load("res://sound/"+track+".wav")
 		music.play()
 	match next:
+		"quests": journal_controls()
 		"production":
 			button("Wstecz",261,99,110,exit_tree_view,false,40)
 			button("×",974,99,44,show_page.bind("hud"),false,40)
@@ -552,7 +553,12 @@ func show_page(next):
 		mannequin.goal[15]=stats.get("look",0)
 	if next=="shop" and npc>=0: learned("merchant_"+str(npc))
 	if next in ["forge","trades","map"]:
-		button("Śledzone receptury",778,102,188,open_tree_view,false,34)
+		tree_link=button("",910,101,43,open_tree_view,false,36)
+		tree_link.icon=preload("res://assets/hud/bookmark.svg")
+		tree_link.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		tree_link.tooltip_text="Drzewko produkcji"
+		tree_link.visible=has_tracked_recipe()
+	else: tree_link=null
 	if next=="map" and tracking():
 		button("Zakończ śledzenie",823,569,203,clear_tracking,false,38)
 	if next in ["select","create","credits","settings","hero","bag","map","quests"]:
@@ -788,6 +794,7 @@ func guide():
 	return ""
 
 func _process(dt):
+	if tree_link: tree_link.visible=has_tracked_recipe()
 	if mode=="bag" and bag_snapshot!=stats.bag:
 		drag=-1
 		rebuild_bag()
@@ -907,31 +914,7 @@ func _draw():
 				else: portrait(Vector2(640,233),58,R.NPC[npc])
 				draw_multiline_string(ui,Vector2(355,330),dialogue(),HORIZONTAL_ALIGNMENT_CENTER,570,18)
 			"map": radar(Vector2(640,354),185,2.06)
-			"quests":
-				var i=stats.chapter
-				txt(R.QUEST[i],260,202,25,GOLD,760,true)
-				draw_multiline_string(ui,Vector2(330,247),R.STORY[i],HORIZONTAL_ALIGNMENT_CENTER,620,18)
-				txt(objective(),260,362,19,WHITE,760)
-				if i<6:
-					txt(count(i)+"   •   %d PD   •   %d zł"%[R.REWARD[i],R.COINS[i]],260,405,17,GOLD,760)
-					if i>0: txt("Dalej   /   "+R.QUEST[i+1],260,435,16,DIM,760)
-				if stats.get("echo_job",0):
-					var step=stats.echo_job
-					if step!=4 and not stats.get("dispatch",0)==1: txt("„Jajo pamięta ruch poległego. Przy pasie ten ruch staje się twoim.”   — Mira, kurierka",260,504,14,DIM,760)
-					var clue={1:"Pokonaj nieumarłego w Ruinach. Jego echo zamknę w jaju.",3:"Kliknij jajo dwukrotnie lub przeciągnij je na pas. Wróć do listu.",4:"Ukończono • Noś dwa różne echa. Inne jaja znajdziesz w łupach."}.get(step,"Wróć do listu Miry za pomnikiem kurierów po jajo.")
-					txt("Echo na pasie   •   "+clue,260,526,15,GOLD,760)
-				else: txt("Ukończono %d z 6 etapów"%i,260,526,15,DIM,760)
-				if stats.get("toll",0):
-					txt("Dzwon powrotu   •   "+["","Uderz w dzwon przy schodach w Krainie Ruin","Wróć do Mirosta w mieście   ·   24 zł","Ukończono"][stats.toll],260,460,15,GOLD,760)
-				if stats.seal_quest:
-					var state="Ukończono" if stats.seal_quest==2 else ("Użyj pieczęci w torbie" if C.SEAL in stats.bag else "Znajdź Pieczęć Białego Kuriera u bałwanów w zimowej krainie")
-					txt("Serce ze śniegu   •   "+state,260,482,15,GOLD,760)
-				if stats.get("dispatch",0)==1:
-					txt("List spod skał   •   Oddaj Rucie meldunek ze sztolni   ·   12 zł",260,504,15,GOLD,760)
-				if stats.herbal==1:
-					txt("Zapas dla Malwy   •   Krwawnik na wschód od północnej bramy   %d/2   →   posiłek"%mini(available(38),2),260,548,15,GOLD,760)
-				if i in [0,4,5]:
-					icon(26 if not i else 27,Vector2(607,281),60)
+			"quests": draw_journal()
 			"upgrade": draw_upgrade()
 			"forge":
 				draw_forge()
@@ -2007,6 +1990,14 @@ func track_design(i):
 	set_tracking(0 if tracked_design()==item else item,[])
 	update_forge()
 
+func has_tracked_recipe():
+	if tracked_design(): return true
+	var entry=config.get_value("tracking",selected,[])
+	if not entry: return false
+	if entry[0]=="order":
+		return stats.orders[entry[1]]==1 and stats.tickets[entry[1]]==entry[2] and T.order(stats,entry[1])[1]>0
+	return true
+
 func target_recipe():
 	var item=tracked_design()
 	var entry=config.get_value("tracking",selected,[])
@@ -2956,6 +2947,7 @@ func draw_gems():
 var planner=preload("res://scripts/production.gd").new()
 var production_key=[]
 var production_data={}
+var tree_link: Button
 var production_return=""
 var production_buttons=[]
 var direct_counts={}
@@ -3251,3 +3243,91 @@ func draw_production():
 			if station_here(row.index): source+="   ·   tutaj"
 			if collapsed.has(row.path): source+="   ·   "+info(plan[1][0])[0]
 		txt(source,x+50,y+41,13,accent if ready else DIM,555-x if production_buttons[j][1].visible else 645-x)
+
+var journal_tab=0
+const JOURNAL_TABS=["Fabuła","Rozwój","Poboczne","Zlecenia"]
+const JOURNAL_COLORS=[GOLD,Color("ff9280"),Color("ffdb62"),WHITE]
+
+func choose_journal(index):
+	journal_tab=index
+	show_page("quests")
+
+func journal_controls():
+	for i in JOURNAL_TABS.size():
+		var tab=button(JOURNAL_TABS[i],267+189*i,167,179,choose_journal.bind(i),i==journal_tab,39)
+		tab.add_theme_font_size_override("font_size",17)
+
+func journal_card(y,title,goal,reward,source,item,done=false):
+	var tint=Color("82ddba") if done else JOURNAL_COLORS[journal_tab]
+	panel(268,y,744,105,Color("102a34"))
+	draw_rect(Rect2(268,y+6,3,93),tint)
+	icon(item,Vector2(283,y+21),63)
+	txt(title,360,y+30,20,tint,-1,true)
+	txt("Ukończono" if done else goal,360,y+58,16,WHITE)
+	txt(source,360,y+86,14,DIM)
+	txt(reward,714,y+86,15,GOLD,284)
+
+func draw_journal():
+	var i=stats.chapter
+	var y=220
+	match journal_tab:
+		0:
+			panel(268,y,744,331,Color("102732"))
+			txt("SZLAK KURIERA    /    %d Z 6 ETAPÓW UKOŃCZONYCH"%i,290,252,13,DIM,700)
+			for j in 6:
+				draw_rect(Rect2(374+j*90,267,82,4),Color("75d6bc") if j<i else GOLD if j==i else Color("36515b"))
+			txt(R.QUEST[i],285,315,27,GOLD,710,true)
+			draw_multiline_string(ui,Vector2(314,350),R.STORY[i],HORIZONTAL_ALIGNMENT_CENTER,652,16)
+			if i==6:
+				txt("Ukończono główny wątek Doliny Mgieł",285,473,18,Color("82ddba"),710)
+				return
+			panel(287,414,706,73)
+			if i in [1,3,4]: portrait(Vector2(330,450),26,R.Book.PORTRAITS[{1:0,3:1,4:2}[i]])
+			else: icon(27 if i==5 else 26,Vector2(302,422),55)
+			txt(objective(),378,445,17,WHITE)
+			txt(count(i),887,445,16,GOLD,90)
+			meter(378,460,583,7,100.*stats.quests[i]/R.NEED[i],"71cbb5","")
+			var reward="Nagroda     %d PD    ·    %d zł"%[R.REWARD[i],R.COINS[i]]
+			if i==0: reward+="    ·    Zapasy kurierskie"
+			if i==4: reward+="    ·    "+info(27)[0]
+			txt(reward,285,526,17,GOLD,710)
+		1:
+			var step=stats.echo_job
+			if step:
+				var goal="Wróć do listu Miry za pomnikiem kurierów po jajo."
+				if step==1: goal="Pokonaj nieumarłego w Krainie Ruin."
+				if step==3: goal="Wróć do listu Miry z jajem na pasie." if stats.eggs.any(func(k): return k!=0) else "Przeciągnij jajo do kieszeni pasa lub kliknij je dwukrotnie."
+				journal_card(y,"Echo na pasie",goal,"Jajo echa   ·   18 zł","Mira   /   Kraina Ruin",step if step in C.EGGS else C.ECHOES[2],step==4)
+				y+=115
+			if stats.seal_quest:
+				var goal="Użyj pieczęci w torbie." if C.SEAL in stats.bag else "Zdobądź Pieczęć Białego Kuriera z bałwanów."
+				journal_card(y,"Serce ze śniegu",goal,"Slot Żurawitu","Witosz   /   Zimowa kraina",C.SEAL,stats.seal_quest==2)
+				y+=115
+		2:
+			if stats.toll:
+				journal_card(y,"Dzwon powrotu","Uderz w dzwon przy schodach w Krainie Ruin." if stats.toll==1 else "Wróć do Mirosta na placu.","24 zł","Mirost",27,stats.toll==3)
+				y+=115
+			if stats.dispatch:
+				journal_card(y,"List spod skał","Oddaj Rucie meldunek ze sztolni.","12 zł","Ruta   /   Kuźnia",26,stats.dispatch==2)
+				y+=115
+			if stats.herbal:
+				var have=mini(available(38),2)
+				journal_card(y,"Zapas dla Malwy","Krwawnik na wschód od północnej bramy   %d/2"%have if have<2 else "Przygotuj zapas u Malwy.",info(32)[0],"Malwa   /   Palenisko",38,stats.herbal==2)
+				y+=115
+		3:
+			for j in T.order_ids(stats.orders,-1):
+				var order=T.order(stats,j)
+				var k=order[1]
+				var have=stats.tallies[j] if k<0 else count_item(k)
+				var ready=have>=order[2]
+				panel(268,y,744,63,Color("173937") if ready else Color("102732"))
+				if k<0: portrait(Vector2(303,y+31),23,R.Book.PORTRAITS[-k-1])
+				else: icon(k,Vector2(277,y+5),52)
+				var owner=R.PEOPLE[order[0]].split(" •")[0]
+				txt(order[4]+"   ·   "+owner,343,y+24,16,WHITE if j in T.CLIENTS else GOLD)
+				txt(order[5],343,y+48,14,WHITE)
+				txt("Do oddania" if ready else "%d / %d"%[have,order[2]],735,y+26,14,Color("82ddba") if ready else WHITE,121)
+				meter(741,y+39,109,6,100.*have/order[2],"71cbb5","")
+				txt("%d zł"%order[3],869,y+37,16,GOLD,125)
+				y+=67
+	if journal_tab!=0 and y==220: txt("Brak przyjętych zleceń" if journal_tab==3 else "Brak zadań w tej kategorii",268,384,18,DIM,744)

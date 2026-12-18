@@ -241,11 +241,32 @@ def riches(i):
             timber((x,-1,.064),(x,3,.064),.052,steel)
         for j in range(9):timber((-.77,-1+j*.48,.03),(.77,-1+j*.48,.03),.078,bark)
     elif i==80:
+        # Both canvas slopes share the same ridge along the Y axis.
+        for y in [-.96,.96]:
+            timber((0,y,0),(0,y,1.79),.058,bark)
+        timber((0,-1.23,1.79),(0,1.23,1.79),.056,pine)
+        cut([(-1.04,.04),(1.04,.04),(0,1.84)],'285258',1.04,.018)
         for d in [-1,1]:
-            timber((0,d*.95,0),(0,d*.95,1.79),.066,bark)
-            o=cut([(-1.28,-1.),(1.28,-1.),(1.28,1.),(-1.28,1.)],jade if d<0 else hide,0,.026)
-            o.rotation_euler.y=d*.99;o.location=(d*.691,0,.905)
-        timber((0,-1.28,1.79),(0,1.28,1.79),.067,pine)
+            def roof(t,y):
+                sag=math.sin(t*math.pi)
+                return (d*(1.09*t-.062*sag),y,1.855-1.81*t-.052*sag*(1-y*y))
+            verts=[roof(i/6,y) for y in [-1.12,-.57,0,.57,1.12] for i in range(7)]
+            faces=[(i,i+1,i+8,i+7) for i in range(28) if i%7!=6]
+            mesh=b.data.meshes.new('Canvas')
+            mesh.from_pydata(verts,[],faces)
+            obj=b.data.objects.new('Canvas',mesh)
+            b.context.collection.objects.link(obj)
+            paint(obj,'286063')
+            obj.modifiers.new('Canvas thickness','SOLIDIFY').thickness=.021
+            for y in [-1.12,1.12]:
+                for j in range(6):
+                    timber(roof(j/6,y),roof((j+1)/6,y),.027,ash)
+                timber((d*1.14,y,0),(d*1.14,y,.23),.034,bark)
+                timber(roof(.76,y),(d*1.14,y,.14),.014,ash)
+            timber(roof(1,-1.12),roof(1,1.12),.036,hide)
+            cut([(0,1.83),(d*1.04,.055),(d*.71,.055),(d*.55,.56)],'347372',-1.06,.018)
+            timber((d*.54,-1.09,.56),(d*.83,-1.09,.52),.035,pine)
+        timber((0,-1.14,1.86),(0,1.14,1.86),.033,ash)
         for j in range(5):timber((-.62,-.49+j*.168,.12),(.65,-.49+j*.168,.12),.103,ash)
     elif i==81:
         for d in [-1,1]:
