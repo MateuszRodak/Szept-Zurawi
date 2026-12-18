@@ -128,3 +128,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 18.12.2026 • Za bramą w Krainie Ruin otwarto Plac Zamkowy. Zachodnia pętla kopalni prowadzi przez maszynownię do złóż żelaza i srebra. Zapiski „Ostatniego transportu” łączą obie lokacje. „Wyjdź z gry” zamyka listę opcji menu pauzy.
 
 18.12.2026 • Podziemne jezioro Ciche Oko z pstrągami, grupowanie przedmiotów w widoku „Wszystkie” oraz zadanie „Echo na pasie” w Krainie Ruin. Każdy z dziewięciu rodzajów przeciwników ma własne jajo. Sześć nowych ikon i pomost wykonane w Blenderze.
+
+18.12.2026 • Mirost zleca „Dzwon powrotu” przy pomniku kurierów w Krainie Ruin. Księga Miry pozostaje niezależnym odkryciem. W kopalni można zwiedzić Kryształowy Chór. Torba ukrywa wolne miejsca i nadal pozwala przeciągnąć wyposażenie na puste tło listy.

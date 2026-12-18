@@ -151,6 +151,15 @@ func join(id):
 	elif testing and "--forge-yard" in args:
 		body.position=Realm.T.WORKSHOP+Vector3.BACK*1.04
 		realm.users[id].chapter=4
+	elif testing and "--choir" in args:
+		body.position=Vector3(-109,.2,-81)
+		var user=realm.users[id]
+		user.bag.fill(0)
+		user.qty.fill(0)
+		user.chapter=4
+	elif testing and "--votive" in args:
+		body.position=Realm.POS[0]+Vector3.BACK*1.6
+		for m in realm.mobs: m.wind=80.
 	elif testing and "--grotto" in args:
 		body.position=Vector3(-120,-.61,-50)
 		realm.users[id].skills[4]=80
@@ -415,6 +424,13 @@ func snapshot(packet: PackedByteArray):
 func _physics_process(delta):
 	clock += 1
 	if server:
+		if testing and "--votive" in args and actors.size():
+			var visitor=actors.values()[0]
+			if not visitor.has_meta("arrival"): visitor.set_meta("arrival",clock)
+			var age=clock-visitor.get_meta("arrival")
+			if age==240: visitor.position=Realm.Hex.MEMORIAL+Vector3(0,.35,2.38)
+			if age==425: visitor.position=Realm.Hex.LETTER+Vector3(-1.3,.4,-.78)
+			if age==565: visitor.position=Vector3(-109,.2,-81)
 		if testing and "--plaza" in args and actors.size():
 			var visitor=actors.values()[0]
 			if not visitor.has_meta("arrival"): visitor.set_meta("arrival",clock)
@@ -460,7 +476,7 @@ func _physics_process(delta):
 			for id in actors:
 				var data=realm.users[id].duplicate()
 				var personal=realm.resource_state(id)
-				for field in ["echo_job","eggs","records","seal_quest","style_lore","orb_xp","orb_open","orb","passive","support","special","delivery","trained","pathway","dispatch","look","charges","species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","skills","kit","orders","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
+				for field in ["toll","echo_job","eggs","records","seal_quest","style_lore","orb_xp","orb_open","orb","passive","support","special","delivery","trained","pathway","dispatch","look","charges","species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","skills","kit","orders","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
 					personal[field]=data[field]
 					data.erase(field)
 				if private_cache.get(id)!=personal:
@@ -604,6 +620,9 @@ func receive(msg):
 
 @rpc("authority","reliable")
 func report(event):
+	if event.size()==3 and event[1]=="toll":
+		hud.notify(event[2],[],"return")
+		return
 	if event.size()==3 and event[1]=="discovery":
 		hud.notify("Odkryto źródło • "+Realm.C.D[event[2][0]][0],event[2])
 		return
@@ -886,6 +905,9 @@ func gallery():
 		hud.play()
 		await get_tree().create_timer(1.).timeout
 		hud.show_page("bag")
+		assert(hud.category==0)
+		assert(hud.bag_view.count(hud.stats.bag.find(0))==0)
+		assert(hud.bag_view.size()-hud.bag_view.count(-1)==hud.stats.bag.size()-hud.stats.bag.count(0))
 		var zoom=view.zoom
 		var wheel=InputEventMouseButton.new()
 		wheel.button_index=MOUSE_BUTTON_WHEEL_DOWN
@@ -979,6 +1001,55 @@ func gallery():
 		await get_tree().create_timer(1.6).timeout
 		assert(hud.smith_station()=="upgrade")
 		print("PASS workshop and anvil")
+		get_tree().quit()
+		return
+	if "--choir" in args:
+		hud.play()
+		view.yaw=.12
+		view.pitch=-.22
+		await get_tree().create_timer(3.2).timeout
+		await photo("votive_choir")
+		hud.show_page("bag")
+		assert(hud.bag_view.is_empty() and not hud.list_bar.visible)
+		var n=hud.stats.bag.size()
+		await click_panel(hud.slot(n)+Vector2(25,25))
+		var drop=InputEventMouseButton.new()
+		drop.button_index=MOUSE_BUTTON_LEFT
+		drop.position=Vector2(724,320)
+		hud._input(drop)
+		await photo("votive_bag")
+		assert(hud.stats.gear[0]==0 and hud.stats.bag[0]==1 and hud.stats.bag.count(0)==n-1)
+		assert(hud.index_at(hud.slot(0)+Vector2.ONE*10)==0 and not hud.list_bar.visible)
+		print("PASS empty bag, drag back, no empty cells")
+		get_tree().quit()
+		return
+	if "--votive" in args:
+		hud.play()
+		view.yaw=0.
+		view.pitch=-.18
+		await get_tree().create_timer(1.).timeout
+		assert(hud.npc==0)
+		hud.show_page("talk")
+		await pointer_press(hud.bell_button)
+		await photo("votive_story")
+		await pointer_press(hud.bell_button)
+		while hud.hero.z> -110: await get_tree().process_frame
+		await photo("votive_memorial")
+		assert(hud.stats.ledger==4)
+		send("ledger",4)
+		await get_tree().create_timer(.4).timeout
+		assert(hud.stats.toll==2)
+		while hud.hero.z> -121: await get_tree().process_frame
+		view.yaw=PI+.51
+		await photo("votive_book")
+		assert(hud.stats.ledger==3)
+		send("ledger",3)
+		while hud.hero.x> -100: await get_tree().process_frame
+		view.yaw=.12
+		await get_tree().create_timer(1.2).timeout
+		await photo("votive_vault")
+		assert(hud.stats.echo_job==1 and terrain.chunks.has(2))
+		print("PASS Mirost, bell, book and vault")
 		get_tree().quit()
 		return
 	if "--grotto" in args:

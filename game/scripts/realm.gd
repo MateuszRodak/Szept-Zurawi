@@ -97,7 +97,8 @@ func interrupt_cast(u):
 	u.lock=0.
 
 func near_record(u,point):
-	if u.echo_job!=4 and point.distance_to(Hex.LETTER)<2.35 and reachable(routes,point,Hex.LETTER): return 3
+	if u.toll==1 and point.distance_to(Hex.MEMORIAL+Vector3.BACK*1.1)<1.9 and point.z>Hex.MEMORIAL.z+.96 and reachable(routes,point,Hex.MEMORIAL+Vector3.BACK*1.1): return 4
+	if u.echo_job!=4 and point.distance_to(Hex.LETTER)<1.85 and reachable(routes,point,Hex.LETTER): return 3
 	for i in Hex.RECORDS.size():
 		if i==2 and u.records!=3: continue
 		if u.records & (1<<i): continue
@@ -172,9 +173,24 @@ func action(id,body,op,a,b,from_queue=false):
 	if op=="stop_mining":
 		if u.task and u.task.job==0 and u.task.node==a: stop_work(id)
 		return
+	if op=="toll":
+		if u.task or a!=u.toll or a not in [0,2] or body.position.distance_to(POS[0])>=3. or not reachable(routes,body.position,POS[0]): return
+		var copy=u.duplicate(true)
+		copy.toll+=1
+		if a==2: copy.gold+=24
+		if save_user(id,copy):
+			u.merge(copy,true)
+			note(id,"Dzwon powrotu • Uderz w dzwon przy schodach w Ruinach" if a==0 else "Mirost • Pierwszy raz od lat usłyszeliśmy ich powrót. +24 zł")
+		return
 	if op=="ledger":
 		if u.task or a!=near_record(u,body.position) or a<0: return
 		var copy=u.duplicate(true)
+		if a==4:
+			copy.toll=2
+			if save_user(id,copy):
+				u.merge(copy,true)
+				events.append([id,"toll","Dzwon powrotu • Zanieś wieść Mirostowi"])
+			return
 		if a==3:
 			var message="Mira • Pokonaj nieumarłego w Ruinach. Wróć do listu, a zamknę jego echo w jaju."
 			match u.echo_job:
@@ -443,7 +459,7 @@ func defeat(i):
 		var participant=users[id]
 		if participant.echo_job==1 and Hex.region(m.home)==3 and Book.FAMILY[k]==2 and k<C.ECHOES.size():
 			participant.echo_job=C.ECHOES[k]
-			note(id,"Schwytano echo • Wróć do listu Miry przy wejściu do Ruin")
+			note(id,"Schwytano echo • Wróć do listu Miry za pomnikiem kurierów")
 		participant.sp=minf(100,participant.sp+echo_power(participant,83))
 		var refund=echo_power(participant,81)
 		if refund and participant.cd[4]>0:

@@ -42,6 +42,23 @@ func run():
 	server.stop_work(1)
 	for k in R.FOES.size():
 		assert(R.C.DROPS[k].has(R.C.ECHOES[k]))
+	for i in range(1,H.DRIFT.size()):
+		var p=H.DRIFT[i-1]
+		var q=H.DRIFT[i]
+		assert(server.routes.clear(Vector3(p.x,0,p.y),Vector3(q.x,0,q.y),.36))
+	server.action(1,body,"toll",0,0)
+	assert(u.toll==0)
+	body.position=R.POS[0]+Vector3.BACK*1.6
+	server.action(1,body,"toll",0,0)
+	server.action(1,body,"ledger",4,0)
+	assert(u.toll==1)
+	body.position=H.MEMORIAL+Vector3.BACK*2
+	server.action(1,body,"ledger",4,0)
+	server.action(1,body,"toll",2,0)
+	assert(u.toll==2 and u.echo_job==0)
+	body.position=R.POS[0]+Vector3.BACK*1.6
+	for j in 2: server.action(1,body,"toll",2,0)
+	assert(u.gold==24 and u.toll==3)
 	body.position=H.LETTER+Vector3.LEFT*1.6
 	server.action(1,body,"ledger",3,0)
 	assert(u.echo_job==1)
@@ -70,7 +87,7 @@ func run():
 	assert(server.add(2,key,"Mewa"))
 	var saved=server.users[2]
 	server.action(2,body,"ledger",2,0)
-	assert(saved.echo_job==4 and saved.eggs[0]==83)
+	assert(saved.toll==3 and saved.echo_job==4 and saved.eggs[0]==83)
 	assert(saved.records==7 and saved.gold==16 and 56 in saved.bag and saved.qty[saved.bag.find(56)]==2)
 	DirAccess.remove_absolute(u.path)
 	print("PASS passage, winding route, ore reach, records, full bag and single payout after reload")

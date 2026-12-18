@@ -346,6 +346,18 @@ func meadow():
 	}"""
 	if region==2:
 		earth.shader.code=earth.shader.code.replace("mix(ALBEDO,snow,frost)","mix(vec3(.045,.054,.06),vec3(.205,.159,.112),n)")
+		# Thin, broken seams pick up light from the crystal beds only inside the chamber.
+		earth.shader.code=earth.shader.code.replace("ROUGHNESS=.96;", """
+		ROUGHNESS=.96;
+		vec2 local=p-vec2(-110.,-86.);
+		float shade=1.-smoothstep(6.,11.,length(local));
+		if(shade>0.){
+			float vein=abs(n-.55);
+			float grain=smoothstep(.04,.31,vein);
+			vec3 tint=mix(vec3(.085,.20,.27),vec3(.21,.12,.33),smoothstep(.2,.8,noise(p*.23)));
+			EMISSION=shade*tint*(.17+.54*grain+.4*(1.-smoothstep(.0,.032,vein))*n);
+			ROUGHNESS-=.42*shade;
+		}""")
 	if region==3:
 		earth.shader.code=earth.shader.code.replace("mix(ALBEDO,snow,frost)","mix(vec3(.065,.098,.083),vec3(.285,.272,.256),smoothstep(.31,.82,n+0.38*(1.-smoothstep(5.,11.,abs(p.x+.54*sin(p.y*.43))))*smoothstep(.02,.09,min(abs(fract(p.y*1.6)-.5),abs(fract(p.x+.5*floor(p.y*1.6))-.5)))))")
 	if region==4:
@@ -815,7 +827,8 @@ func tunnel():
 	var galleries=Hex.GALLERIES
 	for x in range(-142,-55,3):
 		if paced and x%2==0: await get_tree().process_frame
-		for z in range(-90,-32,3):
+		# Preserve the old grid phase and extend only the vault's north wall.
+		for z in range(-99 if absf(x-Hex.VAULT.x)<15. else -90,-32,3):
 			var p=Vector2(x,z)
 			if x> -72 and z> -71: continue
 			if z==-84 and x in [-76,-85]: continue
@@ -823,7 +836,13 @@ func tunnel():
 			var spur=near_path(p,Hex.WINDING,9.5)
 			var grotto=Vector2((x+120.)/8.7,(z+54.)/6.7).length()
 			if grotto<1.6: spur=true
-			if spur or near_path(p,galleries,9.): cave_roof(a,6.1+.65*cos(x*.3))
+			var radial=p.distance_to(Hex.VAULT)
+			var clear_radius=9.6+.75*sin(x*.52)+.53*cos(z*.74)
+			var passage=near_path(p,Hex.DRIFT,4.4)
+			if radial<13.9 or near_path(p,Hex.DRIFT,8.2): spur=true
+			if spur or near_path(p,galleries,9.):
+				cave_roof(a,6.1+.65*cos(x*.3)+2.4*(1.-smoothstep(3.,11.,radial)))
+			if radial<clear_radius or passage: continue
 			if grotto<1. or (absf(x+120.)<3.6 and z> -54 and z< -42): continue
 			if near_path(p,galleries,5.1) or p.distance_to(Vector2(-90,-81))<8.: continue
 			if near_path(p,Hex.WINDING,5.1) or p.distance_to(Vector2(-132,-54))<7.: continue
@@ -832,6 +851,7 @@ func tunnel():
 				if visible_world and (x+z)%4!=0:
 					var v=Vector3(cos(z*1.14),0,sin(x*.86))
 					batch_instance("SlateBeds",Transform3D(Basis(Vector3.UP,x*.73).scaled(Vector3(1.,.88+.34*sin(z),1.)),a+v),int(x/16.))
+	choir_vault()
 	winding_house()
 	flush_batches(38.)
 	for i in range(1,galleries.size()-1):
@@ -900,10 +920,16 @@ var seal
 var gate_open=false
 
 func sanctum():
+	var shrine=Hex.MEMORIAL
+	place("ReturnBell",shrine,1.,0.)
+	barrier(shrine+Vector3.UP*1.92,Vector3(2.52,4.,1.83))
+	beacon(shrine+Vector3(0,1.76,1.15),Color("ffc478"),5.4)
 	var desk=Hex.LETTER
-	place("Ledger",desk,1.,-.42)
-	barrier(desk+Vector3.UP*.65,Vector3(1.05,1.3,.81))
-	beacon(desk+Vector3.UP*1.9,Color("ffcf76"),5.)
+	place("Ledger",desk,.76,PI-.39)
+	barrier(desk+Vector3.UP*.51,Vector3(.86,1.04,.69))
+	for side in [-1,1]:
+		place("Fern",desk+Vector3(side*.59,0,-.17),1.2,side)
+		place("Stone",shrine+Vector3(1.3*side,-.13,-.92),.55,side)
 	# Three successive postal courts, their colonnades broken by roots.
 	for side in [-1,1]:
 		for j in 6:
@@ -1019,6 +1045,25 @@ func ledger(index):
 	place("Ledger",p,1.,0.)
 	barrier(p+Vector3.UP*.65,Vector3(1.05,1.3,.81))
 	beacon(p+Vector3.UP*2.,Color("ffd685"),5.)
+
+func choir_vault():
+	# Two choirs of tilted crystals. Leave the southern approach and the inner ring clear.
+	for i in 14:
+		var az=1.99+i*.416
+		var distance=7.06+.55*sin(az*5.)
+		var v=Hex.VAULT+Vector2.from_angle(az)*distance
+		var p=Vector3(v.x,elevation(v.x,v.y)-.23,v.y)
+		var size=.59+.59*(.5+.5*cos(i*2.7))
+		var variant=int(i%5 in [0,1])
+		place("Choir%d"%variant,p,size,az+.76*i)
+		barrier(p+Vector3.UP*1.65,Vector3(2.42*size,3.54,2.42*size))
+		if i in [1,5,9]:
+			beacon(p+Vector3.UP*2.2-Vector3(cos(az),0,sin(az))*1.6,Color("be94fb" if variant else "61eff2"),8.)
+	for site in [Vector3(-110,1.52,-89),Vector3(-112,.52,-88),Vector3(-106,.43,-84),Vector3(-111,.36,-77),Vector3(-106,.28,-74)]:
+		var p=Vector3(site.x,elevation(site.x,site.z)-.12,site.z)
+		place("Choir1" if site.y>1. else "Choir0",p,site.y,site.x)
+		barrier(p+Vector3.UP*site.y,Vector3(2.2,3.,2.2)*site.y)
+	beacon(Vector3(-110,2,-86),Color("ab91fa"),7.)
 
 func winding_house():
 	place("GaugePier",Vector3(-120,-1.,-48.4),1.,0.)

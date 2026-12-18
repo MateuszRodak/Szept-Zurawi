@@ -180,10 +180,10 @@ func sound(key,pitch=1.):
 	player.finished.connect(player.queue_free)
 	player.play()
 
-func notify(msg,discovery=[]):
+func notify(msg,discovery=[],cue=""):
 	messages.append([msg,4.,discovery])
 	if messages.size()>3: messages.pop_front()
-	sound("reward" if "+" in msg else "bell")
+	sound(cue if cue else ("reward" if "+" in msg else "bell"))
 
 func button(title,x,y,w,callable,primary=false,h=42):
 	var btn=Button.new()
@@ -284,12 +284,12 @@ func rebuild_bag():
 	bag_snapshot=stats.bag.duplicate()
 	headers.clear()
 	# Only the presentation order changes. Padding never refers to a server slot.
-	for group in ([category] if category else [1,2,3,4,5,6,7,8,9,0]):
+	for group in ([category] if category else range(1,FILTERS.size())):
 		var begin=bag_view.size()
 		for i in bag_snapshot.size():
 			if item_category(bag_snapshot[i])==group: bag_view.append(i)
 		if begin==bag_view.size(): continue
-		headers[begin/6]=FILTERS[group] if group else "Wolne miejsca"
+		headers[begin/6]=FILTERS[group]
 		if not category:
 			while bag_view.size()%6: bag_view.append(-1)
 	configure_list((bag_view.size()+5)/6,3,245,297)
@@ -312,7 +312,10 @@ func bag_filters():
 
 var passive_buttons=[]
 var special_buttons=[]
+var bell_story=false
+var bell_button: Button
 func show_page(next):
+	bell_story=false
 	category_buttons.clear()
 	passive_buttons.clear()
 	special_buttons.clear()
@@ -403,6 +406,8 @@ func show_page(next):
 		"gems":
 			gem_controls()
 		"talk":
+			if npc==0 and stats.get("toll",0)!=3:
+				bell_button=button("Dzwon powrotu",473,416,330,bell_offer.bind(stats.get("toll",0)))
 			if npc==5:
 				button("Szlif Żurawitów",486,424,308,open_gems,true)
 				if not stats.seal_quest:
@@ -901,20 +906,22 @@ func _draw():
 				txt(objective(),260,362,19,WHITE,760)
 				if i<6:
 					txt(count(i)+"   •   %d PD   •   %d zł"%[R.REWARD[i],R.COINS[i]],260,405,17,GOLD,760)
-					if i>0: txt("Dalej   /   "+R.QUEST[i+1],260,462,17,DIM,760)
+					if i>0: txt("Dalej   /   "+R.QUEST[i+1],260,435,16,DIM,760)
 				if stats.get("echo_job",0):
 					var step=stats.echo_job
-					if step!=4: txt("„Jajo pamięta ruch poległego. Przy pasie ten ruch staje się twoim.”   — Mira, kurierka",260,485,14,DIM,760)
-					var clue={1:"Pokonaj nieumarłego w Ruinach. Jego echo zamknę w jaju.",3:"Kliknij jajo dwukrotnie lub przeciągnij je na pas. Wróć do listu.",4:"Ukończono • Noś dwa różne echa. Inne jaja znajdziesz w łupach."}.get(step,"Wróć do listu Miry przy południowym wejściu do Ruin po jajo.")
-					txt("Echo na pasie   •   "+clue,260,512,15,GOLD,760)
-				else: txt("Ukończono %d z 6 etapów"%i,260,512,15,DIM,760)
+					if step!=4 and not stats.get("dispatch",0)==1: txt("„Jajo pamięta ruch poległego. Przy pasie ten ruch staje się twoim.”   — Mira, kurierka",260,504,14,DIM,760)
+					var clue={1:"Pokonaj nieumarłego w Ruinach. Jego echo zamknę w jaju.",3:"Kliknij jajo dwukrotnie lub przeciągnij je na pas. Wróć do listu.",4:"Ukończono • Noś dwa różne echa. Inne jaja znajdziesz w łupach."}.get(step,"Wróć do listu Miry za pomnikiem kurierów po jajo.")
+					txt("Echo na pasie   •   "+clue,260,526,15,GOLD,760)
+				else: txt("Ukończono %d z 6 etapów"%i,260,526,15,DIM,760)
+				if stats.get("toll",0):
+					txt("Dzwon powrotu   •   "+["","Uderz w dzwon przy schodach w Krainie Ruin","Wróć do Mirosta w mieście   ·   24 zł","Ukończono"][stats.toll],260,460,15,GOLD,760)
 				if stats.seal_quest:
 					var state="Ukończono" if stats.seal_quest==2 else ("Użyj pieczęci w torbie" if C.SEAL in stats.bag else "Znajdź Pieczęć Białego Kuriera u bałwanów w zimowej krainie")
-					txt("Serce ze śniegu   •   "+state,260,577,15,GOLD,760)
+					txt("Serce ze śniegu   •   "+state,260,482,15,GOLD,760)
 				if stats.get("dispatch",0)==1:
-					txt("List spod skał   •   Oddaj Rucie meldunek ze sztolni   ·   12 zł",260,489,15,GOLD,760)
+					txt("List spod skał   •   Oddaj Rucie meldunek ze sztolni   ·   12 zł",260,504,15,GOLD,760)
 				if stats.herbal==1:
-					txt("Zapas dla Malwy   •   Krwawnik na wschód od północnej bramy   %d/2   →   posiłek"%mini(available(38),2),260,546,15,GOLD,760)
+					txt("Zapas dla Malwy   •   Krwawnik na wschód od północnej bramy   %d/2   →   posiłek"%mini(available(38),2),260,548,15,GOLD,760)
 				if i in [0,4,5]:
 					icon(26 if not i else 27,Vector2(607,281),60)
 			"upgrade": draw_upgrade()
@@ -1008,7 +1015,11 @@ func radar(origin,r,zoom):
 		draw_circle(p+Vector2(0,70)*zoom,13*zoom,Color("7795a9"))
 	elif id==3:
 		draw_line(p+Vector2(0,-59)*zoom,p+Vector2(0,-176)*zoom,Color("d4ba91"),4*zoom)
-		if stats.get("echo_job",0)!=4:
+		if stats.get("toll",0)==1:
+			var bell=p+Vector2(Hex.MEMORIAL.x,Hex.MEMORIAL.z)*zoom
+			diamond(bell,5,GOLD)
+			if r>100: txt("Dzwon powrotu",bell.x+9,bell.y,13,GOLD)
+		if stats.get("echo_job",0) not in [0,4]:
 			var letter=p+Vector2(Hex.LETTER.x,Hex.LETTER.z)*zoom
 			diamond(letter,5,GOLD)
 			if r>100: txt("List Miry",letter.x+8,letter.y,13,GOLD)
@@ -1025,6 +1036,11 @@ func radar(origin,r,zoom):
 	elif id==2:
 		for j in range(1,Hex.WINDING.size()):
 			draw_line(p+Hex.WINDING[j-1]*zoom,p+Hex.WINDING[j]*zoom,Color("a58e78"),5*zoom)
+		for j in range(1,Hex.DRIFT.size()):
+			draw_line(p+Hex.DRIFT[j-1]*zoom,p+Hex.DRIFT[j]*zoom,Color("968492"),4*zoom)
+		draw_circle(p+Hex.VAULT*zoom,8*zoom,Color("75639a"))
+		diamond(p+Hex.VAULT*zoom,4,Color("8df0ff"))
+		if r>100: txt("Kryształowy Chór",p.x-133*zoom,p.y-96*zoom,13,GOLD)
 		var lake=p+Vector2(-120,-54)*zoom
 		draw_circle(lake,5.*zoom,Color("3c9eac"))
 		draw_line(lake+Vector2.DOWN*5.*zoom,lake+Vector2.DOWN*12.*zoom,Color("a58e78"),2*zoom)
@@ -1425,7 +1441,7 @@ func inventory():
 				var label=headers.get(row,"")
 				if not label:
 					var group=item_category(stats.bag[bag_view[row*6]])
-					label=(FILTERS[group] if group else "Wolne miejsca")+"  ·  cd."
+					label=FILTERS[group]+"  ·  cd."
 				txt(label,634,y,15,GOLD)
 				draw_line(Vector2(811,y-5),Vector2(1086,y-5),Color("675942"))
 		txt("Pas",560,280,14,GOLD,62)
@@ -1442,7 +1458,7 @@ func inventory():
 				txt(T.JOBS[j],x+60,y+32,15,GOLD)
 				txt(info(tool)[0] if tool else "Brak",x+60,y+54,13,WHITE if tool else DIM)
 			txt("Wyposażenie profesji • poza torbą",636,534,14,DIM,450)
-		elif category and bag_view.is_empty(): txt("Brak przedmiotów",636,380,16,DIM,440)
+		elif bag_view.is_empty(): txt("Brak przedmiotów",636,380,16,DIM,440)
 	var all=stats.bag+stats.gear+[stats.orb]+stats.eggs
 	for i in (stats.ranks.size()+(3 if mode=="bag" else 1)):
 		if mode=="hero" and i<stats.bag.size(): continue
@@ -1639,6 +1655,10 @@ func _input(e):
 					else: root.send("swap",i,dest)
 			elif k: drag=i
 		elif not e.pressed:
+			# The blank area remains a drop target even without empty slot frames.
+			if drag>=stats.bag.size() and i<0 and Rect2(628,245,467,297).has_point(e.position):
+				i=stats.bag.find(0)
+				if i<0: notify("Brak miejsca w torbie")
 			if drag>=0 and drag==i and i<stats.bag.size() and stats.bag[i] and info(stats.bag[i])[1]==-1: root.send("use",i,stats.bag[i])
 			elif drag>=0 and i>=0 and drag!=i and fits((stats.bag+stats.gear+[stats.orb]+stats.eggs)[drag],i): root.send("swap",drag,i)
 			drag=-1
@@ -1701,7 +1721,22 @@ func accept_seal():
 	root.send("seal_quest")
 	show_page("hud")
 
+func bell_offer(stage):
+	if not bell_story:
+		bell_story=true
+		bell_button.text=["Przyjmij zadanie","W drogę","Zdaj relację  •  24 zł"][stage]
+		queue_redraw()
+		return
+	if stage!=1: root.send("toll",stage)
+	show_page("hud")
+
 func dialogue():
+	if npc==0 and bell_story:
+		return [
+			"Dzwon przy schodach w Ruinach witał kurierów. Ostatniej zmianie nikt nie zadzwonił. Uderz dla nich w dzwon i wróć do mnie.",
+			"Za pierwszym dziedzińcem, po lewej od schodów, zobaczysz skrzydła z brązu. Pod nimi wisi dzwon.",
+			"Słyszałem go aż tutaj. Choć raz rodziny naszych kurierów mogły usłyszeć sygnał powrotu. Dziękuję."
+		][stats.toll]
 	if npc==5:
 		if stats.orb_open: return "Widzę ślad otwartej pieczęci! Nie potrzebujesz drugiej. Przynieś mi też zbędne Żurawity z walk, a przeleję ich moc w wybrany okaz."
 		if C.SEAL in stats.bag: return "Masz Pieczęć Białego Kuriera! Kliknij ją w torbie. Otworzy miejsce na magiczny Żurawit. Sam Żurawit musisz znaleźć w łupach."
@@ -2232,9 +2267,9 @@ func work_hud():
 		remind("npc%d"%npc,"Porozmawiaj")
 		return
 	if stats.get("ledger",-1)>=0:
-		remind("ledger%d"%stats.ledger,"Czytaj list Miry" if stats.ledger==3 else "Odbierz srebro" if stats.ledger==2 else "Odczytaj zapiski")
+		remind("ledger%d"%stats.ledger,"Uderz w dzwon" if stats.ledger==4 else "Czytaj list Miry" if stats.ledger==3 else "Odbierz srebro" if stats.ledger==2 else "Odczytaj zapiski")
 		panel(496,583,288,50)
-		txt(["Księga szybu","Spis dostaw","Skrzynia ostatniego transportu","List Miry • Echo na pasie"][stats.ledger],500,614,16,GOLD,280)
+		txt(["Księga szybu","Spis dostaw","Skrzynia ostatniego transportu","List Miry • Echo na pasie","Dzwon powrotu"][stats.ledger],500,614,16,GOLD,280)
 		return
 	if near_dispatch():
 		remind("dispatch","Odbierz meldunek")

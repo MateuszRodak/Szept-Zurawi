@@ -4,6 +4,7 @@ var loops=[]
 var time=0.
 var echo=AudioStreamPlayer3D.new()
 var drip=2.
+var in_choir=false
 
 var flakes=CPUParticles3D.new()
 func _ready():
@@ -46,6 +47,11 @@ func update(hud,dt):
 	time+=dt
 	var volume=hud.options[9]*.25
 	var mine=preload("res://scripts/hex.gd").region(hud.hero)==2
+	var distance=Vector2(hud.hero.x,hud.hero.z).distance_to(preload("res://scripts/hex.gd").VAULT)
+	if not in_choir and mine and distance<8.8:
+		in_choir=true
+		hud.sound("choir")
+	elif distance>16.: in_choir=false
 	var depth=1. if mine else smoothstep(6.,17.,-hud.hero.z)*(1.-smoothstep(4.,6.,absf(hud.hero.x+49.)))
 	var court=smoothstep(164.,202.,-hud.hero.z)
 	var dusk=0. if mine else smoothstep(56.,78.,-hud.hero.z)
