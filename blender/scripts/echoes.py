@@ -1,7 +1,10 @@
 """Belt relics. Rendered only as inventory icons."""
 from pathlib import Path
 exec((Path(__file__).parent/'galleries.py').read_text().split('\nstart()')[0])
-for i,(shell,trim,inlay) in enumerate([('293753','e7bf74','9cfff5'),('7e2b28','f2ad52','fff4c9'),('1678a1','bcdeff','f5feff')]):
+for i,(shell,trim,inlay) in enumerate([('293753','e7bf74','9cfff5'),('7e2b28','f2ad52','fff4c9'),('1678a1','bcdeff','f5feff'),
+    ('395238','c89741','d5ff64'),('51354c','b69e89','ffa878'),('242337','bf6c38','ffdb71'),
+    ('dcecef','35568c','25468c'),('224756','c4b172','99faff'),('532040','d59d72','ffdfe4')]):
+    if i<3 and "--new" in __import__("sys").argv: continue
     start()
     name='Echo'+str(79+i)
     def radius(t): return .79*sin(t)*(1-.18*cos(t))
@@ -22,6 +25,17 @@ for i,(shell,trim,inlay) in enumerate([('293753','e7bf74','9cfff5'),('7e2b28','f
             for d in (-1,1): stroke(.36*d,h,0,h-.36)
     elif i==1:
         for d in (-.25,0,.25): stroke(d+.12,.34-abs(d)*.5,d-.12,-.36+abs(d)*.4)
+    elif i>=3:
+        # Thorn, blade, crossed picks, ice crown, shield and lance.
+        paths=[
+            [[(-3,3),(1,1),(-1,-1),(3,-3)],[(1,1),(3,2)]],
+            [[(0,-4),(0,4)], [(-3,-1),(3,-1)], [(-1,0),(0,4),(1,0)]],
+            [[(-3,-3),(2,2)],[(3,-3),(-2,2)],[(-4,1),(-2,3),(0,3),(2,3),(4,1)]],
+            [[(-4,2),(-2,0),(0,4),(2,0),(4,2),(3,-2),(-3,-2),(-4,2)]],
+            [[(-3,2),(0,3),(3,2),(3,-1),(0,-4),(-3,-1),(-3,2)],[(0,3),(0,-4)]],
+            [[(0,-4),(0,4),(-2,0),(2,0),(0,4)]]]
+        for path in paths[i-3]:
+            for (x,z),(u,v) in zip(path,path[1:]): stroke(x*.105,z*.105,u*.105,v*.105)
     else:
         for j in range(6):
             a=j*pi/3

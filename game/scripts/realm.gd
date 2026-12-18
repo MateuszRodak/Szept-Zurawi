@@ -97,6 +97,7 @@ func interrupt_cast(u):
 	u.lock=0.
 
 func near_record(u,point):
+	if u.echo_job!=4 and point.distance_to(Hex.LETTER)<2.35 and reachable(routes,point,Hex.LETTER): return 3
 	for i in Hex.RECORDS.size():
 		if i==2 and u.records!=3: continue
 		if u.records & (1<<i): continue
@@ -174,6 +175,29 @@ func action(id,body,op,a,b,from_queue=false):
 	if op=="ledger":
 		if u.task or a!=near_record(u,body.position) or a<0: return
 		var copy=u.duplicate(true)
+		if a==3:
+			var message="Mira • Pokonaj nieumarłego w Ruinach. Wróć do listu, a zamknę jego echo w jaju."
+			match u.echo_job:
+				0: copy.echo_job=1
+				1: pass
+				3:
+					if not u.eggs.any(func(k): return k!=0):
+						note(id,"Załóż jajo w jednej z dwóch kieszeni pasa")
+						return
+					copy.echo_job=4
+					copy.gold+=18
+					message="Mira • Echo działa samo. Mistrzostwo 6 wzmacnia jego moc. +18 zł"
+				_:
+					var egg=u.echo_job
+					if egg not in C.EGGS or not give(copy,egg):
+						note(id,"Zwolnij miejsce na jajo echa")
+						return
+					copy.echo_job=3
+					message=C.D[egg][0]+" • W torbie kliknij jajo dwa razy i wróć do listu."
+			if save_user(id,copy):
+				u.merge(copy,true)
+				note(id,message)
+			return
 		copy.records|=1<<a
 		if a==2 and not give(copy,56,2):
 			note(id,"Zwolnij miejsce na dwie sztabki srebra")
@@ -350,6 +374,10 @@ func strike(id,body):
 	# Unbiased fractional carry keeps a dagger and a heavy axe on the same bonus per second.
 	if u.passive_hit>0:
 		base+=floori(u.passive_hit)+int(randf()<fposmod(u.passive_hit,1.))
+	var regain=echo_power(u,82) if crit else 0
+	if swing.heavy: regain+=echo_power(u,84)
+	if body.position.distance_to(m.p)>2.: regain+=echo_power(u,87)
+	u.sp=minf(100,u.sp+regain)
 	var dmg=modified_damage(base,crit,u.fervor)
 	if m.guard and m.kind==7:
 		dmg=maxi(1,roundi(dmg*.2))
@@ -413,6 +441,10 @@ func defeat(i):
 		var xp=[25,40,65,85,54,55,78,78,76][k]
 		var gold=[0,randi_range(2,6) if randf()<.65 else 0,randi_range(4,9),randi_range(6,10),0,0,0,randi_range(4,9),randi_range(4,9)][k]
 		var participant=users[id]
+		if participant.echo_job==1 and Hex.region(m.home)==3 and Book.FAMILY[k]==2 and k<C.ECHOES.size():
+			participant.echo_job=C.ECHOES[k]
+			note(id,"Schwytano echo • Wróć do listu Miry przy wejściu do Ruin")
+		participant.sp=minf(100,participant.sp+echo_power(participant,83))
 		var refund=echo_power(participant,81)
 		if refund and participant.cd[4]>0:
 			participant.cd[4]=maxf(participant.aura,participant.cd[4]-refund)
@@ -537,12 +569,13 @@ func hurt(m,victim,body):
 	if victim.roll>.075:
 		if not victim.evaded:
 			victim.sp=minf(100,victim.sp+echo_power(victim,79))
+			victim.cd[2]=maxf(0,victim.cd[2]-echo_power(victim,85)*.1)
 			victim.evaded=true
 		return
 	var damage=POWER[m.kind]
 	if m.move_id>=0 and Threat.TIER[m.move_id]==2: damage=roundi(damage*1.35)
 	if victim.gear[2]==9 and victim.block and facing(body.facing,-v,.35):
-		victim.sp=maxf(0,victim.sp-(6 if victim.pathway==1 else 10))
+		victim.sp=maxf(0,victim.sp-(6 if victim.pathway==1 else 10)+echo_power(victim,86))
 		victim.rest=.65
 		if victim.pathway==1 and 9 in victim.gear:
 			var index=mobs.find(m)

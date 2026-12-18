@@ -126,6 +126,7 @@ static func sites(legacy=false):
 	# Two ore pockets alternate faces without reindexing any previous seam.
 	for x in [-120,-127]: list.append([42,Vector3(x,-.85,-69)])
 	for x in [-126,-118]: list.append([43,Vector3(x,-.85,-46)])
+	for x in [-123.,-120.,-117.]: list.append([50,Vector3(x,-1.22,-52.5)])
 	return list
 
 static func tools():
@@ -161,6 +162,8 @@ static func mining_hint(position,point):
 
 # Partition the shore into catchments sharing the existing school leases.
 static func fishing_water(p):
+	if absf(p.x+120.)<=4.2 and p.z>=-53. and p.z<=-49.:
+		return [50,Vector3(p.x,-1.22,maxf(-54.,p.z-1.85))]
 	var delta=Vector2(p.x-19.,(p.z-3.)/.72)
 	var radius=delta.length()
 	if radius>=3.5 and radius<=7.85:

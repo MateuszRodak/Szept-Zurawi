@@ -12,9 +12,9 @@ var fading={}
 const OCCLUDERS=1<<18
 var rng := RandomNumberGenerator.new()
 
-func barrier(p: Vector3, size: Vector3):
+func barrier(p: Vector3, size: Vector3, obstacle=true):
 	p+=offset
-	if routes and p.y-size.y*.5<2.+(elevation(p.x,p.z) if p.z< -60 else 0.): routes.add_box(p,size)
+	if obstacle and routes and p.y-size.y*.5<2.+(elevation(p.x,p.z) if p.z< -60 else 0.): routes.add_box(p,size)
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	shape.shape = BoxShape3D.new()
@@ -266,6 +266,10 @@ static func elevation(x,z):
 		var hillside=smoothstep(7.,34.,absf(x))*(3.4+2.*sin(z*.19)+1.4*cos(x*.28))
 		return smoothstep(60.,78.,-z)*(hillside*(1.-smoothstep(157.,175.,-z)* (1.-smoothstep(16.,30.,absf(x))))+smoothstep(80.,101.,-z)*1.3+smoothstep(115.,118.,-z)*.76+smoothstep(137.,164.,-z)*2.)
 	if x< -40 and z< -6:
+		var shore=Vector2((x+120.)/6.,(z+54.)/4.55).length()
+		if shore<1.53:
+			var bed=-1.87+.96*smoothstep(.55,1.19,shore+.045*sin(x*2.+z))
+			return lerpf(bed,-.85-.43*sin(z*.23),smoothstep(1.18,1.53,shore))
 		return -smoothstep(90.,112.,-x)*(.85+.43*sin(z*.23))
 	if z>45.:
 		var snow=.68+.56*sin(x*.13+z*.08)+.44*cos(z*.24)+.23*sin(x*.38-z*.18)
@@ -817,7 +821,10 @@ func tunnel():
 			if z==-84 and x in [-76,-85]: continue
 			var a=Vector3(x,elevation(x,z),z)
 			var spur=near_path(p,Hex.WINDING,9.5)
+			var grotto=Vector2((x+120.)/8.7,(z+54.)/6.7).length()
+			if grotto<1.6: spur=true
 			if spur or near_path(p,galleries,9.): cave_roof(a,6.1+.65*cos(x*.3))
+			if grotto<1. or (absf(x+120.)<3.6 and z> -54 and z< -42): continue
 			if near_path(p,galleries,5.1) or p.distance_to(Vector2(-90,-81))<8.: continue
 			if near_path(p,Hex.WINDING,5.1) or p.distance_to(Vector2(-132,-54))<7.: continue
 			if spur or near_path(p,galleries,9.5):
@@ -893,6 +900,10 @@ var seal
 var gate_open=false
 
 func sanctum():
+	var desk=Hex.LETTER
+	place("Ledger",desk,1.,-.42)
+	barrier(desk+Vector3.UP*.65,Vector3(1.05,1.3,.81))
+	beacon(desk+Vector3.UP*1.9,Color("ffcf76"),5.)
 	# Three successive postal courts, their colonnades broken by roots.
 	for side in [-1,1]:
 		for j in 6:
@@ -1010,6 +1021,37 @@ func ledger(index):
 	beacon(p+Vector3.UP*2.,Color("ffd685"),5.)
 
 func winding_house():
+	place("GaugePier",Vector3(-120,-1.,-48.4),1.,0.)
+	barrier(Vector3(-120,-1.03,-49.7),Vector3(2.07,.26,2.85),false)
+	for j in 9:
+		var a=j*.48+.14
+		var p=Vector3(-120+6.6*cos(a),0,-54-5.1*sin(a))
+		p.y=elevation(p.x,p.z)-.23
+		place("Stone",p,.67+.18*sin(9*a),a)
+		if j%3==0:
+			place("BlueDruse",p,.59,a)
+			beacon(p+Vector3.UP,Color("54c9de"),5.)
+	if visible_world:
+		var pool=MeshInstance3D.new()
+		var surface=PlaneMesh.new()
+		surface.size=Vector2(14.,11.)
+		pool.mesh=surface
+		pool.position=Vector3(-120,-1.22,-54)
+		var water=ShaderMaterial.new()
+		water.shader=Shader.new()
+		water.shader.code="""shader_type spatial;
+		void fragment(){
+			vec2 p=UV*vec2(14.,11.);
+			float r=length(p-vec2(4.,4.));
+			float wave=sin(p.x*4.+sin(p.y*6.+TIME))+sin(12.*r-2.*TIME)/(1.+r);
+			NORMAL=normalize(NORMAL+.055*vec3(wave,0.,cos(p.y*9.+TIME)));
+			ALBEDO=vec3(.02,.24,.28);
+			EMISSION=vec3(.01,.09,.115)*(1.+.45*wave);
+			ROUGHNESS=.21;
+			ALPHA=.77;
+		}"""
+		pool.material_override=water
+		add_child(pool)
 	for j in 5:
 		var p=Vector3(-132,-.85,-62.+j*3.9)
 		place("PitRails",p,1.,0.)

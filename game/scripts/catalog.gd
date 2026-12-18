@@ -85,8 +85,16 @@ const D=[
 ["Sakwa gościńca",11,2,1,39,"+3 miejsca","Warsztat Ruty"],
 ["Jajo echa • Wilk",-6,1,2,20,"Unik ciosu zwraca 6 WYT raz na przewrót","Wilki"],
 ["Jajo echa • Niedźwiedź",-6,1,2,24,"Cios poniżej połowy HP zwraca 14 WYT co 12 s","Niedźwiedzie"],
-["Jajo echa • Szadź",-6,1,2,25,"Pokonanie wroga skraca odnowę II o 2 s","Bałwany"]]
-const EGGS={79:[0,6,9],80:[3,14,21],81:[4,2,3]}
+["Jajo echa • Szadź",-6,1,2,25,"Pokonanie wroga skraca odnowę II o 2 s","Bałwany"],
+["Jajo echa • Goblin",-6,1,1,16,"Trafienie krytyczne zwraca 3 WYT","Gobliny"],
+["Jajo echa • Strażnik",-6,1,2,24,"Zabicie przeciwnika zwraca 10 WYT","Strażnicy ruin"],
+["Jajo echa • Sztygar",-6,1,3,36,"Trafienie atakiem specjalnym zwraca 8 WYT","Sztygar Pustej Zmiany"],
+["Jajo echa • Biały niedźwiedź",-6,1,3,32,"Unik ciosu skraca odnowę uniku o 0,3 s","Niedźwiedzie śnieżne"],
+["Jajo echa • Tarczownik",-6,1,2,27,"Blok tarczą zmniejsza koszt o 2 WYT","Szkielety tarczowników"],
+["Jajo echa • Włócznik",-6,1,2,27,"Trafienie z ponad 2 m zwraca 2 WYT","Szkielety włóczników"]]
+const EGGS={79:[0,6,9],80:[3,14,21],81:[4,2,3],82:[1,3,5],83:[2,10,15],84:[2,8,12],85:[3,3,5],86:[6,2,3],87:[7,2,3]}
+# Stable enemy kind -> relic. Used by the loot table and the courier's imprint.
+const ECHOES=[79,82,83,84,80,81,85,86,87]
 const SUPPORT=[
 	{"title":"Kamienny płaszcz","icon":"mantle","level":4,"cost":15,"duration":6,"cooldown":35.,"bonus":45},
 	{"title":"Drugi oddech","icon":"breath","level":4,"cost":0,"duration":6,"cooldown":35.,"bonus":35}]
@@ -229,7 +237,7 @@ static func file(k,ext):
 	return "res://assets/items/i%02d."%(83 if k==LONG_AXE else k)+ext
 const SKIN={0:19,4:22,6:22}
 const HEAL_COST=10.
-const DROPS=[{79:.018,20:.14,21:.35,33:.09,34:.09},{35:.12,23:.2,29:.14,14:.03,77:.009},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05,76:.014},{23:1.,43:1.,76:.03},{80:.026,21:.68,20:.25,75:.019},{81:.028,73:.72,41:.32,25:.12,SEAL:.005,75:.012},{80:.035,21:.85,20:.42,25:.15,75:.025},{24:.26,35:.17,36:.14,37:.08,76:.02},{24:.24,35:.1,36:.13,23:.11,77:.02}]
+const DROPS=[{ECHOES[0]:.018,20:.14,21:.35,33:.09,34:.09},{ECHOES[1]:.022,35:.12,23:.2,29:.14,14:.03,77:.009},{ECHOES[2]:.03,24:.25,35:.08,36:.11,37:.08,25:.15,23:.05,76:.014},{ECHOES[3]:.065,23:1.,43:1.,76:.03},{ECHOES[4]:.026,21:.68,20:.25,75:.019},{ECHOES[5]:.028,73:.72,41:.32,25:.12,SEAL:.005,75:.012},{ECHOES[6]:.045,21:.85,20:.42,25:.15,75:.025},{ECHOES[7]:.035,24:.26,35:.17,36:.14,37:.08,76:.02},{ECHOES[8]:.035,24:.24,35:.1,36:.13,23:.11,77:.02}]
 static func roll(kind):
 	var items=[]
 	var odds=DROPS[kind]

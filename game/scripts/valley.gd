@@ -151,6 +151,10 @@ func join(id):
 	elif testing and "--forge-yard" in args:
 		body.position=Realm.T.WORKSHOP+Vector3.BACK*1.04
 		realm.users[id].chapter=4
+	elif testing and "--grotto" in args:
+		body.position=Vector3(-120,-.61,-50)
+		realm.users[id].skills[4]=80
+		realm.users[id].kit[4]=65
 	elif testing and "--plaza" in args:
 		body.position=Vector3(0,4.7,-148)
 		for m in realm.mobs: m.wind=80.
@@ -456,7 +460,7 @@ func _physics_process(delta):
 			for id in actors:
 				var data=realm.users[id].duplicate()
 				var personal=realm.resource_state(id)
-				for field in ["charges","species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","skills","kit","orders","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
+				for field in ["echo_job","eggs","records","seal_quest","style_lore","orb_xp","orb_open","orb","passive","support","special","delivery","trained","pathway","dispatch","look","charges","species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","skills","kit","orders","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
 					personal[field]=data[field]
 					data.erase(field)
 				if private_cache.get(id)!=personal:
@@ -889,7 +893,8 @@ func gallery():
 		get_viewport().push_input(wheel,true)
 		await get_tree().process_frame
 		assert(hud.first_row==1 and view.zoom==zoom)
-		assert(hud.index_at(hud.slot(27)+Vector2.ONE*15.)==27)
+		var visible_slot=hud.bag_view[6]
+		assert(visible_slot>=0 and hud.index_at(hud.slot(visible_slot)+Vector2.ONE*15.)==visible_slot)
 		await pointer_press(hud.category_buttons[7])
 		assert(hud.bag_view.size()==3)
 		var event=InputEventMouseButton.new()
@@ -974,6 +979,16 @@ func gallery():
 		await get_tree().create_timer(1.6).timeout
 		assert(hud.smith_station()=="upgrade")
 		print("PASS workshop and anvil")
+		get_tree().quit()
+		return
+	if "--grotto" in args:
+		hud.play()
+		view.yaw=0.
+		view.pitch=-.2
+		await get_tree().create_timer(2.).timeout
+		await photo("grotto")
+		assert(terrain.chunks.has(2))
+		print("PASS grotto")
 		get_tree().quit()
 		return
 	if "--plaza" in args:

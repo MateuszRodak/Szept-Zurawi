@@ -259,6 +259,7 @@ const SAMPLES=[78,1,2,28,40,61,75,79,26,17]
 var category=0
 var category_buttons=[]
 var bag_view=[]
+var headers={}
 var bag_snapshot=[]
 
 func item_category(k):
@@ -281,9 +282,18 @@ func filter_bag(group):
 func rebuild_bag():
 	bag_view.clear()
 	bag_snapshot=stats.bag.duplicate()
-	for i in bag_snapshot.size():
-		if not category or item_category(bag_snapshot[i])==category: bag_view.append(i)
-	configure_list((bag_view.size()+5)/6,4,245,297)
+	headers.clear()
+	# Only the presentation order changes. Padding never refers to a server slot.
+	for group in ([category] if category else [1,2,3,4,5,6,7,8,9,0]):
+		var begin=bag_view.size()
+		for i in bag_snapshot.size():
+			if item_category(bag_snapshot[i])==group: bag_view.append(i)
+		if begin==bag_view.size(): continue
+		headers[begin/6]=FILTERS[group] if group else "Wolne miejsca"
+		if not category:
+			while bag_view.size()%6: bag_view.append(-1)
+	configure_list((bag_view.size()+5)/6,3,245,297)
+	first_row=int(list_bar.value)
 	list_bar.position.x=1100
 	queue_redraw()
 
@@ -892,7 +902,12 @@ func _draw():
 				if i<6:
 					txt(count(i)+"   •   %d PD   •   %d zł"%[R.REWARD[i],R.COINS[i]],260,405,17,GOLD,760)
 					if i>0: txt("Dalej   /   "+R.QUEST[i+1],260,462,17,DIM,760)
-				txt("Ukończono %d z 6 etapów"%i,260,512,15,DIM,760)
+				if stats.get("echo_job",0):
+					var step=stats.echo_job
+					if step!=4: txt("„Jajo pamięta ruch poległego. Przy pasie ten ruch staje się twoim.”   — Mira, kurierka",260,485,14,DIM,760)
+					var clue={1:"Pokonaj nieumarłego w Ruinach. Jego echo zamknę w jaju.",3:"Kliknij jajo dwukrotnie lub przeciągnij je na pas. Wróć do listu.",4:"Ukończono • Noś dwa różne echa. Inne jaja znajdziesz w łupach."}.get(step,"Wróć do listu Miry przy południowym wejściu do Ruin po jajo.")
+					txt("Echo na pasie   •   "+clue,260,512,15,GOLD,760)
+				else: txt("Ukończono %d z 6 etapów"%i,260,512,15,DIM,760)
 				if stats.seal_quest:
 					var state="Ukończono" if stats.seal_quest==2 else ("Użyj pieczęci w torbie" if C.SEAL in stats.bag else "Znajdź Pieczęć Białego Kuriera u bałwanów w zimowej krainie")
 					txt("Serce ze śniegu   •   "+state,260,577,15,GOLD,760)
@@ -993,6 +1008,10 @@ func radar(origin,r,zoom):
 		draw_circle(p+Vector2(0,70)*zoom,13*zoom,Color("7795a9"))
 	elif id==3:
 		draw_line(p+Vector2(0,-59)*zoom,p+Vector2(0,-176)*zoom,Color("d4ba91"),4*zoom)
+		if stats.get("echo_job",0)!=4:
+			var letter=p+Vector2(Hex.LETTER.x,Hex.LETTER.z)*zoom
+			diamond(letter,5,GOLD)
+			if r>100: txt("List Miry",letter.x+8,letter.y,13,GOLD)
 		for z in [-93,-122,-146]:
 			draw_rect(Rect2(p+Vector2(-9,z-8)*zoom,Vector2(18,16)*zoom),GOLD,false,2)
 	elif id==4:
@@ -1006,7 +1025,12 @@ func radar(origin,r,zoom):
 	elif id==2:
 		for j in range(1,Hex.WINDING.size()):
 			draw_line(p+Hex.WINDING[j-1]*zoom,p+Hex.WINDING[j]*zoom,Color("a58e78"),5*zoom)
-		if r>100: txt("Maszynownia",p.x-146*zoom,p.y-52*zoom,13,GOLD)
+		var lake=p+Vector2(-120,-54)*zoom
+		draw_circle(lake,5.*zoom,Color("3c9eac"))
+		draw_line(lake+Vector2.DOWN*5.*zoom,lake+Vector2.DOWN*12.*zoom,Color("a58e78"),2*zoom)
+		if r>100:
+			txt("Maszynownia",p.x-149*zoom,p.y-60*zoom,13,GOLD)
+			txt("Ciche Oko",lake.x+14,lake.y+4,13,GOLD)
 		var path=[Hex.LINKS[1][2]]+Hex.TRAIL.slice(2)+Hex.GALLERIES
 		for j in range(1,path.size()): draw_line(p+path[j-1]*zoom,p+path[j]*zoom,Color("887772"),5*zoom)
 		draw_line(p+Vector2(-65,-59)*zoom,p+Vector2(-49,-59)*zoom,Color("79bbb6"),4*zoom)
@@ -1317,8 +1341,8 @@ func slot(i):
 	if i==stats.ranks.size(): return Vector2(492,468)
 	if i<stats.bag.size():
 		var row=bag_view.find(i)-first_row*6
-		if row<0 or row>=24: return Vector2(-500,-500)
-		return Vector2(633+78*(row%6),246+77*(row/6))
+		if row<0 or row>=18: return Vector2(-500,-500)
+		return Vector2(633+78*(row%6),272+98*(row/6))
 	i-=stats.bag.size()
 	if i==11: return Vector2(408,467)
 	if i in [0,2]: return Vector2(248+40*i,467)
@@ -1341,7 +1365,7 @@ func bonuses(gear,ranks,orb,charge=-1):
 func index_at(p):
 	for i in (stats.ranks.size()+(3 if mode=="bag" else 1)):
 		if mode=="hero" and i<stats.bag.size(): continue
-		if Rect2(slot(i),Vector2(62,62)).has_point(p): return i
+		if slot(i).x>=0 and Rect2(slot(i),Vector2(62,62)).has_point(p): return i
 	return -1
 
 func comparison(k,rank=0,charge=0):
@@ -1393,6 +1417,17 @@ func food_card(k,x,y,bag=false):
 func inventory():
 	if mode=="bag":
 		txt(FILTERS[category],635,231,17,GOLD)
+		for j in 3:
+			var row=first_row+j
+			if row*6>=bag_view.size(): break
+			var y=263+j*98
+			if headers.has(row) or j==0:
+				var label=headers.get(row,"")
+				if not label:
+					var group=item_category(stats.bag[bag_view[row*6]])
+					label=(FILTERS[group] if group else "Wolne miejsca")+"  ·  cd."
+				txt(label,634,y,15,GOLD)
+				draw_line(Vector2(811,y-5),Vector2(1086,y-5),Color("675942"))
 		txt("Pas",560,280,14,GOLD,62)
 		draw_line(Vector2(554,353),Vector2(560,353),GOLD,3)
 		if category==5 and bag_view.is_empty():
@@ -1480,7 +1515,7 @@ func inventory():
 		if k in C.EGGS:
 			var echo=C.EGGS[k]
 			var known=R.Book.level(stats.bestiary[echo[0]])>=6
-			txt("%s • mistrzostwo 6 • %d → %d%s"%[R.Book.NAMES[echo[0]],echo[1],echo[2]," ✓" if known else ""],x+13,y+146,14,GOLD if known else DIM)
+			txt("%s • mistrzostwo 6 • %s → %s%s"%[R.Book.NAMES[echo[0]],"0,3 s" if k==85 else str(echo[1]),"0,5 s" if k==85 else str(echo[2])," ✓" if known else ""],x+13,y+146,14,GOLD if known else DIM)
 		if k==17 and stats.cd[3]>0: txt("Gotowy za %d s"%ceili(stats.cd[3]),x+13,y+146,13,GOLD)
 		elif k==C.SEAL and stats.orb_open: txt("Slot już otwarty",x+13,y+146,13,GOLD)
 		elif dest==-1: txt("Kliknij, aby użyć",x+13,y+146,13,GOLD)
@@ -2197,9 +2232,9 @@ func work_hud():
 		remind("npc%d"%npc,"Porozmawiaj")
 		return
 	if stats.get("ledger",-1)>=0:
-		remind("ledger%d"%stats.ledger,"Odbierz srebro" if stats.ledger==2 else "Odczytaj zapiski")
+		remind("ledger%d"%stats.ledger,"Czytaj list Miry" if stats.ledger==3 else "Odbierz srebro" if stats.ledger==2 else "Odczytaj zapiski")
 		panel(496,583,288,50)
-		txt(["Księga szybu","Spis dostaw","Skrzynia ostatniego transportu"][stats.ledger],500,614,16,GOLD,280)
+		txt(["Księga szybu","Spis dostaw","Skrzynia ostatniego transportu","List Miry • Echo na pasie"][stats.ledger],500,614,16,GOLD,280)
 		return
 	if near_dispatch():
 		remind("dispatch","Odbierz meldunek")

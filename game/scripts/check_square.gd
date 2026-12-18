@@ -25,7 +25,7 @@ func run():
 	var u=server.users[1]
 	u.kit[0]=61
 	u.skills[0]=150
-	for i in range(server.deposits.size()-4,server.deposits.size()):
+	for i in server.groups[-2]+server.groups[-1]:
 		var point=server.deposits[i][1]
 		body.position=point+Vector3.BACK*1.65
 		assert(server.reachable(server.routes,body.position,point))
@@ -33,6 +33,29 @@ func run():
 			server.action(1,body,"gather",i,1)
 			assert(u.task and u.task.node==i)
 			server.stop_work(1)
+	body.position=Vector3(-120,-.9,-50.)
+	u.kit[4]=65
+	u.skills[4]=80
+	var fishing=R.T.school(server.deposits,body.position,R.T.fishing_water(body.position))
+	server.action(1,body,"gather",fishing,1)
+	assert(u.task and u.task.job==4)
+	server.stop_work(1)
+	for k in R.FOES.size():
+		assert(R.C.DROPS[k].has(R.C.ECHOES[k]))
+	body.position=H.LETTER+Vector3.LEFT*1.6
+	server.action(1,body,"ledger",3,0)
+	assert(u.echo_job==1)
+	var enemy=server.mobs.find_custom(func(m): return m.kind==2 and H.region(m.home)==3)
+	server.assists[enemy][1]=server.now
+	server.defeat(enemy)
+	assert(u.echo_job==83)
+	server.action(1,body,"ledger",3,0)
+	server.action(1,body,"ledger",3,0)
+	assert(u.echo_job==3 and u.bag.count(83)==1)
+	server.inventory(1,"swap",u.bag.find(83),u.ranks.size()+1)
+	server.action(1,body,"ledger",3,0)
+	assert(u.echo_job==4 and u.eggs[0]==83)
+	u.gold=0
 	server.persistent=true
 	for i in [2,1,1,0]:
 		body.position=H.RECORDS[i]+Vector3.BACK*1.5
@@ -47,6 +70,7 @@ func run():
 	assert(server.add(2,key,"Mewa"))
 	var saved=server.users[2]
 	server.action(2,body,"ledger",2,0)
+	assert(saved.echo_job==4 and saved.eggs[0]==83)
 	assert(saved.records==7 and saved.gold==16 and 56 in saved.bag and saved.qty[saved.bag.find(56)]==2)
 	DirAccess.remove_absolute(u.path)
 	print("PASS passage, winding route, ore reach, records, full bag and single payout after reload")
