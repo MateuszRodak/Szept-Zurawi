@@ -65,6 +65,9 @@ func build(render: bool,id=0):
 		await get_tree().process_frame
 	await rim()
 	if paced: await get_tree().process_frame
+	if region==4:
+		await castle_square()
+		return
 	if region==3:
 		await sanctum()
 		return
@@ -256,9 +259,12 @@ func winter_pass():
 		barrier(Vector3(p.x,2,p.z),Vector3(.36*scale_factor,4,.36*scale_factor))
 
 static func elevation(x,z):
+	if z<=-3.*Hex.H:
+		var outer=smoothstep(30.,54.,absf(x))*(4.+2.*sin(.17*z)+cos(x*.31))
+		return 4.06+smoothstep(248.,260.,-z)*1.8+outer
 	if z< -60 and absf(x)<65 and Hex.region(Vector3(x,0,z))==3:
 		var hillside=smoothstep(7.,34.,absf(x))*(3.4+2.*sin(z*.19)+1.4*cos(x*.28))
-		return smoothstep(60.,78.,-z)*(hillside+smoothstep(80.,101.,-z)*1.3+smoothstep(115.,118.,-z)*.76+smoothstep(137.,164.,-z)*2.)
+		return smoothstep(60.,78.,-z)*(hillside*(1.-smoothstep(157.,175.,-z)* (1.-smoothstep(16.,30.,absf(x))))+smoothstep(80.,101.,-z)*1.3+smoothstep(115.,118.,-z)*.76+smoothstep(137.,164.,-z)*2.)
 	if x< -40 and z< -6:
 		return -smoothstep(90.,112.,-x)*(.85+.43*sin(z*.23))
 	if z>45.:
@@ -338,6 +344,23 @@ func meadow():
 		earth.shader.code=earth.shader.code.replace("mix(ALBEDO,snow,frost)","mix(vec3(.045,.054,.06),vec3(.205,.159,.112),n)")
 	if region==3:
 		earth.shader.code=earth.shader.code.replace("mix(ALBEDO,snow,frost)","mix(vec3(.065,.098,.083),vec3(.285,.272,.256),smoothstep(.31,.82,n+0.38*(1.-smoothstep(5.,11.,abs(p.x+.54*sin(p.y*.43))))*smoothstep(.02,.09,min(abs(fract(p.y*1.6)-.5),abs(fract(p.x+.5*floor(p.y*1.6))-.5)))))")
+	if region==4:
+		earth.shader.code=earth.shader.code.replace("mix(ALBEDO,snow,frost)","court(p,n)")
+		earth.shader.code=earth.shader.code.replace("void fragment()", """
+		vec3 court(vec2 v,float n){
+			vec2 local=v+vec2(0.,234.);
+			float r=length(local);
+			vec2 tile=vec2(v.x*.83+.5*mod(floor(v.y*1.35),2.),v.y*1.35);
+			vec2 edge=abs(fract(tile)-.5);
+			float joint=smoothstep(.43,.5,max(edge.x,edge.y)+.018*sin(v.x*12.));
+			vec3 slab=mix(vec3(.095,.092,.115),vec3(.29,.25,.24),.32*hash(floor(tile))+.68*n);
+			float inlay=min(abs(r-7.),min(abs(r-15.),abs(abs(v.x)-4.)));
+			slab=mix(slab,vec3(.46,.29,.12),1.-smoothstep(.06,.18,inlay));
+			float paving=min(r-17.,min(abs(v.x)-5.,abs(local.y)-3.));
+			float moss=smoothstep(-1.,2.,paving+5.*(n-.5));
+			return mix(slab*(1.-joint*.55),vec3(.06,.082,.064)*(.5+n),moss);
+		}
+		void fragment()""")
 	land.material_override=earth
 	if region!=0: return
 	if paced: await get_tree().process_frame
@@ -663,7 +686,7 @@ func rim():
 				if distance>=link[3]: continue
 				opening=true
 				if region==link[0] and distance>link[4]:
-					crag(Vector3(v.x,0.,v.y),j)
+					crag(Vector3(v.x,elevation(v.x,v.y),v.y),j)
 				break
 			if opening: continue
 			var normal=(v-Hex.center(region)).normalized()
@@ -786,20 +809,23 @@ func tunnel():
 			crag(Vector3(x+side*2.,0,-52 if x==-49 else -44),x+side)
 	# Rejoin the end of the original north gallery through two natural galleries.
 	var galleries=Hex.GALLERIES
-	for x in range(-124,-55,3):
+	for x in range(-142,-55,3):
 		if paced and x%2==0: await get_tree().process_frame
 		for z in range(-90,-32,3):
 			var p=Vector2(x,z)
 			if x> -72 and z> -71: continue
 			if z==-84 and x in [-76,-85]: continue
 			var a=Vector3(x,elevation(x,z),z)
-			if near_path(p,galleries,9.): cave_roof(a,6.1+.65*cos(x*.3))
+			var spur=near_path(p,Hex.WINDING,9.5)
+			if spur or near_path(p,galleries,9.): cave_roof(a,6.1+.65*cos(x*.3))
 			if near_path(p,galleries,5.1) or p.distance_to(Vector2(-90,-81))<8.: continue
-			if near_path(p,galleries,9.5):
+			if near_path(p,Hex.WINDING,5.1) or p.distance_to(Vector2(-132,-54))<7.: continue
+			if spur or near_path(p,galleries,9.5):
 				crag(a,x+z)
 				if visible_world and (x+z)%4!=0:
 					var v=Vector3(cos(z*1.14),0,sin(x*.86))
 					batch_instance("SlateBeds",Transform3D(Basis(Vector3.UP,x*.73).scaled(Vector3(1.,.88+.34*sin(z),1.)),a+v),int(x/16.))
+	winding_house()
 	flush_batches(38.)
 	for i in range(1,galleries.size()-1):
 		var point=galleries[i]
@@ -919,10 +945,20 @@ func sanctum():
 				barrier(p+Vector3.UP,Vector3(w,2,w))
 			if paced and i%20==0: await get_tree().process_frame
 	place("Procession",Vector3(0,1.24,-115.3),1,0)
-	var keep=place("MourningKeep",Vector3(0,elevation(0,-156),-156),1,0)
+	var keep=place("HighPassage",Vector3(0,elevation(0,-156),-156),1,0)
 	if keep:
 		for part in keep.find_children("*","MeshInstance3D",true,false): part.visibility_range_end=120.
-	barrier(Vector3(0,10,-161),Vector3(44,23,11))
+	for side in [-1,1]:
+		barrier(Vector3(side*5.7,9,-164),Vector3(6.6,17,17))
+		barrier(Vector3(side*14,9,-158),Vector3(11,17,5))
+		barrier(Vector3(side*11,9,-163),Vector3(6.3,17,6.3))
+		for j in 4:
+			crag(Vector3(4.5*side,4,-172.-j*1.45),j+side)
+		for j in 5:
+			var x=side*(8.+j*3.3)
+			crag(Vector3(x,elevation(x,-170),-170+.45*cos(j)),j)
+		for z in [-159,-166,-173]:
+			beacon(Vector3(side*2.15,6.6,z),Color("ffb473"),5.8)
 	for side in [-1,1]:
 		for x in [6.4,19.]:
 			barrier(Vector3(x*side,9,-156),Vector3(6.7,18,6.7))
@@ -954,3 +990,104 @@ static func grass_surface():
 
 static func prepare_surfaces(id):
 	return [land_surface(id), grass_surface() if id==0 else null]
+
+func beacon(at,tint,radius):
+	if not visible_world: return
+	var light=OmniLight3D.new()
+	light.position=at
+	light.light_color=tint
+	light.light_energy=1.65
+	light.omni_range=radius
+	light.distance_fade_enabled=true
+	light.distance_fade_begin=16.
+	light.distance_fade_length=7.
+	add_child(light)
+
+func ledger(index):
+	var p=Hex.RECORDS[index]
+	place("Ledger",p,1.,0.)
+	barrier(p+Vector3.UP*.65,Vector3(1.05,1.3,.81))
+	beacon(p+Vector3.UP*2.,Color("ffd685"),5.)
+
+func winding_house():
+	for j in 5:
+		var p=Vector3(-132,-.85,-62.+j*3.9)
+		place("PitRails",p,1.,0.)
+	for j in 4:
+		place("PitRails",Vector3(-129.+j*3.9,-.85,-65),1.,PI/2)
+	var winch=Vector3(-136,-.85,-55)
+	place("ChainWinch",winch,1.,PI/2)
+	barrier(winch+Vector3.UP*2.5,Vector3(2.8,5.6,4.))
+	place("OreCart",Vector3(-132,-.72,-57),1.,0.)
+	barrier(Vector3(-132,-.12,-57),Vector3(1.4,1.2,1.7))
+	for v in [Vector2(-129,-60),Vector2(-135,-45),Vector2(-123,-39),Vector2(-111,-45),Vector2(-116,-62)]:
+		var p=Vector3(v.x,elevation(v.x,v.y),v.y)
+		place("BlueDruse",p,.83,v.x)
+		barrier(p+Vector3.UP*.88,Vector3(1.45,2.,1.43))
+		beacon(p+Vector3.UP*1.9,Color("4fc4df"),7.)
+	for x in [-125,-116]:
+		beacon(Vector3(x,2.,-66),Color("ffac67"),8.)
+		beacon(Vector3(x,2.,-43),Color("80bdff"),8.)
+	beacon(winch+Vector3(2.,2.85,0),Color("ffb052"),9.)
+	ledger(0)
+
+func castle_square():
+	# Two arcades frame a processional avenue. Keep the centre free for combat.
+	var center=Vector3(0,4.06,-234)
+	place("CourierMonument",center,1.,0.)
+	barrier(center+Vector3.UP*1.4,Vector3(5.36,3.2,5.36))
+	beacon(center+Vector3(0,5.,-1.),Color("ffc278"),10.)
+	for side in [-1,1]:
+		for j in 10:
+			var z=-179.-j*2.12
+			var x=side*(4.4+.12*j*j)
+			crag(Vector3(x,4.06,z),j)
+		for j in 8:
+			var z=-213.-j*5.2
+			if j in ([1,5] if side<0 else [3,4]): continue
+			var p=Vector3(side*20,4.06,z)
+			place("BellWalk",p,1.,side*PI/2)
+			for sign_value in [-1,1]:
+				barrier(p+Vector3(0,3,sign_value*2.6),Vector3(1.18,7.,1.22))
+			if j%2==0: beacon(p+Vector3(-side,4.,0),Color("e59062"),8.)
+		if paced: await get_tree().process_frame
+		for j in 12:
+			var z=-208.-j*5.2
+			var x=side*(30.+.4*sin(j))
+			var p=Vector3(x,elevation(x,z),z)
+			place("BrokenRampart" if j%3 else "Remnant",p,1.,side*PI/2)
+			barrier(p+Vector3.UP,Vector3(1.,2.2,4.8))
+			if j%3==0:
+				place("AshSnag",p+Vector3(-side*2.,0,0),1.25,z)
+				barrier(p+Vector3(-side*2.,2.,0),Vector3(.82,4.,.82))
+		for z in [-208,-255,-266]:
+			var x=side*(10. if z!=-255 else 16.)
+			var p=Vector3(x,elevation(x,z),z)
+			place("Pillar",p,1.32,0.)
+			barrier(p+Vector3.UP*2,Vector3(2.,4.,2.))
+		if paced: await get_tree().process_frame
+		for j in 62:
+			var x=side*rng.randf_range(31.,55.)
+			var z=rng.randf_range(-278.,-189.)
+			if not Geometry2D.is_point_in_polygon(Vector2(x,z),Hex.vertices(4)): continue
+			var p=Vector3(x,elevation(x,z)-.23,z)
+			if j%4==0:
+				place("AshSnag",p,1.5,j)
+				barrier(p+Vector3.UP*2,Vector3(.9,4,.9))
+			else: crag(p,j)
+			if paced and j%16==0: await get_tree().process_frame
+		for j in 38:
+			var z=rng.randf_range(-253.,-206.)
+			var x=side*rng.randf_range(16.,29.)
+			if abs(z+234.)<3.8: continue
+			place("Fern",Vector3(x,elevation(x,z),z),rng.randf_range(.65,1.32),j)
+	ledger(1)
+	place("MailChest",Hex.RECORDS[2],.85,0.)
+	barrier(Hex.RECORDS[2]+Vector3.UP*.37,Vector3(.86,.74,1.07))
+	var palace=place("MourningKeep",Vector3(0,5.86,-275),1.,0.)
+	if palace:
+		for mesh in palace.find_children("*","MeshInstance3D",true,false): mesh.visibility_range_end=118.
+	barrier(Vector3(0,13,-279),Vector3(40,20,10))
+	for side in [-1,1]:
+		for x in [6.4,19.]: barrier(Vector3(x*side,13,-275),Vector3(6.7,18,6.7))
+	flush_batches(46.)

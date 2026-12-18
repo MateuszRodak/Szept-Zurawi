@@ -7,7 +7,7 @@ func _initialize():
 	var r=Trial.new()
 	r.world_path="user://seams-"+Crypto.new().generate_random_bytes(18).hex_encode()+".json"
 	r.load_world()
-	assert(r.veins.size()==11)
+	assert(r.veins.size()==13)
 	for group in r.groups:
 		var ore=r.deposits[group[0]][0]
 		for index in group: assert(r.deposits[index][0]==ore)
@@ -52,7 +52,7 @@ func _initialize():
 	assert(not r.target_site(1,n) and not r.users[1].task)
 	r.now=r.depleted[n]+1.
 	r.expire_resources()
-	assert(n in r.hidden_ore and r.veins.size()==11)
+	assert(n in r.hidden_ore and r.veins.size()==13)
 	DirAccess.remove_absolute(r.world_path)
 	body.free()
 	var u=r.users[1]

@@ -24,7 +24,7 @@ func run():
 	actors[2].position=Vector3(0,0,110)
 	server.server_presence(actors)
 	realm.tick(.05,actors)
-	assert(server.asleep.keys()==[2,3] and realm.sleeping.has(12) and not realm.sleeping.has(14))
+	assert(server.asleep.keys()==[2,3,4] and realm.sleeping.has(12) and not realm.sleeping.has(14))
 	realm.mobs[14].hp=0
 	realm.senses[14].respawn=8.
 	actors[2].position=Vector3.ZERO

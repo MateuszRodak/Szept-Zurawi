@@ -351,8 +351,8 @@ func show_page(next):
 		"pause":
 			for i in 5: button(["Wróć do gry","Postać","Ekwipunek","Dziennik zadań","Ustawienia"][i],480,190+i*52,320,show_page.bind(["hud","hero","bag","quests","settings"][i]),i==0)
 			button("Wróć do menu głównego",480,450,320,root.logout)
-			button("Wyjdź z gry",480,502,320,get_tree().quit)
-			button("Pomoc i samouczek",480,554,320,show_page.bind("help"))
+			button("Pomoc i samouczek",480,502,320,show_page.bind("help"))
+			button("Wyjdź z gry",480,554,320,get_tree().quit)
 		"help":
 			button("Pomiń samouczek",316,496,302,tutorial.bind(true))
 			button("Powtórz wskazówki",660,496,302,tutorial.bind(false))
@@ -570,6 +570,7 @@ func remember():
 	var zone="Świerkowa Przystań" if abs(hero.z)<14 else ("Tarniny" if hero.z>0 else ("Ruiny" if hero.z< -33 else "Mglisty las"))
 	if R.Threat.deep(hero): zone="Pusta Zmiana"
 	elif absf(hero.x+49)<5 and hero.z< -4: zone="Sztolnia poczty"
+	if Hex.region(hero) in [2,4]: zone=Hex.CELLS[Hex.region(hero)].title
 	var entry=[stats.get("look",0),stats.gear.duplicate(),stats.level,zone]
 	if records.get(selected)!=entry:
 		records[selected]=entry
@@ -991,13 +992,26 @@ func radar(origin,r,zoom):
 		draw_line(p+Vector2(0,59)*zoom,p+Vector2(0,84)*zoom,Color("79959e"),6*zoom)
 		draw_circle(p+Vector2(0,70)*zoom,13*zoom,Color("7795a9"))
 	elif id==3:
-		draw_line(p+Vector2(0,-59)*zoom,p+Vector2(0,-149)*zoom,Color("d4ba91"),4*zoom)
+		draw_line(p+Vector2(0,-59)*zoom,p+Vector2(0,-176)*zoom,Color("d4ba91"),4*zoom)
 		for z in [-93,-122,-146]:
 			draw_rect(Rect2(p+Vector2(-9,z-8)*zoom,Vector2(18,16)*zoom),GOLD,false,2)
+	elif id==4:
+		var square=p+Vector2(0,-234)*zoom
+		draw_line(p+Vector2(0,-177)*zoom,p+Vector2(0,-275)*zoom,Color("d4ba91"),5*zoom)
+		draw_circle(square,16*zoom,Color("957e70"))
+		draw_circle(square,4*zoom,GOLD)
+		for side in [-1,1]:
+			draw_line(square+Vector2(20*side,-18)*zoom,square+Vector2(20*side,21)*zoom,Color("b1aca4"),2*zoom)
+		if r>100: txt("Fontanna Żurawia",square.x-92,square.y-22,14,GOLD,184)
 	elif id==2:
+		for j in range(1,Hex.WINDING.size()):
+			draw_line(p+Hex.WINDING[j-1]*zoom,p+Hex.WINDING[j]*zoom,Color("a58e78"),5*zoom)
+		if r>100: txt("Maszynownia",p.x-146*zoom,p.y-52*zoom,13,GOLD)
 		var path=[Hex.LINKS[1][2]]+Hex.TRAIL.slice(2)+Hex.GALLERIES
 		for j in range(1,path.size()): draw_line(p+path[j-1]*zoom,p+path[j]*zoom,Color("887772"),5*zoom)
 		draw_line(p+Vector2(-65,-59)*zoom,p+Vector2(-49,-59)*zoom,Color("79bbb6"),4*zoom)
+	if r>100 and stats.get("records",0) in [1,2,3]:
+		txt(["","Odszukaj spis na Placu","Zbadaj maszynownię","Wróć pod żurawia"][stats.records],258,434,14,GOLD)
 	for m in mobs:
 		if m.hp>0 and hero.distance_to(m.p)<13: draw_circle(p+Vector2(m.p.x,m.p.z)*zoom,3,Color("ff7662"))
 	var here=p+Vector2(hero.x,hero.z)*zoom
@@ -1637,6 +1651,8 @@ func _input(e):
 			elif npc>=0:
 				root.send("talk",npc)
 				show_page("talk")
+			elif stats.get("ledger",-1)>=0:
+				root.send("ledger",stats.ledger)
 			elif near_dispatch():
 				root.send("dispatch")
 			elif closest_source()>=0:
@@ -2179,6 +2195,11 @@ func work_hud():
 		return
 	if npc>=0:
 		remind("npc%d"%npc,"Porozmawiaj")
+		return
+	if stats.get("ledger",-1)>=0:
+		remind("ledger%d"%stats.ledger,"Odbierz srebro" if stats.ledger==2 else "Odczytaj zapiski")
+		panel(496,583,288,50)
+		txt(["Księga szybu","Spis dostaw","Skrzynia ostatniego transportu"][stats.ledger],500,614,16,GOLD,280)
 		return
 	if near_dispatch():
 		remind("dispatch","Odbierz meldunek")

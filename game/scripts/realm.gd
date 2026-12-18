@@ -27,7 +27,9 @@ const PATROL=[Vector3(-49,0,-22.6),Vector3(-49,0,-37),Vector3(-69,0,-37),
 func _init():
 	var homes=[Vector2(0,-25),Vector2(-10,-24),Vector2(10,-25),Vector2(-15,-34),Vector2(13,-35),Vector2(0,20),Vector2(-10,26),Vector2(11,26),Vector2(-5,36),Vector2(7,39),Vector2(-4,-42),Vector2(6,-43),Vector2(-49,-16),Vector2(-26,31),Vector2(-6,64),Vector2(7,74)]+Hex.SNOW_CLEARINGS
 	var old_count=homes.size()
-	var courts=[[2,0,-83],[7,-3,-98],[8,3,-113],[2,-4,-127],[7,-3,-145],[8,4,-149]]
+	var courts=[[2,0,-83],[7,-3,-98],[8,3,-113],[2,-4,-127],[7,-3,-145],[8,4,-149],
+		[2,-121,-65],[8,-117,-42],
+		[2,2,-205],[8,-13,-221],[7,15,-237],[2,-22,-248],[7,-5,-261],[8,6,-265]]
 	for post in courts: homes.append(Vector2(post[1],post[2]))
 	for i in homes.size():
 		var k=courts[i-old_count][0] if i>=old_count else 6 if i==old_count-1 else (i/5 if i<12 else mini(5,i-9))
@@ -43,7 +45,7 @@ func setup():
 	for m in mobs:
 		var c=routes.free_cell(m.home)
 		m.home=Vector3(c.x,0,c.y)
-		if Hex.region(m.home)==3: m.home.y=preload("res://scripts/terrain.gd").elevation(c.x,c.y)
+		if Hex.region(m.home) in [2,3,4]: m.home.y=preload("res://scripts/terrain.gd").elevation(c.x,c.y)
 		m.p=m.home
 
 func forward(angle):
@@ -93,6 +95,14 @@ func interrupt_cast(u):
 	if u.pose!=4: return
 	u.pose=0
 	u.lock=0.
+
+func near_record(u,point):
+	for i in Hex.RECORDS.size():
+		if i==2 and u.records!=3: continue
+		if u.records & (1<<i): continue
+		var p=Hex.RECORDS[i]
+		if point.distance_to(p)<2.35 and reachable(routes,point,p): return i
+	return -1
 
 func action(id,body,op,a,b,from_queue=false):
 	var u=users[id]
@@ -160,6 +170,24 @@ func action(id,body,op,a,b,from_queue=false):
 		return
 	if op=="stop_mining":
 		if u.task and u.task.job==0 and u.task.node==a: stop_work(id)
+		return
+	if op=="ledger":
+		if u.task or a!=near_record(u,body.position) or a<0: return
+		var copy=u.duplicate(true)
+		copy.records|=1<<a
+		if a==2 and not give(copy,56,2):
+			note(id,"Zwolnij miejsce na dwie sztabki srebra")
+			return
+		var reward=0 if a==2 else 8
+		copy.gold+=reward
+		if save_user(id,copy):
+			u.merge(copy,true)
+			if a==2:
+				note(id,"Ostatni transport • "+C.named(56,2))
+				return
+			var text="Księga szybu • Sprawdź spis we wschodnich arkadach Placu Zamkowego" if a==0 else "Spis dostaw • Sprawdź księgę w zachodniej maszynowni kopalni"
+			if u.records==3: text="Ostatni transport • Szukaj skrzyni u stóp żurawia na Placu"
+			note(id,text+" • +%d zł"%reward)
 		return
 	if op=="dispatch":
 		if u.dispatch or u.task or body.position.distance_to(T.CACHE)>2.1 or not reachable(routes,body.position,T.CACHE): return
@@ -695,8 +723,8 @@ func brain(i,dt,actors):
 			if m.wind>0: return
 	if goal.distance_to(m.p)<.09: return
 	var next=routes.step(Vector3(m.p.x,0,m.p.z),goal,dt*speed)
-	if m.home.z< -65 and Hex.region(m.home)==3:
-		if Hex.region(next)!=3: return
+	if m.home.z< -30 and k in [2,7,8] and Hex.region(m.home)!=0:
+		if Hex.region(next)!=Hex.region(m.home): return
 		next.y=preload("res://scripts/terrain.gd").elevation(next.x,next.z)
 	if k in [5,6] and Hex.region(next)!=1: return
 	if k==3 and not Threat.deep(next):

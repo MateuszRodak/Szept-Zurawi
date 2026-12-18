@@ -27,8 +27,8 @@ static func at_depot(p):
 
 # Existing site indices are persistent. Each group shares one active face.
 static func veins():
-	var end=sites().size()
-	return [[0],[8],[14],[1,2,3],[4,5,6,7],[9,10],[11,12,13],[15,16,17],[18,19,end-1],[20,22],[21,end-2]]
+	var end=sites(true).size()
+	return [[0],[8],[14],[1,2,3],[4,5,6,7],[9,10],[11,12,13],[15,16,17],[18,19,end-1],[20,22],[21,end-2],[end,end+1],[end+2,end+3]]
 
 const YIELDS={40:[2,5],41:[2,3],42:[2,4],43:[2,3]}
 const WORKSHOP=Vector3(-3.85,0,-11.34)
@@ -123,6 +123,9 @@ static func sites(legacy=false):
 		if pair[0]<=43 and pair[1].z< -10: pair[1]+=Hex.SHIFT
 	list[18][1]=Vector3(-76,0,-85)
 	list[22][1]=Vector3(-85,0,-85)
+	# Two ore pockets alternate faces without reindexing any previous seam.
+	for x in [-120,-127]: list.append([42,Vector3(x,-.85,-69)])
+	for x in [-126,-118]: list.append([43,Vector3(x,-.85,-46)])
 	return list
 
 static func tools():

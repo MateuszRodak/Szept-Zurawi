@@ -151,6 +151,9 @@ func join(id):
 	elif testing and "--forge-yard" in args:
 		body.position=Realm.T.WORKSHOP+Vector3.BACK*1.04
 		realm.users[id].chapter=4
+	elif testing and "--plaza" in args:
+		body.position=Vector3(0,4.7,-148)
+		for m in realm.mobs: m.wind=80.
 	elif testing and "--court" in args:
 		body.position=Vector3(0,3,-135)
 	elif testing and "--wardens" in args:
@@ -408,6 +411,13 @@ func snapshot(packet: PackedByteArray):
 func _physics_process(delta):
 	clock += 1
 	if server:
+		if testing and "--plaza" in args and actors.size():
+			var visitor=actors.values()[0]
+			if not visitor.has_meta("arrival"): visitor.set_meta("arrival",clock)
+			var age=clock-visitor.get_meta("arrival")
+			if age>140 and age<485: visitor.command=Vector2.UP; visitor.sprint=true; visitor.last_input=Time.get_ticks_msec()
+			if age==505: visitor.position=Vector3(-3,4.55,-215)
+			if age==667: visitor.position=Vector3(-132,0,-49)
 		if testing and "--forge-yard" in args and actors.size():
 			var smith_guest=actors.values()[0]
 			if not smith_guest.has_meta("arrival"): smith_guest.set_meta("arrival",clock)
@@ -457,6 +467,7 @@ func _physics_process(delta):
 				data.obstructed=realm.obstructed_sites(id,pos,realm.routes)
 				data.bench_blocked=Realm.T.within(pos,Realm.T.BENCH,5) and not realm.reachable(realm.routes,pos,Realm.T.BENCH)
 				data.hearth_blocked=Realm.T.within(pos,Realm.T.HEARTH,5) and not realm.reachable(realm.routes,pos,Realm.T.HEARTH)
+				data.ledger=realm.near_record(realm.users[id],pos)
 				data.cache_blocked=pos.distance_to(Realm.T.CACHE)<=2.1 and not realm.reachable(realm.routes,pos,Realm.T.CACHE)
 				data.anvil=realm.at_smith_station(pos,Realm.T.ANVIL)
 				data.workshop=realm.at_smith_station(pos,Realm.T.WORKSHOP)
@@ -963,6 +974,26 @@ func gallery():
 		await get_tree().create_timer(1.6).timeout
 		assert(hud.smith_station()=="upgrade")
 		print("PASS workshop and anvil")
+		get_tree().quit()
+		return
+	if "--plaza" in args:
+		hud.play()
+		view.yaw=0.
+		view.pitch=-.12
+		await get_tree().create_timer(1.).timeout
+		await photo("plaza_gate")
+		while hud.hero.z> -182.: await get_tree().process_frame
+		assert(terrain.chunks.has(4))
+		await photo("plaza_entry")
+		while hud.hero.z> -211.: await get_tree().process_frame
+		await photo("plaza_court")
+		hud.show_page("map")
+		await photo("plaza_map")
+		hud.show_page("hud")
+		while hud.hero.x> -125.: await get_tree().process_frame
+		view.yaw=.53
+		await photo("plaza_winch")
+		print("PASS open gate, square and mine")
 		get_tree().quit()
 		return
 	if "--court" in args:

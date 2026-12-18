@@ -124,3 +124,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 - Poznanie specjalnych umiejętności stylów wymaga walki z przeciwnikiem, który skorzystał z danej zdolności. Jedno losowanie na pokonanie, 1% szansy i gwarancja najpóźniej przy 175. próbie.
 
 18.12.2026 • Filtry i przewijanie ekwipunku, Żurawity oraz dwie kieszenie na jaja echa. Na poziomie 2 można wybrać ciężki atak lub Zapał bojowy. Na poziomie 4 dochodzi Kamienny płaszcz albo Drugi oddech pod klawiszem 3. Dolina przygotowuje teren w tle i włącza obiekty partiami.
+
+18.12.2026 • Za bramą w Krainie Ruin otwarto Plac Zamkowy. Zachodnia pętla kopalni prowadzi przez maszynownię do złóż żelaza i srebra. Zapiski „Ostatniego transportu” łączą obie lokacje. „Wyjdź z gry” zamyka listę opcji menu pauzy.
