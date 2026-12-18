@@ -132,3 +132,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 18.12.2026 • Mirost zleca „Dzwon powrotu” przy pomniku kurierów w Krainie Ruin. Księga Miry pozostaje niezależnym odkryciem. W kopalni można zwiedzić Kryształowy Chór. Torba ukrywa wolne miejsca i nadal pozwala przeciągnąć wyposażenie na puste tło listy.
 
 18.12.2026 • B otwiera i zamyka bestiariusz, L uruchamia warsztat przy Rucie. Statyczne symbole drzew na mapie są rysowane wspólnie. Kwiaty współdzielą połączoną geometrię z kolorami wierzchołków, zachowując cienie i kołysanie.
+
+18.12.2026 • Kuchnia pozostaje u Malwy. Oznaczenia zadań mają priorytet czerwony, żółty, biały. Droga kopalniana omija dom, rozsunięto cokoły przy zachodnim trakcie. Bestiariusz pomija opis PD za udział. Uśpione heksagony pozostają w pamięci, dopóki wystarcza RAM.

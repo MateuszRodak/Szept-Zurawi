@@ -124,17 +124,40 @@ func stream(body,allow_pacing=true):
 			if id==0: flowers.clear()
 			remove_child(chunk)
 			asleep[id]=now
-		if asleep.has(id) and not building.has(id) and now-asleep[id]>18000:
-			if id==0: flowers.clear()
-			asleep.erase(id)
-			chunks.erase(id)
-			chunk.free()
+	if asleep and now>=memory_check:
+		memory_check=now+2500
+		if memory_pressure():
+			var oldest=-1
+			for id in asleep:
+				if id in warm or building.has(id): continue
+				if oldest<0 or asleep[id]<asleep[oldest]: oldest=id
+			if oldest>=0:
+				asleep.erase(oldest)
+				chunks[oldest].free()
+				chunks.erase(oldest)
 	var signature=chunks.keys()+[-1]+asleep.keys()
 	if signature!=last_visible:
 		last_visible=signature
 		trees.clear()
 		for id in chunks:
 			if not asleep.has(id): trees.append_array(chunks[id].trees)
+
+var memory_check=0
+
+func memory_pressure():
+	var info=OS.get_memory_info()
+	var remaining=info.get("available",-1)
+	# The Linux engine estimate can exclude several GiB of reclaimable cache.
+	if OS.get_name()=="Linux" and FileAccess.file_exists("/proc/meminfo"):
+		var mem=FileAccess.open("/proc/meminfo",FileAccess.READ)
+		if mem:
+			for i in 12:
+				var line=mem.get_line()
+				if line.begins_with("MemAvailable:"):
+					remaining=line.get_slice(":",1).strip_edges().to_int()*1024
+					break
+	var reserve=clampi(int(info.get("physical",0)*.15),512*1024*1024,2*1024*1024*1024)
+	return remaining>=0 and remaining<reserve
 
 var last_visible=[]
 

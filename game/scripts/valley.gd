@@ -762,19 +762,17 @@ func update_realm(s,mobs):
 			nearest=distance
 		n.position.y=Realm.POS[i].y+.018*sin(t*2+i)
 		if i!=5: n.find_child("ArmR",true,false).rotation.x=(1.1+.3*sin(t*6)) if close else .08*sin(t*2)
-		var objective=(i==0 and (s.chapter==5 or (s.chapter==0 and not s.delivery))) or (i==3 and s.chapter==0 and s.delivery) or (i==1 and s.chapter==2)
-		n.get_meta("tag").text=("◆  " if objective else "")+(Realm.PEOPLE[i].split(" •")[0] if close else "")
-		if i==4 and s.herbal==1 and hud.available(38)>=2: n.get_meta("tag").text="◆  "+("Malwa" if close else "")
-		var flags=hud.order_flags(i) if i!=5 and distance<14. and hud.mode=="hud" else 0
-		if i==5 and distance<14 and hud.mode=="hud" and s.seal_quest==0:
-			flags=2 if s.orb_open or Realm.C.SEAL in s.bag else 1
+		n.get_meta("tag").text=Realm.PEOPLE[i].split(" •")[0] if close else ""
+		var marks=hud.quest_badges(i) if distance<14. and hud.mode=="hud" else [0,0]
+		var priority=maxi(marks[0],marks[1])
 		var badges=n.get_meta("orders")
 		for j in 2:
 			var badge=badges[j]
-			badge.visible=bool(flags & (1<<j))
+			badge.visible=priority>0 and marks[j]==priority
+			badge.modulate=[Color.WHITE,Color.WHITE,Color("ffda42"),Color("ff5353")][priority]
 			if badge.visible:
 				badge.pixel_size=clampf(distance*.00065,.005,.009)
-				badge.position.y=(2.91 if n.get_meta("tag").text!="" else 2.45)+(.43*j if flags==3 else 0.)
+				badge.position.y=(2.91 if n.get_meta("tag").text!="" else 2.45)+(.43*j if marks[0]==marks[1] else 0.)
 		if i==3 and s.practice>0:
 			n.find_child("ArmR",true,false).rotation.x=-1.9 if s.practice>.47 else -.35
 	if hud.mode=="gems" and hud.npc!=5: hud.show_page("hud")

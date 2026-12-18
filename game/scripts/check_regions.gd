@@ -1,6 +1,10 @@
 extends SceneTree
 const World=preload("res://scripts/regions.gd")
 const R=preload("res://scripts/realm.gd")
+class ClientWorld extends World:
+	var pressure=false
+	func memory_pressure(): return pressure
+
 func _initialize():
 	run.call_deferred()
 
@@ -16,6 +20,10 @@ func run():
 	server.routes=realm.routes
 	server.build(false)
 	realm.setup()
+	for x in range(-49,-2):
+		var a=Vector3(x,0,World.Terrain.mine_road(x))
+		var b=Vector3(x+1,0,World.Terrain.mine_road(x+1))
+		assert(realm.routes.clear(a,b,.46),str(a))
 	var actors={}
 	for i in [1,2]:
 		assert(realm.add(i,"guest"+str(i),"Test"))
@@ -36,7 +44,7 @@ func run():
 	server.server_presence(actors)
 	realm.tick(.05,actors)
 	assert(realm.mobs[14].hp==0 and realm.senses[14].respawn<3.)
-	var client=World.new()
+	var client=ClientWorld.new()
 	root.add_child(client)
 	client.build(true)
 	client.update_veins({22:[1,3]})
@@ -49,7 +57,7 @@ func run():
 	assert(client.asleep.has(0))
 	client.asleep[0]-=19000
 	client.stream(actors[1],false)
-	assert(not client.chunks.has(0))
+	assert(client.asleep.has(0) and client.chunks.has(0))
 	actors[1].position=Vector3.ZERO
 	client.stream(actors[1],false)
 	assert(client.chunks[0].is_inside_tree())
@@ -70,8 +78,16 @@ func run():
 		actors[1].position=Vector3(center.x,0,center.y)
 		client.stream(actors[1],false)
 		assert(client.asleep.has(id) and not chunk.is_inside_tree() and not chunk.can_process())
-		for sleeping in client.asleep: client.asleep[sleeping]-=19000
+		for sleeping in client.asleep: client.asleep[sleeping]-=300000
+		client.memory_check=0
 		client.stream(actors[1],false)
+		assert(client.chunks[id]==instance.get_ref())
+		client.pressure=true
+		for attempt in client.asleep.size():
+			client.memory_check=0
+			client.stream(actors[1],false)
+		client.pressure=false
+		assert(client.asleep.is_empty())
 		await process_frame
 		assert(not instance.get_ref() and not asset.get_ref())
 		assert(client.chunks.keys()==[next] and client.warming.is_empty())

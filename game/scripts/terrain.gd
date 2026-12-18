@@ -169,14 +169,14 @@ func build(render: bool,id=0):
 			barrier(p+Vector3.UP*.43*s,Vector3(1.55,.86,1.55)*s)
 	for i in 85:
 		var p := Vector3(rng.randf_range(3,6.6)*(-1 if i%2 else 1),0,rng.randf_range(-12,12))
-		if p.x<0 and p.z< -5.: continue
+		if p.x<0 and p.z< -2.95: continue
 		if p.length()>6 and abs(p.z)>1.3 and abs(abs(p.z)-9)>1.3:
 			place("Sunleaf",p,.85,i)
 	for side in [-1,1]:
 		var site=Vector3(-5.2,0,-12.75) if side<0 else Vector3(3.6,0,10.6)
 		place("Shrine",site,1.,-side*.82)
 		barrier(site+Vector3.UP*.94,Vector3(1.34,1.88,.55))
-		var birch=Vector3(-7.3,0,-4.62) if side<0 else Vector3(5.95,0,6.2)
+		var birch=Vector3(-7.3,0,-5.91) if side<0 else Vector3(5.95,0,6.2)
 		place("Birch",birch,.85,side*1.7)
 		barrier(birch+Vector3.UP*2,Vector3(.56,4,.56))
 	place("items/i38",preload("res://scripts/catalog.gd").PATCH+Vector3.LEFT*.3,.48,.65)
@@ -371,7 +371,7 @@ func meadow():
 		float n=noise(p*.46)*.51+noise(p*2.)*.28+noise(p*16.)*.21;
 		float road=min(length(p)-5.35,abs(p.x-.63*sin(p.y*.38))-1.61);
 		road=min(road,max(abs(p.y-9.*round(p.y/9.))-.86,max(abs(p.x)-7.,abs(p.y)-10.)));
-		road=min(road,max(abs(p.y-0.42*sin(p.x*.62))-.92,max(p.x+5.,-p.x-49.)));
+		road=min(road,max(abs(p.y-mix(.42*sin(p.x*.62),-4.25,smoothstep(-23.,-13.,p.x)))-.92,max(p.x+2.,-p.x-49.)));
 		road=min(road,max(abs(p.x+49.+sin(p.y*.38))-.86,abs(p.y-5.)-29.));
 		vec3 moss=mix(vec3(.045,.109,.066),vec3(.35,.44,.134),n);
 		vec3 clay=mix(vec3(.23,.115,.073),vec3(.57,.376,.19),n);
@@ -447,11 +447,14 @@ var last_spent=null
 static func below_ground(x,z):
 	return (absf(x+49.)<6.4 and z< -4.) or (x< -30. and x> -46. and absf(z+15.)<5.4)
 
+static func mine_road(x):
+	return lerpf(.42*sin(x*.62),-4.25,smoothstep(-23.,-13.,x))
+
 func protected_site(p):
 	if p.x< -29 and p.x> -46 and abs(p.z+15)<6: return true
 	if p.x< -41 and p.z<5: return true
 	if p.x< -41 and p.z>10 and p.z<37: return true
-	if p.x< -12 and absf(p.z)<2.2: return true
+	if p.x< -12 and absf(p.z-mine_road(p.x))<2.2: return true
 	if p.z>7 and p.z<34 and absf(p.x-23.)<3.6: return true
 	for site in sites:
 		if p.distance_squared_to(site[1])<(12.25 if site[0]<=43 else 3.65): return true
@@ -615,8 +618,8 @@ func valley_trails():
 	for p in [Vector3(-44,0,15),Vector3(-53,0,21)]:
 		place("items/i80",p,1.,.28)
 		barrier(p+Vector3.UP*.68,Vector3(2.1,1.36,1.67))
-	for j in 4:
-		var p=Vector3(-53+j*3,0,30+sin(j)*2)
+	# Keep paired plinths apart and inside the rock rim, flanking the track.
+	for p in [Vector3(-52,0,23),Vector3(-51,0,27),Vector3(-46,0,29),Vector3(-42,0,30)]:
 		place("items/i82",p,1.,0.)
 		for side in [-1,1]: barrier(p+Vector3(side,1,0),Vector3(.8,2,.8))
 	for p in [Vector3(-45.8,0,16.9),Vector3(-5.71,.64,2.4)]:
@@ -1056,7 +1059,7 @@ static func grass_surface():
 		if abs(x-.63*sin(z*.38))<2.1 or Vector2(x,z).length()<5.8 or Vector2(x-19,z-3).length()<6: continue
 		if abs(x)<7 and abs(z)<11 and abs(z-9*round(z/9.))<1.2: continue
 		var height=random.randf_range(.085,.29)*(1.+.45*sin(x*1.4)*cos(z*.7))
-		if below_ground(x,z): continue
+		if below_ground(x,z) or (x< -2 and absf(z-mine_road(x))<1.46): continue
 		var pt=Vector3(x,elevation(x,z),z)
 		for j in 5:
 			var dir=Vector3.RIGHT.rotated(Vector3.UP,j*2.4+x)

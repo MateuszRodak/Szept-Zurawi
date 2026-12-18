@@ -16,6 +16,10 @@ func probe():
 	body.position=Vector3(0,1,100)
 	world.stream(body,false)
 	if "--sleep" in OS.get_cmdline_user_args(): assert(world.asleep.has(0))
+	if "--long-away" in OS.get_cmdline_user_args():
+		world.asleep[0]-=30000
+		world.stream(body,false)
+		print("Retained ",world.asleep.keys())
 	for i in 30: await process_frame
 	var frames=[]
 	var t=Time.get_ticks_usec()

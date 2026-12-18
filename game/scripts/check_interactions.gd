@@ -34,6 +34,19 @@ func _initialize():
 	body.position=R.POS[1]
 	hud.stats=player
 	assert(T.order_ids(player.orders,1)==[0,3])
+	assert(hud.quest_badges(0)==[3,0])
+	assert(hud.quest_badges(1)==[2,0])
+	assert(hud.quest_badges(2)==[1,0])
+	assert(hud.quest_badges(5)[0]==3)
+	assert(server.give(player,21))
+	server.action(1,body,"process",T.MILL.size(),1)
+	server.action(1,body,"cook",0,1)
+	assert(not player.task and 21 in player.bag and 30 not in player.bag)
+	body.position=T.HEARTH
+	server.action(1,body,"process",T.MILL.size(),1)
+	assert(player.task)
+	server.stop_work(1)
+	body.position=R.POS[1]
 	server.action(1,body,"order",4,1)
 	assert(player.orders[4]==0)
 	server.action(1,body,"order",3,1)

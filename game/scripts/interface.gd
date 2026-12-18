@@ -1140,7 +1140,9 @@ func valley_map(p,r,zoom):
 	var stream=PackedVector2Array()
 	for dz in range(5,35): stream.append(p+Vector2(23.+sin(dz*.46),dz)*zoom)
 	draw_polyline(stream,Color("498899"),maxf(2.,zoom*2.2))
-	draw_line(p+Vector2(-6,0)*zoom,p+Vector2(-49,0)*zoom,Color("916f47"),maxf(2.,zoom))
+	var road=PackedVector2Array()
+	for x in range(-49,-1): road.append(p+Vector2(x,preload("res://scripts/terrain.gd").mine_road(x))*zoom)
+	draw_polyline(road,Color("916f47"),maxf(2.,zoom))
 	draw_line(p+Vector2(-49,-33)*zoom,p+Vector2(-49,29)*zoom,Color("916f47"),maxf(2.,zoom))
 	draw_line(p+Vector2.UP*48*zoom,p+Vector2.DOWN*48*zoom,Color("916f47"),6.)
 	if stats.chapter<6:
@@ -2363,6 +2365,31 @@ func order_flags(owner):
 	for index in T.order_ids(stats.orders,owner): flags |= order_status(index)
 	return flags
 
+# Priority per badge (offer, turn-in). A quest chain can coexist with orders.
+func quest_badges(owner):
+	var marks=[0,0]
+	for index in T.order_ids(stats.orders,owner):
+		var state=order_status(index)
+		if state: marks[state-1]=maxi(marks[state-1],1 if index in T.CLIENTS else 2)
+	match owner:
+		0:
+			if stats.toll==0: marks[0]=2
+			if stats.toll==2: marks[1]=2
+			if stats.chapter==0 and not stats.delivery: marks[0]=3
+			if stats.chapter==5: marks[1]=3
+		1:
+			if stats.dispatch==1: marks[1]=2
+			if stats.chapter==2: marks[1]=3
+		3:
+			if stats.chapter==0 and stats.delivery: marks[1]=3
+			if stats.chapter==1 and not stats.trained: marks[0]=3
+		4:
+			if not stats.herbal: marks[0]=2
+			if stats.herbal==1 and available(38)>=2: marks[1]=2
+		5:
+			if not stats.seal_quest: marks[1 if stats.orb_open or R.C.SEAL in stats.bag else 0]=3
+	return marks
+
 func update_orders():
 	if mode=="trades" and order_owner>=0 and order_owner!=npc:
 		show_page("hud")
@@ -2392,8 +2419,12 @@ func open_trade(tab,_offset=0):
 func trade_controls():
 	track_buttons.clear()
 	trade_actions.clear()
+	var kitchen_access=trade_tab==3 or order_owner==4 or (order_owner==-1 and station_here(T.MILL.size()))
+	var column=0
 	for i in TAB_NAMES.size():
-		var tab=button(TAB_NAMES[i],267+150*i,161,142,open_trade.bind(i,0),false,35)
+		if i==3 and not kitchen_access: continue
+		var tab=button(TAB_NAMES[i],267+150*column,161,142,open_trade.bind(i,0),false,35)
+		column+=1
 		tab.disabled=trade_tab==i
 		if i==4:
 			order_button=tab
@@ -2848,8 +2879,6 @@ func draw_bestiary():
 		txt(R.Book.ZONES[tier].capitalize(),588,y+39,13,DIM)
 		draw_texture(OPEN_LOCK,Vector2(826,y+13),accent)
 		txt(R.Book.NAMES[key],857,y+30,14,accent)
-	txt("Za udział w pokonaniu",278,521,14,DIM,222)
-	txt("przeciwnika  +10 PD",278,542,15,GOLD,222)
 
 var gem_main=-1
 var gem_feed=0
