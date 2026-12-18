@@ -1,0 +1,100 @@
+extends SceneTree
+const Realm=preload("res://scripts/realm.gd")
+const C=Realm.C
+class FailedWrite extends "res://scripts/realm.gd":
+	func save_user(_id,_draft=null): return false
+
+func _initialize():
+	var server=Realm.new()
+	var id=42
+	var key=Crypto.new().generate_random_bytes(24).hex_encode()
+	assert(server.add(id,key,"Lena"))
+	var path=server.users[id].path
+	var old=JSON.parse_string(FileAccess.get_file_as_string(path))
+	for field in ["eggs","support","support_ready"]: old.erase(field)
+	old.stock.resize(79)
+	old.mastered.resize(79)
+	old.stock[40]=1500
+	old.orb_open=1
+	old.orb=75
+	old.orb_xp=32
+	old.quality[30]=87
+	old.ranks[30]=5
+	old.xp=100
+	var file=FileAccess.open(path,FileAccess.WRITE)
+	file.store_string(JSON.stringify(old))
+	file.close()
+	assert(server.add(id,key,"Lena"))
+	var u=server.users[id]
+	assert(u.eggs==[0,0] and u.support==-1 and u.orb_xp==32 and u.stock[40]==1500)
+	var body=preload("res://scripts/motor.gd").new()
+	var wolf=server.mobs[0]
+	body.position=wolf.p+Vector3.BACK
+	u.peace=0.
+	server.action(id,body,"assign_special",1,0)
+	server.action(id,body,"assign_support",0,0)
+	assert(u.special==1 and u.support==-1)
+	u.xp=480
+	server.recalc(u)
+	u.peace=1.
+	server.action(id,body,"assign_support",0,0)
+	assert(u.support==-1)
+	u.peace=0.
+	server.action(id,body,"assign_support",0,0)
+	assert(u.support==0)
+	for k in [79,79,80,81,78]: assert(server.give(u,k))
+	var n=u.bag.size()
+	var failed=FailedWrite.new()
+	failed.users[id]=u
+	var original=u.duplicate(true)
+	failed.inventory(id,"swap",u.bag.find(79),n+13)
+	failed.action(id,body,"support",0,0)
+	assert(u==original)
+
+	server.inventory(id,"swap",u.bag.find(79),n+13)
+	server.inventory(id,"swap",u.bag.find(79),n+14)
+	server.inventory(id,"swap",u.bag.find(78),n+14)
+	assert(u.eggs==[79,0] and u.bag.count(79)==1)
+	server.inventory(id,"swap",u.bag.find(80),n+14)
+	server.inventory(id,"swap",u.bag.find(78),n+11)
+	assert(u.bag.size()==33 and u.eggs==[79,80])
+	assert(server.add(id,key,"Lena"))
+	u=server.users[id]
+	assert(u.eggs==[79,80] and u.support==0 and u.special==1 and u.orb==75 and u.orb_xp==32 and u.quality[33]==87 and u.ranks[33]==5)
+	u.roll=.35
+	u.sp=50.
+	server.hurt(wolf,u,body)
+	server.hurt(wolf,u,body)
+	assert(u.sp==56.)
+	u.bestiary[0]=50
+	assert(server.echo_power(u,79)==9)
+	u.roll=0.
+	u.hp=50
+	server.hurt(wolf,u,body)
+	assert(u.hp==37 and u.sp==70.)
+	server.action(id,body,"support",0,0)
+	assert(u.cd[4]==35. and u.sp==55. and u.aura==6.)
+	server.hurt(wolf,u,body)
+	assert(u.hp==30 and u.sp==55.)
+	server.inventory(id,"swap",u.bag.find(81),46)
+	assert(u.eggs==[81,80] and u.bag.count(79)==2)
+	server.assists[0][id]=server.now
+	server.defeat(0)
+	assert(u.cd[4]==33.)
+	assert(server.add(id,key,"Lena"))
+	u=server.users[id]
+	assert(u.cd[4]>31 and u.eggs==[81,80])
+	u.peace=0.
+	server.action(id,body,"assign_support",1,0)
+	server.action(id,body,"support",0,0)
+	assert(u.support==1 and u.aura==0 and u.cd[4]>31)
+	u.cd[4]=0.
+	u.sp=10.
+	server.action(id,body,"support",0,0)
+	assert(u.sp==45. and u.aura==6.)
+	server.tick(.1,{id:body})
+	assert(is_equal_approx(u.sp,47.2))
+	body.free()
+	DirAccess.remove_absolute(path)
+	print("PASS old save, egg swaps, satchel, lore, dodge, hit, defeat, cooldown, skill costs")
+	quit()

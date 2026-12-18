@@ -86,7 +86,7 @@ var fitting
 var headshot=null
 var portrait_key=-1
 
-const DEFAULTS={"cut":MOUSE_BUTTON_LEFT,"guard":MOUSE_BUTTON_RIGHT,"heavy":KEY_1,"dodge":KEY_Q,"drink":KEY_2,"cycle":KEY_TAB,"stop":KEY_X}
+const DEFAULTS={"cut":MOUSE_BUTTON_LEFT,"guard":MOUSE_BUTTON_RIGHT,"support":KEY_3,"heavy":KEY_1,"dodge":KEY_Q,"drink":KEY_2,"cycle":KEY_TAB,"stop":KEY_X}
 const PANEL_KEYS={"bestiary":KEY_L,"trades":KEY_P}
 var assigning=""
 var key_buttons={}
@@ -254,9 +254,56 @@ func play():
 	root.enter.rpc_id(1,profiles[selected],selected,records.get(selected,[0])[0],auto_enabled)
 	show_page("connecting")
 
+const FILTERS=["Wszystkie","Broń","Wyposażenie","Żywność","Materiały","Narzędzia","Żurawity","Jaja potworów","Zadaniowe","Użytkowe"]
+const SAMPLES=[78,1,2,28,40,61,75,79,26,17]
+var category=0
+var category_buttons=[]
+var bag_view=[]
+var bag_snapshot=[]
+
+func item_category(k):
+	if not k: return 0
+	if k in C.FOOD: return 3
+	var dest=info(k)[1]
+	if dest>=0: return 1 if dest==0 else 2
+	return {-2:4,-4:5,-5:6,-6:7,-3:8}.get(dest,9)
+
+func filter_bag(group):
+	category=group
+	drag=-1
+	first_row=0
+	list_bar.value=0
+	for j in category_buttons.size():
+		category_buttons[j].modulate=Color.WHITE if j==group else Color(.76,.81,.87)
+		category_buttons[j].button_pressed=j==group
+	rebuild_bag()
+
+func rebuild_bag():
+	bag_view.clear()
+	bag_snapshot=stats.bag.duplicate()
+	for i in bag_snapshot.size():
+		if not category or item_category(bag_snapshot[i])==category: bag_view.append(i)
+	configure_list((bag_view.size()+5)/6,4,245,297)
+	list_bar.position.x=1100
+	queue_redraw()
+
+func bag_filters():
+	configure_list(4,4,245,297)
+	for i in FILTERS.size():
+		var tab=button("",625+47*i,161,44,filter_bag.bind(i),false,44)
+		tab.icon=load(C.file(SAMPLES[i],"png"))
+		tab.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		tab.add_theme_constant_override("icon_max_width",36)
+		tab.toggle_mode=true
+		tab.tooltip_text=FILTERS[i]
+		tab.add_theme_stylebox_override("pressed",tab.get_theme_stylebox("hover"))
+		category_buttons.append(tab)
+	filter_bag(0)
+
 var passive_buttons=[]
 var special_buttons=[]
 func show_page(next):
+	category_buttons.clear()
 	passive_buttons.clear()
 	special_buttons.clear()
 	if next!="trades" or mode!="trades":
@@ -347,7 +394,7 @@ func show_page(next):
 			gem_controls()
 		"talk":
 			if npc==5:
-				button("Szlif kryształów",486,424,308,open_gems,true)
+				button("Szlif Żurawitów",486,424,308,open_gems,true)
 				if not stats.seal_quest:
 					button("Pokaż otwarty slot" if stats.orb_open else "Przyjmij • Serce ze śniegu",466,477,348,accept_seal)
 			if npc==1 and stats.chapter>=2:
@@ -397,20 +444,26 @@ func show_page(next):
 				pick.add_theme_font_size_override("font_size",17)
 			button("Wróć",393 if family in [2,3] else 535,565,210,show_page.bind("hud"))
 		"skills":
-			for i in C.SPECIALS.size():
-				var btn=button("",266+378*i,338,370,root.send.bind("assign_special",i),false,57)
-				btn.icon=special_icon(i)
-				btn.add_theme_constant_override("icon_max_width",40)
-				btn.add_theme_font_override("font",ThemeDB.fallback_font)
-				btn.add_theme_font_size_override("font_size",12)
-				special_buttons.append(btn)
+			var row=0
+			for op in C.ACTIVE_GROUPS:
+				var group=C.ACTIVE_GROUPS[op]
+				for i in group.choices.size():
+					var btn=button("",266+378*i,290+63*row,370,root.send.bind(op,i),false,56)
+					btn.set_meta("group_id",op)
+					btn.set_meta("choice",i)
+					btn.icon=active_icon(group.choices[i].icon)
+					btn.add_theme_constant_override("icon_max_width",40)
+					btn.add_theme_font_override("font",ThemeDB.fallback_font)
+					btn.add_theme_font_size_override("font_size",12)
+					special_buttons.append(btn)
+				row+=1
 			refresh_specials()
 			var index=0
 			for item in [17]+C.FOOD.keys():
 				if item in stats.bag:
 					var label=info(item)[0]+(" +%d"%C.FOOD[item] if item in C.FOOD else "")
-					var supply=button(label,285+235*(index%3),425+35*(index/3),225,bind_supply.bind(item),item==quick,32)
-					supply.add_theme_font_size_override("font_size",14)
+					var supply=button(label,262+191*(index%4),438+37*(index/4),188,bind_supply.bind(item),item==quick,32)
+					supply.add_theme_font_size_override("font_size",12)
 					supply.icon=load(C.file(item,"png"))
 					supply.add_theme_constant_override("icon_max_width",24)
 					index+=1
@@ -468,6 +521,7 @@ func show_page(next):
 		button("×",974,99,44,show_page.bind("hud"),false,40).tooltip_text="Zamknij"
 		if from_talk or (next=="trades" and tab_history):
 			button("Wstecz",261,99,110,previous_service,false,40)
+	if next=="bag": bag_filters()
 	if next in ["hero","bag"]:
 		studio(244,164,227,290)
 		fitting.hide()
@@ -632,21 +686,30 @@ func objective():
 func special_icon(i):
 	return preload("res://assets/hud/fervor.svg") if i==C.FERVOR else preload("res://assets/hud/heavy.png")
 
+func active_icon(key):
+	if key=="heavy": return special_icon(0)
+	if not art.has(key): art[key]=load("res://assets/hud/"+key+".svg")
+	return art[key]
+
 func refresh_specials():
-	for i in special_buttons.size():
-		var btn=special_buttons[i]
-		var spec=C.SPECIALS[i]
-		var selected=stats.special==i
+	for btn in special_buttons:
+		var group=C.ACTIVE_GROUPS[btn.get_meta("group_id")]
+		var index=btn.get_meta("choice")
+		var spec=group.choices[index]
+		var binding=shortcut(group.key)
+		var selected=stats[group.field]==index
 		var locked=stats.level<spec.level
 		var busy=stats.peace>0 or stats.lock>0 or stats.focus>=0
-		var state=[selected,locked,busy,shortcut("heavy")]
+		busy=busy or (group.field=="support" and stats.aura>0)
+		var state=[selected,locked,busy,binding]
 		if btn.get_meta("last_state",[])==state: continue
 		btn.set_meta("last_state",state)
+		selected=selected and not locked
 		btn.disabled=selected or locked or busy
-		var status="Na pasku · "+shortcut("heavy") if selected else ("Zablokowane" if locked else ("Po walce" if busy else "Przypisz"))
-		btn.text="%s · poz. %d · %s\n%s · %s s odnowy · %d WYT"%[spec.title,spec.level,status,C.special_description(i),spec.cooldown,spec.cost]
+		var status="Na pasku · "+binding if selected else ("Zablokowane" if locked else ("Po walce" if busy else "Przypisz"))
+		btn.text="%s · poz. %d · %s\n%s · %s s odnowy · %d WYT"%[group.label+" • "+spec.title,spec.level,status,C.skill_description(group,index),spec.cooldown,spec.cost]
 		btn.add_theme_color_override("font_disabled_color",GOLD if selected else DIM)
-		btn.tooltip_text="Obrażenia przerywają przygotowanie. Koszt i odnowienie liczą się od rozpoczęcia." if i==C.FERVOR else "Wspólny czas odnowienia slotu. Zmiana poza walką."
+		btn.tooltip_text="Obrażenia przerywają przygotowanie. Koszt i odnowienie liczą się od rozpoczęcia." if spec.icon=="fervor" else "Wspólny czas odnowienia slotu. Zmiana poza walką."
 
 func bind_supply(item):
 	set_quick(item)
@@ -701,6 +764,9 @@ func guide():
 	return ""
 
 func _process(dt):
+	if mode=="bag" and bag_snapshot!=stats.bag:
+		drag=-1
+		rebuild_bag()
 	if mode=="gems" and gem_seq!=stats.smith_seq: open_gems()
 	if mode=="production": refresh_production()
 	if mode=="skills": refresh_specials()
@@ -794,7 +860,7 @@ func _draw():
 		if mode in ["bag","hero"]: panel(132,83,1016,554,Color("071722f9"))
 		else: panel(245,83,790,554,Color("071722f9"))
 		draw_line(Vector2(340,155),Vector2(940,155),Color("997647"))
-		txt({"production":"Śledzone receptury","gems":"Szlif kryształów","passives":"Umiejętności pasywne","storage":"Magazyn poczty","bestiary":"Bestiariusz","trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":Hex.CELLS[Hex.region(hero)].title,"quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
+		txt({"production":"Śledzone receptury","gems":"Szlif Żurawitów","passives":"Umiejętności pasywne","storage":"Magazyn poczty","bestiary":"Bestiariusz","trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":Hex.CELLS[Hex.region(hero)].title,"quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
 		match mode:
 			"trades": draw_trades()
 			"production": draw_production()
@@ -1233,10 +1299,12 @@ func hud():
 	if s.dead>0: txt("Odrodzenie za "+str(ceili(s.dead)),390,374,29,WHITE,500,true)
 
 func slot(i):
+	if i>stats.ranks.size(): return Vector2(560,288+68*(i-stats.ranks.size()-1))
 	if i==stats.ranks.size(): return Vector2(492,468)
 	if i<stats.bag.size():
-		if stats.bag.size()>30: return Vector2(605+65*(i%7),155+64*(i/7))
-		return Vector2(635+78*(i%6),176+73*(i/6))
+		var row=bag_view.find(i)-first_row*6
+		if row<0 or row>=24: return Vector2(-500,-500)
+		return Vector2(633+78*(row%6),246+77*(row/6))
 	i-=stats.bag.size()
 	if i==11: return Vector2(408,467)
 	if i in [0,2]: return Vector2(248+40*i,467)
@@ -1246,6 +1314,7 @@ func slot(i):
 
 const GHOST=[1,2,9,10,11,12,13,14,15,16,4,78]
 func fits(k,i):
+	if i>stats.ranks.size(): return k in C.EGGS and k not in stats.eggs
 	if i==stats.ranks.size(): return stats.orb_open and k in C.ORBS
 	return i<stats.bag.size() or (k>0 and info(k)[1]==i-stats.bag.size() and stats.level>=info(k)[2])
 
@@ -1256,7 +1325,7 @@ func bonuses(gear,ranks,orb,charge=-1):
 	return {"Miejsca":t.capacity,"Śr. obrażenia":avg,"Zasięg (m)":w[1],"Odstęp (s)":C.interval(gear[0]) if gear[0] else 0.,"Zamach (s)":w[3],"Koszt WYT":w[4],"HP":t.health,"Pancerz":t.armor,"Krytyk (pp.)":t.crit,"Sprint (WYT/s)":-t.sprint,"Blok (%)":t.block}
 
 func index_at(p):
-	for i in (stats.ranks.size()+1):
+	for i in (stats.ranks.size()+(3 if mode=="bag" else 1)):
 		if mode=="hero" and i<stats.bag.size(): continue
 		if Rect2(slot(i),Vector2(62,62)).has_point(p): return i
 	return -1
@@ -1308,13 +1377,33 @@ func food_card(k,x,y,bag=false):
 	if bag: txt("Kliknij, aby zjeść" if meal[0]>0 else "Pełne najedzenie",x+222,y+191,14,WHITE)
 
 func inventory():
-	var all=stats.bag+stats.gear+[stats.orb]
-	for i in (stats.ranks.size()+1):
+	if mode=="bag":
+		txt(FILTERS[category],635,231,17,GOLD)
+		txt("Pas",560,280,14,GOLD,62)
+		draw_line(Vector2(554,353),Vector2(560,353),GOLD,3)
+		if category==5 and bag_view.is_empty():
+			# Profession tools live in the kit. They have no movable bag indices.
+			for j in stats.kit.size():
+				var tool=stats.kit[j]
+				var x=636+230*(j%2)
+				var y=247+91*(j/2)
+				panel(x,y,220,82)
+				icon(tool if tool else 61+j,Vector2(x+6,y+14),50)
+				if not tool: draw_rect(Rect2(x+6,y+14,50,50),Color("0c1d29ad"))
+				txt(T.JOBS[j],x+60,y+32,15,GOLD)
+				txt(info(tool)[0] if tool else "Brak",x+60,y+54,13,WHITE if tool else DIM)
+			txt("Wyposażenie profesji • poza torbą",636,534,14,DIM,450)
+		elif category and bag_view.is_empty(): txt("Brak przedmiotów",636,380,16,DIM,440)
+	var all=stats.bag+stats.gear+[stats.orb]+stats.eggs
+	for i in (stats.ranks.size()+(3 if mode=="bag" else 1)):
 		if mode=="hero" and i<stats.bag.size(): continue
 		var p=slot(i)
+		if p.x<0: continue
 		var k=all[i]
 		panel(p.x,p.y,62,62,Color("162b36"))
-		if i==stats.ranks.size() and not k:
+		if i>stats.ranks.size() and not k:
+			draw_texture_rect(load(C.file(79,"png")),Rect2(p+Vector2(6,6),Vector2(50,50)),false,Color(.8,.87,1.,.34))
+		elif i==stats.ranks.size() and not k:
 			if not stats.orb_open: draw_texture_rect(LOCKED,Rect2(p+Vector2(15,15),Vector2(32,32)),false,GOLD)
 			else:
 				draw_texture_rect(load(C.file(77,"png")),Rect2(p+Vector2(7,7),Vector2(48,48)),false,Color(.7,.82,.95,.32))
@@ -1346,11 +1435,12 @@ func inventory():
 			labels[2]="Broń %s   ·   poziom i sprzęt +%d"%[C.span(weapon,0,stats.quality[stats.bag.size()]),stats.power]
 			labels.append("Pierwszy cios  %s  ·  %.1f DPS"%[C.build_span(weapon,t,stats.quality[stats.bag.size()]),C.dps(weapon,stats.power,stats.quality[stats.bag.size()])+t.rate])
 		labels.append(C.PASSIVES[stats.passive]+("  ·  śr. +%.2f na cios"%t.extra if t.extra else "")+("  ·  −%d pancerza"%t.sacrifice if t.sacrifice else ""))
-		labels.append(info(stats.orb)[0]+"   ·   "+C.gem_text(stats.orb,stats.orb_xp) if stats.orb else "Bez kryształu")
+		labels.append(info(stats.orb)[0]+"   ·   "+C.gem_text(stats.orb,stats.orb_xp) if stats.orb else "Bez Żurawitu")
 		for i in labels.size(): txt(labels[i],558,361+i*24,15,WHITE,457)
 	else: txt(hint_once("equip","Dwuklik zakłada kaftan") if 2 in stats.bag and stats.chapter==1 else "",551,550,14,DIM)
 	var p=get_local_mouse_position()
 	var i=index_at(p)
+	if drag>=all.size(): drag=-1
 	if drag>=0 and all[drag]: icon(all[drag],p-Vector2(26,26),52)
 	elif i>=0 and all[i]:
 		var k=all[i]
@@ -1368,23 +1458,28 @@ func inventory():
 		panel(x,y,380,165+21*changes.size(),Color("051220fc"))
 		icon(k,Vector2(x+9,y+8),52)
 		txt(C.title(k,rank),x+68,y+26,18,color(k),-1,true)
-		var kind="Kryształ" if k in C.ORBS else "Pieczęć" if k==C.SEAL else C.SLOTS[dest] if dest>=0 else ("Żywność" if k in C.FOOD else ("Opatrunek" if k==17 else ("Zadanie" if dest==-3 else "Materiał")))
+		var kind="Narzędzie" if dest==-4 else "Jajo • pas" if k in C.EGGS else "Żurawit" if k in C.ORBS else "Pieczęć" if k==C.SEAL else C.SLOTS[dest] if dest>=0 else ("Żywność" if k in C.FOOD else ("Opatrunek" if k==17 else ("Zadanie" if dest==-3 else "Materiał")))
 		txt(C.TIER[info(k)[3]]+"  •  Poz. %d  •  "%info(k)[2]+kind,x+68,y+49,14,DIM)
-		txt(C.gem_text(k,stats.charges[i] if i<stats.bag.size() else stats.orb_xp) if k in C.ORBS else C.detail(k,rank),x+13,y+79,14)
+		txt(C.gem_text(k,stats.charges[i] if i<stats.bag.size() else stats.orb_xp) if k in C.ORBS else C.detail(k,rank),x+13,y+79,13 if k in C.EGGS else 14)
 		txt("Źródło • "+(sources_for(k) if C.material(k) else info(k)[6]),x+13,y+101,13,DIM)
 		txt("Sprzedaż  %d zł"%C.price(k) if C.price(k) else "Nie na sprzedaż",x+13,y+123,13,GOLD)
+		if k in C.EGGS:
+			var echo=C.EGGS[k]
+			var known=R.Book.level(stats.bestiary[echo[0]])>=6
+			txt("%s • mistrzostwo 6 • %d → %d%s"%[R.Book.NAMES[echo[0]],echo[1],echo[2]," ✓" if known else ""],x+13,y+146,14,GOLD if known else DIM)
 		if k==17 and stats.cd[3]>0: txt("Gotowy za %d s"%ceili(stats.cd[3]),x+13,y+146,13,GOLD)
 		elif k==C.SEAL and stats.orb_open: txt("Slot już otwarty",x+13,y+146,13,GOLD)
 		elif dest==-1: txt("Kliknij, aby użyć",x+13,y+146,13,GOLD)
 		if k in C.ORBS and i<stats.bag.size():
-			txt("Wymaga Pieczęci Białego Kuriera" if not stats.orb_open else "Dwuklik • osadź kryształ",x+13,y+146,14,GOLD)
+			txt("Wymaga Pieczęci Białego Kuriera" if not stats.orb_open else "Dwuklik • osadź Żurawit",x+13,y+146,14,GOLD)
 		if dest>=0 and i<stats.bag.size():
 			txt("Względem • "+(C.title(stats.gear[dest],stats.ranks[stats.bag.size()+dest]) if stats.gear[dest] else "pustego miejsca"),x+13,y+146,14,GOLD)
 		for j in changes.size():
 			txt(changes[j][0],x+13,y+169+j*21,14,Color("7be5b0") if changes[j][1] else Color("ff9283"))
+	elif i>stats.ranks.size(): txt("Pas • dwa różne jaja echa",246,454,15,GOLD,249)
 	elif i==stats.ranks.size():
 		panel(245,471,240,54,Color("051220fc"))
-		txt("Slot kryształu" if stats.orb_open else "Pieczęć Białego Kuriera",246,493,15,GOLD,238)
+		txt("Slot Żurawitu" if stats.orb_open else "Pieczęć Białego Kuriera",246,493,15,GOLD,238)
 		txt("Rzadkie łupy z przeciwników" if stats.orb_open else "Bałwan Śnieżny • Kotlina Szadzi",246,514,13,WHITE,238)
 	elif i>=stats.bag.size(): txt(C.SLOTS[i-stats.bag.size()],490,550,15,GOLD,110)
 
@@ -1403,7 +1498,7 @@ func assign_key(key):
 	key_buttons[key].text="Naciśnij klawisz…"
 
 func _input(e):
-	if mode in ["production","shop","sale","loot","trades","talk","forge","upgrade"] and e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+	if mode in ["bag","production","shop","sale","loot","trades","talk","forge","upgrade"] and e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 		if e.pressed and list_bar and list_bar.visible and not confirm:
 			list_bar.value+=1 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1
 		get_viewport().set_input_as_handled()
@@ -1478,17 +1573,25 @@ func _input(e):
 	if mode=="bag" and e is InputEventMouseButton and e.button_index==1:
 		var i=index_at(e.position)
 		if e.pressed and i>=0:
-			var k=(stats.bag+stats.gear+[stats.orb])[i]
+			var k=(stats.bag+stats.gear+[stats.orb]+stats.eggs)[i]
 			if k and e.double_click:
 				drag=-1
-				if info(k)[1]>=0 or k in C.ORBS:
+				if info(k)[1]>=0 or k in C.ORBS or k in C.EGGS:
 					var dest=stats.bag.find(0) if i>=stats.bag.size() else (stats.ranks.size() if k in C.ORBS else stats.bag.size()+info(k)[1])
+					if k in C.EGGS and i<stats.bag.size():
+						if k in stats.eggs:
+							notify("To echo już działa")
+							return
+						if 0 not in stats.eggs:
+							notify("Przeciągnij na wybrane jajo")
+							return
+						dest=stats.ranks.size()+1+stats.eggs.find(0)
 					if dest<0: notify("Brak miejsca w torbie")
 					else: root.send("swap",i,dest)
 			elif k: drag=i
 		elif not e.pressed:
 			if drag>=0 and drag==i and i<stats.bag.size() and stats.bag[i] and info(stats.bag[i])[1]==-1: root.send("use",i,stats.bag[i])
-			elif drag>=0 and i>=0 and drag!=i and fits((stats.bag+stats.gear+[stats.orb])[drag],i): root.send("swap",drag,i)
+			elif drag>=0 and i>=0 and drag!=i and fits((stats.bag+stats.gear+[stats.orb]+stats.eggs)[drag],i): root.send("swap",drag,i)
 			drag=-1
 	if e is InputEventKey and e.pressed and not e.echo:
 		if confirm:
@@ -1549,9 +1652,9 @@ func accept_seal():
 
 func dialogue():
 	if npc==5:
-		if stats.orb_open: return "Widzę ślad otwartej pieczęci! Nie potrzebujesz drugiej. Przynieś mi też zbędne kryształy z walk, a przeleję ich moc w wybrany okaz."
-		if C.SEAL in stats.bag: return "Masz Pieczęć Białego Kuriera! Kliknij ją w torbie. Otworzy miejsce na magiczny kryształ. Sam kryształ musisz znaleźć w łupach."
-		return "Moje maleństwa pod kloszem? Jeszcze nie gryzą. Duże bałwany czasem skrywają Pieczęć Białego Kuriera. Kliknij ją w torbie, by otworzyć miejsce na magiczny kryształ."
+		if stats.orb_open: return "Widzę ślad otwartej pieczęci! Nie potrzebujesz drugiej. Przynieś mi też zbędne Żurawity z walk, a przeleję ich moc w wybrany okaz."
+		if C.SEAL in stats.bag: return "Masz Pieczęć Białego Kuriera! Kliknij ją w torbie. Otworzy miejsce na magiczny Żurawit. Sam Żurawit musisz znaleźć w łupach."
+		return "Moje maleństwa pod kloszem? Jeszcze nie gryzą. Duże bałwany czasem skrywają Pieczęć Białego Kuriera. Kliknij ją w torbie, by otworzyć miejsce na magiczny Żurawit."
 	if npc==1 and stats.get("dispatch",0)==0 and stats.chapter>=3:
 		return "Za drugim łukiem srebro obrosło sztygara. Górnicy porzucili wózek i uciekli. Za trzecim skręć w prawo. Za meldunek ze skrzyni dam 12 zł."
 	if npc==4: return "Syty szybciej odzyskasz siły po walce. Przy opatrywaniu unikaj ciosów. Upiekę mięso lub dodam zioła do gulaszu. Przynieś dwa krwawniki z łąki na wschód od północnej bramy, a dam ci prowiant."
@@ -1601,13 +1704,15 @@ func buttons():
 	for entry in combat_entries(s):
 		var key=entry[0]
 		if key in ["stop","cycle"]: continue
+		if key=="support" and s.safe: continue
 		if key!="drink" and s.safe and s.practice<=0 and not (s.chapter==1 and npc==3 and not s.trained): continue
 		var label=entry[2]+"   ·   "+shortcut(key)+"   ·   "+entry[3]
+		if key=="support" and s.aura>0: label+=" · pozostaje %d s"%ceili(s.aura)
 		if key=="cut": label+="   ·   "+("Seria aktywna" if s.focus>=0 else ("Autoatak po trafieniu" if auto_enabled else "Autoatak wyłączony"))
 		var cooldown=entry[4]
 		var remaining=minf(1.,s.cd[entry[6]]/cooldown) if cooldown>0 else 0.
 		var amount=count_item(quick) if key=="drink" and quick!=17 else 0
-		options.append([key,entry[1],label,remaining,amount,shortcut(key) if key in ["heavy","drink"] else ""])
+		options.append([key,entry[1],label,remaining,amount,shortcut(key) if key in ["heavy","drink","support"] else ""])
 	for i in options.size():
 		options[i].append(Rect2(640-options.size()*30+60*i,638,54,54))
 	result.append_array(options)
@@ -1627,7 +1732,9 @@ func strips():
 		panel(pos.x,pos.y,size_px,size_px,Color("177568") if chosen else (Color("965c32") if pressed else (Color("386072") if over else INK)))
 		var pad=6 if pressed else (2 if over else 4)
 		var image_key=entry[1]
-		if image_key is String and image_key=="fervor":
+		if entry[0]=="support":
+			draw_texture_rect(active_icon(image_key),rect.grow(-pad),false)
+		elif image_key is String and image_key=="fervor":
 			draw_texture_rect(special_icon(C.FERVOR),rect.grow(-pad),false)
 		elif image_key is String and image_key=="bestiary":
 			portrait(rect.get_center(),size_px*.35,"Wolf")
@@ -1640,6 +1747,8 @@ func strips():
 			draw_rect(Rect2(pos,Vector2(size_px,size_px*clampf(entry[3],0,1))),Color("04091688"))
 			draw_arc(rect.get_center(),size_px*.46,-PI/2,TAU*(1-entry[3])-PI/2,40,GOLD,2,true)
 		if entry[3]>0 and entry[0] in ["drink","heavy"]: txt(str(ceili(stats.cd[3 if entry[0]=="drink" else 1])),pos.x,pos.y+34,17,WHITE,size_px)
+		if entry[0]=="support" and entry[3]>0:
+			txt(str(ceili(stats.aura if stats.aura>0 else stats.cd[4])),pos.x,pos.y+34,17,GOLD if stats.aura>0 else WHITE,size_px)
 		if entry[4]>1:
 			draw_circle(rect.end-Vector2(7,7),12,Color("061827"))
 			txt(entry[4],rect.end.x-19,rect.end.y-2,14,WHITE,24)
@@ -1667,6 +1776,8 @@ func trigger(key):
 		"guard": raising=true
 		"dodge": root.send("skill",2)
 		"heavy": root.send("skill",1)
+		"support":
+			if stats.support>=0: root.send("support")
 		"drink":
 			if quick in stats.bag: root.send("use",stats.bag.find(quick),quick)
 		_: show_page("hud" if mode==key else key)
@@ -2459,8 +2570,12 @@ func combat_entries(s):
 	var k=s.gear[0]
 	if k:
 		rows.append(["cut",k,"Cięcie","Seria 3 ciosów",C.WEAPONS[k][2],C.WEAPONS[k][4],0])
-		var special=C.SPECIALS[s.special]
-		if s.level>=special.level: rows.append(["heavy",special.icon,special.title,C.special_description(s.special),special.cooldown,special.cost,1])
+	for group in C.ACTIVE_GROUPS.values():
+		var index=s[group.field]
+		if index<0 or (group.weapon and not k): continue
+		var spec=group.choices[index]
+		if s.level>=spec.level:
+			rows.append([group.key,spec.icon,spec.title,C.skill_description(group,index),spec.cooldown,spec.cost,group.cd])
 	rows.append(["dodge","dodge","Unik","Unikasz ciosu",2.3,16 if s.pathway==2 else 22,2])
 	if s.gear[2]==9: rows.append(["guard",9,"Blok tarczą","Z przodu −%d%%"%s.reduction,0,6 if s.pathway==1 else 10,-1])
 	if count_item(quick)>0:
@@ -2498,14 +2613,14 @@ func draw_passives():
 		txt("AKTYWNA" if active_slot else "Podgląd",x,442,14,Color("83dfbd") if active_slot else DIM,346)
 
 func draw_skills():
-	var rows=combat_entries(stats).filter(func(row): return row[0]!="heavy")
+	var rows=combat_entries(stats).filter(func(row): return row[0] not in ["heavy","support"])
 	for i in rows.size():
 		var entry=rows[i]
 		var x=266+378*(i%2)
-		var y=162+58*(i/2)
-		panel(x,y,370,54)
-		var rect=Rect2(x+5,y+5,44,44)
-		if entry[1] is int: icon(entry[1],rect.position,44)
+		var y=147+47*(i/2)
+		panel(x,y,370,45)
+		var rect=Rect2(x+5,y+4,37,37)
+		if entry[1] is int: icon(entry[1],rect.position,37)
 		else:
 			if not art.has(entry[1]): art[entry[1]]=load("res://assets/hud/"+entry[1]+".png")
 			draw_texture_rect(art[entry[1]],rect,false)
@@ -2516,11 +2631,11 @@ func draw_skills():
 		if entry[5]: text+=" · %d WYT"%entry[5]
 		if entry[0]=="guard": text+=" + 4/s"
 		txt(text,x+54,y+42,12,WHITE)
-	txt("Przypisz zapas   ·   "+shortcut("drink") if stats.bag.any(func(k): return k==17 or k in C.FOOD) else "Brak zapasów w torbie",260,414,15,GOLD,760)
+	txt("Przypisz zapas   ·   "+shortcut("drink") if stats.bag.any(func(k): return k==17 or k in C.FOOD) else "Brak zapasów w torbie",260,431,15,GOLD,760)
 	var index=0
 	for k in [17]+C.FOOD.keys():
 		if k not in stats.bag: continue
-		if k in C.FOOD and Rect2(285+235*(index%3),425+35*(index/3),225,32).has_point(get_local_mouse_position()):
+		if k in C.FOOD and Rect2(262+191*(index%4),438+37*(index/4),188,32).has_point(get_local_mouse_position()):
 			food_card(k,439,190)
 		index+=1
 
@@ -2664,7 +2779,7 @@ func draw_gems():
 			txt(info(items[idx])[0],x+66,223,16,WHITE)
 			txt(C.gem_text(items[idx],gem_xp(idx)),x+66,247,13,DIM)
 	if gem_main<0:
-		txt("Wybierz kryształ do rozwoju",268,315,18,GOLD,744)
+		txt("Wybierz Żurawit do rozwoju",268,315,18,GOLD,744)
 		return
 	var xp=gem_xp(gem_main)
 	var total=xp

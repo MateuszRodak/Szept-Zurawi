@@ -138,6 +138,31 @@ func customize(value):
 					copy.albedo_color.a=0.
 				mesh.set_surface_override_material(i,copy)
 
+var aura_ring: MeshInstance3D
+func show_support(remaining):
+	if not remaining:
+		if aura_ring: aura_ring.hide()
+		return
+	if not aura_ring:
+		aura_ring=MeshInstance3D.new()
+		aura_ring.mesh=TorusMesh.new()
+		aura_ring.mesh.inner_radius=.52
+		aura_ring.mesh.outer_radius=.56
+		aura_ring.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mat=StandardMaterial3D.new()
+		mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		aura_ring.material_override=mat
+		add_child(aura_ring)
+	aura_ring.show()
+	var t=absf(remaining)
+	var bloom=clampf((t-5.3)/.7,0.,1.)
+	aura_ring.position.y=.12+1.35*(bloom if remaining<0 else sin(PI*bloom))
+	aura_ring.scale=Vector3.ONE*(1.-.45*bloom+.055*sin(6*t))
+	var tint=Color("89caff") if remaining<0 else Color("65ffbd")
+	tint.a=minf(1.,t)*(.35+.6*bloom)
+	aura_ring.material_override.albedo_color=tint
+
 var flare: OmniLight3D
 func _process(delta):
 	if goal.size()<15: return
@@ -170,6 +195,8 @@ func _process(delta):
 	sword.visible=not working and not healing and weapon_id!=0
 	shield.visible=goal[12]==9 and not healing and not working
 	var action=goal[5]
+	var aura=goal[18] if goal.size()>18 else 0.
+	show_support(aura)
 	if action==4 and not flare:
 		flare=OmniLight3D.new()
 		flare.light_color=Color("ffac4a")
@@ -205,6 +232,10 @@ func _process(delta):
 	elif healing: animate("Bandage",1.-goal[16]/2.5)
 	elif goal[3]: animate("Jump" if travel.y>0 else "Fall",.5)
 	elif landing>0: animate("Land",1.-landing/.23)
+	elif absf(aura)>5.4 and speed<.2:
+		var pulse=sin(PI*(6.-absf(aura))/.6)
+		if weapon_id==Gear.LONG_AXE: animate("AxeSmash",(.32 if aura<0 else .19)*pulse)
+		else: animate("Guard" if aura<0 else "Draw",.5*pulse if aura<0 else 1.-.6*pulse)
 	elif speed>.2:
 		var key="Sprint" if speed>5 else ("Run" if speed>3 else "Walk")
 		if abs(travel.x)>abs(travel.z): key="Left" if travel.x>0 else "Right"

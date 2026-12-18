@@ -122,3 +122,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 - Naturalna regeneracja zużywa 1 punkt najedzenia na każde 10% maksymalnego HP faktycznie odzyskane.
 - Witosz przeniósł się pod wieżę. Przyjmuje zlecenia szlifowania i opowiada o pieczęci odblokowującej pusty slot. Kryształy wyposażenia wypadają z przeciwników.
 - Poznanie specjalnych umiejętności stylów wymaga walki z przeciwnikiem, który skorzystał z danej zdolności. Jedno losowanie na pokonanie, 1% szansy i gwarancja najpóźniej przy 175. próbie.
+
+18.12.2026 • Filtry i przewijanie ekwipunku, Żurawity oraz dwie kieszenie na jaja echa. Na poziomie 2 można wybrać ciężki atak lub Zapał bojowy. Na poziomie 4 dochodzi Kamienny płaszcz albo Drugi oddech pod klawiszem 3. Dolina przygotowuje teren w tle i włącza obiekty partiami.

@@ -1,0 +1,42 @@
+"""Belt relics. Rendered only as inventory icons."""
+from pathlib import Path
+exec((Path(__file__).parent/'galleries.py').read_text().split('\nstart()')[0])
+for i,(shell,trim,inlay) in enumerate([('293753','e7bf74','9cfff5'),('7e2b28','f2ad52','fff4c9'),('1678a1','bcdeff','f5feff')]):
+    start()
+    name='Echo'+str(79+i)
+    def radius(t): return .79*sin(t)*(1-.18*cos(t))
+    rings=[(cos(t),radius(t),radius(t)) for t in (pi*j/30 for j in range(29,0,-1))]
+    loft((0,0,0),rings,shell,36)
+    for z in (-.68,-.54,.59):
+        r=radius(math.acos(z))
+        loft((0,0,z),[(-.052,r,r),(-.012,r+.055,r+.055),(.03,r+.039,r+.039)],trim,36)
+    for n in range(10):
+        a=n*pi/5
+        for sign in (-1,1):
+            beam((.57*cos(a),.57*sin(a),.67),(.36*cos(a+sign*.26),.36*sin(a+sign*.26),.91),.046,.046,trim)
+    # Fang chevrons, three claw marks and rime star.
+    def stroke(x,z,u,v):
+        beam((x,-.82,z),(u,-.82,v),.087,.069,inlay)
+    if i==0:
+        for h in (.06,.37):
+            for d in (-1,1): stroke(.36*d,h,0,h-.36)
+    elif i==1:
+        for d in (-.25,0,.25): stroke(d+.12,.34-abs(d)*.5,d-.12,-.36+abs(d)*.4)
+    else:
+        for j in range(6):
+            a=j*pi/3
+            stroke(0,0,.42*sin(a),.42*cos(a))
+            for d in (-1,1): stroke(.26*sin(a),.26*cos(a),.39*sin(a+d*.31),.39*cos(a+d*.31))
+    export(name)
+    s=b.context.scene
+    s.render.engine='CYCLES';s.cycles.samples=10;s.render.film_transparent=True
+    s.world=b.data.worlds.new('Frost');s.world.color=(.5,.57,.72)
+    b.ops.object.light_add(type='SUN',rotation=(.72,-.51,0))
+    b.context.object.data.energy=4
+    b.ops.object.camera_add(location=(0,-6,.62))
+    cam=b.context.object;s.camera=cam
+    cam.rotation_euler=(-cam.location).to_track_quat('-Z','Y').to_euler()
+    cam.data.type='ORTHO';cam.data.ortho_scale=2.24
+    s.render.resolution_x=s.render.resolution_y=160
+    s.render.filepath=str(root/'game/assets/items'/(name+'.png'))
+    b.ops.render.render(write_still=True)

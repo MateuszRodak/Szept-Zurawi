@@ -2,7 +2,7 @@ extends "res://scripts/trades.gd"
 const NPC = ["Elder","Smith","Trader","Scout","Healer","SnowKeeper"]
 const PEOPLE = ["Mirost • Starszy","Ruta • Kowalka","Iwo • Kupiec","Żelis • Strażnik","Malwa • Uzdrowicielka","Witosz • Czarodziej Szadzi"]
 const POS = [Vector3(1,0,1),Vector3(-5,0,-8),Vector3(5,0,-1),Vector3(2,0,-12),Vector3(-5,0,2),Vector3(19,1,121)]
-const TEXT=["Twoja sakwa nosi znak poczty. Żurawie zniknęły, a ich ostatni list wrócił do nas. Idź na północ za łuk.","Znak na klamrze? Gobliny przemykają z naszą pocztą na południe. Dobierz broń do rytmu swoich kroków.","Kupię znaleziska z traktu. Wybierz towar w torbie, sprawdź cenę i dopiero wtedy potwierdź.","Wilk skacze na wprost. Zejdź mu z drogi. Strażnicy na północy opuszczają gardę przed zamachem.","Przynieś dwa krwawniki spod północnej kapliczki. W zamian przygotuję posiłek na drogę.","Każdy kryształ pamięta swój blask. Mogę przenieść go do drugiego kamienia."]
+const TEXT=["Twoja sakwa nosi znak poczty. Żurawie zniknęły, a ich ostatni list wrócił do nas. Idź na północ za łuk.","Znak na klamrze? Gobliny przemykają z naszą pocztą na południe. Dobierz broń do rytmu swoich kroków.","Kupię znaleziska z traktu. Wybierz towar w torbie, sprawdź cenę i dopiero wtedy potwierdź.","Wilk skacze na wprost. Zejdź mu z drogi. Strażnicy na północy opuszczają gardę przed zamachem.","Przynieś dwa krwawniki spod północnej kapliczki. W zamian przygotuję posiłek na drogę.","Każdy Żurawit pamięta swój blask. Mogę przenieść go do drugiego kamienia."]
 const FOES = Book.SPECIES
 const NAMES = ["Wilk mgielny","Goblin tarniny","Strażnik ruin","Sztygar Pustej Zmiany","Niedźwiedź srebrnogrzywy","Bałwan Śnieżny","Niedźwiedź śnieżny","Szkielet tarczownik","Szkielet włócznik"]
 const HP=[145,210,320,350,285,265,365,335,285]
@@ -127,7 +127,7 @@ func action(id,body,op,a,b,from_queue=false):
 		recalc(draft)
 		if save_user(id,draft):
 			u.merge(draft,true)
-			note(id,"Kryształ • +%d PD"%(total-xp))
+			note(id,"Żurawit • +%d PD"%(total-xp))
 		return
 	if op=="assign_passive":
 		if u.level<C.PASSIVE_LEVEL or a<0 or a>=C.PASSIVES.size() or a==u.passive: return
@@ -137,12 +137,26 @@ func action(id,body,op,a,b,from_queue=false):
 		recalc(draft)
 		if save_user(id,draft): u.merge(draft,true)
 		return
-	if op=="assign_special":
-		if a<0 or a>=C.SPECIALS.size() or u.level<C.SPECIALS[a].level or a==u.special: return
+	if op in C.ACTIVE_GROUPS:
+		var group=C.ACTIVE_GROUPS[op]
+		if a<0 or a>=group.choices.size() or u.level<group.choices[a].level or a==u[group.field]: return
 		if u.peace>0 or u.lock>0 or u.focus>=0 or u.attack or u.queued>=0: return
+		if group.field=="support" and u.aura>0: return
 		var draft=u.duplicate()
-		draft.special=a
-		if save_user(id,draft): u.special=a
+		draft[group.field]=a
+		if save_user(id,draft): u[group.field]=a
+		return
+	if op=="support":
+		if u.support<0 or u.cd[4]>0 or u.lock>0 or u.broken>0 or u.aura>0 or u.bandage>0 or u.task: return
+		var ability=C.SUPPORT[u.support]
+		if u.level<ability.level or u.sp<ability.cost or routes.safe(body.position): return
+		var draft=u.duplicate(true)
+		draft.sp-=ability.cost
+		if u.support==1: draft.sp=minf(100,draft.sp+ability.bonus)
+		draft.aura=float(ability.duration)
+		draft.cd[4]=ability.cooldown
+		draft.support_ready=Time.get_unix_time_from_system()+ability.cooldown
+		if save_user(id,draft): u.merge(draft,true)
 		return
 	if op=="stop_mining":
 		if u.task and u.task.job==0 and u.task.node==a: stop_work(id)
@@ -222,7 +236,9 @@ func action(id,body,op,a,b,from_queue=false):
 		if a!=2 or u.focus<0 or u.pose!=1 or u.sp<(16 if u.pathway==2 else 22): return
 		u.attack={}
 		u.chain=0.
-	if a==2: u.queued=-1
+	if a==2:
+		u.queued=-1
+		u.evaded=false
 	var special=C.SPECIALS[u.special]
 	if a==1 and u.special==C.FERVOR and (body.jump or body.command.length_squared()>.0001 or (body.is_inside_tree() and not body.is_on_floor())): return
 	if a==1 and (u.level<special.level or u.fervor>0): return
@@ -339,6 +355,11 @@ func strike(id,body):
 	events.append([id,"",target,dmg,crit])
 	if m.hp==0: defeat(target)
 
+func echo_power(u,item):
+	if item not in u.eggs: return 0
+	var spec=C.EGGS[item]
+	return spec[2] if Book.level(u.bestiary[spec[0]])>=6 else spec[1]
+
 func defeat(i):
 	var m=mobs[i]
 	var ai=senses[i]
@@ -363,6 +384,11 @@ func defeat(i):
 		if not users.has(id) or now-assists[i][id]>12.: continue
 		var xp=[25,40,65,85,54,55,78,78,76][k]
 		var gold=[0,randi_range(2,6) if randf()<.65 else 0,randi_range(4,9),randi_range(6,10),0,0,0,randi_range(4,9),randi_range(4,9)][k]
+		var participant=users[id]
+		var refund=echo_power(participant,81)
+		if refund and participant.cd[4]>0:
+			participant.cd[4]=maxf(participant.aura,participant.cd[4]-refund)
+			participant.support_ready=Time.get_unix_time_from_system()+participant.cd[4]
 		count_hunt(users[id],k)
 		gain(id,xp,gold)
 		note(id,"+%d PD"%xp+("   •   +%d zł"%gold if gold else ""))
@@ -405,8 +431,8 @@ func tick(dt,actors):
 		if u.practice>0:
 			u.practice=maxf(0,u.practice-dt)
 			if u.practice<=0: note(id,"Żelis • Spróbuj ponownie. Unik na złoty sygnał.")
-		for field in ["slow","fervor","lock","chain","roll","flash","dead","rest","broken","stance"]: u[field]=maxf(0,u[field]-dt)
-		for j in 4: u.cd[j]=maxf(0,u.cd[j]-dt)
+		for field in ["aura","claw","slow","fervor","lock","chain","roll","flash","dead","rest","broken","stance"]: u[field]=maxf(0,u[field]-dt)
+		for j in u.cd.size(): u.cd[j]=maxf(0,u.cd[j]-dt)
 		while u.loot.size() and u.loot[0][4]<=now: u.loot.pop_front()
 		if u.hp<=0:
 			stop_series(u)
@@ -440,7 +466,7 @@ func tick(dt,actors):
 		elif body.sprint and body.command.length()>.1:
 			u.sp-=dt*u.sprint_cost
 			u.rest=.35
-		elif u.rest<=0: u.sp+=dt*11
+		elif u.rest<=0: u.sp+=dt*(22 if u.aura>0 and u.support==1 else 11)
 		u.sp=clampf(u.sp,0,100)
 	var awake={}
 	for actor in actors.values():
@@ -480,7 +506,11 @@ func hurt(m,victim,body):
 	var v=body.position-m.p
 	var zone=m.zone if m.move_id>=0 else [Threat.outline([0,2,4,9,12,15,12,18,20][m.kind],Vector2(m.p.x,m.p.z),m.yaw)]
 	if victim.hp<=0 or routes.safe(body.position) or not Threat.inside(zone,body.position) or not routes.clear(m.p,body.position): return
-	if victim.roll>.075: return
+	if victim.roll>.075:
+		if not victim.evaded:
+			victim.sp=minf(100,victim.sp+echo_power(victim,79))
+			victim.evaded=true
+		return
 	var damage=POWER[m.kind]
 	if m.move_id>=0 and Threat.TIER[m.move_id]==2: damage=roundi(damage*1.35)
 	if victim.gear[2]==9 and victim.block and facing(body.facing,-v,.35):
@@ -497,10 +527,16 @@ func hurt(m,victim,body):
 	if victim.task: stop_work(users.find_key(victim))
 	victim.peace=5.
 	victim.bandage=0.
-	victim.hp=maxi(0,victim.hp-maxi(1,damage-victim.armor))
+	damage=maxi(1,damage-victim.armor)
+	if victim.aura>0 and victim.support==0: damage=maxi(1,roundi(damage*(100-C.SUPPORT[0].bonus)/100.))
+	victim.hp=maxi(0,victim.hp-damage)
+	if victim.hp>0 and victim.hp*2<victim.maxhp and victim.claw<=0 and 80 in victim.eggs:
+		victim.sp=minf(100,victim.sp+echo_power(victim,80))
+		victim.claw=12.
 	victim.flash=.2
 	if victim.hp==0:
 		stop_series(victim)
+		victim.aura=0.
 		victim.dead=4.
 		victim.attack={}
 		victim.pose=0

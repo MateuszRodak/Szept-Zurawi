@@ -128,6 +128,17 @@ func join(id):
 		realm.users[id].kit[3]=64
 		realm.senses[0].timer=8.
 		realm.mobs[0].hp=1
+	elif testing and "--echo-belt" in args:
+		body.position=Vector3(26,.2,-24)
+		var user=realm.users[id]
+		user.xp=1800
+		user.kit=[61,67,0,0,65]
+		user.chapter=4
+		user.peace=0.
+		realm.recalc(user)
+		for k in [75,1,2,18,14,26,17]: realm.give(user,k)
+		realm.give(user,1,user.bag.count(0)-4)
+		for k in [79,80,81]: realm.give(user,k)
 	elif testing and "--satchel" in args:
 		var user=realm.users[id]
 		user.xp=480
@@ -430,7 +441,7 @@ func _physics_process(delta):
 				actors[id].position=before
 			states[id] = actors[id].state()
 			var u=realm.users[id]
-			states[id].append_array([u.title,u.pose,u.combo,u.block,u.dead,u.flash,u.gear[0],u.lock,u.gear[2],u.attack.get("wind",0.),PackedByteArray(u.gear),u.look,u.bandage,[] if not u.task else [u.task.job,u.task.tool,(realm.now-u.task.start)/u.task.duration,u.task.point,u.task.serial,u.task.item,u.task.duration]])
+			states[id].append_array([u.title,u.pose,u.combo,u.block,u.dead,u.flash,u.gear[0],u.lock,u.gear[2],u.attack.get("wind",0.),PackedByteArray(u.gear),u.look,u.bandage,[] if not u.task else [u.task.job,u.task.tool,(realm.now-u.task.start)/u.task.duration,u.task.point,u.task.serial,u.task.item,u.task.duration],u.aura*(-1 if u.support==0 else 1)])
 		if clock%3==0 and not states.is_empty():
 			for id in actors:
 				var data=realm.users[id].duplicate()
@@ -855,6 +866,53 @@ func gallery():
 		await get_tree().create_timer(.4).timeout
 		print("RETURN ",hud.mode," ",hud.online)
 		get_tree().quit(0 if hud.mode=="home" and hud.online else 1)
+		return
+	if "--echo-belt" in args:
+		hud.play()
+		await get_tree().create_timer(1.).timeout
+		hud.show_page("bag")
+		var zoom=view.zoom
+		var wheel=InputEventMouseButton.new()
+		wheel.button_index=MOUSE_BUTTON_WHEEL_DOWN
+		wheel.pressed=true
+		get_viewport().push_input(wheel,true)
+		await get_tree().process_frame
+		assert(hud.first_row==1 and view.zoom==zoom)
+		assert(hud.index_at(hud.slot(27)+Vector2.ONE*15.)==27)
+		await pointer_press(hud.category_buttons[7])
+		assert(hud.bag_view.size()==3)
+		var event=InputEventMouseButton.new()
+		event.button_index=1
+		event.pressed=true
+		event.double_click=true
+		for k in [79,80]:
+			event.position=hud.slot(hud.stats.bag.find(k))+Vector2.ONE*30.
+			hud._input(event)
+			await get_tree().create_timer(.3).timeout
+		assert(hud.stats.eggs==[79,80])
+		await pointer_press(hud.category_buttons[0])
+		await photo("echo_belt")
+		await pointer_press(hud.category_buttons[5])
+		await photo("echo_tools")
+		await pointer_press(hud.category_buttons[1])
+		assert(hud.bag_view.all(func(i): return hud.stats.bag[i] in Realm.C.WEAPONS))
+		assert(hud.bag_view.size()==hud.stats.bag.count(1))
+		await pointer_press(hud.category_buttons[6])
+		assert(hud.bag_view.size()==1 and hud.stats.bag[hud.bag_view[0]]==75)
+		hud.show_page("skills")
+		await pointer_press(hud.special_buttons[3])
+		await photo("echo_skills")
+		assert(hud.stats.support==1)
+		assert(hud.combat_entries(hud.stats).any(func(entry): return entry[0]=="support"))
+		hud.show_page("hud")
+		var hotkey=InputEventKey.new()
+		hotkey.keycode=KEY_3
+		hotkey.pressed=true
+		hud._input(hotkey)
+		await photo("echo_aura")
+		assert(hud.stats.aura>4 and hud.stats.cd[4]>33)
+		print("PASS wheel, filtered pockets, tools, support selection and hotkey")
+		get_tree().quit()
 		return
 	if "--satchel" in args:
 		hud.play()

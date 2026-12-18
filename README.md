@@ -14,7 +14,7 @@ W katalogu ~/MMORPG uruchom ./run_server.sh i poczekaj na READY. W osobnym termi
 ## Dolina Mgieł • 0.4
 Uruchom skrót Szept Żurawi na pulpicie. Każdy klient wybiera własną postać. Podejdź do Mirosta na placu i wciśnij E. J pokazuje etap wyprawy, M mapę.
 
-- Obracaj się w stronę celu. Tab wybiera przeciwnika. LPM wykonuje zamach, PPM osłania od przodu wyłącznie z założoną tarczą, Q wykonuje unik. Od poziomu 2 klawisz 1 uruchamia ciężki atak. Od poziomu 3 w zakładce Umiejętności (K) możesz poza walką zamienić go na Zapał bojowy. Slot zachowuje skrót i pozostały czas odnowienia. Pod 2 jest wybrany zapas.
+- Obracaj się w stronę celu. Tab wybiera przeciwnika. LPM wykonuje zamach, PPM osłania od przodu wyłącznie z założoną tarczą, Q wykonuje unik. Od poziomu 2 klawisz 1 uruchamia ciężki atak. Od poziomu 2 w zakładce Umiejętności (K) możesz poza walką zamienić go na Zapał bojowy. Slot zachowuje skrót i pozostały czas odnowienia. Pod 2 jest wybrany zapas. Od poziomu 4 wybierz w K drugą umiejętność aktywną pod klawisz 3. Kamienny płaszcz kosztuje 15 WYT i ogranicza otrzymywane obrażenia o 45% przez 6 s. Drugi oddech przywraca 35 WYT i podwaja naturalną regenerację wytrzymałości przez 6 s. Oba wybory mają wspólną odnowę 35 s.
 - F otwiera okno pobliskich łupów. Kliknij konkretną pozycję lub zbierz wszystko przez R. Sakiewki znikają po dwóch minutach.
 - I otwiera torbę. Dwuklik zakłada wyposażenie lub zużywa przedmiot. C pokazuje statystyki. U kupca zaznacz towar i potwierdź sprzedaż klawiszem Enter.
 - Enter otwiera czat. Alt udostępnia kursor. Otwarcie panelu nie zatrzymuje walki.
@@ -95,14 +95,24 @@ Po ukończeniu początkowych zleceń danego NPC pojawia się kolejne. Ruta, Iwo 
 
 Jakość egzemplarza broni wynosi od −100% do +100%. Oba końce bazowego zakresu obrażeń są mnożone przez 1 + 0,0015 × jakość i zaokrąglane do liczb całkowitych. Dopiero potem gra dodaje premie. W warsztacie i sklepie przed powstaniem egzemplarza widać wartości bazowe. Ulepszanie zachowuje jakość przedmiotu głównego.
 
-### Umiejętności pasywne i kryształy
+### Umiejętności pasywne i Żurawity
 
 Od poziomu 4 w zakładce Umiejętności (K) otwórz Pasywne. Jeden wybór można zmieniać lub wyłączać za darmo poza walką. Potęga witalności daje 1% maksymalnego HP jako bazowy DPS. Ofensywne poświęcenie zamienia 20% pancerza (zaokrąglenie do najbliższego punktu, minimum jeden przy dodatnim pancerzu) na 1,45 DPS za punkt. Premia do trafienia to DPS razy odstęp ataków broni. Ułamek określa szansę na dodatkowy punkt. Krytyk, Zapał bojowy i mistrzostwo działają dalej na wynik.
 
-Witosz mieszka pod wieżą magów w zimowej krainie. W zadaniu „Serce ze śniegu” opowie o Pieczęci Białego Kuriera. Bałwan Śnieżny ma 0,5% szansy na pozostawienie pieczęci. Kliknięcie jej w torbie odblokowuje jeden pusty slot. Dwuklik lub przeciągnięcie wymienia kryształ. U Witosza można poświęcić zapasowe kryształy na rozwój wybranego egzemplarza.
+Witosz mieszka pod wieżą magów w zimowej krainie. W zadaniu „Serce ze śniegu” opowie o Pieczęci Białego Kuriera. Bałwan Śnieżny ma 0,5% szansy na pozostawienie pieczęci. Kliknięcie jej w torbie odblokowuje jeden pusty slot. Dwuklik lub przeciągnięcie wymienia Żurawit. U Witosza można poświęcić zapasowe Żurawity na rozwój wybranego egzemplarza.
 
-Kryształy wyposażenia można zdobyć wyłącznie w łupach. Witalność wypada z niedźwiedzi i bałwanów, Ochrona ze strażników ruin, tarczowników i sztygara, a Precyzja z goblinów i włóczników.
+Żurawity można zdobyć wyłącznie w łupach. Witalność wypada z niedźwiedzi i bałwanów, Ochrona ze strażników ruin, tarczowników i sztygara, a Precyzja z goblinów i włóczników.
 
 Przez 2 sekundy przygotowania Zapału bojowego stój w miejscu. Ruch, skok, unik, atak i otrzymanie obrażeń przerywają przygotowanie. Możesz obracać kamerę. Naturalne odzyskanie 10% maksymalnych HP kosztuje 1 punkt najedzenia.
 
 W bestiariuszu ataki stworzeń są nadal odkrywane przez poziomy mistrzostwa. Umiejętności stylów mają po 1% szansy na odkrycie za pokonanie wroga, który wykorzystał daną zdolność. Najpóźniej przy 175. takim zwycięstwie poznasz ją na stałe.
+
+### Ekwipunek i jaja echa
+
+W ekwipunku (I) wybierz ikonę kategorii. Pierwsza pokazuje całą torbę. Przewijaj kółkiem lub suwakiem. Licznik uwzględnia wszystkie zajęte miejsca. Narzędzia profesji pozostają w swoim zestawie.
+
+Dwa uchwyty przy pasie mieszczą różne jaja echa. Dwuklik zakłada lub zdejmuje jajo. Przeciągnij nowe jajo na wybrany uchwyt, aby je wymienić. Zmiana pasa nie zwalnia uchwytów. Przy mistrzostwie 6 odpowiedniej rodziny efekt rośnie.
+
+- Wilk (1,8%) zwraca 6 lub 9 WYT za uniknięty cios, raz na przewrót.
+- Niedźwiedź (2,6%, śnieżny 3,5%) zwraca 14 lub 21 WYT po trafieniu pozostawiającym mniej niż połowę HP, raz na 12 s.
+- Szadź z bałwanów (2,8%) skraca odnowę drugiej grupy o 2 lub 3 s za udział w pokonaniu przeciwnika. Efekt nie skraca czasu działania umiejętności.

@@ -2,7 +2,7 @@ extends RefCounted
 const C=preload("res://scripts/catalog.gd")
 const Forge=preload("res://scripts/forge.gd")
 const Book=preload("res://scripts/bestiary.gd")
-const SAVE_FIELDS=["seal_quest","style_lore","charges","orb_xp","passive","orb_open","orb","special","special_ready","fervor_end","species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","orders","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
+const SAVE_FIELDS=["eggs","support","support_ready","seal_quest","style_lore","charges","orb_xp","passive","orb_open","orb","special","special_ready","fervor_end","species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","orders","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
 var users={}
 var events=[]
 var persistent=true
@@ -20,7 +20,7 @@ func note(id,msg):
 
 func add(id,key,title):
 	var path="user://hero-"+key.sha256_text()+".json"
-	var u={"seal_quest":0,"style_lore":{},"passive":0,"orb_open":0,"orb":0,"special":0,"special_ready":0.,"fervor_end":0.,"slow":0.,"fervor":0.,"stock":[],"stock_seq":0,"bestiary":Book.empty(),"dispatch":0,"skills":[0,0,0,0,0],"kit":[0,0,0,0,0],"orders":[0,0,0,0,0],"task":{},"locks":0,"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[0,0,0,0,0,0],"chapter":0,"cd":[0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
+	var u={"eggs":[0,0],"support":-1,"support_ready":0.,"aura":0.,"claw":0.,"evaded":false,"seal_quest":0,"style_lore":{},"passive":0,"orb_open":0,"orb":0,"special":0,"special_ready":0.,"fervor_end":0.,"slow":0.,"fervor":0.,"stock":[],"stock_seq":0,"bestiary":Book.empty(),"dispatch":0,"skills":[0,0,0,0,0],"kit":[0,0,0,0,0],"orders":[0,0,0,0,0],"task":{},"locks":0,"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[0,0,0,0,0,0],"chapter":0,"cd":[0.,0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
 	for field in ["bag","qty","gear"]:
 		u[field].resize(C.SLOTS.size() if field=="gear" else 30)
 		u[field].fill(0)
@@ -62,6 +62,7 @@ func add(id,key,title):
 		for field in SAVE_FIELDS:
 			if not saved.has(field): continue
 			if field in ["requests","goals","payouts","tallies","tickets","skills","kit","orders"] and (not saved[field] is Array or saved[field].size()!=5): return false
+			if field=="eggs" and (not saved.eggs is Array or saved.eggs.size()!=2): return false
 			if field=="style_lore":
 				if not saved.style_lore is Dictionary: return false
 				for key_id in saved.style_lore:
@@ -98,7 +99,7 @@ func add(id,key,title):
 			elif u[field] is Array:
 				for i in mini(u[field].size(),saved[field].size()):
 					u[field][i]=int(saved[field][i])
-			elif field in ["special_ready","fervor_end","satiety","ready_at","harvest"]: u[field]=float(saved[field])
+			elif field in ["support_ready","special_ready","fervor_end","satiety","ready_at","harvest"]: u[field]=float(saved[field])
 			else: u[field]=str(saved[field]) if field=="title" else int(saved[field])
 		if not saved.has("hex_map"): migrate_surveys(u)
 		if not saved.has("chapter"):
@@ -166,12 +167,16 @@ func add(id,key,title):
 		if u.charges[j]<0 or u.charges[j]>C.GEM_XP.back() or (u.charges[j] and u.bag[j] not in C.ORBS): return false
 	if u.orb_open not in [0,1] or (u.orb and (not u.orb_open or u.orb not in C.ORBS)): return false
 	if u.passive<0 or u.passive>=C.PASSIVES.size() or (u.passive and C.level(u.xp)<C.PASSIVE_LEVEL): return false
+	for egg in u.eggs:
+		if egg and (egg not in C.EGGS or u.eggs.count(egg)>1): return false
 	users[id]=u
 	recalc(u)
 	if not resumed: u.hp=u.maxhp
 	elif u.hp<=0: u.dead=4.
 	if u.special<0 or u.special>=C.SPECIALS.size() or u.level<C.SPECIALS[u.special].level: u.special=0
 	var stamp=Time.get_unix_time_from_system()
+	if u.support not in range(C.SUPPORT.size()) or u.level<C.SUPPORT[u.support].level: u.support=-1
+	u.cd[4]=maxf(0,u.support_ready-stamp)
 	u.cd[1]=maxf(0,u.special_ready-stamp)
 	u.fervor=maxf(0,u.fervor_end-stamp)
 	u.cd[3]=maxf(0,u.ready_at-Time.get_unix_time_from_system())
@@ -385,7 +390,21 @@ func inventory(id,op,a,b):
 		recalc(draft)
 		if save_user(id,draft):
 			u.merge(draft,true)
-			note(id,("Serce ze śniegu • Ukończono • " if draft.seal_quest==2 else "")+"Odblokowano miejsce na kryształ")
+			note(id,("Serce ze śniegu • Ukończono • " if draft.seal_quest==2 else "")+"Odblokowano miejsce na Żurawit")
+		return
+	if op=="swap" and maxi(a,b)>=n+13:
+		var pocket=maxi(a,b)-n-13
+		var slot=mini(a,b)
+		if pocket>=u.eggs.size() or slot<0 or slot>=n or u.lock>0 or u.block: return
+		var item=u.bag[slot]
+		if item and (item not in C.EGGS or item in u.eggs or u.qty[slot]!=1): return
+		if not item and not u.eggs[pocket]: return
+		var draft=u.duplicate(true)
+		draft.bag[slot]=u.eggs[pocket]
+		draft.qty[slot]=int(draft.bag[slot]!=0)
+		draft.eggs[pocket]=item
+		draft.smith_seq+=1
+		if save_user(id,draft): u.merge(draft,true)
 		return
 	if op=="swap" and n+12 in [a,b]:
 		var slot=b if a==n+12 else a

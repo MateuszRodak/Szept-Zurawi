@@ -6,7 +6,7 @@ const R=68.
 const H=R*sqrt(3.)*.5
 # Append only: stable indices are used by gates, actor homes and local maps.
 const CELLS=[
-	{"axial":Vector2i.ZERO,"title":"Dolina Mgieł","color":Color("315947"),"assets":["DriftFrame","Fir","Alder","Birch","Sunleaf","Lodge","Fern","Shrine","Schist","Stone"]},
+	{"axial":Vector2i.ZERO,"title":"Dolina Mgieł","color":Color("315947"),"assets":["Wings","SealGate","Rootstock","MailChest","Arch","AnvilBlock","ArmourersTable","RutaHearth","FruitExchange","Apothecary","items/i38","items/i46","items/i47","items/i48","items/i72","items/i73","items/i74","items/i75","items/i76","items/i77","items/i80","items/i81","items/i82","DriftFrame","Fir","Alder","Birch","Sunleaf","Lodge","Fern","Shrine","Schist","Stone"]},
 	{"axial":Vector2i(0,1),"title":"Zimowa kraina","color":Color("406686"),"assets":["RimeCrag0","RimeCrag1","RimeFir0","RimeFir1","Watchspire","RimeBear","SnowKeeper","FrostNursery","WoodBay","Windbreak","WinterStore","Lapidary","SnowSupplies"]},
 	{"axial":Vector2i(-1,0),"title":"Nawiedzona kopalnia","color":Color("524657"),"assets":["DriftFrame","SlateBeds","Crosscut","OreCart","items/i79","items/i75","Schist","Stone"]},
 	{"axial":Vector2i(0,-1),"title":"Kraina Ruin","color":Color("786b47"),"assets":["Remnant","Pillar","Procession","AshSnag","Fern","BrokenRampart","Stone","MourningKeep","Bulwark","Pikeman"]}

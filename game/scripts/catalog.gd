@@ -78,11 +78,21 @@ const D=[
 ["Kirys przełęczy", 1, 5, 2, 112, "Pancerz +4", "Warsztat Ruty"],
 ["Topór Przesieki",0,3,1,62,"Zajmuje obie ręce","Warsztat Ruty"],
 ["Srebrzysty szron",-2,4,2,14,"Dwie grudki i węgiel dają srebro","Kotlina Szadzi"],
-["Pieczęć Białego Kuriera",-1,1,3,60,"Otwiera pusty slot kryształu","Bałwan Śnieżny"],
-["Kryształ Witalności",-5,1,2,18,"+36 maks. HP","Niedźwiedzie i bałwany"],
-["Kryształ Ochrony",-5,1,2,18,"+2 pancerza","Strażnicy, tarczownicy i sztygar"],
-["Kryształ Precyzji",-5,1,2,18,"+7 pp. szansy na krytyk","Gobliny i włócznicy"],
-["Sakwa gościńca",11,2,1,39,"+3 miejsca","Warsztat Ruty"]]
+["Pieczęć Białego Kuriera",-1,1,3,60,"Otwiera pusty slot Żurawitu","Bałwan Śnieżny"],
+["Żurawit Witalności",-5,1,2,18,"+36 maks. HP","Niedźwiedzie i bałwany"],
+["Żurawit Ochrony",-5,1,2,18,"+2 pancerza","Strażnicy, tarczownicy i sztygar"],
+["Żurawit Precyzji",-5,1,2,18,"+7 pp. szansy na krytyk","Gobliny i włócznicy"],
+["Sakwa gościńca",11,2,1,39,"+3 miejsca","Warsztat Ruty"],
+["Jajo echa • Wilk",-6,1,2,20,"Unik ciosu zwraca 6 WYT raz na przewrót","Wilki"],
+["Jajo echa • Niedźwiedź",-6,1,2,24,"Cios poniżej połowy HP zwraca 14 WYT co 12 s","Niedźwiedzie"],
+["Jajo echa • Szadź",-6,1,2,25,"Pokonanie wroga skraca odnowę II o 2 s","Bałwany"]]
+const EGGS={79:[0,6,9],80:[3,14,21],81:[4,2,3]}
+const SUPPORT=[
+	{"title":"Kamienny płaszcz","icon":"mantle","level":4,"cost":15,"duration":6,"cooldown":35.,"bonus":45},
+	{"title":"Drugi oddech","icon":"breath","level":4,"cost":0,"duration":6,"cooldown":35.,"bonus":35}]
+static func support_description(i):
+	var spec=SUPPORT[i]
+	return ("−%d%% obrażeń przez %d s" if i==0 else "+%d WYT i ×2 regen. przez %d s")%[spec.bonus,spec.duration]
 const SEAL=74
 const ORBS={75:{"health":36},76:{"armor":2},77:{"crit":7}}
 const PASSIVE_LEVEL=4
@@ -213,12 +223,13 @@ static func price(k):
 static func stack(k):
 	return 20 if k not in [17,SEAL] and D[k][1] in [-1,-2] else 1
 static func file(k,ext):
+	if k in EGGS: return "res://assets/"+("items/" if ext=="png" else "")+"Echo%d."%k+ext
 	if k==78 or k in ORBS or k==SEAL: return "res://assets/items/i%d."%(k+11)+ext
 	if k==73: return "res://assets/RimeSilver.glb" if ext=="glb" else "res://assets/items/i84.png"
 	return "res://assets/items/i%02d."%(83 if k==LONG_AXE else k)+ext
 const SKIN={0:19,4:22,6:22}
 const HEAL_COST=10.
-const DROPS=[{20:.14,21:.35,33:.09,34:.09},{35:.12,23:.2,29:.14,14:.03,77:.009},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05,76:.014},{23:1.,43:1.,76:.03},{21:.68,20:.25,75:.019},{73:.72,41:.32,25:.12,SEAL:.005,75:.012},{21:.85,20:.42,25:.15,75:.025},{24:.26,35:.17,36:.14,37:.08,76:.02},{24:.24,35:.1,36:.13,23:.11,77:.02}]
+const DROPS=[{79:.018,20:.14,21:.35,33:.09,34:.09},{35:.12,23:.2,29:.14,14:.03,77:.009},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05,76:.014},{23:1.,43:1.,76:.03},{80:.026,21:.68,20:.25,75:.019},{81:.028,73:.72,41:.32,25:.12,SEAL:.005,75:.012},{80:.035,21:.85,20:.42,25:.15,75:.025},{24:.26,35:.17,36:.14,37:.08,76:.02},{24:.24,35:.1,36:.13,23:.11,77:.02}]
 static func roll(kind):
 	var items=[]
 	var odds=DROPS[kind]
@@ -279,7 +290,14 @@ const CAST_TIME=2.0
 const FERVOR=1
 const SPECIALS=[
 	{"title":"Ciężki atak","icon":"heavy","level":2,"cost":24,"duration":0,"cooldown":3.8,"bonus":15},
-	{"title":"Zapał bojowy","icon":"fervor","level":3,"cost":30,"duration":30,"cooldown":75.,"bonus":20}]
+	{"title":"Zapał bojowy","icon":"fervor","level":2,"cost":30,"duration":30,"cooldown":75.,"bonus":20}]
+# Each row owns an independent selection and a shared cooldown across its choices.
+const ACTIVE_GROUPS={
+	"assign_special":{"field":"special","choices":SPECIALS,"key":"heavy","cd":1,"label":"I","weapon":true},
+	"assign_support":{"field":"support","choices":SUPPORT,"key":"support","cd":4,"label":"II","weapon":false}}
+static func skill_description(group,index):
+	return special_description(index) if group.field=="special" else support_description(index)
+
 static func special_description(index):
 	var spec=SPECIALS[index]
 	if index==FERVOR: return "2 s skupienia · +%d%% przez %d s"%[spec.bonus,spec.duration]

@@ -58,8 +58,12 @@ func build(render: bool,id=0):
 	region=id
 	visible_world=render
 	rng.seed=783
-	meadow()
-	rim()
+	await meadow()
+	var early_pass=region==0 and paced
+	if early_pass:
+		winter_pass()
+		await get_tree().process_frame
+	await rim()
 	if paced: await get_tree().process_frame
 	if region==3:
 		await sanctum()
@@ -70,9 +74,10 @@ func build(render: bool,id=0):
 		return
 	if region==2:
 		await tunnel()
-		valley_trails()
+		await valley_trails()
 		return
 	if render: add_child(load("res://scripts/village_fx.gd").new())
+	if paced: await get_tree().process_frame
 	seal=place("Wings",Vector3(0,0,Hex.SEAL_Z),1,0)
 	place("SealGate",Vector3(0,0,Hex.SEAL_Z),1,0)
 	for side in [-1,1]:
@@ -83,9 +88,9 @@ func build(render: bool,id=0):
 		crag(Vector3(side*5.2,0,-52.7),side)
 	place("MailChest",T.DEPOT,1.34,PI/2)
 	barrier(T.DEPOT+Vector3.UP*.56,Vector3(1.2,1.12,1.78))
-	valley_trails()
+	await valley_trails()
 	await tunnel()
-	winter_pass()
+	if not early_pass: winter_pass()
 	for sign_value in [-1,1]:
 		for z in [-9,0,9]:
 			var p := Vector3(sign_value*9,0,z)
@@ -137,6 +142,7 @@ func build(render: bool,id=0):
 	barrier(T.ANVIL+Vector3.UP*.56,Vector3(1.05,1.12,.84))
 	place("ArmourersTable",T.WORKSHOP,1.,0.)
 	barrier(T.WORKSHOP+Vector3.UP*.58,Vector3(2.24,1.16,.94))
+	if paced: await get_tree().process_frame
 	for stand in [["RutaHearth",-6.09,-8.25],["FruitExchange",5.99,-1.15],["Apothecary",-5.99,2.38]]:
 		var anchor = Vector3(stand[1],0,stand[2])
 		place(stand[0],anchor,.99 if stand[0]=="RutaHearth" else .82,-signf(anchor.x)*PI/2)
@@ -334,26 +340,9 @@ func meadow():
 		earth.shader.code=earth.shader.code.replace("mix(ALBEDO,snow,frost)","mix(vec3(.065,.098,.083),vec3(.285,.272,.256),smoothstep(.31,.82,n+0.38*(1.-smoothstep(5.,11.,abs(p.x+.54*sin(p.y*.43))))*smoothstep(.02,.09,min(abs(fract(p.y*1.6)-.5),abs(fract(p.x+.5*floor(p.y*1.6))-.5)))))")
 	land.material_override=earth
 	if region!=0: return
-	var blades=SurfaceTool.new()
-	blades.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var random=RandomNumberGenerator.new()
-	random.seed=441
-	for i in 14500:
-		var x=random.randf_range(-58,48)
-		var z=random.randf_range(-48,48)
-		if z>44 or (x< -43 and z< -4) or absf(x)*.866+absf(z)*.5>57.: continue
-		if x< -44 and z< -4 and z> -26: continue
-		if (x< -11 and abs(z)<1.5) or (abs(x+49)<1.6 and z<32) or (z>5 and z<34 and abs(x-23.-sin(z*.46))<1.2): continue
-		if abs(x-.63*sin(z*.38))<2.1 or Vector2(x,z).length()<5.8 or Vector2(x-19,z-3).length()<6: continue
-		if abs(x)<7 and abs(z)<11 and abs(z-9*round(z/9.))<1.2: continue
-		var height=random.randf_range(.085,.29)*(1.+.45*sin(x*1.4)*cos(z*.7))
-		if below_ground(x,z): continue
-		var pt=Vector3(x,elevation(x,z),z)
-		for j in 5:
-			var dir=Vector3.RIGHT.rotated(Vector3.UP,j*2.4+x)
-			for offset in [dir*.09,dir*.15,dir*.25+Vector3.UP*height]:
-				blades.set_uv(Vector2(offset.y,0))
-				blades.add_vertex(pt+offset)
+	if paced: await get_tree().process_frame
+	var blades=prepared_grass if prepared_grass else grass_surface()
+	prepared_grass=null
 	var grass=MeshInstance3D.new()
 	grass.mesh=blades.commit()
 	var mat=ShaderMaterial.new()
@@ -462,6 +451,7 @@ func crosscut():
 
 func valley_trails():
 	for i in sites.size():
+		if paced and i%6==0: await get_tree().process_frame
 		var point=sites[i][1]
 		if Hex.region(point)!=region:
 			if visible_world: sources.append([])
@@ -558,6 +548,7 @@ func valley_trails():
 		var z=6.+1.28*j
 		place("Fern",Vector3(23.+sin(z*.46)+(-1. if j%2 else 1.)*1.61,0,z),.58+.18*sin(j),j*1.83)
 	for j in 112:
+		if paced and j%24==0: await get_tree().process_frame
 		var p=Vector3(-57+fmod(j*6.79,22.),0,7.+fmod(j*3.23,32.))
 		if absf(p.x)*.866+p.z*.5>57.: continue
 		if abs(p.x+49+sin(p.z*.38))<1.6 or protected_site(p) or (p.z>12 and p.z<33 and p.x< -41): continue
@@ -660,6 +651,7 @@ func brace(p,rails=false):
 func rim():
 	var points=Hex.vertices(region)
 	for side in 6:
+		if paced and region==0: await get_tree().process_frame
 		var start=points[side]
 		var end=points[(side+1)%6]
 		for j in 34:
@@ -771,6 +763,7 @@ func tunnel():
 	for i in range(1,path.size()):
 		var distance=path[i-1].distance_to(path[i])
 		for j in range(0,int(distance),2):
+			if paced and j%10==0: await get_tree().process_frame
 			var p=path[i-1].lerp(path[i],j/distance)
 			if Hex.region(Vector3(p.x,0,p.y))!=region: continue
 			var anchor=Vector3(p.x,0,p.y)
@@ -934,3 +927,30 @@ func sanctum():
 		for x in [6.4,19.]:
 			barrier(Vector3(x*side,9,-156),Vector3(6.7,18,6.7))
 	flush_batches(46.)
+
+var prepared_grass
+static func grass_surface():
+	var blades=SurfaceTool.new()
+	blades.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var random=RandomNumberGenerator.new()
+	random.seed=441
+	for i in 14500:
+		var x=random.randf_range(-58,48)
+		var z=random.randf_range(-48,48)
+		if z>44 or (x< -43 and z< -4) or absf(x)*.866+absf(z)*.5>57.: continue
+		if x< -44 and z< -4 and z> -26: continue
+		if (x< -11 and abs(z)<1.5) or (abs(x+49)<1.6 and z<32) or (z>5 and z<34 and abs(x-23.-sin(z*.46))<1.2): continue
+		if abs(x-.63*sin(z*.38))<2.1 or Vector2(x,z).length()<5.8 or Vector2(x-19,z-3).length()<6: continue
+		if abs(x)<7 and abs(z)<11 and abs(z-9*round(z/9.))<1.2: continue
+		var height=random.randf_range(.085,.29)*(1.+.45*sin(x*1.4)*cos(z*.7))
+		if below_ground(x,z): continue
+		var pt=Vector3(x,elevation(x,z),z)
+		for j in 5:
+			var dir=Vector3.RIGHT.rotated(Vector3.UP,j*2.4+x)
+			for offset in [dir*.09,dir*.15,dir*.25+Vector3.UP*height]:
+				blades.set_uv(Vector2(offset.y,0))
+				blades.add_vertex(pt+offset)
+	return blades
+
+static func prepare_surfaces(id):
+	return [land_surface(id), grass_surface() if id==0 else null]

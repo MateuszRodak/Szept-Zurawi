@@ -35,7 +35,10 @@ func _initialize():
 	server.inventory(1,"swap",second,42)
 	assert(not u.orb and 76 in u.bag)
 	server.inventory(1,"use",u.bag.find(C.SEAL),C.SEAL)
-	assert(u.orb_open and u.orb==75 and u.maxhp==base+36 and C.SEAL not in u.bag)
+	assert(u.orb_open and not u.orb and u.maxhp==base and C.SEAL not in u.bag)
+	assert(server.give(u,75))
+	server.inventory(1,"swap",u.bag.find(75),42)
+	assert(u.orb==75 and u.maxhp==base+36)
 	u.hp=1
 	for k in [7,1,C.LONG_AXE]:
 		u.gear[0]=k
@@ -76,9 +79,11 @@ func _initialize():
 	server.trade(2,"buy",1,77)
 	v.gold=18
 	server.trade(2,"buy",1,77)
+	assert(v.gold==18 and 77 not in v.bag)
+	assert(server.give(v,77))
 	server.inventory(2,"swap",42,v.bag.find(77))
-	assert(v.crit==13 and v.gold==0)
-	assert(C.DROPS[5][C.SEAL]==.0125 and not C.material(C.SEAL))
+	assert(v.crit==13 and v.gold==18)
+	assert(C.DROPS[5][C.SEAL]==.005 and not C.material(C.SEAL))
 	for k in [74,75,76,77]:
 		assert(load(C.file(k,"png")) and load(C.file(k,"glb")))
 	DirAccess.remove_absolute(u.path)
