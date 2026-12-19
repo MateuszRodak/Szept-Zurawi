@@ -7,3 +7,9 @@
 W 0.5.4 living.py dołącza wardrobe.py przed eksportem Reed.glb. Wear00 jest płaszczem podstawowym. Pozostałe warstwy WearNN odpowiadają identyfikatorom sprzętu, dzielą szkielet i skalę kuriera. Modele katalogowe pozostają oddzielne. items.py ładuje supplies.py. Argument Blendera `-- --supplies` ogranicza eksport do nowych zapasów i materiałów.
 
 Zasoby 0.6.0 generuje blender/scripts/items.py z argumentem Blendera `-- --riches`. Definicje są w riches.py. Identyfikatory 40–71 obejmują materiały, produkty, narzędzia i kirys. Wyższe numery dotyczą modeli otoczenia. living.py generuje animacje pracy i warstwę Wear71 z wardrobe.py. tools/work_sounds.py tworzy odgłosy uderzeń i wody. Po regeneracji uruchom ./import.sh.
+
+## Przenośność eksportu
+
+Uruchamiaj generatory z katalogu głównego po ./setup.sh. Zmieniaj wyłącznie potrzebny zestaw, sprawdzając wcześniej ręczne poprawki w .blend. Materiały i animacje pakuj wewnątrz GLB. Nie zapisuj ścieżek domowych w polu File renderu PNG. Nowe skrypty powinny ustawiać render.use_stamp_filename = False.
+
+Po eksporcie uruchom ./import.sh i dodaj nowe źródła, eksporty oraz metadane importu do indeksu. Wykonaj `python3 tools/verify_assets.py`. Opcja --clean modyfikuje pliki, więc stosuj ją po kopii roboczej. Usuwa pole File z lokalną ścieżką PNG i zamienia dokładny katalog domowy zakończony bajtem zerowym w skompresowanym BLEND na // z zachowaniem długości pola. Pozostałe odwołania popraw ręcznie w Blenderze. Sprawdź otwarcie modeli, ponownie dodaj zmienione pliki i obejrzyj wynik w grze.

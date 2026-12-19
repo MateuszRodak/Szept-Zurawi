@@ -120,5 +120,6 @@ for name,target,scale in [('faces/Snowman',(0,0,2.04),1.61),('items/i84',(0,0,.2
     cam.location=(1.54,-4.,target[2]+1.17)
     cam.rotation_euler=(Vector(target)-cam.location).to_track_quat('-Z','Y').to_euler()
     cam.data.ortho_scale=scale
+    scene.render.use_stamp_filename = False
     scene.render.filepath=str(root/'game/assets'/(name+'.png'))
     b.ops.render.render(write_still=True)

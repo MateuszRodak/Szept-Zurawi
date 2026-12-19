@@ -17,5 +17,6 @@ for name in ['Courier','Elder','Trader','Smith','Scout','Healer','Wolf','Goblin'
     cam.rotation_euler=(Vector((0,y,z))-cam.location).to_track_quat('-Z','Y').to_euler()
     cam.data.type='ORTHO';cam.data.ortho_scale=h
     s.render.resolution_x=s.render.resolution_y=256
+    s.render.use_stamp_filename = False
     s.render.filepath=str(root/'game/assets/faces'/(name+'.png'))
     b.ops.render.render(write_still=True)

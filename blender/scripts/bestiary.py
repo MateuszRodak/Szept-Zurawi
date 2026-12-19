@@ -207,6 +207,7 @@ def export(name,h,custom=None,actions=None):
     cam.rotation_euler=(Vector((0,0,h*.46))-cam.location).to_track_quat('-Z','Y').to_euler()
     cam.data.type='ORTHO';cam.data.ortho_scale=h*(1.73 if wolf else 1.23)
     scene.render.resolution_x=scene.render.resolution_y=480
+    scene.render.use_stamp_filename = False
     scene.render.filepath=str(root/'blender/previews'/(name+'.png'))
     b.ops.render.render(write_still=True)
     if name=='Foreman':
@@ -215,6 +216,7 @@ def export(name,h,custom=None,actions=None):
         cam.location=(.73,-3.,2.08)
         cam.rotation_euler=(Vector((0,0,1.73))-cam.location).to_track_quat('-Z','Y').to_euler()
         cam.data.ortho_scale=1.29
+        scene.render.use_stamp_filename = False
         scene.render.filepath=str(root/'game/assets/faces/Foreman.png')
         b.ops.render.render(write_still=True)
 

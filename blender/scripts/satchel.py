@@ -30,5 +30,6 @@ if True:
     cam=b.context.object;s.camera=cam;cam.rotation_euler=(-cam.location).to_track_quat('-Z','Y').to_euler()
     cam.data.type='ORTHO';cam.data.ortho_scale=.92
     s.render.resolution_x=s.render.resolution_y=192;s.render.film_transparent=True
+    s.render.use_stamp_filename = False
     s.render.filepath=str(root/'game/assets/items'/('i%d.png'%(89)))
     b.ops.render.render(write_still=True)

@@ -94,5 +94,6 @@ for spear in [False,True]:
     cam.location=(1.1,-4.,2.15)
     cam.rotation_euler=(Vector((0,0,1.69))-cam.location).to_track_quat('-Z','Y').to_euler()
     cam.data.ortho_scale=1.37
+    scene.render.use_stamp_filename = False
     scene.render.filepath=str(root/'game/assets/faces'/(name+'.png'))
     b.ops.render.render(write_still=True)

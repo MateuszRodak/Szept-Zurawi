@@ -1,6 +1,13 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
+if [[ $(uname -sm) != "Linux x86_64" ]]; then
+    echo "Setup requires Linux x86_64" >&2
+    exit 1
+fi
+for tool in git curl sha256sum tar xz unzip python3 ss zstd; do
+    command -v "$tool" >/dev/null || { echo "Missing $tool – see README.md" >&2; exit 1; }
+done
 mkdir -p .local logs builds blender/previews
 cd .local
 fetch(){
@@ -19,4 +26,4 @@ ln -sfn "$g" godot
 fetch https://download.blender.org/release/Blender4.5/$b.tar.xz 1109ac2261edee8d1074283ddefc6f150a7590e1d6c73ac00144ce64cc81ffad
 test -x "$b/blender" || tar xf "$b.tar.xz"
 ln -sfn "$b/blender" blender
-./blender --version | head -1
+./blender --version | sed -n "1p"

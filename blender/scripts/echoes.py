@@ -52,5 +52,6 @@ for i,(shell,trim,inlay) in enumerate([('293753','e7bf74','9cfff5'),('7e2b28','f
     cam.rotation_euler=(-cam.location).to_track_quat('-Z','Y').to_euler()
     cam.data.type='ORTHO';cam.data.ortho_scale=2.24
     s.render.resolution_x=s.render.resolution_y=160
+    s.render.use_stamp_filename = False
     s.render.filepath=str(root/'game/assets/items'/(name+'.png'))
     b.ops.render.render(write_still=True)

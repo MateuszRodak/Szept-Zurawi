@@ -5,3 +5,26 @@ builds/
 *.blend[0-9]*
 *.sqlite*
 __pycache__/
+
+# Local workstation, private state and export credentials
+/docs/GAME_AUDIT.md
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+export_credentials.cfg
+display.cfg
+hero-*.json*
+valley-resources-v*.json*
+app_userdata/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.py[cod]
+*.part
+*.swp
+*.tmp

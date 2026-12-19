@@ -1,8 +1,31 @@
-# Jedna strefa
-Valley.tscn ma ten sam układ RPC na obu końcach. Tryb --server uruchamia bezokienkowy proces Godot z ENet na 127.0.0.1 UDP 31875, limit 16 połączeń. Test używa 31876. Terrain odtwarza przeszkody z ustalonego ziarna bez modeli na serwerze.
-Klient przesyła kierunek, bieg i skok kanałem 1. Nadawcę ustala Godot. Serwer odrzuca niefinitywne lub za długie wektory i nadmiarowe komendy w takcie. Po 350 ms bez wejścia zatrzymuje ruch. Motor symuluje grawitację i kolizje w 60 Hz. Co trzeci takt kanał 2 przenosi pełny stan. Avatar interpoluje pozycję i obrót, odtwarza gesty lokalnie. Odłączenie usuwa ciało i reprezentację z następnej migawki.
-Dalszy podział na regiony wymaga filtrowania migawek według odległości, stabilnego ID postaci i osobnej warstwy zapisu po stronie serwera. Numer połączenia nie jest tożsamością gracza.
+# Mapa kodu
 
-## 0.3 • sesja i domena RPG
-Po połączeniu ENet klient pozostaje w menu. Po Graj przekazuje nazwę i losowy identyfikator profilu. Serwer odrzuca podwójną sesję. Plik user://display.cfg przechowuje wybór i ustawienia. Realm zapisuje wyłącznie na serwerze user://hero-<SHA256>.json przez plik tymczasowy. Dotyczy PD, złota, nazwy, torby, wyposażenia i pięciu liczników. Stan walki, położenie oraz łupy na ziemi są sesyjne. To lokalny zapis prototypowy, bez usługi kont. Identyfikatorów z display.cfg nie udostępniaj.
-Klient zgłasza typ akcji i indeksy. Realm sprawdza właściciela, dystans, zasoby, cooldown, sloty i cenę. Napastnik może wskazać indeks celu, serwer sprawdza zasięg. Komendy co najmniej trzy takty od siebie, czat co 45 taktów. Snapshot 20 Hz jest kompresowany DEFLATE i przesyłany indywidualnie, zawiera publiczne pozy, potwory i prywatne dane odbiorcy bez ścieżki zapisu. Na większą skalę wydziel sporadyczne dane z migawek. Tryb --probe działa na UDP 31876 i nie zapisuje postaci.
+Punktem startu jest game/project.godot → scenes/Valley.tscn → scripts/valley.gd. Poniższe nazwy odnoszą się do game/scripts. Jedna baza kodu obsługuje klienta, serwer (--server) i próby (--probe). Łączność ENet na pętli lokalnej. Klient przesyła intencje. Przed zmianą kontraktu sprawdź odbiorcę, migawki, zapis i UI.
+
+| Obszar | Gdzie zacząć |
+|---|---|
+| Serwer | realm.gd dziedziczy po trades.gd, ten po pack.gd. Od interakcji i walki przejdź do profesji, następnie własności przedmiotów i zapisu. |
+| Postać | pack.gd obsługuje wczytanie, migracje, przeliczenie statystyk i save_user. Pliki hero-*.json zależą od skrótu klucza profilu. Zachowaj identyfikatory, domyślne pola starych zapisów i atomowy zapis przez plik tymczasowy. |
+| Przedmioty | catalog.gd definiuje stabilne indeksy i statystyki. forge.gd zawiera ofertę. resources.gd zawiera zasoby i przetwarzanie. production.gd rozlicza drzewo. storage.gd obsługuje widok magazynu. |
+| Walka | motor.gd, realm.gd, threat.gd, bestiary.gd. Oddziel geometrię trafienia od widoczności zależnej od wiedzy danej postaci. |
+| Obraz i UI | view.gd, avatar.gd, atmosphere.gd, village_fx.gd i interface.gd. Przy zmianach własnoręcznie rysowanych kontrolek sprawdź także obszary kliknięć i warstwy. |
+
+## Świat
+
+hex.gd definiuje współrzędne osiowe, promień 68, komórki CELLS, połączenia LINKS i punkty orientacyjne. Zachowaj kolejność istniejących ID.
+
+| ID | Współrzędne | Region | Sąsiednie przejścia |
+|---|---|---|---|
+| 0 | 0,0 | Dolina Mgieł z osadą i bezpieczną sztolnią | 1, 2, 3 |
+| 1 | 0,1 | Zimowa kraina z wieżą Witosza | 0 |
+| 2 | −1,0 | Nawiedzona kopalnia z jeziorem i komorą kryształów | 0 |
+| 3 | 0,−1 | Kraina Ruin z zachodnim pomnikiem | 0 przez łuk dwóch strażników, 4 przez bramę |
+| 4 | 0,−2 | Plac Zamkowy | 3 |
+
+Nowe ID dopisuj na końcu. Zgraj przejścia, geometrię terrain.gd, routes.gd, kolizje, listy zasobów, scenografię, atmosferę i mapę. Zweryfikuj dojście oraz powrót po odrodzeniu strażników.
+
+regions.gd przygotowuje sąsiedztwo lokalnie. Odłączone fragmenty pozostają w pamięci, przy presji RAM zwalniany jest najstarszy zbędny fragment. Serwer uwzględnia wszystkich graczy. Stan zasobów, odnowienia i łupy muszą przetrwać zmianę aktywnego regionu.
+
+## Testy zależne od zmiany
+
+Po imporcie uruchamiaj wybraną próbę z katalogu głównego, np. `.local/godot --headless --path game -s res://scripts/check_regions.gd`. Sprawdź PASS, błędy i logi. Dla sterowania sprawdź check_focus.gd i tools/focus.sh. Dla widoków użyj odpowiedniej próby tools/reaction.sh (np. --votive dla pomnika) i obejrzyj kadr. Testy graficzne wymagają sesji graficznej. Przy zmianach zapisu użyj osobnego XDG_DATA_HOME dla wszystkich procesów testu. Sprawdź ponowne wczytanie, odmowę niedozwolonej operacji i brak duplikacji. Nie testuj na prywatnych zapisach.

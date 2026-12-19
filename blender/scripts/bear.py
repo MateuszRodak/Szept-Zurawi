@@ -115,6 +115,7 @@ scene.render.resolution_x=scene.render.resolution_y=192
 cam.location=(1.16,-4.,1.81)
 cam.rotation_euler=(Vector((0,-1.15,1.27))-cam.location).to_track_quat('-Z','Y').to_euler()
 cam.data.ortho_scale=1.39
+scene.render.use_stamp_filename = False
 scene.render.filepath=str(root/'game/assets/faces'/(species+'.png'))
 b.ops.render.render(write_still=True)
 if '--review' in sys.argv and not snow:
@@ -127,5 +128,6 @@ if '--review' in sys.argv and not snow:
         b.data.objects['Bear_Rig'].animation_data.action=b.data.actions[name]
         for frame in [13,19,25]:
             scene.frame_set(frame)
+            scene.render.use_stamp_filename = False
             scene.render.filepath=str(root/'logs'/('Bear'+name+str(frame)+'.png'))
             b.ops.render.render(write_still=True)

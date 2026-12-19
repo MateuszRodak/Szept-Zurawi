@@ -140,3 +140,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 18.12.2026 • Opisy przedmiotów są nad filtrami i suwakiem. Kowadło pomija puste i niedozwolone miejsca, a po wyborze pokazuje zgodne kopie. Pod minimapą pozostają cele i receptura. Powiadomienia zanikają po lewej nad czatem.
 
 18.12.2026 • Dzwon powrotu i ukryta księga Miry znajdują się w lesie przy zachodniej granicy ruin. Zaktualizowano wskazówki i mapę. Usunięto tarcze przenikające korzenie drzew na dziedzińcach.
+
+19.12.2026 • Przenośny bootstrap i start gry, kontrola zasobów, usunięcie lokalnych ścieżek z modeli i grafik, instrukcja synchronizacji oraz aktualizacja pamięci projektu.

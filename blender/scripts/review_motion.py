@@ -24,6 +24,7 @@ for name,item in ([('Mine',61)] if '--mine' in sys.argv else [('AxeIdle',83),('A
     for f in ([1,11,16,19] if name=='Mine' else [9,13,17]):
         s.frame_set(f)
         pivot.matrix_world=rig.pose.bones['Grip'].matrix@Matrix.Translation((0,0 if name=='Mine' else .06,0))@Matrix.Rotation(1.57079633,4,'X').inverted()
+        s.render.use_stamp_filename = False
         s.render.filepath=str(root/('logs/'+name+str(f)+'.png'))
         b.ops.render.render(write_still=True)
     for o in pieces:o.hide_render=True

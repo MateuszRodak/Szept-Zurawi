@@ -1,6 +1,6 @@
-# Ograniczenia 0.5
-- Postacie są lokalne. Stan położenia, bieżące zdrowie, mana i niezebrane łupy nie przetrwają zmiany sesji. Zapis JSON nie zapewnia uwierzytelnienia. Serwer wyłącznie na pętli lokalnej.
-- Opcje sterowania to WASD/strzałki i czułość. Filtrowanie dotyczy grafiki UI. Modele mają materiały bezteksturalne. Rozdzielczość okna ogranicza KDE. W pełnym ekranie decyduje tryb monitora. Pełne tłumaczenie interfejsu na angielski oczekuje.
-- Muzyka i efekty są syntezowane. Woda jest dekoracyjna. Nie testowano długich sesji, obciążenia ani sieci publicznej. Pakiet PCK wymaga silnika.
-- Mieszkańcy mają animacje segmentowe. Kurier używa szkieletu, ale nie ma IK stóp. Druga dłoń ma dopasowanie wypieczone dla klipu Great. Warianty sylwetki korzystają ze skalowania szerokości. Części wyposażenia mogą przenikać ubranie.
-- Wzniesienia są na obrzeżach regionu. Nawigacja omija statyczne przeszkody na siatce metrowej. Mapa pokazuje uproszczone drogi i zbiornik. Wybór postaci korzysta z pamięci ostatniej lokalnej sesji.
+# Ograniczenia i sygnały do obserwacji
+
+- W próbach multiplayer odnotowano pakiet ENet 1470 B przy MTU 1392 B. Przy rozbudowie migawek sprawdź rozmiar i fragmentację.
+- Przy długiej nieobecności w dolinie obserwowano skok czasu klatki przy powrocie. Przed optymalizacją odtwórz tę trasę i sprawdź check_thaw.gd. Wyniki zależą od pamięci i sprzętu.
+- Automatyczna instalacja dotyczy Linux x86-64. Nie potwierdzono innych platform ani migracji prywatnych profili między komputerami.
+- Metadane dawnej historii wymagają decyzji przed wysłaniem. Szczegóły w DECISIONS.md.

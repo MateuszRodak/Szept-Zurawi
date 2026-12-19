@@ -1,6 +1,5 @@
-# Po 0.5
-1. Dopracować kontakt stóp z podłożem, IK drugiej dłoni i skrajne pozy peleryny w unikach. Rozdzielić animacje rozpoczęcia oraz zatrzymania biegu.
-2. Przenieść mieszkańców na szkielet humanoidalny. Rozwinąć wioskę i przejście przez strumień, zastąpić odległe stożki grzbietami.
-3. Dodać nagrania podłoży i materiałów, rozwój czynnych umiejętności obu dróg, nowe rezultaty pracy Ruty oraz dalszą historię pióra.
+# Kolejne decyzje
 
-Po pierwszym etapie 0.7 dopracować powtarzalne ściany głównej sztolni, materiały i światło, animację opadania korony oraz warianty drzew. Sprawdzić skrajne ustawienia dłoni przy pracy. Rozwinąć wątek meldunku w wyzwanie z załogą, loch i bossa. Nadal brakuje nowych spotkań i pełnej przebudowy terenu regionu.
+1. Właściciel wybiera sposób prywatnej synchronizacji po przeczytaniu DECISIONS.md. Repozytorium zdalne nie zostało skonfigurowane podczas przygotowania.
+2. Na drugim komputerze przejść instrukcję README, sprawdzić fonty i start na pustych danych. Dopiero potem przenieść kopię zapisów.
+3. Dalszy rozwój według uwag z gry. Kandydaci to kontakt dłoni i stóp w animacjach, urozmaicenie ścian wyrobisk, dźwięki podłoży i dalsza historia kurierów. To propozycje, bez zgody na samodzielne dodawanie nowych systemów.

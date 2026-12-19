@@ -48,6 +48,7 @@ def save(name,h):
     cam.rotation_euler=(Vector((0,0,h*.42))-cam.location).to_track_quat('-Z','Y').to_euler()
     cam.data.type='ORTHO'; cam.data.ortho_scale=h*1.48
     s.render.resolution_x=s.render.resolution_y=480
+    s.render.use_stamp_filename = False
     s.render.filepath=str(root/'blender/previews'/f'{name}.png')
     b.ops.render.render(write_still=True)
 wood='54333a'; gold='ffc566'; teal='167d80'; ink='24263e'; red='c34839'

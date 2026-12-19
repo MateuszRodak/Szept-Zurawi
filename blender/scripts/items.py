@@ -195,4 +195,5 @@ for i in ([80] if "--camp" in sys.argv else range(72,76) if "--ore" in sys.argv 
     cam.location=q@((lo+hi)*.5+Vector((0,0,4)))
     cam.data.ortho_scale=max((hi-lo).xy)*1.045
     s.render.resolution_x=s.render.resolution_y=320;s.render.film_transparent=True
+    s.render.use_stamp_filename = False
     s.render.filepath=str(dest/(name+'.png'));b.ops.render.render(write_still=True)

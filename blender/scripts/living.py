@@ -374,4 +374,5 @@ cam=b.context.object;s.camera=cam
 cam.rotation_euler=(Vector((0,0,1))-cam.location).to_track_quat('-Z','Y').to_euler()
 cam.data.type='ORTHO';cam.data.ortho_scale=2.15
 s.render.resolution_x=s.render.resolution_y=640
+s.render.use_stamp_filename = False
 s.render.filepath=str(root/'blender/previews/Reed.png');b.ops.render.render(write_still=True)
