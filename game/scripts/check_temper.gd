@@ -33,7 +33,7 @@ func _initialize():
 	r.action(1,body,"upgrade",(42+copy)*30+copy,seq)
 	assert(u.bag[copy]==1)
 	r.action(1,body,"upgrade",pair,seq)
-	assert(r.last_chance==100 and u.bag[copy]==0 and u.ranks[30]==1 and u.power==base+1)
+	assert(r.last_chance==50 and u.bag[copy]==0 and u.ranks[30]==1 and u.power==base+2)
 	assert(r.give(u,1))
 	r.action(1,body,"upgrade",pair,u.smith_seq)
 	assert(u.bag[copy]==1 and u.ranks[30]==1)
@@ -42,7 +42,7 @@ func _initialize():
 	assert(u.bag[copy]==1)
 	r.win=false
 	r.action(1,body,"upgrade",pair,u.smith_seq)
-	assert(u.bag[copy]==0 and u.ranks[30]==1 and u.power==base+1)
+	assert(u.bag[copy]==0 and u.ranks[30]==1 and u.power==base+2)
 	r.win=true
 	for rank in range(1,10):
 		assert(r.give(u,1))
@@ -71,7 +71,7 @@ func _initialize():
 				assert(r.give(u,material))
 		r.action(1,body,"upgrade",pair,u.smith_seq)
 		if material: assert(r.Forge.supply(u,material)==0)
-		if rank<9: assert(r.last_chance==[100,95,90,85,80,75,70,65,60][rank])
+		if rank<9: assert(r.last_chance==[50,45,40,35,30,25,20,15,10][rank])
 		assert(u.ranks[30]==mini(rank+1,9))
 		assert(u.bag[copy]==int(rank==9))
 	r.inventory(1,"swap",30,20)
@@ -81,20 +81,20 @@ func _initialize():
 	assert(other.add(2,key,"Próba"))
 	assert(other.users[2].ranks[21]==9 and other.users[2].mastered[1]==9)
 	other.inventory(2,"swap",21,30)
-	assert(other.users[2].power==base+9)
+	assert(other.users[2].power==base+19)
 	var loaded=other.users[2]
 	loaded.gear=[1,71,9,10,11,12,13,14,15,39,4,0]
 	for i in range(30,42): loaded.ranks[i]=2
 	other.recalc(loaded)
 	assert(C.attributes(12,9).sprint<11)
-	assert(loaded.armor==12 and loaded.crit==10 and loaded.sprint_cost==5 and loaded.reduction==78)
-	assert(loaded.power==loaded.level-1+3+2)
-	assert(loaded.maxhp==120+8*(loaded.level-1)+22+26+28+12)
+	assert(loaded.armor==12 and loaded.crit==10 and loaded.sprint_cost==5 and loaded.reduction==80)
+	assert(loaded.power==loaded.level-1+3+4)
+	assert(loaded.maxhp==120+8*(loaded.level-1)+28+32+34+18+6)
 	var ui=preload("res://scripts/interface.gd").new()
 	ui.stats=loaded
 	assert(ui.comparison(71,2).is_empty())
 	assert(ui.comparison(71,0).size()==2)
-	assert(C.span(1,loaded.power)=="20–24")
+	assert(C.span(1,loaded.power)=="22–26")
 	ui.music.free()
 	ui.free()
 	DirAccess.remove_absolute(u.path)
@@ -103,8 +103,9 @@ func _initialize():
 		if C.D[k][1]<0: continue
 		for rank in 9:
 			var material=r.Forge.finish(k,rank)
-			if rank in [3,5,7,8]: assert(C.material(material))
+			if rank>=3: assert(C.material(material))
 			else: assert(not material)
+			if k in C.WEAPONS: assert(C.weapon_bonus(k,rank+1)-C.weapon_bonus(k,rank)>=2)
 			assert(C.attributes(k,rank)!=C.attributes(k,rank+1),str(k))
 	print("PASS safe failure, stale request, self, unequal rank, +9 cap, save and equip, gear stats")
 	quit()

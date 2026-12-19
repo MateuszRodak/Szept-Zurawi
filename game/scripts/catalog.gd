@@ -93,6 +93,22 @@ const D=[
 ["Jajo echa • Tarczownik",-6,1,2,27,"Blok tarczą zmniejsza koszt o 2 WYT","Szkielety tarczowników"],
 ["Jajo echa • Włócznik",-6,1,2,27,"Trafienie z ponad 2 m zwraca 2 WYT","Szkielety włóczników"]]
 const EGGS={79:[0,6,9],80:[3,14,21],81:[4,2,3],82:[1,3,5],83:[2,10,15],84:[2,8,12],85:[3,3,5],86:[6,2,3],87:[7,2,3]}
+# Name, trigger and optional combat modifier. EGGS keeps the original mastery scaling.
+const ECHO_TRAITS={
+	79:["Wilczy krok","Unik ciosu • zwrot WYT raz na przewrót"],
+	80:["Ostatni zryw","Cios poniżej ½ HP • zwrot WYT co 12 s, +%d%% obrażeń na 4 s",10],
+	81:["Szron czasu","Pokonanie wroga • krótsza odnowa II (s)"],
+	82:["Brudna sztuczka","Krytyk • zwrot WYT i +%d%% obrażeń krytycznych",10],
+	83:["Warta poległych","Pokonanie wroga • zwrot WYT"],
+	84:["Rozłupanie","Ciężki atak • zwrot WYT, +%d%% obrażeń przy pełnym HP celu",20],
+	85:["Ślizg po lodzie","Unik ciosu • krótsza odnowa uniku (s)"],
+	86:["Odpowiedź stali","Tańszy blok (WYT) • +%d%% do pierwszej riposty w ciągu 3 s",18],
+	87:["Długi grot","Trafienie z ponad 2 m • zwrot WYT i +%d%% obrażeń",8]}
+
+static func echo_description(k):
+	var trait_data=ECHO_TRAITS[k]
+	return trait_data[1]%trait_data[2] if trait_data.size()>2 else trait_data[1]
+
 # Stable enemy kind -> relic. Used by the loot table and the courier's imprint.
 const ECHOES=[79,82,83,84,80,81,85,86,87]
 const SUPPORT=[
@@ -164,15 +180,19 @@ static func quantity(amount):
 static func named(k,amount):
 	return D[k][0]+quantity(amount)
 
-const CHANCES=[100,95,90,85,80,75,70,65,60]
+const CHANCES=[50,45,40,35,30,25,20,15,10]
+
+# Equalize most of the DPS gain, keeping a two-point minimum even for daggers.
+static func weapon_bonus(k,rank):
+	return roundi(rank*maxf(2.,2.7*interval(k)))
 
 static func upgrade_chance(rank):
 	return CHANCES[rank] if rank>=0 and rank<CHANCES.size() else 0
 # Cumulative increments by rank. Slot order follows SLOTS.
 const STEPS={
-	"damage":[0,1,2,3,4,5,6,7,8,9], "armor":[0,1,1,2,2,3,3,4,4,5], "lining":[0,0,4,4,8,8,12,12,16,16],
-	"health":[0,5,10,15,20,25,30,35,40,45], "block":[0,3,6,9,12,14,16,18,20,22],
-	"crit":[0,1,2,3,4,5,6,7,8,9], "sprint":[0,1,2,3,4,4,4,4,4,4], "boot_health":[0,0,0,0,0,4,8,12,16,20]}
+	"damage":[0,1,2,3,5,6,8,9,11,13], "armor":[0,1,1,2,2,3,3,4,4,5], "lining":[0,2,6,9,13,17,22,27,33,40],
+	"health":[0,8,16,24,34,44,54,66,78,90], "block":[0,4,8,12,15,18,20,22,24,25],
+	"crit":[0,1,2,3,5,7,9,11,13,15], "sprint":[0,1,2,3,4,4,4,4,4,4], "boot_health":[0,3,6,9,12,18,24,31,38,46]}
 const BASE_ARMOR={71:4,2:2,10:2,13:1,39:1}
 const BASE_HP={14:12,16:24,39:16,4:18}
 
@@ -182,7 +202,8 @@ static func title(k,rank):
 static func attributes(k,rank):
 	var values={}
 	if k==78: values["capacity"]=3+rank
-	if k in WEAPONS or k==11: values["damage"]=STEPS.damage[rank]+int(k==11)
+	if k in WEAPONS: values["damage"]=weapon_bonus(k,rank)
+	if k==11: values["damage"]=STEPS.damage[rank]+1
 	if k in BASE_HP: values["health"]=BASE_HP[k]+STEPS.health[rank]
 	if k in BASE_ARMOR:
 		values["armor"]=BASE_ARMOR[k]+STEPS.armor[rank]
@@ -203,10 +224,11 @@ static func totals(gear,ranks):
 	return result
 
 static func detail(k,rank,quality=0):
+	if k in EGGS: return echo_description(k)
 	if k==78: return "+%d miejsc • torba %d"%[3+rank,33+rank]+(" → %d po ulepszeniu"%(34+rank) if rank<9 else "")
 	if k in FOOD: return summary(k)
 	if k in WEAPONS:
-		var bonus=STEPS.damage[rank]
+		var bonus=weapon_bonus(k,rank)
 		return "%s obr. · %.2f s · %.1f DPS"%[span(k,bonus,quality),interval(k),dps(k,bonus,quality)]
 	if not rank: return D[k][5]
 	var parts=[]

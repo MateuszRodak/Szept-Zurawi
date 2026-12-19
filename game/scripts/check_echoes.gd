@@ -6,6 +6,17 @@ class FailedWrite extends "res://scripts/realm.gd":
 
 func _initialize():
 	var server=Realm.new()
+	var probe={"eggs":[86,87],"riposte":3.,"claw":0.}
+	assert(server.echo_strike(probe,false,false,false,2.1)==26)
+	assert(server.echo_strike(probe,false,false,false,2.)==0)
+	probe.eggs=[82,84]
+	assert(server.echo_strike(probe,true,true,true,1.)==30)
+	assert(server.echo_strike(probe,false,true,false,1.)==0)
+	probe.eggs=[80,0]
+	probe.claw=12.
+	assert(server.echo_strike(probe,false,false,false,1.)==10)
+	for k in Realm.C.ECHOES:
+		assert(Realm.C.echo_description(k).length()>0)
 	var id=42
 	var key=Crypto.new().generate_random_bytes(24).hex_encode()
 	assert(server.add(id,key,"Lena"))

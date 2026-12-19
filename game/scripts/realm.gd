@@ -394,6 +394,8 @@ func strike(id,body):
 	if body.position.distance_to(m.p)>2.: regain+=echo_power(u,87)
 	u.sp=minf(100,u.sp+regain)
 	var dmg=modified_damage(base,crit,u.fervor)
+	var bonus=echo_strike(u,crit,swing.heavy,m.hp==m.max,body.position.distance_to(m.p))
+	if bonus: dmg=roundi(dmg*(100+bonus)*.01)
 	if m.guard and m.kind==7:
 		dmg=maxi(1,roundi(dmg*.2))
 		m.guard=false
@@ -425,6 +427,25 @@ func strike(id,body):
 	assists[target][id]=now
 	events.append([id,"",target,dmg,crit])
 	if m.hp==0: defeat(target)
+
+# Only confirmed hits consume the block window. Two belt bonuses add before mastery.
+func echo_strike(u,crit,heavy,full_target,distance):
+	var percent=0
+	for egg in u.eggs:
+		match egg:
+			80:
+				if u.claw>8.: percent+=C.ECHO_TRAITS[egg][2]
+			82:
+				if crit: percent+=C.ECHO_TRAITS[egg][2]
+			84:
+				if heavy and full_target: percent+=C.ECHO_TRAITS[egg][2]
+			86:
+				if u.riposte>0.:
+					percent+=C.ECHO_TRAITS[egg][2]
+					u.riposte=0.
+			87:
+				if distance>2.: percent+=C.ECHO_TRAITS[egg][2]
+	return percent
 
 func echo_power(u,item):
 	if item not in u.eggs: return 0
@@ -506,7 +527,7 @@ func tick(dt,actors):
 		if u.practice>0:
 			u.practice=maxf(0,u.practice-dt)
 			if u.practice<=0: note(id,"Żelis • Spróbuj ponownie. Unik na złoty sygnał.")
-		for field in ["aura","claw","slow","fervor","lock","chain","roll","flash","dead","rest","broken","stance"]: u[field]=maxf(0,u[field]-dt)
+		for field in ["aura","riposte","claw","slow","fervor","lock","chain","roll","flash","dead","rest","broken","stance"]: u[field]=maxf(0,u[field]-dt)
 		for j in u.cd.size(): u.cd[j]=maxf(0,u.cd[j]-dt)
 		while u.loot.size() and u.loot[0][4]<=now: u.loot.pop_front()
 		if u.hp<=0:
@@ -592,6 +613,7 @@ func hurt(m,victim,body):
 	if victim.gear[2]==9 and victim.block and facing(body.facing,-v,.35):
 		victim.sp=maxf(0,victim.sp-(6 if victim.pathway==1 else 10)+echo_power(victim,86))
 		victim.rest=.65
+		if 86 in victim.eggs and victim.sp>0: victim.riposte=3.
 		if victim.pathway==1 and 9 in victim.gear:
 			var index=mobs.find(m)
 			senses[index].timer+=.85

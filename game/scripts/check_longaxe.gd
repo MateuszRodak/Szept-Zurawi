@@ -2,8 +2,13 @@ extends SceneTree
 const R=preload("res://scripts/realm.gd")
 const C=R.C
 const AXE=C.LONG_AXE
+class Success extends "res://scripts/realm.gd":
+	func roll_upgrade(chance):
+		assert(chance==50)
+		return true
+
 func _initialize():
-	var server=R.new()
+	var server=Success.new()
 	server.persistent=false
 	assert(server.add(1,"axe","Mila"))
 	var u=server.users[1]
@@ -30,7 +35,7 @@ func _initialize():
 	server.inventory(1,"swap",u.bag.find(9),32)
 	assert(u.gear[0]==AXE and not u.gear[2] and 9 in u.bag)
 	server.action(1,body,"upgrade",(AXE*42+30)*30+u.bag.find(AXE),u.smith_seq)
-	assert(u.ranks[30]==1 and AXE not in u.bag and u.power==3)
+	assert(u.ranks[30]==1 and AXE not in u.bag and u.power==6)
 	var wolf=server.mobs[0]
 	body.position=wolf.home+Vector3.BACK*2.9
 	body.facing=PI

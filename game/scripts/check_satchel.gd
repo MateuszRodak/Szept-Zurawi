@@ -1,5 +1,10 @@
 extends SceneTree
 const Realm=preload("res://scripts/realm.gd")
+class Success extends "res://scripts/realm.gd":
+	func roll_upgrade(chance):
+		assert(chance==50)
+		return true
+
 func _initialize():
 	var server=Realm.new()
 	server.persistent=false
@@ -32,7 +37,7 @@ func _initialize():
 	server.inventory(9,"discard",(26<<14)|64|buyer.bag.find(26),buyer.smith_seq)
 	assert(26 in buyer.bag)
 	print("PASS shop, fur recipe, storage, discard revision and quest protection")
-	var r=Realm.new()
+	var r=Success.new()
 	var key=Crypto.new().generate_random_bytes(18).hex_encode()
 	assert(r.add(1,key,"Sakwa"))
 	var u=r.users[1]

@@ -62,23 +62,24 @@ static func draw(u):
 
 # Success-only finishing materials keyed by equipment slot and target rank.
 # The same table drives the transaction, tracker, opportunity notice and preview.
-const FINISH={
-	11:{4:23,6:22,8:37,9:25},
-	0:{4:23,6:55,8:36,9:25}, # weapon
-	1:{4:35,6:55,8:36,9:56}, # chest
-	2:{4:45,6:35,8:55,9:36}, # shield
-	3:{4:35,6:55,8:36,9:56}, # helm
-	4:{4:23,6:22,8:36,9:25}, # gloves
-	5:{4:45,6:23,8:22,9:56}, # boots
-	6:{4:51,6:35,8:22,9:36}, # legs
-	7:{4:23,6:22,8:37,9:56}, # belt
-	8:{4:54,6:37,8:56,9:25}, # ring
-	9:{4:54,6:24,8:56,9:25}, # pendant
-	10:{4:51,6:22,8:37,9:25} # cloak
-}
+# Columns are target ranks +4 through +9, rows follow Catalog.SLOTS.
+const FINISH=[
+	[35,55,36,73,56,25], # weapon
+	[35,55,22,36,43,56], # chest
+	[45,35,55,22,36,56], # shield
+	[35,55,36,37,56,25], # helm
+	[35,22,55,73,36,25], # gloves
+	[45,22,35,55,73,56], # boots
+	[22,35,55,36,73,56], # legs
+	[35,22,37,55,36,56], # belt
+	[55,37,43,73,56,25], # ring
+	[37,55,43,36,56,25], # pendant
+	[22,37,73,36,56,25], # cloak
+	[45,22,35,37,73,25]] # satchel
 
 static func finish(k,rank):
-	return FINISH.get(C.D[k][1],{}).get(rank+1,0)
+	var slot=C.D[k][1]
+	return FINISH[slot][rank-3] if slot>=0 and slot<FINISH.size() and rank>=3 and rank<9 else 0
 
 static func supply(u,k):
 	var amount=u.stock[k]

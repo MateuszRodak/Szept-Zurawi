@@ -1245,7 +1245,7 @@ func weapon_card(k,x,y,rank=0,quality=null):
 		var w=C.WEAPONS[id]
 		icon(id,Vector2(left,y+29),30)
 		var tier=rank if col else stats.ranks[stats.bag.size()]
-		var boost=C.STEPS.damage[tier]
+		var boost=C.weapon_bonus(id,tier)
 		var rolled=quality if col else stats.quality[stats.bag.size()]
 		var q=rolled if rolled!=null else 0
 		txt(grade(rolled),left,y+262,14,quality_color(rolled),158)
@@ -2888,15 +2888,22 @@ func draw_bestiary():
 			draw_colored_polygon(shape,Color("70bafa") if entry[1]<0 else Color("ef9973"))
 			txt(entry[3],608,y+62,13,WHITE)
 		return
-	txt("Widoczne strefy ataków",529,367,19,GOLD,-1,true)
+	var egg=C.ECHOES[kind]
+	var on_belt=egg in stats.eggs
+	panel(524,340,473,66,Color("153b3a") if on_belt else Color("102330"))
+	icon(egg,Vector2(530,349),48)
+	txt(C.ECHO_TRAITS[egg][0],584,359,16,GOLD)
+	txt("Na pasie" if on_belt else "Pasywna • jajo",864,359,13,Color("89e3bc") if on_belt else DIM,124)
+	txt(C.echo_description(egg),584,379,12,WHITE)
+	txt(echo_progress(egg),584,397,12,DIM)
 	for tier in 3:
-		var y=380+tier*54
+		var y=412+tier*49
 		var required=R.Book.UNLOCK[tier]
 		var move=R.Threat.VARIANTS[kind][tier] if R.Threat.VARIANTS.has(kind) else R.Threat.SNOW_MOVES[tier] if kind==5 else R.Threat.BEAR_MOVES[tier] if kind in [4,6] else R.Threat.MINE_MOVES[tier] if kind==3 else R.Threat.BY_FAMILY[family][tier]
 		var key=R.Threat.knowledge(kind,move)
 		var known=R.Book.level(stats.bestiary[key])>=required
 		var accent=Color("89e3bc") if known else DIM
-		panel(524,y,473,48,Color("153b3a") if known else Color("102330"))
+		panel(524,y,473,46,Color("153b3a") if known else Color("102330"))
 		if not known:
 			draw_texture(LOCKED,Vector2(544,y+13),GOLD)
 			txt(R.Book.ZONES[tier].capitalize(),588,y+30,16,WHITE)
@@ -2912,6 +2919,12 @@ func draw_bestiary():
 		txt(R.Book.ZONES[tier].capitalize(),588,y+39,13,DIM)
 		draw_texture(OPEN_LOCK,Vector2(826,y+13),accent)
 		txt(R.Book.NAMES[key],857,y+30,14,accent)
+
+func echo_progress(egg):
+	var spec=C.EGGS[egg]
+	var known=R.Book.level(stats.bestiary[spec[0]])>=6
+	var amounts="0,3 → 0,5" if egg==85 else "%d → %d"%[spec[1],spec[2]]
+	return "%s • mistrzostwo 6 • %s%s"%[R.Book.NAMES[spec[0]],amounts," ✓" if known else ""]
 
 var gem_main=-1
 var gem_feed=0
@@ -3390,15 +3403,13 @@ func inventory_card(k,i,p):
 	panel(x,y,455,165+21*changes.size(),Color("051220fc"))
 	icon(k,Vector2(x+9,y+8),52)
 	txt(C.title(k,rank),x+68,y+26,18,color(k),-1,true)
-	var kind="Narzędzie" if dest==-4 else "Jajo • pas" if k in C.EGGS else "Żurawit" if k in C.ORBS else "Pieczęć" if k==C.SEAL else C.SLOTS[dest] if dest>=0 else ("Żywność" if k in C.FOOD else ("Opatrunek" if k==17 else ("Zadanie" if dest==-3 else "Materiał")))
+	var kind="Narzędzie" if dest==-4 else C.ECHO_TRAITS[k][0] if k in C.EGGS else "Żurawit" if k in C.ORBS else "Pieczęć" if k==C.SEAL else C.SLOTS[dest] if dest>=0 else ("Żywność" if k in C.FOOD else ("Opatrunek" if k==17 else ("Zadanie" if dest==-3 else "Materiał")))
 	txt(C.TIER[info(k)[3]]+"  •  Poz. %d  •  "%info(k)[2]+kind,x+68,y+49,14,DIM)
 	txt(C.gem_text(k,stats.charges[i] if i<stats.bag.size() else stats.orb_xp) if k in C.ORBS else C.detail(k,rank),x+13,y+79,13 if k in C.EGGS else 14)
 	txt("Źródło • "+(sources_for(k) if C.material(k) else info(k)[6]),x+13,y+101,13,DIM)
 	txt("Sprzedaż  %d zł"%C.price(k) if C.price(k) else "Nie na sprzedaż",x+13,y+123,13,GOLD)
 	if k in C.EGGS:
-		var echo=C.EGGS[k]
-		var known=R.Book.level(stats.bestiary[echo[0]])>=6
-		txt("%s • mistrzostwo 6 • %s → %s%s"%[R.Book.NAMES[echo[0]],"0,3 s" if k==85 else str(echo[1]),"0,5 s" if k==85 else str(echo[2])," ✓" if known else ""],x+13,y+146,14,GOLD if known else DIM)
+		txt(echo_progress(k),x+13,y+146,14,GOLD)
 	if k==17 and stats.cd[3]>0: txt("Gotowy za %d s"%ceili(stats.cd[3]),x+13,y+146,13,GOLD)
 	elif k==C.SEAL and stats.orb_open: txt("Slot już otwarty",x+13,y+146,13,GOLD)
 	elif dest==-1: txt("Kliknij, aby użyć",x+13,y+146,13,GOLD)

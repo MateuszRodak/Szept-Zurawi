@@ -148,3 +148,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 19.12.2026 • Ujednolicono instrukcje synchronizacji między komputerami. Po każdym commicie Codex wykonuje zwykły push do repozytorium projektu.
 
 19.12.2026 • Szlif założonego Żurawitu, zakup sakwy u Iwa, srebrne futro w recepturze, blokada tarczy przy broni dwuręcznej oraz usuwanie stosu z torby po potwierdzeniu.
+
+19.12.2026 • Pasywy dziewięciu jaj w bestiariuszu i nowe kombinacje bojowe. Szanse kowadła 50–10%, mocniejsze premie i składnik przy każdym sukcesie od +4.
