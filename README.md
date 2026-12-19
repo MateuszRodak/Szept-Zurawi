@@ -41,7 +41,7 @@ Jeśli brakuje zgodnego programu, instalator sprawdza archiwum w .local/, a w ra
 
 Klonowanie ustawia origin automatycznie. Do wysyłania zmian potrzebujesz uprawnień i uwierzytelnienia na GitHubie. W repozytorium publicznym szczególnie sprawdzaj zakres commitu i metadane zasobów. Nigdy nie umieszczaj tokenu w adresie repozytorium.
 
-Przed pracą sprawdź `git status -sb` i wykonaj `git pull --ff-only` na czystej gałęzi. Po zmianach zasobów uruchom import, po zmianach wersji narzędzi bootstrap. Kończ pracę lokalnym commitem, następnie samodzielnie wykonaj `git push` przed przejściem na drugi komputer. Przy rozbieżności zachowaj obie gałęzie i uzgodnij scalenie. Nie edytuj jednocześnie tych samych modeli na dwóch komputerach. Bez wymuszania push i bez synchronizacji aktywnego katalogu .git przez dysk chmurowy.
+Przed pracą sprawdź `git status -sb` i wykonaj `git pull --ff-only` na czystej gałęzi. Po zmianach zasobów uruchom import, po zmianach wersji narzędzi bootstrap. Po każdym commicie wykonaj `git push` i sprawdź wynik przed przejściem na drugi komputer. Przy rozbieżności zachowaj obie gałęzie i uzgodnij scalenie. Nie edytuj jednocześnie tych samych modeli na dwóch komputerach. Bez wymuszania push i bez synchronizacji aktywnego katalogu .git przez dysk chmurowy.
 
 ## Postacie poza Git
 

@@ -144,3 +144,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 19.12.2026 • Przenośny bootstrap i start gry, kontrola zasobów, usunięcie lokalnych ścieżek z modeli i grafik, instrukcja synchronizacji oraz aktualizacja pamięci projektu.
 
 19.12.2026 • Instalator wykrywa zgodne programy, oferuje trzy tryby pracy, diagnostykę, instalację offline i opcjonalne czyszczenie archiwów. Dokumentacja uwzględnia publiczne repozytorium.
+
+19.12.2026 • Ujednolicono instrukcje synchronizacji między komputerami. Po każdym commicie Codex wykonuje zwykły push do repozytorium projektu.
