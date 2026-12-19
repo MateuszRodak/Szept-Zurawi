@@ -381,6 +381,28 @@ func collect(id,p,token):
 func inventory(id,op,a,b):
 	var u=users[id]
 	var n=u.bag.size()
+	if op=="discard":
+		# Bind confirmation to the original slot, item, stack size and equipment revision.
+		if a<0 or b!=u.smith_seq or u.lock>0 or u.task: return
+		var slot=a&63
+		var amount=(a>>6)&255
+		var k=a>>14
+		if slot>=n or not C.discardable(k) or u.bag[slot]!=k or amount!=u.qty[slot] or amount<1: return
+		if k in C.WEAPONS and not u.gear[0] and C.D[k][2]<=u.level:
+			var spare=false
+			for i in n:
+				if i!=slot and u.bag[i] in C.WEAPONS and C.D[u.bag[i]][2]<=u.level: spare=true
+			if not spare:
+				note(id,"Zachowaj ostatnią broń na szlak")
+				return
+		var draft=u.duplicate(true)
+		var title=C.title(k,u.ranks[slot])+C.quantity(amount)
+		for j in amount: take(draft,slot)
+		draft.smith_seq=u.smith_seq+1
+		if save_user(id,draft):
+			u.merge(draft,true)
+			note(id,"Wyrzucono • "+title)
+		return
 	if op=="use" and b==C.SEAL:
 		if a<0 or a>=n or u.bag[a]!=b or u.qty[a]!=1 or u.orb_open or u.lock>0: return
 		var draft=u.duplicate(true)
@@ -424,6 +446,9 @@ func inventory(id,op,a,b):
 		return
 	if op=="swap" and a>=0 and b>=0 and a<n+12 and b<n+12 and a!=b:
 		if u.lock>0 or (u.block and n+2 not in [a,b]): return
+		if n+2 in [a,b] and u.gear[0] in C.TWO_HANDED:
+			note(id,"Najpierw zdejmij broń dwuręczną")
+			return
 		var all=u.bag+u.gear
 		var qty=u.qty.duplicate()
 		for item in u.gear: qty.append(int(item!=0))

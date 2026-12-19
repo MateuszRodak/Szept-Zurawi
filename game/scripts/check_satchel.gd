@@ -1,6 +1,37 @@
 extends SceneTree
 const Realm=preload("res://scripts/realm.gd")
 func _initialize():
+	var server=Realm.new()
+	server.persistent=false
+	assert(server.add(9,"bag","Iwo"))
+	var buyer=server.users[9]
+	buyer.xp=480
+	buyer.chapter=4
+	buyer.gold=46
+	server.recalc(buyer)
+	server.trade(9,"buy",2,78)
+	assert(78 in buyer.bag and buyer.gold==7)
+	buyer.offer=[78,11,14]
+	for k in [51,51,20]: assert(server.give(buyer,k))
+	server.forge(9,"craft",78,buyer.revision)
+	assert(buyer.bag.count(78)==1 and buyer.gold==7)
+	buyer.stock[22]=1
+	server.forge(9,"craft",78,buyer.revision)
+	assert(buyer.bag.count(78)==2 and not buyer.gold and not buyer.stock[22])
+	assert(server.give(buyer,40,5))
+	var slot=buyer.bag.find(40)
+	var code=(40<<14)|(5<<6)|slot
+	var seq=buyer.smith_seq
+	server.inventory(9,"discard",code-64,seq)
+	assert(buyer.qty[slot]==5)
+	server.inventory(9,"discard",code,seq)
+	assert(not buyer.bag[slot])
+	assert(server.give(buyer,40,5))
+	server.inventory(9,"discard",code,seq)
+	assert(buyer.qty[slot]==5)
+	server.inventory(9,"discard",(26<<14)|64|buyer.bag.find(26),buyer.smith_seq)
+	assert(26 in buyer.bag)
+	print("PASS shop, fur recipe, storage, discard revision and quest protection")
 	var r=Realm.new()
 	var key=Crypto.new().generate_random_bytes(18).hex_encode()
 	assert(r.add(1,key,"Sakwa"))

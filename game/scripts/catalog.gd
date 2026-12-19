@@ -82,7 +82,7 @@ const D=[
 ["Żurawit Witalności",-5,1,2,18,"+36 maks. HP","Niedźwiedzie i bałwany"],
 ["Żurawit Ochrony",-5,1,2,18,"+2 pancerza","Strażnicy, tarczownicy i sztygar"],
 ["Żurawit Precyzji",-5,1,2,18,"+7 pp. szansy na krytyk","Gobliny i włócznicy"],
-["Sakwa gościńca",11,2,1,39,"+3 miejsca","Warsztat Ruty"],
+["Sakwa gościńca",11,2,1,39,"+3 miejsca","Iwo / warsztat Ruty"],
 ["Jajo echa • Wilk",-6,1,2,20,"Unik ciosu zwraca 6 WYT raz na przewrót","Wilki"],
 ["Jajo echa • Niedźwiedź",-6,1,2,24,"Cios poniżej połowy HP zwraca 14 WYT co 12 s","Niedźwiedzie"],
 ["Jajo echa • Szadź",-6,1,2,25,"Pokonanie wroga skraca odnowę II o 2 s","Bałwany"],
@@ -113,7 +113,7 @@ static func regen(value):
 	return 1. if value>=80 else (.5 if value>=50 else (.2 if value>=20 else 0.))
 static func fullness(value):
 	return "Najedzony" if value>=80 else ("Syty" if value>=50 else ("Głodny" if value>=20 else "Bardzo głodny"))
-const SHOP={1:[7,9,11,8,6,10,3],4:[28,31],2:[28,18,29,14,12,13,15,16,4]}
+const SHOP={1:[7,9,11,8,6,10,3],4:[28,31],2:[28,18,29,78,14,12,13,15,16,4]}
 # First strike, reach, interval, windup, stamina, type.
 const WEAPONS={
 	1:[Vector2i(10,14),2.45,.8,.25,7,"Miecz jednoręczny"],
@@ -226,6 +226,9 @@ static func level(xp):
 	var result=1
 	while result<XP.size() and xp>=XP[result]: result+=1
 	return result
+static func discardable(k):
+	return k>0 and k<D.size() and k not in [17,SEAL] and D[k][1] not in [-3,-4]
+
 static func price(k):
 	return int(D[k][4]/3)
 static func stack(k):

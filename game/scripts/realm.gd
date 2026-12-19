@@ -122,9 +122,9 @@ func action(id,body,op,a,b,from_queue=false):
 		var main=a&63
 		var mask=a>>6
 		var n=u.bag.size()
-		if main>n or not mask or mask>>n or mask&(1<<main): return
-		if (u.orb if main==n else u.bag[main]) not in C.ORBS: return
-		var xp=u.orb_xp if main==n else u.charges[main]
+		if main!=n or not mask or mask>>n or not u.orb_open: return
+		if u.orb not in C.ORBS: return
+		var xp=u.orb_xp
 		if xp>=C.GEM_XP.back(): return
 		var draft=u.duplicate(true)
 		var total=xp
@@ -134,8 +134,7 @@ func action(id,body,op,a,b,from_queue=false):
 			total+=10+u.charges[feed]
 			take(draft,feed)
 		total=mini(total,C.GEM_XP.back())
-		if main==n: draft.orb_xp=total
-		else: draft.charges[main]=total
+		draft.orb_xp=total
 		recalc(draft)
 		if save_user(id,draft):
 			u.merge(draft,true)
@@ -293,7 +292,7 @@ func action(id,body,op,a,b,from_queue=false):
 	if op in ["sell","buy"]:
 		var shop=2 if op=="sell" else a
 		if shop in [1,2,4] and body.position.distance_to(POS[shop])<3: trade(id,op,a,b)
-	if op in ["swap","use"]: inventory(id,op,a,b)
+	if op in ["swap","use","discard"]: inventory(id,op,a,b)
 	if op=="pickup" and a>=0: collect(id,body.position,a)
 	if op!="skill" or a<0 or a>2 or u.cd[a]>0 or u.broken>0: return
 	if not from_queue and u.focus>=0 and a==1 and u.level>=2:

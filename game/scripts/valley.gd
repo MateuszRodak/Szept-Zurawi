@@ -995,7 +995,19 @@ func gallery():
 		hud._input(e)
 		await photo("satchel_empty")
 		assert(hud.stats.bag.size()==30 and hud.stats.ranks[hud.stats.bag.find(78)]==9)
-		print("PASS satchel equip and remove")
+		e.position=hud.slot(hud.stats.bag.find(78))+Vector2.ONE*30.
+		e.button_index=MOUSE_BUTTON_RIGHT
+		e.double_click=false
+		hud._input(e)
+		assert(hud.confirm and hud.confirm[0]==78)
+		await photo("satchel_discard")
+		hud.finish_sale(false)
+		assert(78 in hud.stats.bag)
+		hud._input(e)
+		hud.finish_sale(true)
+		await get_tree().create_timer(.5).timeout
+		assert(78 not in hud.stats.bag)
+		print("PASS satchel equip, remove, cancel and discard")
 		get_tree().quit()
 		return
 	if "--keeper" in args:
@@ -1178,7 +1190,7 @@ func gallery():
 		assert(hud.npc==5)
 		hud.show_page("talk")
 		hud.open_gems()
-		hud.pick_gem(hud.stats.bag.size())
+		assert(hud.gem_main==hud.stats.bag.size())
 		hud.pick_gem(hud.stats.bag.find(76))
 		await photo("relics")
 		send("infuse",(hud.gem_feed<<6)|hud.gem_main,hud.gem_seq)

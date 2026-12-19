@@ -1270,9 +1270,9 @@ func weapon_card(k,x,y,rank=0,quality=null):
 	txt(info(k)[5]+"   ·   "+info(k)[6]+"   ·   Sprzedaż %d zł"%C.price(k),x+13,y+301,13,GOLD)
 
 var sale_buttons=[]
-func ask_sale(row):
+func ask_sale(row,discard=false):
 	confirm=row
-	sale_buttons=[button("Sprzedaj",419,393,210,finish_sale.bind(true),true),button("Anuluj",650,393,210,finish_sale.bind(false))]
+	sale_buttons=[button("Wyrzuć" if discard else "Sprzedaj",419,393,210,finish_sale.bind(true),true),button("Anuluj",650,393,210,finish_sale.bind(false))]
 	sale_buttons[0].tooltip_text="Enter"
 	sale_buttons[1].tooltip_text="Esc"
 	for child in get_children():
@@ -1288,7 +1288,9 @@ func finish_sale(accept):
 	sale_buttons.clear()
 	for child in get_children():
 		if child is Button: child.disabled=false
-	if accept: root.send("sell",row[2],row[0])
+	if accept and mode=="bag":
+		root.send("discard",(row[0]<<14)|(row[1]<<6)|row[2],row[3])
+	elif accept: root.send("sell",row[2],row[0])
 
 func market_panel():
 	var list=market()
@@ -1416,7 +1418,11 @@ func slot(i):
 	return Vector2(161,176+73*left.find(i)) if i in left else Vector2(492,176+73*right.find(i))
 
 const GHOST=[1,2,9,10,11,12,13,14,15,16,4,78]
+func shield_locked(i):
+	return i==stats.bag.size()+2 and stats.gear[0] in C.TWO_HANDED
+
 func fits(k,i):
+	if shield_locked(i): return false
 	if i>stats.ranks.size(): return k in C.EGGS and k not in stats.eggs
 	if i==stats.ranks.size(): return stats.orb_open and k in C.ORBS
 	return i<stats.bag.size() or (k>0 and info(k)[1]==i-stats.bag.size() and stats.level>=info(k)[2])
@@ -1535,6 +1541,10 @@ func inventory():
 			icon(k,p+Vector2(3,3),56)
 			if i<stats.ranks.size() and stats.ranks[i]: txt("+%d"%stats.ranks[i],p.x+39,p.y+56,15,GOLD)
 			if i<stats.bag.size() and stats.qty[i]>1: txt(stats.qty[i],p.x+39,p.y+56,15,WHITE)
+		if shield_locked(i):
+			draw_rect(Rect2(p,Vector2(62,62)),Color("161a20cc"))
+			draw_texture_rect(LOCKED,Rect2(p+Vector2(16,16),Vector2(30,30)),false,Color("abb2ba"))
+			continue
 		if drag>=0 and i>=stats.bag.size() and drag<stats.bag.size():
 			var over=index_at(get_local_mouse_position())==i
 			if fits(all[drag],i):
@@ -1559,6 +1569,16 @@ func inventory():
 	else: txt(hint_once("equip","Dwuklik zakłada kaftan") if 2 in stats.bag and stats.chapter==1 else "",551,550,14,DIM)
 	var p=get_local_mouse_position()
 	var i=index_at(p)
+	if confirm:
+		draw_rect(Rect2(255,215,770,250),Color("04101bfa"))
+		icon(confirm[0],Vector2(606,237),68)
+		txt("Wyrzucić „"+confirm[4]+"”?",255,338,19,WHITE,770)
+		txt("Przedmiot zniknie bezpowrotnie.",255,368,15,Color("ff9880"),770)
+		return
+	if mode=="bag" and i>=0 and i<stats.bag.size() and C.discardable(all[i]):
+		txt("PPM • wyrzuć",820,553,14,DIM,240)
+	if shield_locked(i):
+		txt("Tarcza zablokowana • broń dwuręczna",244,450,13,DIM,310)
 	if drag>=all.size(): drag=-1
 	if drag>=0 and all[drag]: icon(all[drag],p-Vector2(26,26),52)
 	elif i>=0 and all[i]:
@@ -1658,7 +1678,18 @@ func _input(e):
 				if mode=="loot": root.send("pickup",row[2])
 				elif mode=="sale": ask_sale(row)
 				else: root.send("buy",npc,row[0])
-	if mode=="bag" and e is InputEventMouseButton and e.button_index==1:
+	if mode=="bag" and not confirm and e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_RIGHT and e.pressed:
+		var i=index_at(e.position)
+		if i>=0 and i<stats.bag.size() and C.discardable(stats.bag[i]):
+			drag=-1
+			var k=stats.bag[i]
+			var title=C.title(k,stats.ranks[i])+C.quantity(stats.qty[i])
+			if k in C.ORBS: title+=" • poz. %d"%C.gem_level(stats.charges[i])
+			if k in C.WEAPONS: title+=" • jakość %+d%%"%stats.quality[i]
+			ask_sale([k,stats.qty[i],i,stats.smith_seq,title],true)
+			get_viewport().set_input_as_handled()
+			return
+	if mode=="bag" and not confirm and e is InputEventMouseButton and e.button_index==1:
 		var i=index_at(e.position)
 		if e.pressed and i>=0:
 			var k=(stats.bag+stats.gear+[stats.orb]+stats.eggs)[i]
@@ -1674,7 +1705,8 @@ func _input(e):
 							notify("Przeciągnij na wybrane jajo")
 							return
 						dest=stats.ranks.size()+1+stats.eggs.find(0)
-					if dest<0: notify("Brak miejsca w torbie")
+					if shield_locked(dest): notify("Najpierw zdejmij broń dwuręczną")
+					elif dest<0: notify("Brak miejsca w torbie")
 					else: root.send("swap",i,dest)
 			elif k: drag=i
 		elif not e.pressed:
@@ -2885,7 +2917,7 @@ var gem_main=-1
 var gem_feed=0
 var gem_seq=-1
 func open_gems():
-	gem_main=-1
+	gem_main=stats.bag.size() if stats.orb_open and stats.orb in C.ORBS else -1
 	gem_feed=0
 	gem_seq=stats.smith_seq
 	show_page("gems")
@@ -2894,25 +2926,23 @@ func gem_xp(i):
 	return stats.orb_xp if i==stats.bag.size() else stats.charges[i]
 
 func pick_gem(i):
-	if gem_main<0 or i==stats.bag.size() or i==gem_main:
-		gem_main=-1 if i==gem_main else i
-		gem_feed=0
-	else:
-		gem_feed^=1<<i
+	if gem_main<0 or i<0 or i>=stats.bag.size() or stats.bag[i] not in C.ORBS: return
+	gem_feed^=1<<i
 	show_page("gems")
 
 func gem_controls():
 	from_talk=true
 	var items=stats.bag+[stats.orb]
 	var j=0
-	for i in items.size():
+	for i in stats.bag.size():
 		var k=items[i]
 		if k not in C.ORBS: continue
 		var b=button("",285+51*(j%14),361+48*(j/14),46,pick_gem.bind(i),i==gem_main or bool(gem_feed&(1<<i)),45)
 		b.icon=load(C.file(k,"png"))
 		b.expand_icon=true
 		b.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
-		b.tooltip_text=info(k)[0]+(" • założony" if i==stats.bag.size() else "")+"\n"+C.gem_text(k,gem_xp(i))
+		b.disabled=gem_main<0 or stats.orb_xp>=C.GEM_XP.back()
+		b.tooltip_text=info(k)[0]+"\n"+C.gem_text(k,gem_xp(i))
 		if gem_feed&(1<<i): b.modulate=Color("ff8979")
 		j+=1
 	var submit=button("Potwierdź szlif",493,566,294,func(): root.send("infuse",(gem_feed<<6)|gem_main,gem_seq),true)
@@ -2935,14 +2965,14 @@ func draw_gems():
 				txt("Zniszczysz",657,190,17,Color("ff9880"))
 				continue
 			idx=-1
-		txt(["Zachowasz","Zniszczysz"][i],x,190,17,GOLD if not i else Color("ff9880"))
+		txt(["Założony • zachowasz","Zniszczysz"][i],x,190,17,GOLD if not i else Color("ff9880"))
 		panel(x,201,57,57,Color("112935"))
 		if idx>=0:
 			icon(items[idx],Vector2(x+4,205),49)
 			txt(info(items[idx])[0],x+66,223,16,WHITE)
 			txt(C.gem_text(items[idx],gem_xp(idx)),x+66,247,13,DIM)
 	if gem_main<0:
-		txt("Wybierz Żurawit do rozwoju",268,315,18,GOLD,744)
+		txt("Najpierw załóż Żurawit w ekwipunku",268,315,18,GOLD,744)
 		return
 	var xp=gem_xp(gem_main)
 	var total=xp
