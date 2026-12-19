@@ -28,7 +28,7 @@ static func at_depot(p):
 # Existing site indices are persistent. Each group shares one active face.
 static func veins():
 	var end=sites(true).size()
-	return [[0],[8],[14],[1,2,3],[4,5,6,7],[9,10],[11,12,13],[15,16,17],[18,19,end-1],[20,22],[21,end-2],[end,end+1],[end+2,end+3]]
+	return [[0],[8],[14],[1,2,3],[4,5,6,7],[9,10],[11,12,13],[15,16,17],[18,19,end-1],[20,22],[21,end-2],[end,end+1],[end+2,end+3],[end+7,end+8]]
 
 const YIELDS={40:[2,5],41:[2,3],42:[2,4],43:[2,3]}
 const WORKSHOP=Vector3(-3.85,0,-11.34)
@@ -127,6 +127,7 @@ static func sites(legacy=false):
 	for x in [-120,-127]: list.append([42,Vector3(x,-.85,-69)])
 	for x in [-126,-118]: list.append([43,Vector3(x,-.85,-46)])
 	for x in [-123.,-120.,-117.]: list.append([50,Vector3(x,-1.22,-52.5)])
+	for x in [-148,-145]: list.append([42,Vector3(x,-1.,-43)])
 	return list
 
 static func tools():

@@ -18,7 +18,12 @@ var routes=preload("res://scripts/routes.gd").new()
 var mobs=[]
 var assists=[]
 var senses=[]
-var leg=0
+const COLD_ROUTE=[Vector3(-130,0,-65),Vector3(-114,0,-65),Vector3(-130,0,-65),Vector3(-132,0,-60)]
+func foreman_range(m,p):
+	if m.get("west",false):
+		return Threat.WEST.has_point(Vector2(p.x,p.z))
+	return Threat.deep(p)
+
 # Walk both faces via the timber-framed junction, returning by the haul road.
 const Hex=preload("res://scripts/hex.gd")
 var sleeping={}
@@ -33,15 +38,17 @@ func _init():
 		[2,-121,-65],[8,-117,-42],
 		[2,2,-205],[8,-13,-221],[7,15,-237],[2,-22,-248],[7,-5,-261],[8,6,-265],
 		[1,-128,-25],[1,-123,-29],[1,-120,-23],[8,-124,-24],
-		[2,-107,-20],[1,-101,-15],[7,-96,-17]]
+		[2,-99,-19],[1,-83,-17],[7,-78,-20],
+		[1,-145,-34],[1,-150,-37],[8,-146,-39],[3,-130,-65]]
 	for post in courts: homes.append(Vector2(post[1],post[2]))
 	for i in homes.size():
 		var k=courts[i-old_count][0] if i>=old_count else 6 if i==old_count-1 else (i/5 if i<12 else mini(5,i-9))
 		var point=homes[i]
 		var p=Vector3(point.x,0,point.y)
-		if k==3: p+=Hex.SHIFT
+		if k==3 and i<old_count: p+=Hex.SHIFT
 		if i>=old_count: p.y=preload("res://scripts/terrain.gd").elevation(p.x,p.z)
 		mobs.append({"kind":k,"p":p,"home":p,"hp":monster_hp(k),"max":monster_hp(k),"yaw":0.,"walk":false,"wind":0.,"recover":0.,"move_id":-1,"serial":0,"zone":[],"guard":false,"hit":0.,"fade":0.})
+		if k==3 and i>=old_count: mobs.back().west=true
 		if k==1 and Hex.region(p)==2:
 			mobs.back().miner=true
 			mobs.back().working=false
@@ -85,7 +92,7 @@ func set_auto(u,enabled):
 	if not enabled: stop_series(u)
 
 func can_hit(body,angle,m,k):
-	if m.kind==3 and not Threat.deep(body.position): return false
+	if m.kind==3 and not foreman_range(m,body.position): return false
 	var offset=m.p-body.position
 	return m.hp>0 and offset.length()<=C.WEAPONS[k][1] and not routes.safe(body.position) and facing(angle,offset,.65 if k==7 else .36) and routes.clear(body.position,m.p)
 
@@ -434,7 +441,7 @@ func strike(id,body):
 		else:
 			dmg=maxi(1,dmg/4)
 			note(id,"Garda • obejdź cel lub użyj ciężkiego ciosu")
-	dmg=Book.damage(dmg,u.bestiary,m.kind)
+	dmg=Book.damage(dmg,u.bestiary,m.kind,m.has("miner"))
 	u.peace=5.
 	dmg=defend_traits(m,dmg,C.INNATE[m.kind][2])
 	m.hp=maxi(0,m.hp-dmg)
@@ -557,9 +564,10 @@ func defeat(i):
 		if k<3: progress(id,[1,3,4][k])
 		users[id].species[k]+=1
 		var counts=users[id].bestiary
-		for message in Book.award(counts,k).split("\n"): note(id,message)
-		if Book.STYLE.has(k):
-			for ability in Threat.SPECIALS.get(Book.STYLE[k],[]):
+		for message in Book.award(counts,k,m.has("miner")).split("\n"): note(id,message)
+		var style=Book.style(k,m.has("miner"))
+		if style>=0:
+			for ability in Threat.SPECIALS.get(style,[]):
 				if ai.get("demonstrated",{}).has(ability[4]) and Threat.study(users[id],ability):
 					note(id,"Poznano • "+ability[0])
 		# A hunt records habitat even when the roll produced no item.
@@ -661,7 +669,7 @@ func tick(dt,actors):
 		elif floori(now/30.)!=floori((now-dt)/30.): save_user(id)
 
 func hurt(m,victim,body):
-	if m.kind==3 and not Threat.deep(body.position): return
+	if m.kind==3 and not foreman_range(m,body.position): return
 	var v=body.position-m.p
 	var zone=m.zone if m.move_id>=0 else [Threat.outline([0,2,4,9,12,15,12,18,20][m.kind],Vector2(m.p.x,m.p.z),m.yaw)]
 	if victim.hp<=0 or routes.safe(body.position) or not Threat.inside(zone,body.position) or not routes.clear(m.p,body.position): return
@@ -686,6 +694,10 @@ func hurt(m,victim,body):
 			senses[index].retreat=.54
 		if victim.sp==0: victim.broken=1.1
 		damage=ceili(damage*(100-victim.reduction)/100.)
+	if m.move_id==Threat.SHATTER:
+		victim.sp=maxf(0,victim.sp-15.)
+		victim.rest=maxf(victim.rest,.65)
+		if victim.block and victim.sp==0: victim.broken=1.1
 	if m.move_id==21: victim.slow=Threat.SLOW_TIME
 	interrupt_cast(victim)
 	if victim.task: stop_work(users.find_key(victim))
@@ -764,7 +776,7 @@ func brain(i,dt,actors):
 		for id in users:
 			var p=actors[id].position
 			var d=p.distance_to(m.p)
-			if k==3 and not Threat.deep(p): continue
+			if k==3 and not foreman_range(m,p): continue
 			if not supervised and now-assists[i].get(id,-100.)>5.: continue
 			if users[id].hp<=0 or routes.safe(p) or (k!=3 and p.distance_to(m.home)>14): continue
 			var seen=id==previous or now-assists[i].get(id,-100.)<4. or ai.alert>0
@@ -806,13 +818,17 @@ func brain(i,dt,actors):
 				m.hp=mini(m.max,m.hp+int(ai.heal))
 				ai.heal-=int(ai.heal)
 			if k==3:
-				if m.p.distance_to((PATROL[leg]+Hex.SHIFT))<.36: leg=(leg+1)%PATROL.size()
-				goal=(PATROL[leg]+Hex.SHIFT)
+				var path=COLD_ROUTE if m.get("west",false) else PATROL
+				var offset=Vector3.ZERO if m.get("west",false) else Hex.SHIFT
+				var leg=ai.get("leg",0)
+				if m.p.distance_to(path[leg]+offset)<.36: leg=(leg+1)%path.size()
+				ai.leg=leg
+				goal=path[leg]+offset
 				speed=1.64
 			elif m.has("miner"):
 				if m.p.distance_to(m.home)<.35:
 					m.working=supervised
-					m.yaw=PI if m.home.z< -26 else 0.
+					m.yaw=PI if m.home.z in [-29.,-37.] else 0.
 					return
 			elif k==5:
 				goal=m.home+Vector3(3.2*sin(now*.34+i),0,2.8*cos(now*.34+i))
@@ -853,13 +869,13 @@ func brain(i,dt,actors):
 		elif d<1.38 and ai.timer>0:
 			goal=m.p-v.normalized()*.58
 			speed=2.
-		elif d<Threat.ENGAGE[Threat.choose(k,d,m.move_id,m.serial)]-.14 and routes.clear(m.p,goal):
+		elif d<Threat.ENGAGE[Threat.choose(k,d,m.move_id,m.serial,m.has("miner"))]-.14 and routes.clear(m.p,goal):
 			if ai.timer<=0 and not m.guard:
 				if k in [7,8]:
 					for other in mobs:
 						if other.wind>.5 and other.p.distance_to(m.p)<9.: return
-				m.move_id=Threat.choose(k,d,m.move_id,m.serial)
-				m.zone=Threat.area(m.move_id,m.p,m.yaw,routes)
+				m.move_id=Threat.choose(k,d,m.move_id,m.serial,m.has("miner"))
+				m.zone=Threat.area(m.move_id,m.p,m.yaw,routes,m.get("west",false))
 				m.serial+=1
 				m.wind=Threat.duration(m.move_id)
 				ai.timer=PERIOD[k]*100./(100+C.INNATE[k][3])
@@ -874,7 +890,7 @@ func brain(i,dt,actors):
 		if Hex.region(next)!=Hex.region(m.home): return
 		next.y=preload("res://scripts/terrain.gd").elevation(next.x,next.z)
 	if k in [5,6] and Hex.region(next)!=1: return
-	if k==3 and not Threat.deep(next):
+	if k==3 and not foreman_range(m,next):
 		ai["return"]=true
 		return
 	if k!=3 and next.distance_to(m.home)>15: ai["return"]=true

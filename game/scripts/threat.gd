@@ -27,9 +27,10 @@ const MOVES=[
 	["Reach",1.46,.29,.95,10.,1.5],
 	["Strike",1.07,.2,.61,6.45,1.44],
 	["Riposte",1.33,.26,.81,4.85,180.],
-	["Thrust",1.12,.24,.63,8.65,1.4]]
+	["Thrust",1.12,.24,.63,8.65,1.4],
+	["Strike",1.24,.22,.85,5.6,2.7]]
 # Keep melee engagement distance independent from the footprint.
-const ENGAGE=[2.24,3.55,3.32,2.17,2.92,2.55,2.65,2.83,3.75,2.4,3.65,2.65,2.65,4.1,3.05,2.9,6.6,3.35,2.52,3.6,5.6,3.45,7.,3.8,2.7,5.9]
+const ENGAGE=[2.24,3.55,3.32,2.17,2.92,2.55,2.65,2.83,3.75,2.4,3.65,2.65,2.65,4.1,3.05,2.9,6.6,3.35,2.52,3.6,5.6,3.45,7.,3.8,2.7,5.9,4.7]
 const SNOW_MOVES=[15,16,17]
 const BEAR_MOVES=[12,13,14]
 const MINE_MOVES=[9,10,11]
@@ -47,14 +48,16 @@ static func deep(p):
 	return Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),workings())
 
 const BY_FAMILY=[[0,1,6],[3,2,7],[4,8,5]]
-const LABELS=["Ugryzienie","Skok","Wypad","Cięcie","Zamach","Obrót","Rozszarpanie","Rozłupanie","Pchnięcie","Szpon","Przebicie","Tąpnięcie","Zamach łapą","Szarża","Przygniecenie","Lodowa gałąź","Sopel","Pęknięcie szadzi","Rąbanie","Kontra","Sztych","Łuk włóczni","Przeszycie","Wypad zza tarczy","Obrót tarczą","Przebicie"]
-const TIER=[0,1,1,0,0,2,2,2,1,0,1,2,0,1,2,0,1,2,0,2,0,1,2,1,2,1]
+const LABELS=["Ugryzienie","Skok","Wypad","Cięcie","Zamach","Obrót","Rozszarpanie","Rozłupanie","Pchnięcie","Szpon","Przebicie","Tąpnięcie","Zamach łapą","Szarża","Przygniecenie","Lodowa gałąź","Sopel","Pęknięcie szadzi","Rąbanie","Kontra","Sztych","Łuk włóczni","Przeszycie","Wypad zza tarczy","Obrót tarczą","Przebicie","Odprysk"]
+const TIER=[0,1,1,0,0,2,2,2,1,0,1,2,0,1,2,0,1,2,0,2,0,1,2,1,2,1,1]
 const LINE=[1,2,8,10,13,16,20,22,23,25]
 const VARIANTS={7:[18,23,24],8:[20,25,22]}
 const SPECIALS={
 	5:[["Garda",-1,3,"Chroni przód przez 1,15 s. Ciężki cios przełamuje gardę.","guard"]],
 	6:[["Blok i kontratak",19,11,"Blok przez 1,72 s. Trafienie wyzwala kontrę po 1,4 s.","riposte"]],
-	7:[["Podcięcie",21,6,"Trafienie spowalnia ruch o 35% na 2,5 s.","trip"]]}
+	7:[["Podcięcie",21,6,"Trafienie spowalnia ruch o 35% na 2,5 s.","trip"]],
+	8:[["Odprysk",26,0,"Wachlarz odłamków odbiera 15 pkt wytrzymałości.","shatter"]]}
+const SHATTER=26
 const PITY=175
 static func learned(u,entry):
 	return u.style_lore.get(entry[4],0)==-1
@@ -71,7 +74,7 @@ const SLOW_TIME=2.5
 const SLOW_FACTOR=.65
 static func special(kind,move):
 	const Book=preload("res://scripts/bestiary.gd")
-	for entry in SPECIALS.get(Book.STYLE.get(kind,-1),[]):
+	for entry in SPECIALS.get(Book.style(kind,move==SHATTER),[]):
 		if entry[1]==move: return entry
 	return []
 static func known(u,kind,move):
@@ -82,10 +85,11 @@ static func known(u,kind,move):
 
 static func knowledge(kind,move):
 	const Book=preload("res://scripts/bestiary.gd")
-	if special(kind,move): return Book.STYLE[kind]
+	if special(kind,move): return Book.style(kind,move==SHATTER)
 	return Book.FAMILY[kind]
 
-static func choose(kind,distance,previous,serial=0):
+static func choose(kind,distance,previous,serial=0,miner=false):
+	if (kind==3 or miner) and serial%4==1: return SHATTER
 	if kind==7:
 		if serial%4==3 and distance<2.56: return 24
 		if serial%3==1: return 4
@@ -120,7 +124,9 @@ static func outline(id,origin,yaw):
 	var length=MOVES[id][4]
 	var width=MOVES[id][5]
 	var points=PackedVector2Array()
-	if id in LINE:
+	if id==SHATTER:
+		points=PackedVector2Array([Vector2(-.52,0),Vector2(width*-1,length),Vector2(width,length),Vector2(.52,0)])
+	elif id in LINE:
 		points=PackedVector2Array([Vector2(-width,0),Vector2(width,0),Vector2(width,length),Vector2(-width,length)])
 	else:
 		var steps=48 if width==180 else 24
@@ -137,10 +143,13 @@ static func subtract(parts,mask):
 	return result
 
 # Freeze visibility as well as aim. The server sends these exact polygons to clients.
-static func area(id,p,yaw,routes):
+const WEST=Rect2(-141,-74,36,24)
+static func area(id,p,yaw,routes,west=false):
 	var center=Vector2(p.x,p.z)
 	var parts=[outline(id,center,yaw)]
-	if id in MINE_MOVES:
+	if west:
+		parts=Geometry2D.intersect_polygons(parts[0],PackedVector2Array([WEST.position,Vector2(WEST.end.x,WEST.position.y),WEST.end,Vector2(WEST.position.x,WEST.end.y)]))
+	elif id in MINE_MOVES or (id==SHATTER and deep(p)):
 		parts=Geometry2D.intersect_polygons(parts[0],workings())
 	var size=MOVES[id][4]+1.
 	for rect in routes.obstacles:

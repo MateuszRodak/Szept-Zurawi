@@ -7,3 +7,5 @@ Repozytorium publiczne MateuszRodak/Szept-Zurawi. Po commicie wykonaj zwykły pu
 Potwory korzystają z cech i stałych bonusów opisanych w GAME_DESIGN.md. Nowe jaja losują jeden efekt. Kowadło zużywa materiał także po porażce. Przeszły check_temper, check_square, check_echoes, check_sigils i tools/reaction.sh --book. Sprawdzono wygląd karty bestiariusza. Do oceny w grze pozostają koszt +9 i kombinacje dwóch jaj.
 
 Druga strefa kopalni • Hex.HAUL prowadzi od zachodniego wyciągu przez przodek do huty. Model Bloomery generuje blender/scripts/goblin_foundry.py. PASS check_mine oraz tools/reaction.sh --foundry i --foundry --pit. Po ostrzeżeniu MTU migawki pomijają pola zgodne z początkowym stanem potworów. Klient i serwer wymagają tej samej wersji. Obejrzano obie komory. Pozostaje ocena balansu przy kilku graczach.
+
+Kopalnia • styl Górnicy (indeks 8), Odprysk (26), osobne patrole Sztygarów, rozjazd, nowa huta i pomost. Modele generuje pit_workshop.py. PASS check_mine.gd (w tym wejście bez skoku) i tools/reaction.sh --foundry, także --junction i --west. Obejrzano trzy ujęcia. Do oceny w grze walka z drugim Sztygarem przy zachodnich torach.

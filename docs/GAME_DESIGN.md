@@ -82,4 +82,8 @@ Obok umiejętności aktywnych bestiariusz pokazuje cechę warunkową i stały bo
 
 ### Huta goblinów
 
-Od zachodniego wyciągu w Nawiedzonej Kopalni odchodzi południowy chodnik. Czterech goblinów pracuje przy kamieniu. Pod nadzorem reagują z bliska (3,2 m). Gdy zginie przypisany nieumarły, przestają pracować i zaczepiać graczy do jego odrodzenia. Nadal odpowiadają na atak. Przy rynnie pieca interakcja przetapia dwa Odłamki metalu w jedno Żelazo z wykorzystaniem torby i magazynu. Piec zapewnia opał. Receptura działa wyłącznie w hucie.
+Od zachodniego wyciągu w Nawiedzonej Kopalni odchodzi południowy chodnik. Sześciu goblinów pracuje przy kamieniu. Pod nadzorem reagują z bliska (3,2 m). Gdy zginie przypisany nieumarły, przestają pracować i zaczepiać graczy do jego odrodzenia. Nadal odpowiadają na atak. Przy rynnie pieca interakcja przetapia dwa Odłamki metalu w jedno Żelazo z wykorzystaniem torby i magazynu. Piec zapewnia opał. Receptura działa wyłącznie w hucie.
+
+Na rozjeździe po południowej stronie stawu kilof prowadzi na zachód do dodatkowego przodka z jedną odnawialną żyłą żelaza na dwóch ścianach. Piec wskazuje wschodni chodnik do huty. Drugi Sztygar patroluje zimną galerię na północny zachód od stawu.
+
+Styl Górnicy zdobywają w bestiariuszu gracze pokonujący Sztygarów lub gobliny z kilofem. Zwykłe gobliny zachowują tylko rodzinę. Odprysk rozszerza się do 5,4 m na dystansie 5,6 m i odbiera przy trafieniu 15 WYT. Obowiązuje wspólny system odkrywania specjalizacji (1% po walce z użyciem zdolności, gwarancja przy 175. próbie).

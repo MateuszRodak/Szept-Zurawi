@@ -211,7 +211,7 @@ func join(id):
 		body.position=Vector3(-49,.1,-7.)
 	elif testing and "--haunt" in args:
 		body.position=Vector3(-65,.1,-53.6)
-		realm.leg=10
+		realm.senses[12].leg=10
 		realm.users[id].bestiary[2]=250
 		realm.users[id].chapter=4
 	elif testing and "--provisions" in args:
@@ -295,6 +295,8 @@ func join(id):
 		realm.give(u,18,3)
 	elif testing and "--foundry" in args:
 		body.position=Vector3(-124,-.85,-19) if "--pit" in args else Realm.T.CRUCIBLE+Vector3.BACK*2
+		if "--junction" in args: body.position=Vector3(-132,-.3,-41)
+		if "--west" in args: body.position=Vector3(-141,-.55,-35)
 	elif testing and "--living" in args:
 		body.position=Vector3(-35.1,.1,-15)+Realm.Hex.SHIFT
 		if "--pine" in args: body.position=Vector3(-17,.1,12.25)
@@ -826,16 +828,21 @@ func update_realm(s,mobs):
 			if m.recover>0 and n.get_meta("impact",-1)!=m.serial:
 				n.set_meta("impact",m.serial)
 				burst(lance.position if m.move_id==16 else n.position+Vector3.UP*.49,Color("98efff"))
+		if m.move_id==Realm.Threat.SHATTER and m.recover>0 and n.get_meta("shatter",-1)!=m.serial:
+			n.set_meta("shatter",m.serial)
+			if me.position.distance_to(m.p)<13.:
+				burst(m.p+Vector3(sin(m.yaw),.18,cos(m.yaw)),Color("eda767"))
+				hud.sound("ore",.73)
 		n.get_meta("area").show_attack(m,terrain)
 		if m.move_id>=0 and m.hp>0 and (m.wind>0 or m.recover>0):
 			var move=Realm.Threat.MOVES[m.move_id]
 			if m.wind>0 and n.get_meta("warning",-1)!=m.serial:
 				n.set_meta("warning",m.serial)
 				if me.position.distance_to(m.p)<8.:
-					hud.sound(["growl","slash","ore","ore","growl","ore","growl","ore","slash"][m.kind],[1.,1.24,.71][Realm.Threat.TIER[m.move_id]])
+					hud.sound("ore" if m.move_id==Realm.Threat.SHATTER else ["growl","slash","ore","ore","growl","ore","growl","ore","slash"][m.kind],[1.,1.24,.71][Realm.Threat.TIER[m.move_id]])
 			var release=clampf(1.-m.wind/move[2],0.,1.)
 			var extension=release if m.wind>0 else m.recover/move[3]
-			var travel=[.48,2.46,1.21,.38,.54,0.,.62,.76,1.34,.26,.69,0.,.54,2.65,.72,.44,.05,0.,.42,0.,1.72,.38,2.52,1.3][m.move_id]
+			var travel=[.48,2.46,1.21,.38,.54,0.,.62,.76,1.34,.26,.69,0.,.54,2.65,.72,.44,.05,0.,.42,0.,1.72,.38,2.52,1.3,.28,1.3,.28][m.move_id]
 			n.position+=Vector3(sin(m.yaw),0,cos(m.yaw))*travel*smoothstep(0.,1.,extension)
 			if m.move_id==1: n.position.y+=.37*sin(PI*release)
 		n.get_meta("tag").text=("Goblin górnik" if m.has("miner") else Realm.NAMES[m.kind])+"  •  "+str(Realm.LEVEL[m.kind])+"    "+str(m.hp)+" / "+str(m.max)
@@ -922,9 +929,9 @@ func photo(key):
 func gallery():
 	if "--foundry" in args:
 		hud.play()
-		view.yaw=0.
+		view.yaw=PI if "--junction" in args else PI/2 if "--west" in args else 0.
 		await get_tree().create_timer(1.7).timeout
-		await photo("workpit" if "--pit" in args else "foundry")
+		await photo("junction" if "--junction" in args else "west" if "--west" in args else "workpit" if "--pit" in args else "foundry")
 		print("PASS foundry view")
 		get_tree().quit()
 		return

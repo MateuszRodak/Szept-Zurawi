@@ -22,10 +22,18 @@ func run():
 	for tick in 4000:
 		var old=m.p
 		r.brain(i,.025,{})
-		visited[r.leg]=true
+		visited[ai.leg]=true
 		assert(R.Threat.deep(m.p) and r.routes.clear(old,m.p,.15),str(m.p))
 	print("Patrol ",visited," last ",m.p)
 	assert(visited.size()==R.PATROL.size())
+	var west=r.mobs.find_custom(func(mob): return mob.get("west",false))
+	assert(west>=0)
+	var loop={}
+	for tick in 1600:
+		r.brain(west,.025,{})
+		loop[r.senses[west].leg]=true
+		assert(r.foreman_range(r.mobs[west],r.mobs[west].p))
+	assert(loop.size()==R.COLD_ROUTE.size(),str([loop,r.mobs[west].p]))
 	assert(r.add(1,"mine","Test"))
 	var u=r.users[1]
 	var body=preload("res://scripts/motor.gd").new()
@@ -34,6 +42,32 @@ func run():
 		var a=R.Hex.HAUL[j-1]
 		var b=R.Hex.HAUL[j]
 		assert(r.routes.clear(Vector3(a.x,0,a.y),Vector3(b.x,0,b.y),.4),str(j))
+	for j in range(1,R.Hex.CROSSCUT.size()):
+		var a=R.Hex.CROSSCUT[j-1]
+		var b=R.Hex.CROSSCUT[j]
+		assert(r.routes.clear(Vector3(a.x,0,a.y),Vector3(b.x,0,b.y),.4))
+	var counts=R.Book.empty()
+	R.Book.award(counts,1)
+	assert(counts[8]==0)
+	R.Book.award(counts,1,true)
+	R.Book.award(counts,3)
+	assert(counts[8]==2)
+	assert(R.Threat.choose(3,2.,9,1)==26 and R.Threat.choose(1,2.,3,1,true)==26)
+	assert(R.Threat.choose(1,2.,3,1)!=26)
+	assert(not R.Threat.known(u,1,26))
+	u.style_lore.shatter=-1
+	assert(R.Threat.known(u,3,26) and R.Threat.known(u,1,26))
+	body.position=Vector3(-120,-1.1,-44.7)
+	for tick in 90:
+		await physics_frame
+		body.command=Vector2.UP
+		body.last_input=Time.get_ticks_msec()
+		body.advance(1./60.)
+		if body.position.z< -49.6: break
+	assert(body.position.z< -49.6 and absf(body.position.y+.9)<.09,str(body.position))
+	print("PASS pier walk ",body.position," west patrol, miners style")
+	body.command=Vector2.ZERO
+	body.velocity=Vector3.ZERO
 	var workers=0
 	for j in r.mobs.size():
 		if r.mobs[j].has("miner"):
@@ -48,7 +82,7 @@ func run():
 			body.position=Vector3.ZERO
 			supervisor.hp=health
 			workers+=1
-	assert(workers==4)
+	assert(workers==6)
 	body.position=R.T.BENCH+Vector3.BACK
 	u.stock[23]=1
 	assert(r.give(u,23))
@@ -117,6 +151,7 @@ func run():
 	r.assists[i][1]=r.now
 	m.hp=0
 	r.defeat(i)
+	assert(u.bestiary[8]==1)
 	assert(u.bestiary[2]==1 and ai.respawn>=240 and ai.respawn<=300)
 	r.action(1,body,"gather",seam,1)
 	assert(u.task)
@@ -125,5 +160,17 @@ func run():
 	assert(43 in u.bag and r.veins[seam][0]==1 and not r.depleted.has(seam))
 	r.brain(i,ai.respawn+.01,{1:body})
 	assert(m.hp==350)
-	print("PASS patrol, mining reach, safe retreat, three shapes, undead XP, respawn")
+	var west_guard=r.mobs[west]
+	body.position=west_guard.p+Vector3.BACK*2.
+	west_guard.move_id=R.Threat.SHATTER
+	west_guard.zone=R.Threat.area(26,west_guard.p,0.,r.routes,true)
+	u.sp=60.
+	u.roll=0.
+	u.hp=120
+	r.hurt(west_guard,u,body)
+	assert(u.sp==45. and u.hp<120)
+	body.position+=Vector3.RIGHT*3
+	r.hurt(west_guard,u,body)
+	assert(u.sp==45.)
+	print("PASS shatter, patrol, mining reach, safe retreat, three shapes, undead XP, respawn")
 	quit()

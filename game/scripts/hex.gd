@@ -8,7 +8,7 @@ const H=R*sqrt(3.)*.5
 const CELLS=[
 	{"axial":Vector2i.ZERO,"title":"Dolina Mgieł","color":Color("315947"),"assets":["Wings","SealGate","Rootstock","MailChest","Arch","AnvilBlock","ArmourersTable","RutaHearth","FruitExchange","Apothecary","items/i38","items/i46","items/i47","items/i48","items/i72","items/i73","items/i74","items/i75","items/i76","items/i77","items/i80","items/i81","items/i82","DriftFrame","Fir","Alder","Birch","Sunleaf","Lodge","Fern","Shrine","Schist","Stone"]},
 	{"axial":Vector2i(0,1),"title":"Zimowa kraina","color":Color("406686"),"assets":["RimeCrag0","RimeCrag1","RimeFir0","RimeFir1","Watchspire","RimeBear","SnowKeeper","FrostNursery","WoodBay","Windbreak","WinterStore","Lapidary","SnowSupplies"]},
-	{"axial":Vector2i(-1,0),"title":"Nawiedzona kopalnia","color":Color("524657"),"assets":["DriftFrame","SlateBeds","Crosscut","OreCart","Choir0","Choir1","GaugePier","items/i50","Bloomery","ChainWinch","PitRails","BlueDruse","Ledger","items/i79","items/i75","Schist","Stone"]},
+	{"axial":Vector2i(-1,0),"title":"Nawiedzona kopalnia","color":Color("524657"),"assets":["DriftFrame","SlateBeds","Crosscut","OreCart","Choir0","Choir1","GaugePier","items/i50","HaulGate","PierApproach","PitBellows","ScrapBin","SlagFloor","AnvilBlock","Bloomery","ChainWinch","PitRails","BlueDruse","Ledger","items/i79","items/i75","Schist","Stone"]},
 	{"axial":Vector2i(0,-1),"title":"Kraina Ruin","color":Color("786b47"),"assets":["Ledger","ReturnBell","Remnant","Pillar","Procession","AshSnag","Fern","BrokenRampart","Stone","HighPassage","Bulwark","Pikeman"]},
 	{"axial":Vector2i(0,-2),"title":"Plac Zamkowy","color":Color("714653"),"assets":["BellWalk","MailChest","MourningKeep","CourierMonument","Ledger","BrokenRampart","AshSnag","Remnant","Stone","Fern","Pillar"]}
 ]
@@ -59,7 +59,8 @@ static func bounds():
 	return area
 
 # A dogleg from the west winch keeps the hot hall out of sight until the last bend.
-const HAUL=[Vector2(-132,-42),Vector2(-132,-34),Vector2(-126,-26),Vector2(-118,-25),Vector2(-111,-20),Vector2(-99,-18)]
+const HAUL=[Vector2(-132,-42),Vector2(-132,-34),Vector2(-126,-26),Vector2(-118,-25),Vector2(-111,-20),Vector2(-101,-17),Vector2(-94,-21),Vector2(-89,-23),Vector2(-81,-19)]
+const CROSSCUT=[HAUL[1],Vector2(-140,-35),Vector2(-147,-36)]
 const PIT=Vector2(-124,-25)
-const HALL=Vector2(-99,-20)
-const FURNACE=Vector3(-98,-.4,-23)
+const HALL=Vector2(-81,-21)
+const FURNACE=Vector3(-81,-.48,-24)

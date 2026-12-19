@@ -1086,6 +1086,9 @@ func radar(origin,r,zoom):
 			draw_line(square+Vector2(20*side,-18)*zoom,square+Vector2(20*side,21)*zoom,Color("b1aca4"),2*zoom)
 		if r>100: txt("Fontanna Żurawia",square.x-92,square.y-22,14,GOLD,184)
 	elif id==2:
+		for j in range(1,Hex.CROSSCUT.size()):
+			draw_line(p+Hex.CROSSCUT[j-1]*zoom,p+Hex.CROSSCUT[j]*zoom,Color("bd8856"),5*zoom)
+		draw_circle(p+Hex.CROSSCUT.back()*zoom,6*zoom,Color("976240"))
 		for j in range(1,Hex.HAUL.size()):
 			draw_line(p+Hex.HAUL[j-1]*zoom,p+Hex.HAUL[j]*zoom,Color("946c54"),5*zoom)
 		draw_circle(p+Hex.PIT*zoom,6*zoom,Color("967660"))
@@ -2882,7 +2885,9 @@ func draw_bestiary():
 	if family==2: kind=UNDEAD_VARIANTS[undead_index]
 	if family>=R.Book.STYLE_START: kind=R.Book.STYLE.find_key(family)
 	portrait(Vector2(598,257),54,R.FOES[kind])
-	txt("%s   ·   Poz. %d   ·   %d HP   ·   Pokonano %d"%[R.NAMES[kind],R.LEVEL[kind],R.monster_hp(kind),stats.species[kind]],528,327,13,WHITE,463)
+	if family==8:
+		txt("Goblin górnik   •   Sztygar Pustej Zmiany",528,327,13,WHITE,463)
+	else: txt("%s   ·   Poz. %d   ·   %d HP   ·   Pokonano %d"%[R.NAMES[kind],R.LEVEL[kind],R.monster_hp(kind),stats.species[kind]],528,327,13,WHITE,463)
 	txt(R.Book.SPECIALTY[family],678,218,20,GOLD,-1,true)
 	txt("Poziom %d    •    Zwycięstwa %d"%[rank,kills],678,245,16,WHITE)
 	var xp_label="Mistrzostwo" if capped else "%d / %d PD"%[kills*R.Book.XP-current,next-current]

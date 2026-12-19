@@ -309,6 +309,8 @@ static func elevation(x,z):
 		var distance=Vector2(x-Hex.MEMORIAL.x,z-Hex.MEMORIAL.z).length()
 		return lerpf(Hex.MEMORIAL.y,ground,smoothstep(4.5,10.,distance))
 	if x< -40 and z< -6:
+		var apron=Vector2(x,z).distance_to(Hex.HALL)
+		if apron<13.: return lerpf(-.48,0.,smoothstep(9.,13.,apron))
 		var shore=Vector2((x+120.)/6.,(z+54.)/4.55).length()
 		if shore<1.53:
 			var bed=-1.87+.96*smoothstep(.55,1.19,shore+.045*sin(x*2.+z))
@@ -718,13 +720,13 @@ func deep_gallery():
 		place("Stone",Vector3(-55+j*2,.1,-26),3.,j)
 		barrier(Vector3(-55+j*2,1,-26),Vector3(2.,2.,2.))
 
-func brace(p,rails=false):
-	place("items/i79" if rails else "DriftFrame",p,1.24 if rails else 1.,0.)
+func brace(p,rails=false,hot=false):
+	place("items/i79" if rails else "HaulGate" if hot else "DriftFrame",p,1.24 if rails else 1.,0.)
 	if not rails and visible_world:
 		var lamp=OmniLight3D.new()
 		add_child(lamp)
 		lamp.position=p+Vector3(1.34,2.77,0)
-		lamp.light_color=Color("82ddce")
+		lamp.light_color=Color("ff993b" if hot else "82ddce")
 		lamp.light_energy=1.5
 		lamp.omni_range=7.
 		lamp.distance_fade_enabled=true
@@ -871,17 +873,18 @@ func tunnel():
 			crag(Vector3(x+side*2.,0,-52 if x==-49 else -44),x+side)
 	# Rejoin the end of the original north gallery through two natural galleries.
 	var galleries=Hex.GALLERIES
-	for x in range(-142,-55,3):
+	for x in range(-160,-55,3):
 		if paced and x%2==0: await get_tree().process_frame
 		# Preserve the old grid phase and extend only the vault's north wall.
-		for z in range(-99 if absf(x-Hex.VAULT.x)<15. else -90,-5 if x<=-82 else -32,3):
+		for z in range(-99 if absf(x-Hex.VAULT.x)<15. else -90,-5 if x<=-64 else -32,3):
 			var p=Vector2(x,z)
-			if x> -72 and z> -71: continue
+			if x> -72 and z> -71 and p.distance_to(Hex.HALL)>15.: continue
 			if z==-84 and x in [-76,-85]: continue
 			var a=Vector3(x,elevation(x,z),z)
 			var hot=p.distance_to(Hex.HALL)
 			var pit=p.distance_to(Hex.PIT)
-			var lower=hot<15. or pit<12. or near_path(p,Hex.HAUL,8.)
+			var west=p.distance_to(Hex.CROSSCUT.back())
+			var lower=west<12. or near_path(p,Hex.CROSSCUT,8.) or hot<15. or pit<12. or near_path(p,Hex.HAUL,8.)
 			if z> -33 and not lower: continue
 			var spur=lower or near_path(p,Hex.WINDING,9.5)
 			var grotto=Vector2((x+120.)/8.7,(z+54.)/6.7).length()
@@ -892,7 +895,7 @@ func tunnel():
 			if radial<13.9 or near_path(p,Hex.DRIFT,8.2): spur=true
 			if spur or near_path(p,galleries,9.):
 				cave_roof(a,6.1+2.6*(1.-smoothstep(5.,14.,hot))+.65*cos(x*.3)+2.4*(1.-smoothstep(3.,11.,radial)))
-			if hot<11.2+.65*sin(x) or pit<7.6+.5*cos(z) or near_path(p,Hex.HAUL,4.35): continue
+			if west<7.7 or near_path(p,Hex.CROSSCUT,4.7) or hot<11.2+.65*sin(x) or pit<7.6+.5*cos(z) or near_path(p,Hex.HAUL,4.35): continue
 			if radial<clear_radius or passage: continue
 			if grotto<1. or (absf(x+120.)<3.6 and z> -54 and z< -42): continue
 			if near_path(p,galleries,5.1) or p.distance_to(Vector2(-90,-81))<8.: continue
@@ -1125,6 +1128,10 @@ func choir_vault():
 	beacon(Vector3(-110,2,-86),Color("ab91fa"),7.)
 
 func winding_house():
+	# Flush incline from the lowest bank to the deck, independent of movement settings.
+	place("PierApproach",Vector3(-120,-1.32,-45.77),1.,0.)
+	var ramp=barrier(Vector3(-120,-1.16,-47.02),Vector3(1.7,.1,2.54),false)
+	ramp.rotation.x=atan(.168)
 	place("GaugePier",Vector3(-120,-1.,-48.4),1.,0.)
 	barrier(Vector3(-120,-1.03,-49.7),Vector3(2.07,.26,2.85),false)
 	for j in 9:
@@ -1239,8 +1246,8 @@ func castle_square():
 	flush_batches(46.)
 
 func foundry():
-	brace(Vector3(-132,elevation(-132,-35),-35))
-	for v in [Vector2(-128,-23.7),Vector2(-123,-30.3),Vector2(-120,-21.7),Vector2(-101,-13.7)]:
+	brace(Vector3(-132,elevation(-132,-35),-35),false,true)
+	for v in [Vector2(-128,-23.7),Vector2(-123,-30.3),Vector2(-120,-21.7),Vector2(-83,-15.7),Vector2(-145,-32.7),Vector2(-150,-38.3)]:
 		var ore=Vector3(v.x,elevation(v.x,v.y),v.y)
 		for j in 3:
 			place("Stone",ore+Vector3((j-1)*.46,.06,j*.1),.68 if j==1 else .43,j+v.x)
@@ -1248,21 +1255,38 @@ func foundry():
 	place("Bloomery",Hex.FURNACE,1.,0.)
 	barrier(Hex.FURNACE+Vector3.UP*2.35,Vector3(4.5,5.,4.46))
 	barrier(Hex.FURNACE+Vector3(0,.4,2.48),Vector3(1.34,1.,.64))
-	for v in [Vector2(-127,-22),Vector2(-119,-27),Vector2(-105,-15),Vector2(-94,-26)]:
+	for v in [Vector2(-127,-22),Vector2(-119,-27),Vector2(-145,-40),Vector2(-102,-14),Vector2(-87,-26)]:
 		var p=Vector3(v.x,elevation(v.x,v.y),v.y)
 		place("OreCart",p,1.,v.x*.79)
 		barrier(p+Vector3.UP*.6,Vector3(1.5,1.2,1.5))
-	for v in [Vector2(-129,-22),Vector2(-93,-17)]:
+	for v in [Vector2(-152,-34),Vector2(-76,-16)]:
 		var p=Vector3(v.x,elevation(v.x,v.y),v.y)
 		place("ChainWinch",p,1.,.5)
 		barrier(p+Vector3.UP,Vector3(1.6,2.,1.6))
+	var floor_point=Hex.FURNACE+Vector3(0,.026,3)
+	place("SlagFloor",floor_point,1.,0.)
+	place("PitBellows",floor_point+Vector3(-4.,0,-3.),1.,-PI/2)
+	barrier(floor_point+Vector3(-4.,.77,-3.),Vector3(2.4,1.56,1.54))
+	place("AnvilBlock",floor_point+Vector3(3.65,0,-1.3),1.,-.37)
+	barrier(floor_point+Vector3(3.65,.55,-1.3),Vector3(1.4,1.1,1.15))
+	for v in [Vector2(-86,-18),Vector2(-84,-17),Vector2(-76,-24),Vector2(-96,-23),Vector2(-134,-37)]:
+		var p=Vector3(v.x,elevation(v.x,v.y),v.y)
+		place("ScrapBin",p,1.,sin(v.x)*.24)
+		barrier(p+Vector3.UP*.39,Vector3(1.7,.8,1.25))
 	if not visible_world: return
-	for v in [Vector2(-125,-25),Vector2(-112,-21),Vector2(-98,-19.8),Vector2(-98,-24)]:
+	for road in [Hex.HAUL,Hex.CROSSCUT]:
+		for i in range(1,road.size()):
+			var delta=road[i]-road[i-1]
+			var count=maxi(1,roundi(delta.length()/3.9))
+			for j in count:
+				var pos=road[i-1].lerp(road[i],(j+.5)/count)
+				place("PitRails",Vector3(pos.x,elevation(pos.x,pos.y)+.015,pos.y),delta.length()/(3.9*count),atan2(delta.x,delta.y))
+	for v in [Vector2(-132,-36),Vector2(-147,-36),Vector2(-125,-25),Vector2(-112,-21),Vector2(-99,-18),Vector2(-89,-22),Vector2(-81,-20.8),Vector2(-81,-25)]:
 		var lamp=OmniLight3D.new()
 		add_child(lamp)
-		lamp.position=Vector3(v.x,elevation(v.x,v.y)+(1.5 if v.y==-19.8 else 4.),v.y)
-		lamp.light_color=Color("ff8138" if v.x==-98 else "c89262")
-		lamp.light_energy=3.1 if v.x==-98 else 1.15
+		lamp.position=Vector3(v.x,elevation(v.x,v.y)+(1.5 if v.y==-20.8 else 3.5),v.y)
+		lamp.light_color=Color("ff8138" if v.x==-81 else "ffac57")
+		lamp.light_energy=3.1 if v.x==-81 else 1.65
 		lamp.omni_range=13.
 		lamp.distance_fade_enabled=true
 		lamp.distance_fade_begin=22.
