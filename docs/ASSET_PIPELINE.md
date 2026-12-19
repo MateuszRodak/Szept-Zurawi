@@ -10,6 +10,6 @@ Zasoby 0.6.0 generuje blender/scripts/items.py z argumentem Blendera `-- --riche
 
 ## Przenośność eksportu
 
-Uruchamiaj generatory z katalogu głównego po ./setup.sh. Zmieniaj wyłącznie potrzebny zestaw, sprawdzając wcześniej ręczne poprawki w .blend. Materiały i animacje pakuj wewnątrz GLB. Nie zapisuj ścieżek domowych w polu File renderu PNG. Nowe skrypty powinny ustawiać render.use_stamp_filename = False.
+Uruchamiaj generatory z katalogu głównego po ./bootstrap.sh --full. Zmieniaj wyłącznie potrzebny zestaw, sprawdzając wcześniej ręczne poprawki w .blend. Materiały i animacje pakuj wewnątrz GLB. Nie zapisuj ścieżek domowych w polu File renderu PNG. Nowe skrypty powinny ustawiać render.use_stamp_filename = False.
 
 Po eksporcie uruchom ./import.sh i dodaj nowe źródła, eksporty oraz metadane importu do indeksu. Wykonaj `python3 tools/verify_assets.py`. Opcja --clean modyfikuje pliki, więc stosuj ją po kopii roboczej. Usuwa pole File z lokalną ścieżką PNG i zamienia dokładny katalog domowy zakończony bajtem zerowym w skompresowanym BLEND na // z zachowaniem długości pola. Pozostałe odwołania popraw ręcznie w Blenderze. Sprawdź otwarcie modeli, ponownie dodaj zmienione pliki i obejrzyj wynik w grze.

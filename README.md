@@ -4,17 +4,34 @@ Polska gra RPG 3D o kurierach Doliny Mgieł. Klient i lokalny serwer ENet korzys
 
 ## Pierwsze uruchomienie
 
-Środowisko odniesienia to Kubuntu 24.04 na x86-64, sesja graficzna z OpenGL i działającym sterownikiem GPU. Instalator obsługuje Linux x86-64. Na czystym Ubuntu Desktop przygotuj narzędzia i fonty. Ustaw dostęp SSH do prywatnego repozytorium i zastąp ADRES_SSH jego adresem.
+Wymagany Linux x86-64, Bash i Python 3.9+. Do gry potrzebna jest sesja graficzna z OpenGL. Środowisko odniesienia to Kubuntu 24.04. Repozytorium jest publiczne, pobranie nie wymaga logowania.
 
 ```bash
-sudo apt install git ca-certificates curl unzip xz-utils tar python3 zstd iproute2 fonts-dejavu-core fonts-urw-base35
-git clone ADRES_SSH MMORPG
-cd MMORPG
-./bootstrap.sh
+git clone https://github.com/MateuszRodak/Szept-Zurawi.git
+cd Szept-Zurawi
+./bootstrap.sh --check --play
+./bootstrap.sh --play
 ./play.sh
 ```
 
-Bootstrap pobiera do ignorowanego .local/ Godot 4.8 stable i Blender 4.5.18 LTS, sprawdza SHA-256 archiwów, weryfikuje zasoby i importuje grę. Do instalacji offline po pobraniu kodu skopiuj oba archiwa z .local/ pod oryginalnymi nazwami przed uruchomieniem bootstrapu. Nie trzeba generować modeli. Przy brakach bibliotek sprawdź `ldd .local/blender` i `ldd .local/godot`. Nie uruchamiaj gry jako root.
+## Wybór środowiska
+
+| Polecenie | Zakres |
+|---|---|
+| `./bootstrap.sh --play` | Godot i import gotowych zasobów gry |
+| `./bootstrap.sh --dev` | Jak wyżej oraz kontrola plików Git, importów i zasobów przez Python i zstd |
+| `./bootstrap.sh --full` lub `./bootstrap.sh` | Pełny development z Blenderem do pracy nad grafiką |
+| `./bootstrap.sh --check` | Tylko diagnoza i plan, domyślnie pełnego środowiska |
+| `./bootstrap.sh --offline --dev` | Przygotowanie bez pobierania, działa też z pozostałymi trybami |
+| `./bootstrap.sh --clean-cache` | Usunięcie tylko archiwów o zgodnym SHA-256 z działającą lokalną kopią narzędzia |
+
+`--check` można łączyć z trybem i `--offline`. Kod powodzenia diagnostyki oznacza wykonalny plan, który może wymagać pobierania. Kontrola OpenGL i dopasowania fontów jest informacyjna. Skrypt nie uruchamia menedżera pakietów. Na Ubuntu doinstaluj wyłącznie brakujące pakiety wskazane w raporcie. Do klonowania potrzebny jest git. Polecenie ss dostarcza iproute2. Przy pobieraniu potrzebne są curl i certyfikaty CA, przy rozpakowaniu unzip lub tar i xz-utils. Zalecane fonty to fonts-dejavu-core oraz fonts-urw-base35. Opcjonalna diagnostyka wymaga fontconfig i mesa-utils.
+
+Wybór wersji przebiega od jawnej ścieżki przez dotychczasowe dowiązanie i lokalną kopię po programy godot, godot4 i blender z PATH. Wymagane są Godot 4.8 stable oraz w pełnym trybie Blender 4.5.18. Niezgodne programy systemowe pozostają bez zmian. Do wskazania własnych binariów użyj pełnych ścieżek, np. `SZEPT_GODOT="$HOME/bin/godot" ./bootstrap.sh --dev`. Analogicznie działa SZEPT_BLENDER. Błędne jawne wskazanie przerywa operację. Po aktualizacji systemowej ponownie uruchom diagnostykę i bootstrap w wybranym trybie.
+
+Jeśli brakuje zgodnego programu, instalator sprawdza archiwum w .local/, a w razie jego braku pobiera je i sprawdza SHA-256. Do pracy offline skopiuj w razie potrzeby Godot_v4.8-stable_linux.x86_64.zip i blender-4.5.18-linux-x64.tar.xz do .local/. Programy oraz dowiązania pozostają poza Git. Nie kopiuj dowiązań systemowych z innego komputera. Przy problemach z uruchomieniem sprawdź biblioteki zaufanego programu przez ldd. Nie uruchamiaj gry jako root.
+
+## Uruchamianie i eksport
 
 - `./play.sh` uruchamia serwer i klienta. Korzysta też z już działającego lokalnego serwera. Zamknięcie pierwszego klienta zatrzyma serwer uruchomiony przez ten skrypt. Na nowym pulpicie można wskazać play.sh jako program skrótu.
 - `./run_editor.sh` otwiera edytor. Do kilku klientów uruchom osobno `./run_server.sh`, potem `./run_client.sh` w kolejnych terminalach. UDP 31875 tylko lokalnie. Port prób to 31876.
@@ -22,7 +39,7 @@ Bootstrap pobiera do ignorowanego .local/ Godot 4.8 stable i Blender 4.5.18 LTS,
 
 ## Synchronizacja
 
-Przed pierwszym wysłaniem przeczytaj [uwagi o prywatności](docs/DECISIONS.md). Dla pełnej historii po akceptacji jej metadanych utwórz puste prywatne repozytorium bez README i licencji. Sprawdź widoczność oraz adres, potem wykonaj raz `git remote add origin ADRES_SSH` i `git push -u origin main`. Klucze SSH konfiguruj osobno na każdym komputerze.
+Klonowanie ustawia origin automatycznie. Do wysyłania zmian potrzebujesz uprawnień i uwierzytelnienia na GitHubie. W repozytorium publicznym szczególnie sprawdzaj zakres commitu i metadane zasobów. Nigdy nie umieszczaj tokenu w adresie repozytorium.
 
 Przed pracą sprawdź `git status -sb` i wykonaj `git pull --ff-only` na czystej gałęzi. Po zmianach zasobów uruchom import, po zmianach wersji narzędzi bootstrap. Kończ pracę lokalnym commitem, następnie samodzielnie wykonaj `git push` przed przejściem na drugi komputer. Przy rozbieżności zachowaj obie gałęzie i uzgodnij scalenie. Nie edytuj jednocześnie tych samych modeli na dwóch komputerach. Bez wymuszania push i bez synchronizacji aktywnego katalogu .git przez dysk chmurowy.
 

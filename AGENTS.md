@@ -8,6 +8,12 @@
 6. Zakończ etap celowanym testem i sprawdzeniem logu. Zaktualizuj właściwy dokument w miejscu zmiany, zastąp bieżący stan w PROGRESS.md i dopisz jeden wpis do CHANGELOG.md. NEXT_STEPS.md zmieniaj przy zmianie priorytetów. Przed przerwaniem zapisz niedokończone pliki, ostatni wynik i pierwszy krok wznowienia. Nie kopiuj pełnych raportów.
 7. Dodaj do indeksu jawnie tylko własne pliki, sprawdź `git diff --cached --check` i zakres zmian. Wykonaj lokalny commit etapu, o ile użytkownik nie zlecił inaczej. Podsumuj wykonanie, rzeczywiste testy i ograniczenia.
 
+## Środowisko i ciągłość
+
+Na nowym komputerze lub po zmianie wersji zacznij od `./bootstrap.sh --check` z trybem właściwym dla zadania. Do uruchomienia wystarczy --play, do kodu --dev, do generowania grafiki --full. Korzystaj ze zgodnych programów i lokalnego instalatora. Nie zmieniaj systemowych wersji. Repozytorium jest publiczne. Push wymaga wyraźnego polecenia użytkownika.
+
+Przy dłuższym zadaniu aktualizuj docs/PROGRESS.md po każdym istotnym etapie, także przed zakończeniem testów. Wskaż bieżące pliki, ostatni potwierdzony wynik i następny krok. Nie czekaj na ostrzeżenie o limicie.
+
 ## Gdzie szukać
 
 - README.md zawiera instalację, synchronizację, sterowanie i zapisy.
