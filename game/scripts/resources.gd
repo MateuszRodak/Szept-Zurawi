@@ -135,7 +135,12 @@ static func tools():
 	for j in 5: plans.append([66+j,[[55,52],[55,52],[54,52],[55,51],[52,51,54]][j],5,1,j,3])
 	return plans
 
+static var REMELT=MILL.size()+KITCHEN.size()+10
+const CRUCIBLE=Hex.FURNACE+Vector3(0,0,3.05)
+const SCRAP_PLAN=[55,[23,23],0,1,0,1]
+
 static func recipe(index):
+	if index==REMELT: return SCRAP_PLAN
 	return (MILL+KITCHEN+tools())[index]
 
 static func reach(job):

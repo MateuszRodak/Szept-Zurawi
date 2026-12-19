@@ -27,7 +27,7 @@ static var D=[
 ["Ostry kieł",-2,1,0,9,"Towar • ozdoby pasów","Wilk"],
 ["Surowe mięso",-2,1,0,6,"Do pieczenia u Malwy","Wilk"],
 ["Srebrne futro",-2,2,1,32,"Towar • cenny podszerstek","Podszerstek na wyprawioną skórę"],
-["Odłamki metalu",-2,1,0,16,"Towar dla kuźni Ruty","Goblin / ruiny"],
+["Odłamki metalu",-2,1,0,16,"2 odłamki → żelazo • piec goblinów","Goblin / ruiny"],
 ["Fragment kości",-2,1,0,11,"Towar • rzeźbione guziki","Ruiny"],
 ["Kryształ mgły",-2,3,1,39,"Naszyjnik u Ruty","Ruiny"],
 ["List bez adresu",-3,1,0,0,"Zapytaj Mirosta o adresata","Poczta"],

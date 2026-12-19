@@ -31,7 +31,9 @@ func _init():
 	var old_count=homes.size()
 	var courts=[[2,0,-83],[7,-3,-98],[8,3,-113],[2,-4,-127],[7,-3,-145],[8,4,-149],
 		[2,-121,-65],[8,-117,-42],
-		[2,2,-205],[8,-13,-221],[7,15,-237],[2,-22,-248],[7,-5,-261],[8,6,-265]]
+		[2,2,-205],[8,-13,-221],[7,15,-237],[2,-22,-248],[7,-5,-261],[8,6,-265],
+		[1,-128,-25],[1,-123,-29],[1,-120,-23],[8,-124,-24],
+		[2,-107,-20],[1,-101,-15],[7,-96,-17]]
 	for post in courts: homes.append(Vector2(post[1],post[2]))
 	for i in homes.size():
 		var k=courts[i-old_count][0] if i>=old_count else 6 if i==old_count-1 else (i/5 if i<12 else mini(5,i-9))
@@ -40,8 +42,22 @@ func _init():
 		if k==3: p+=Hex.SHIFT
 		if i>=old_count: p.y=preload("res://scripts/terrain.gd").elevation(p.x,p.z)
 		mobs.append({"kind":k,"p":p,"home":p,"hp":monster_hp(k),"max":monster_hp(k),"yaw":0.,"walk":false,"wind":0.,"recover":0.,"move_id":-1,"serial":0,"zone":[],"guard":false,"hit":0.,"fade":0.})
+		if k==1 and Hex.region(p)==2:
+			mobs.back().miner=true
+			mobs.back().working=false
 		assists.append({})
 		senses.append({"lost":0.,"heal":0.,"timer":0.,"target":0,"return":false,"respawn":0.,"alert":0.,"retreat":0.,"used":false,"holds":0.,"idle":0.})
+
+	# Assign each crew to the closest undead post, independent of patrol movement.
+	for i in mobs.size():
+		if not mobs[i].has("miner"): continue
+		var distance=INF
+		for j in mobs.size():
+			if mobs[j].kind not in [2,7,8] or Hex.region(mobs[j].home)!=2: continue
+			var d=mobs[i].home.distance_squared_to(mobs[j].home)
+			if d<distance:
+				distance=d
+				senses[i].overseer=j
 
 func setup():
 	for m in mobs:
@@ -704,6 +720,7 @@ func brain(i,dt,actors):
 	for field in ["timer","alert","retreat","holds"]: ai[field]=maxf(0,ai[field]-dt)
 	m.hit=maxf(0,m.hit-dt)
 	m.walk=false
+	if m.has("miner"): m.working=false
 	if m.hp<=0:
 		m.fade=maxf(0,m.fade-dt)
 		ai.respawn-=dt
@@ -739,6 +756,7 @@ func brain(i,dt,actors):
 			m.guard=true
 		return
 	if k==7 and m.guard: return
+	var supervised=not ai.has("overseer") or mobs[ai.overseer].hp>0
 	var previous=ai.target
 	ai.target=0
 	var best=0.
@@ -747,8 +765,10 @@ func brain(i,dt,actors):
 			var p=actors[id].position
 			var d=p.distance_to(m.p)
 			if k==3 and not Threat.deep(p): continue
+			if not supervised and now-assists[i].get(id,-100.)>5.: continue
 			if users[id].hp<=0 or routes.safe(p) or (k!=3 and p.distance_to(m.home)>14): continue
 			var seen=id==previous or now-assists[i].get(id,-100.)<4. or ai.alert>0
+			if m.has("miner") and not seen and d>3.2: continue
 			if not seen and (d>[7.,7.8,8.,8.5,8.,8.6,9.,7.6,9.2][k] or not routes.clear(m.p,p)): continue
 			var score=18-d+(3 if id==previous else 0)+(5 if assists[i].has(id) else 0)
 			if score>best:
@@ -789,6 +809,11 @@ func brain(i,dt,actors):
 				if m.p.distance_to((PATROL[leg]+Hex.SHIFT))<.36: leg=(leg+1)%PATROL.size()
 				goal=(PATROL[leg]+Hex.SHIFT)
 				speed=1.64
+			elif m.has("miner"):
+				if m.p.distance_to(m.home)<.35:
+					m.working=supervised
+					m.yaw=PI if m.home.z< -26 else 0.
+					return
 			elif k==5:
 				goal=m.home+Vector3(3.2*sin(now*.34+i),0,2.8*cos(now*.34+i))
 				speed=1.28
@@ -845,7 +870,7 @@ func brain(i,dt,actors):
 			if m.wind>0: return
 	if goal.distance_to(m.p)<.09: return
 	var next=routes.step(Vector3(m.p.x,0,m.p.z),goal,dt*speed)
-	if m.home.z< -30 and k in [2,7,8] and Hex.region(m.home)!=0:
+	if k in [1,2,7,8] and Hex.region(m.home)!=0:
 		if Hex.region(next)!=Hex.region(m.home): return
 		next.y=preload("res://scripts/terrain.gd").elevation(next.x,next.z)
 	if k in [5,6] and Hex.region(next)!=1: return

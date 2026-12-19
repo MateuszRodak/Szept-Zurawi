@@ -146,9 +146,9 @@ func start_work(id,body,op,n,amount,nav):
 		duration=spec[2]*(.82 if tool>=66 else 1.)*T.gather_time(mini(level,4) if job==0 else level)
 		amount=1
 	else:
-		if n<0 or n>=T.MILL.size()+T.KITCHEN.size()+10 or amount<1 or amount>10: return
+		if n<0 or n>T.REMELT or amount<1 or amount>10: return
 		var plan=T.recipe(n)
-		point=T.HEARTH if n>=T.MILL.size() and n<T.MILL.size()+T.KITCHEN.size() else T.BENCH
+		point=T.CRUCIBLE if n==T.REMELT else T.HEARTH if n>=T.MILL.size() and n<T.MILL.size()+T.KITCHEN.size() else T.BENCH
 		if not manufacture(u,n,amount):
 			note(id,"Sprawdź poziom profesji, składniki i miejsce w torbie")
 			return
@@ -357,7 +357,7 @@ func work_tick(id,body,nav):
 		if t.item==19 and T.rank(u.skills[3],3)>=2: materials.append(22)
 		discovery=discover(d,materials,"skin:"+str(species),t.point)
 	elif j==5:
-		discovery=discover(d,[t.item],"hearth" if t.point==T.HEARTH else "bench",t.point)
+		discovery=discover(d,[t.item],"foundry" if n==T.REMELT else "hearth" if t.point==T.HEARTH else "bench",t.point)
 	else:
 		var source="job:"+str(j)
 		discovery=discover(d,[t.item],source,t.point)

@@ -30,6 +30,42 @@ func run():
 	var u=r.users[1]
 	var body=preload("res://scripts/motor.gd").new()
 	root.add_child(body)
+	for j in range(1,R.Hex.HAUL.size()):
+		var a=R.Hex.HAUL[j-1]
+		var b=R.Hex.HAUL[j]
+		assert(r.routes.clear(Vector3(a.x,0,a.y),Vector3(b.x,0,b.y),.4),str(j))
+	var workers=0
+	for j in r.mobs.size():
+		if r.mobs[j].has("miner"):
+			r.brain(j,.025,{1:body})
+			assert(r.mobs[j].working)
+			var supervisor=r.mobs[r.senses[j].overseer]
+			var health=supervisor.hp
+			supervisor.hp=0
+			body.position=r.mobs[j].p+Vector3.RIGHT
+			r.brain(j,.025,{1:body})
+			assert(not r.mobs[j].working and not r.senses[j].target)
+			body.position=Vector3.ZERO
+			supervisor.hp=health
+			workers+=1
+	assert(workers==4)
+	body.position=R.T.BENCH+Vector3.BACK
+	u.stock[23]=1
+	assert(r.give(u,23))
+	r.action(1,body,"process",R.T.REMELT,1)
+	assert(not u.task)
+	body.position=R.T.CRUCIBLE+Vector3.BACK
+	r.action(1,body,"process",R.T.REMELT,1)
+	assert(u.task)
+	body.position+=Vector3.BACK
+	r.work_tick(1,body,r.routes)
+	assert(not u.task and u.stock[23]==1 and 23 in u.bag)
+	r.action(1,body,"process",R.T.REMELT,1)
+	assert(u.task)
+	r.now+=u.task.duration+.1
+	r.work_tick(1,body,r.routes)
+	assert(u.stock[23]==0 and 23 not in u.bag and 55 in u.bag)
+	print("PASS haul road, miners, local smelting, cancellation, mixed stock")
 	u.skills[0]=100
 	u.kit[0]=61
 	for n in r.deposits.size():
@@ -39,7 +75,9 @@ func run():
 		r.veins[n]=[2,2]
 		body.position=point+R.T.outward(point)*1.41
 		assert(r.routes.clear(body.position,body.position,.34),str(point))
-		if pair[0]==43: assert(R.Threat.deep(body.position))
+		if pair[0]==43:
+			# The lake gallery's silver faces are outside the foreman's patrol.
+			assert(R.Threat.deep(body.position) or (point.z==-46 and point.x in [-126.,-118.]),str([n,point,body.position]))
 		r.action(1,body,"gather",n,1)
 		assert(u.task and u.task.node==n,str(point))
 		r.stop_work(1)

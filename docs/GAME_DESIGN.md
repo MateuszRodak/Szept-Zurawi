@@ -79,3 +79,7 @@ Obok umiejętności aktywnych bestiariusz pokazuje cechę warunkową i stały bo
 | Niedźwiedź śnieżny | +20% obrażeń przeciw celowi poniżej 40% HP | +2 obrażeń, +3% szybkości ataku |
 | Tarczownik | +15% obrażeń kolejnego trafienia w ciągu 3 s od otrzymania ciosu | +1 pancerza, +7% szybkości ataku |
 | Włócznik | +12% obrażeń z ponad 2 m | +1 obrażeń, +12 maks. HP |
+
+### Huta goblinów
+
+Od zachodniego wyciągu w Nawiedzonej Kopalni odchodzi południowy chodnik. Czterech goblinów pracuje przy kamieniu. Pod nadzorem reagują z bliska (3,2 m). Gdy zginie przypisany nieumarły, przestają pracować i zaczepiać graczy do jego odrodzenia. Nadal odpowiadają na atak. Przy rynnie pieca interakcja przetapia dwa Odłamki metalu w jedno Żelazo z wykorzystaniem torby i magazynu. Piec zapewnia opał. Receptura działa wyłącznie w hucie.

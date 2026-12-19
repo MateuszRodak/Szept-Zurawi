@@ -874,12 +874,16 @@ func tunnel():
 	for x in range(-142,-55,3):
 		if paced and x%2==0: await get_tree().process_frame
 		# Preserve the old grid phase and extend only the vault's north wall.
-		for z in range(-99 if absf(x-Hex.VAULT.x)<15. else -90,-32,3):
+		for z in range(-99 if absf(x-Hex.VAULT.x)<15. else -90,-5 if x<=-82 else -32,3):
 			var p=Vector2(x,z)
 			if x> -72 and z> -71: continue
 			if z==-84 and x in [-76,-85]: continue
 			var a=Vector3(x,elevation(x,z),z)
-			var spur=near_path(p,Hex.WINDING,9.5)
+			var hot=p.distance_to(Hex.HALL)
+			var pit=p.distance_to(Hex.PIT)
+			var lower=hot<15. or pit<12. or near_path(p,Hex.HAUL,8.)
+			if z> -33 and not lower: continue
+			var spur=lower or near_path(p,Hex.WINDING,9.5)
 			var grotto=Vector2((x+120.)/8.7,(z+54.)/6.7).length()
 			if grotto<1.6: spur=true
 			var radial=p.distance_to(Hex.VAULT)
@@ -887,7 +891,8 @@ func tunnel():
 			var passage=near_path(p,Hex.DRIFT,4.4)
 			if radial<13.9 or near_path(p,Hex.DRIFT,8.2): spur=true
 			if spur or near_path(p,galleries,9.):
-				cave_roof(a,6.1+.65*cos(x*.3)+2.4*(1.-smoothstep(3.,11.,radial)))
+				cave_roof(a,6.1+2.6*(1.-smoothstep(5.,14.,hot))+.65*cos(x*.3)+2.4*(1.-smoothstep(3.,11.,radial)))
+			if hot<11.2+.65*sin(x) or pit<7.6+.5*cos(z) or near_path(p,Hex.HAUL,4.35): continue
 			if radial<clear_radius or passage: continue
 			if grotto<1. or (absf(x+120.)<3.6 and z> -54 and z< -42): continue
 			if near_path(p,galleries,5.1) or p.distance_to(Vector2(-90,-81))<8.: continue
@@ -897,6 +902,7 @@ func tunnel():
 				if visible_world and (x+z)%4!=0:
 					var v=Vector3(cos(z*1.14),0,sin(x*.86))
 					batch_instance("SlateBeds",Transform3D(Basis(Vector3.UP,x*.73).scaled(Vector3(1.,.88+.34*sin(z),1.)),a+v),int(x/16.))
+	foundry()
 	choir_vault()
 	winding_house()
 	flush_batches(38.)
@@ -1231,3 +1237,33 @@ func castle_square():
 	for side in [-1,1]:
 		for x in [6.4,19.]: barrier(Vector3(x*side,13,-275),Vector3(6.7,18,6.7))
 	flush_batches(46.)
+
+func foundry():
+	brace(Vector3(-132,elevation(-132,-35),-35))
+	for v in [Vector2(-128,-23.7),Vector2(-123,-30.3),Vector2(-120,-21.7),Vector2(-101,-13.7)]:
+		var ore=Vector3(v.x,elevation(v.x,v.y),v.y)
+		for j in 3:
+			place("Stone",ore+Vector3((j-1)*.46,.06,j*.1),.68 if j==1 else .43,j+v.x)
+		barrier(ore+Vector3.UP*.43,Vector3(1.62,.86,1.04))
+	place("Bloomery",Hex.FURNACE,1.,0.)
+	barrier(Hex.FURNACE+Vector3.UP*2.35,Vector3(4.5,5.,4.46))
+	barrier(Hex.FURNACE+Vector3(0,.4,2.48),Vector3(1.34,1.,.64))
+	for v in [Vector2(-127,-22),Vector2(-119,-27),Vector2(-105,-15),Vector2(-94,-26)]:
+		var p=Vector3(v.x,elevation(v.x,v.y),v.y)
+		place("OreCart",p,1.,v.x*.79)
+		barrier(p+Vector3.UP*.6,Vector3(1.5,1.2,1.5))
+	for v in [Vector2(-129,-22),Vector2(-93,-17)]:
+		var p=Vector3(v.x,elevation(v.x,v.y),v.y)
+		place("ChainWinch",p,1.,.5)
+		barrier(p+Vector3.UP,Vector3(1.6,2.,1.6))
+	if not visible_world: return
+	for v in [Vector2(-125,-25),Vector2(-112,-21),Vector2(-98,-19.8),Vector2(-98,-24)]:
+		var lamp=OmniLight3D.new()
+		add_child(lamp)
+		lamp.position=Vector3(v.x,elevation(v.x,v.y)+(1.5 if v.y==-19.8 else 4.),v.y)
+		lamp.light_color=Color("ff8138" if v.x==-98 else "c89262")
+		lamp.light_energy=3.1 if v.x==-98 else 1.15
+		lamp.omni_range=13.
+		lamp.distance_fade_enabled=true
+		lamp.distance_fade_begin=22.
+		lamp.distance_fade_length=7.

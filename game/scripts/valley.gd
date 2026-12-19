@@ -11,6 +11,19 @@ var visuals := {}
 const Realm = preload("res://scripts/realm.gd")
 const UI = preload("res://scripts/interface.gd")
 var realm=Realm.new()
+# Both peers construct the same roster before navigation snaps homes.
+# Each packet stands alone, even when the previous unreliable packet was lost.
+var roster=realm.mobs.duplicate(true)
+
+func compact_mobs(observed):
+	for i in observed.size():
+		var changes={}
+		var base=roster[i]
+		for key in observed[i]:
+			if not base.has(key) or observed[i][key]!=base[key]:
+				changes[key]=observed[i][key]
+		observed[i]=changes
+	return observed
 var hud
 var ambience
 var villagers=[]
@@ -280,6 +293,8 @@ func join(id):
 		realm.recalc(u)
 		realm.give(u,17)
 		realm.give(u,18,3)
+	elif testing and "--foundry" in args:
+		body.position=Vector3(-124,-.85,-19) if "--pit" in args else Realm.T.CRUCIBLE+Vector3.BACK*2
 	elif testing and "--living" in args:
 		body.position=Vector3(-35.1,.1,-15)+Realm.Hex.SHIFT
 		if "--pine" in args: body.position=Vector3(-17,.1,12.25)
@@ -397,6 +412,7 @@ func snapshot(packet: PackedByteArray):
 	if private_state.is_empty(): return
 	stats.merge(private_state)
 	var mobs=decoded[2]
+	for i in mobs.size(): mobs[i].merge(roster[i])
 	if server:
 		return
 	var local_id=multiplayer.get_unique_id()
@@ -488,6 +504,7 @@ func _physics_process(delta):
 				for field in ["instinct","speed_bonus","path","attack","dash","guard","rest","stance","chain","roll"]: data.erase(field)
 				var pos=actors[id].position
 				data.obstructed=realm.obstructed_sites(id,pos,realm.routes)
+				data.foundry_blocked=Realm.T.within(pos,Realm.T.CRUCIBLE,5) and not realm.reachable(realm.routes,pos,Realm.T.CRUCIBLE)
 				data.bench_blocked=Realm.T.within(pos,Realm.T.BENCH,5) and not realm.reachable(realm.routes,pos,Realm.T.BENCH)
 				data.hearth_blocked=Realm.T.within(pos,Realm.T.HEARTH,5) and not realm.reachable(realm.routes,pos,Realm.T.HEARTH)
 				data.ledger=realm.near_record(realm.users[id],pos)
@@ -496,7 +513,7 @@ func _physics_process(delta):
 				data.workshop=realm.at_smith_station(pos,Realm.T.WORKSHOP)
 				data.now=realm.now
 				data.safe=realm.routes.safe(actors[id].position)
-				snapshot.rpc_id(id,var_to_bytes([states,data,realm.observed_mobs(id)]).compress(FileAccess.COMPRESSION_DEFLATE))
+				snapshot.rpc_id(id,var_to_bytes([states,data,compact_mobs(realm.observed_mobs(id))]).compress(FileAccess.COMPRESSION_DEFLATE))
 			for event in realm.events:
 				if actors.has(event[0]): report.rpc_id(event[0],event)
 			realm.events.clear()
@@ -695,7 +712,7 @@ func creature(m,chunk):
 		var joint=BoneAttachment3D.new()
 		rig.add_child(joint)
 		joint.bone_name="ForeR"
-		var weapon=load(Realm.C.file(8 if m.kind==1 else 6,"glb")).instantiate()
+		var weapon=load(Realm.C.file(61 if m.has("miner") else 8 if m.kind==1 else 6,"glb")).instantiate()
 		joint.add_child(weapon)
 		weapon.position.y=.221
 		weapon.rotation.x=.37
@@ -821,7 +838,7 @@ func update_realm(s,mobs):
 			var travel=[.48,2.46,1.21,.38,.54,0.,.62,.76,1.34,.26,.69,0.,.54,2.65,.72,.44,.05,0.,.42,0.,1.72,.38,2.52,1.3][m.move_id]
 			n.position+=Vector3(sin(m.yaw),0,cos(m.yaw))*travel*smoothstep(0.,1.,extension)
 			if m.move_id==1: n.position.y+=.37*sin(PI*release)
-		n.get_meta("tag").text=Realm.NAMES[m.kind]+"  •  "+str(Realm.LEVEL[m.kind])+"    "+str(m.hp)+" / "+str(m.max)
+		n.get_meta("tag").text=("Goblin górnik" if m.has("miner") else Realm.NAMES[m.kind])+"  •  "+str(Realm.LEVEL[m.kind])+"    "+str(m.hp)+" / "+str(m.max)
 		var bar=n.get_meta("bar")
 		var show_label=i!=hud.target and me.position.distance_to(m.p)<8. and m.hp>0
 		n.get_meta("tag").visible=show_label
@@ -829,10 +846,16 @@ func update_realm(s,mobs):
 		bar.text=("!   %.1f s"%m.wind if m.wind>0 else ("GARDA" if m.guard else "━".repeat(ceili(10.*m.hp/m.max))))
 		bar.modulate=Color("ffb747") if m.wind>0 else (Color("90cbff") if m.guard else Color("f86d62"))
 		var player=n.get_meta("anim")
-		var action="Walk" if m.walk else "Idle"
+		var action="Strike" if m.get("working",false) else "Walk" if m.walk else "Idle"
 		if m.guard or m.has("raising"): action="Guard"
 		if m.hit>0 and not m.has("raising"): action="Hurt"
 		if m.hp<=0: action="Fall"
+		if m.get("working",false) and action=="Strike":
+			var contact=player.current_animation_position>.72*player.current_animation_length if player.is_playing() else false
+			if contact and not n.get_meta("chipped",false) and me.position.distance_to(m.p)<11.:
+				burst(m.p+Vector3(sin(m.yaw),.54,cos(m.yaw)),Color("aa947c"))
+				hud.sound("ore",.8+.04*(i%4))
+			n.set_meta("chipped",contact)
 		var was=n.get_meta("clip","")
 		if m.hp==0 and m.kind in [0,4,6]:
 			if was!="Fall":
@@ -854,10 +877,10 @@ func update_realm(s,mobs):
 			player.speed_scale=speed
 			if was!=action or absf(player.current_animation_position-frame*player.current_animation_length)>.045:
 				player.seek(frame*player.current_animation_length,true)
-		elif was!=action:
+		elif was!=action or (m.get("working",false) and not player.is_playing()):
 			player.speed_scale=1.
 			n.set_meta("clip",action)
-			player.play(action,.48 if m.has("raising") else .065,{"Hurt":5.,"Fall":1.35}.get(action,1.))
+			player.play(action,.48 if m.has("raising") else .065,(.55+.06*(i%4)) if m.get("working",false) else {"Hurt":5.,"Fall":1.35}.get(action,1.))
 	var piles={}
 	for d in s.loot:
 		var point=d[0]
@@ -897,6 +920,14 @@ func photo(key):
 	get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../logs/"+key+".png"))
 
 func gallery():
+	if "--foundry" in args:
+		hud.play()
+		view.yaw=0.
+		await get_tree().create_timer(1.7).timeout
+		await photo("workpit" if "--pit" in args else "foundry")
+		print("PASS foundry view")
+		get_tree().quit()
+		return
 	if "--town-profile" in args:
 		await preload("res://scripts/town_profile.gd").run(self)
 		return

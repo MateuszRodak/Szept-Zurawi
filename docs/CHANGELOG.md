@@ -151,3 +151,4 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 
 19.12.2026 • Pasywy dziewięciu jaj w bestiariuszu i nowe kombinacje bojowe. Szanse kowadła 50–10%, mocniejsze premie i składnik przy każdym sukcesie od +4.
 20.12.2026 • Cechy i bonusy dziewięciu stworzeń, dziedziczenie jednego efektu przez jajo, trzy sekcje bestiariusza i zużycie materiałów także przy porażce.
+20.12.2026 • Południowe wyrobiska, gobliny pod nadzorem nieumarłych i hutniczy odzysk żelaza z odłamków metalu.

@@ -1086,6 +1086,12 @@ func radar(origin,r,zoom):
 			draw_line(square+Vector2(20*side,-18)*zoom,square+Vector2(20*side,21)*zoom,Color("b1aca4"),2*zoom)
 		if r>100: txt("Fontanna Żurawia",square.x-92,square.y-22,14,GOLD,184)
 	elif id==2:
+		for j in range(1,Hex.HAUL.size()):
+			draw_line(p+Hex.HAUL[j-1]*zoom,p+Hex.HAUL[j]*zoom,Color("946c54"),5*zoom)
+		draw_circle(p+Hex.PIT*zoom,6*zoom,Color("967660"))
+		draw_circle(p+Hex.HALL*zoom,10*zoom,Color("854c39"))
+		diamond(p+Vector2(Hex.FURNACE.x,Hex.FURNACE.z)*zoom,5,Color("ffb454"))
+		if r>100: txt("Huta goblinów",p.x+Hex.HALL.x*zoom-75,p.y+Hex.HALL.y*zoom+14,14,GOLD,150)
 		for j in range(1,Hex.WINDING.size()):
 			draw_line(p+Hex.WINDING[j-1]*zoom,p+Hex.WINDING[j]*zoom,Color("a58e78"),5*zoom)
 		for j in range(1,Hex.DRIFT.size()):
@@ -1751,6 +1757,8 @@ func _input(e):
 			hint_used=true
 			if stats.task and stats.task.job==0:
 				root.send("stop_mining",stats.task.node)
+			elif at_foundry():
+				root.send("process",T.REMELT,1)
 			elif T.at_depot(hero):
 				show_page("storage")
 			elif smith_station()!="":
@@ -1970,6 +1978,7 @@ func tracked_design():
 	return 0
 
 func source_name(key):
+	if key=="foundry": return "Huta goblinów"
 	if key=="bench": return "Stół Ruty"
 	if key=="hearth": return "Palenisko"
 	var id=int(key.get_slice(":",1))
@@ -1978,7 +1987,8 @@ func source_name(key):
 	return R.NAMES[id]
 
 func source_icon(key,pos):
-	if key in ["bench","hearth"]: icon(61 if key=="bench" else 58,pos,24)
+	if key=="foundry": icon(55,pos,24)
+	elif key in ["bench","hearth"]: icon(61 if key=="bench" else 58,pos,24)
 	elif key.begins_with("job:"): icon(61+int(key.get_slice(":",1)),pos,24)
 	else: portrait(pos+Vector2(12,12),9,R.FOES[int(key.get_slice(":",1))])
 
@@ -2245,6 +2255,9 @@ func smith_station():
 	if anvil<best: return "upgrade"
 	return ""
 
+func at_foundry():
+	return T.within(hero,T.CRUCIBLE,5) and not stats.get("foundry_blocked",false)
+
 func at_bench():
 	return T.within(hero,T.BENCH,5) and (npc<0 or hero.distance_to(T.BENCH)<hero.distance_to(R.POS[npc])) and not stats.get("bench_blocked",false)
 
@@ -2310,6 +2323,13 @@ func work_hud():
 		icon(t.item,Vector2(491,584),42)
 		meter(542,600,206,11,100.*amount,"e4b75f" if t.job!=4 or amount<.74 else "54eac4","")
 		if t.job==4 and amount>=.74: txt("Branie!",557,593,16,GOLD,170)
+		return
+	if at_foundry():
+		remind("foundry","Przetop złom")
+		panel(441,590,398,43)
+		icon(23,Vector2(453,598),26)
+		txt("Odłamki metalu  %d/2  →  Żelazo"%available(23),490,618,17,GOLD if available(23)>=2 else Color("ef997d"),308,true)
+		icon(55,Vector2(801,598),26)
 		return
 	if T.at_depot(hero):
 		remind("depot","Otwórz magazyn")
