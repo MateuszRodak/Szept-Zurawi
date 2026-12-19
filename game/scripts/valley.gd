@@ -485,7 +485,7 @@ func _physics_process(delta):
 				if private_cache.get(id)!=personal:
 					private_cache[id]=personal.duplicate(true)
 					pack_state.rpc_id(id,var_to_bytes(personal).compress(FileAccess.COMPRESSION_DEFLATE))
-				for field in ["path","attack","dash","guard","rest","stance","chain","roll"]: data.erase(field)
+				for field in ["instinct","speed_bonus","path","attack","dash","guard","rest","stance","chain","roll"]: data.erase(field)
 				var pos=actors[id].position
 				data.obstructed=realm.obstructed_sites(id,pos,realm.routes)
 				data.bench_blocked=Realm.T.within(pos,Realm.T.BENCH,5) and not realm.reachable(realm.routes,pos,Realm.T.BENCH)

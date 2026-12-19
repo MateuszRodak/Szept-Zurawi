@@ -5,7 +5,9 @@ const POS = [Vector3(1,0,1),Vector3(-5,0,-8),Vector3(5,0,-1),Vector3(2,0,-12),Ve
 const TEXT=["Twoja sakwa nosi znak poczty. Żurawie zniknęły, a ich ostatni list wrócił do nas. Idź na północ za łuk.","Znak na klamrze? Gobliny przemykają z naszą pocztą na południe. Dobierz broń do rytmu swoich kroków.","Kupię znaleziska z traktu. Wybierz towar w torbie, sprawdź cenę i dopiero wtedy potwierdź.","Wilk skacze na wprost. Zejdź mu z drogi. Strażnicy na północy opuszczają gardę przed zamachem.","Przynieś dwa krwawniki spod północnej kapliczki. W zamian przygotuję posiłek na drogę.","Każdy Żurawit pamięta swój blask. Mogę przenieść go do drugiego kamienia."]
 const FOES = Book.SPECIES
 const NAMES = ["Wilk mgielny","Goblin tarniny","Strażnik ruin","Sztygar Pustej Zmiany","Niedźwiedź srebrnogrzywy","Bałwan Śnieżny","Niedźwiedź śnieżny","Szkielet tarczownik","Szkielet włócznik"]
-const HP=[145,210,320,350,285,265,365,335,285]
+const BASE_HP=[145,210,320,350,285,265,365,335,285]
+static func monster_hp(kind):
+	return BASE_HP[kind]+C.INNATE[kind][4]
 const Threat=preload("res://scripts/threat.gd")
 const PERIOD=[2.1,2.4,2.8,2.65,2.85,2.65,2.7,2.85,2.95]
 const CHASE=[4.8,3.8,3.1,3.35,4.05,3.2,4.25,2.86,3.32]
@@ -37,7 +39,7 @@ func _init():
 		var p=Vector3(point.x,0,point.y)
 		if k==3: p+=Hex.SHIFT
 		if i>=old_count: p.y=preload("res://scripts/terrain.gd").elevation(p.x,p.z)
-		mobs.append({"kind":k,"p":p,"home":p,"hp":HP[k],"max":HP[k],"yaw":0.,"walk":false,"wind":0.,"recover":0.,"move_id":-1,"serial":0,"zone":[],"guard":false,"hit":0.,"fade":0.})
+		mobs.append({"kind":k,"p":p,"home":p,"hp":monster_hp(k),"max":monster_hp(k),"yaw":0.,"walk":false,"wind":0.,"recover":0.,"move_id":-1,"serial":0,"zone":[],"guard":false,"hit":0.,"fade":0.})
 		assists.append({})
 		senses.append({"lost":0.,"heal":0.,"timer":0.,"target":0,"return":false,"respawn":0.,"alert":0.,"retreat":0.,"used":false,"holds":0.,"idle":0.})
 
@@ -201,7 +203,7 @@ func action(id,body,op,a,b,from_queue=false):
 						return
 					copy.echo_job=4
 					copy.gold+=18
-					message="Mira • Echo działa samo. Mistrzostwo 6 wzmacnia jego moc. +18 zł"
+					message="Mira • Echo działa samo. Dziedziczy cechę albo stałą premię. +18 zł"
 				_:
 					var egg=u.echo_job
 					if egg not in C.EGGS or not give(copy,egg):
@@ -326,7 +328,8 @@ func action(id,body,op,a,b,from_queue=false):
 	u.stance=2.
 	u.pose=a+1
 	u.block=false
-	u.cd[a]=[spec[2],special.cooldown,2.3][a]
+	var cadence=spec[2]*100./(100+u.speed_bonus)
+	u.cd[a]=[cadence,special.cooldown,2.3][a]
 	if a==1:
 		var stamp=Time.get_unix_time_from_system()
 		u.special_ready=stamp+special.cooldown
@@ -335,7 +338,7 @@ func action(id,body,op,a,b,from_queue=false):
 			u.lock=C.CAST_TIME
 			save_user(id)
 			return
-	u.lock=[spec[2]-.1,C.heavy_lock(k),.44][a]
+	u.lock=[cadence-.1,C.heavy_lock(k),.44][a]
 	if a==2:
 		if u.practice>0 and u.practice<.47:
 			u.trained=1
@@ -395,13 +398,14 @@ func strike(id,body):
 	u.sp=minf(100,u.sp+regain)
 	var dmg=modified_damage(base,crit,u.fervor)
 	var bonus=echo_strike(u,crit,swing.heavy,m.hp==m.max,body.position.distance_to(m.p))
+	bonus+=strike_traits(u,m,swing.heavy,body.position.distance_to(m.p))
 	if bonus: dmg=roundi(dmg*(100+bonus)*.01)
 	if m.guard and m.kind==7:
 		dmg=maxi(1,roundi(dmg*.2))
 		m.guard=false
 		var ai=senses[target]
 		ai.holds=0.
-		ai.timer=PERIOD[7]
+		ai.timer=PERIOD[7]*100./(100+C.INNATE[7][3])
 		m.move_id=19
 		m.serial+=1
 		m.zone=Threat.area(19,m.p,m.yaw,routes)
@@ -416,6 +420,7 @@ func strike(id,body):
 			note(id,"Garda • obejdź cel lub użyj ciężkiego ciosu")
 	dmg=Book.damage(dmg,u.bestiary,m.kind)
 	u.peace=5.
+	dmg=defend_traits(m,dmg,C.INNATE[m.kind][2])
 	m.hp=maxi(0,m.hp-dmg)
 	m.hit=.16
 	if swing.get("arm_series",false) and u.auto_enabled and m.hp>0:
@@ -428,7 +433,49 @@ func strike(id,body):
 	events.append([id,"",target,dmg,crit])
 	if m.hp==0: defeat(target)
 
-# Only confirmed hits consume the block window. Two belt bonuses add before mastery.
+# Enemies own their full kit. Players only inherit the imprints currently on the belt.
+func has_trait(actor,kind):
+	if actor.has("kind"): return actor.kind==kind
+	return C.imprint(kind,false) in actor.eggs
+
+func strike_traits(actor,target,heavy,distance):
+	var state=actor.get("instinct",{})
+	var bonus=0
+	if has_trait(actor,0):
+		if now>=state.get("opening",0.): bonus+=20
+		state.opening=now+5.
+	if has_trait(actor,1):
+		var stacks=state.hits if now<state.get("rush",0.) else 0
+		bonus+=4*stacks
+		state.hits=mini(4,stacks+1)
+		state.rush=now+4.
+	if heavy and has_trait(actor,3): bonus+=20
+	if has_trait(actor,4) and actor.hp*2<max_health(actor): bonus+=18
+	if has_trait(actor,6) and target.hp*5<max_health(target)*2: bonus+=20
+	if has_trait(actor,7) and now<state.get("counter",0.):
+		bonus+=15
+		state.counter=0.
+	if distance>2. and has_trait(actor,8): bonus+=12
+	if state: actor.instinct=state
+	return bonus
+
+func max_health(actor):
+	return actor.max if actor.has("kind") else actor.maxhp
+
+func defend_traits(actor,damage,armor):
+	var state=actor.get("instinct",{})
+	if has_trait(actor,2):
+		var plates=state.plates if now<state.get("shell",0.) else 0
+		armor+=plates
+		state.plates=mini(3,plates+1)
+		state.shell=now+5.
+	if has_trait(actor,7): state.counter=now+3.
+	if state: actor.instinct=state
+	damage=maxi(1,damage-armor)
+	if has_trait(actor,5) and actor.hp*4>max_health(actor)*3:
+		damage=maxi(1,roundi(damage*.8))
+	return damage
+
 func echo_strike(u,crit,heavy,full_target,distance):
 	var percent=0
 	for egg in u.eggs:
@@ -478,7 +525,7 @@ func defeat(i):
 		var gold=[0,randi_range(2,6) if randf()<.65 else 0,randi_range(4,9),randi_range(6,10),0,0,0,randi_range(4,9),randi_range(4,9)][k]
 		var participant=users[id]
 		if participant.echo_job==1 and Hex.region(m.home)==3 and Book.FAMILY[k]==2 and k<C.ECHOES.size():
-			participant.echo_job=C.ECHOES[k]
+			participant.echo_job=C.roll_egg(k)
 			note(id,"Schwytano echo • Wróć do listu Miry za posągiem w zachodnim lesie")
 		participant.sp=minf(100,participant.sp+echo_power(participant,83))
 		var refund=echo_power(participant,81)
@@ -608,8 +655,11 @@ func hurt(m,victim,body):
 			victim.cd[2]=maxf(0,victim.cd[2]-echo_power(victim,85)*.1)
 			victim.evaded=true
 		return
-	var damage=POWER[m.kind]
-	if m.move_id>=0 and Threat.TIER[m.move_id]==2: damage=roundi(damage*1.35)
+	var damage=POWER[m.kind]+C.INNATE[m.kind][1]
+	var strong=m.move_id>=0 and Threat.TIER[m.move_id]==2
+	if strong: damage=roundi(damage*1.35)
+	var bonus=strike_traits(m,victim,strong,v.length())
+	damage=roundi(damage*(100+bonus)*.01)
 	if victim.gear[2]==9 and victim.block and facing(body.facing,-v,.35):
 		victim.sp=maxf(0,victim.sp-(6 if victim.pathway==1 else 10)+echo_power(victim,86))
 		victim.rest=.65
@@ -625,7 +675,7 @@ func hurt(m,victim,body):
 	if victim.task: stop_work(users.find_key(victim))
 	victim.peace=5.
 	victim.bandage=0.
-	damage=maxi(1,damage-victim.armor)
+	damage=defend_traits(victim,damage,victim.armor)
 	if victim.aura>0 and victim.support==0: damage=maxi(1,roundi(damage*(100-C.SUPPORT[0].bonus)/100.))
 	victim.hp=maxi(0,victim.hp-damage)
 	if victim.hp>0 and victim.hp*2<victim.maxhp and victim.claw<=0 and 80 in victim.eggs:
@@ -633,6 +683,7 @@ func hurt(m,victim,body):
 		victim.claw=12.
 	victim.flash=.2
 	if victim.hp==0:
+		victim.erase("instinct")
 		stop_series(victim)
 		victim.aura=0.
 		victim.dead=4.
@@ -659,6 +710,7 @@ func brain(i,dt,actors):
 		if ai.respawn<=0:
 			m.p=m.home
 			m.hp=m.max
+			m.erase("instinct")
 			ai.used=false
 			ai.target=0
 			ai["return"]=false
@@ -785,7 +837,7 @@ func brain(i,dt,actors):
 				m.zone=Threat.area(m.move_id,m.p,m.yaw,routes)
 				m.serial+=1
 				m.wind=Threat.duration(m.move_id)
-				ai.timer=PERIOD[k]
+				ai.timer=PERIOD[k]*100./(100+C.INNATE[k][3])
 			elif k==1 and ai.timer>.6:
 				goal=m.p+Vector3(v.z,0,-v.x).normalized()
 				speed=1.4
@@ -886,6 +938,10 @@ func observed_mobs(id):
 		if not Threat.known(users[id],m.kind,m.move_id):
 			result[i]=m.duplicate()
 			result[i].zone=[]
+	for i in result.size():
+		if result[i].has("instinct"):
+			result[i]=result[i].duplicate()
+			result[i].erase("instinct")
 	return result
 
 func sealed_crossing(before,after):

@@ -1254,15 +1254,15 @@ func weapon_card(k,x,y,rank=0,quality=null):
 		if id in C.TWO_HANDED: gear[2]=0
 		var ranks=stats.ranks.slice(stats.bag.size())
 		ranks[0]=tier
-		var t=C.build_stats(gear,ranks,stats.level,stats.orb,stats.passive,stats.orb_xp)
-		var projected=C.dps(id,t.damage,q)+t.rate
+		var t=C.build_stats(gear,ranks,stats.level,stats.orb,stats.passive,stats.orb_xp,stats.get("eggs",[]))
+		var projected=C.dps(id,t.damage,q,t.speed)+t.rate
 		txt(C.title(id,tier),left+31,y+48,11,color(id),127)
-		var values=[w[5],str(info(id)[2])+" · "+C.TIER[info(id)[3]],C.span(id,boost,q),C.build_span(id,t,q),"%.2f s"%C.interval(id),"%.2f"%(1./C.interval(id)),"%.1f"%projected,"%.2f m"%w[1],str(w[4])]
+		var values=[w[5],str(info(id)[2])+" · "+C.TIER[info(id)[3]],C.span(id,boost,q),C.build_span(id,t,q),"%.2f s"%C.interval(id,t.speed),"%.2f"%(1./C.interval(id,t.speed)),"%.1f"%projected,"%.2f m"%w[1],str(w[4])]
 		for j in values.size():
 			var tint=WHITE
 			if col and old and j in [6,7,8]:
 				var before=C.WEAPONS[old]
-				var diff={6:projected-C.dps(old,stats.power,stats.quality[stats.bag.size()])-stats.passive_hit/C.interval(old),7:w[1]-before[1],8:before[4]-w[4]}[j]
+				var diff={6:projected-C.dps(old,stats.power,stats.quality[stats.bag.size()],t.speed)-stats.passive_hit/C.interval(old,t.speed),7:w[1]-before[1],8:before[4]-w[4]}[j]
 				if absf(diff)>.001: tint=Color("82d9af") if diff>0 else Color("ff9f87")
 			txt(values[j],left,y+82+j*20,14,tint,158)
 	txt("Jakość",x+13,y+262,14,DIM)
@@ -1429,8 +1429,8 @@ func fits(k,i):
 
 func bonuses(gear,ranks,orb,charge=-1):
 	var w=C.WEAPONS.get(gear[0],[0,0.,0.,0.,0])
-	var t=C.build_stats(gear,ranks,stats.level,orb,stats.passive,stats.orb_xp if charge<0 else charge)
-	var avg=C.dps(gear[0],t.damage,stats.quality[stats.bag.size()] if gear[0]==stats.gear[0] else 0)*C.interval(gear[0])+t.extra if gear[0] else t.damage
+	var t=C.build_stats(gear,ranks,stats.level,orb,stats.passive,stats.orb_xp if charge<0 else charge,stats.get("eggs",[]))
+	var avg=C.dps(gear[0],t.damage,stats.quality[stats.bag.size()] if gear[0]==stats.gear[0] else 0,t.speed)*C.interval(gear[0],t.speed)+t.extra if gear[0] else t.damage
 	return {"Miejsca":t.capacity,"Śr. obrażenia":avg,"Zasięg (m)":w[1],"Odstęp (s)":C.interval(gear[0]) if gear[0] else 0.,"Zamach (s)":w[3],"Koszt WYT":w[4],"HP":t.health,"Pancerz":t.armor,"Krytyk (pp.)":t.crit,"Sprint (WYT/s)":-t.sprint,"Blok (%)":t.block}
 
 func index_at(p):
@@ -1559,10 +1559,10 @@ func inventory():
 		txt(stats.title,560,334,25,GOLD,395,true)
 		var weapon=all[stats.bag.size()]
 		var labels=["Poziom %d    •    %d PD"%[stats.level,stats.xp],"Zdrowie   %d / %d"%[stats.hp,stats.maxhp],"Pierwszy cios   %s   ·   %.1f DPS"%[C.span(weapon,stats.power,stats.quality[stats.bag.size()]),C.dps(weapon,stats.power,stats.quality[stats.bag.size()])] if weapon else "Załóż broń","Pancerz   +%d"%stats.armor,"Krytyk   %d%%"%(stats.crit),"Najedzenie   "+C.points(stats.satiety)+"/100"]
-		var t=C.build_stats(stats.gear,stats.ranks.slice(stats.bag.size()),stats.level,stats.orb,stats.passive,stats.orb_xp)
+		var t=C.build_stats(stats.gear,stats.ranks.slice(stats.bag.size()),stats.level,stats.orb,stats.passive,stats.orb_xp,stats.get("eggs",[]))
 		if weapon:
 			labels[2]="Broń %s   ·   poziom i sprzęt +%d"%[C.span(weapon,0,stats.quality[stats.bag.size()]),stats.power]
-			labels.append("Pierwszy cios  %s  ·  %.1f DPS"%[C.build_span(weapon,t,stats.quality[stats.bag.size()]),C.dps(weapon,stats.power,stats.quality[stats.bag.size()])+t.rate])
+			labels.append("Pierwszy cios  %s  ·  %.1f DPS"%[C.build_span(weapon,t,stats.quality[stats.bag.size()]),C.dps(weapon,stats.power,stats.quality[stats.bag.size()],t.speed)+t.rate])
 		labels.append(C.PASSIVES[stats.passive]+("  ·  śr. +%.2f na cios"%t.extra if t.extra else "")+("  ·  −%d pancerza"%t.sacrifice if t.sacrifice else ""))
 		labels.append(info(stats.orb)[0]+"   ·   "+C.gem_text(stats.orb,stats.orb_xp) if stats.orb else "Bez Żurawitu")
 		for i in labels.size(): txt(labels[i],558,361+i*24,15,WHITE,457)
@@ -2721,7 +2721,7 @@ func draw_upgrade():
 		icon(m,Vector2(385,394),33)
 		txt(info(m)[0],425,416,15,WHITE)
 		txt("%d/1"%have,613,416,15,Color("8ae5b6") if have else Color("ff9880"),84)
-		txt("Zużycie tylko po sukcesie",700,416,14,DIM,220)
+		txt("Zużycie przy każdej próbie",700,416,14,DIM,220)
 		if Rect2(379,393,550,35).has_point(mouse): card=material_card.bind(m)
 	else: txt("Torba",278,419,15,GOLD,724)
 	var hover=-1
@@ -2797,7 +2797,7 @@ func draw_passives():
 	for i in range(1,C.PASSIVES.size()):
 		var x=282+367*(i-1)
 		var active_slot=i==stats.passive
-		var t=C.build_stats(stats.gear,stats.ranks.slice(stats.bag.size()),stats.level,stats.orb,i,stats.orb_xp)
+		var t=C.build_stats(stats.gear,stats.ranks.slice(stats.bag.size()),stats.level,stats.orb,i,stats.orb_xp,stats.get("eggs",[]))
 		panel(x,207,346,322,Color("193a40") if active_slot else Color("102330"))
 		draw_circle(Vector2(x+173,251),37,Color("051220"))
 		draw_arc(Vector2(x+173,251),37,0,TAU,48,GOLD,1.5,true)
@@ -2862,7 +2862,7 @@ func draw_bestiary():
 	if family==2: kind=UNDEAD_VARIANTS[undead_index]
 	if family>=R.Book.STYLE_START: kind=R.Book.STYLE.find_key(family)
 	portrait(Vector2(598,257),54,R.FOES[kind])
-	txt("%s   ·   Poz. %d   ·   %d HP   ·   Pokonano %d"%[R.NAMES[kind],R.LEVEL[kind],R.HP[kind],stats.species[kind]],528,327,13,WHITE,463)
+	txt("%s   ·   Poz. %d   ·   %d HP   ·   Pokonano %d"%[R.NAMES[kind],R.LEVEL[kind],R.monster_hp(kind),stats.species[kind]],528,327,13,WHITE,463)
 	txt(R.Book.SPECIALTY[family],678,218,20,GOLD,-1,true)
 	txt("Poziom %d    •    Zwycięstwa %d"%[rank,kills],678,245,16,WHITE)
 	var xp_label="Mistrzostwo" if capped else "%d / %d PD"%[kills*R.Book.XP-current,next-current]
@@ -2888,39 +2888,40 @@ func draw_bestiary():
 			draw_colored_polygon(shape,Color("70bafa") if entry[1]<0 else Color("ef9973"))
 			txt(entry[3],608,y+62,13,WHITE)
 		return
-	var egg=C.ECHOES[kind]
-	var on_belt=egg in stats.eggs
-	panel(524,340,473,66,Color("153b3a") if on_belt else Color("102330"))
-	icon(egg,Vector2(530,349),48)
-	txt(C.ECHO_TRAITS[egg][0],584,359,16,GOLD)
-	txt("Na pasie" if on_belt else "Pasywna • jajo",864,359,13,Color("89e3bc") if on_belt else DIM,124)
-	txt(C.echo_description(egg),584,379,12,WHITE)
-	txt(echo_progress(egg),584,397,12,DIM)
+	for row in 2:
+		var y=338+row*43
+		panel(524,y,473,41,Color("282c37") if not row else Color("153b3a"))
+		txt("Cechy" if not row else "Bonusy pasywne",535,y+16,13,GOLD)
+		txt(C.TRAITS[kind][0] if not row else C.INNATE[kind][0],722,y+16,14,WHITE)
+		txt(C.TRAITS[kind][1] if not row else C.passive_text(kind),535,y+34,13,DIM)
+	txt("Umiejętności aktywne",528,440,14,GOLD)
 	for tier in 3:
-		var y=412+tier*49
+		var y=445+tier*38
 		var required=R.Book.UNLOCK[tier]
 		var move=R.Threat.VARIANTS[kind][tier] if R.Threat.VARIANTS.has(kind) else R.Threat.SNOW_MOVES[tier] if kind==5 else R.Threat.BEAR_MOVES[tier] if kind in [4,6] else R.Threat.MINE_MOVES[tier] if kind==3 else R.Threat.BY_FAMILY[family][tier]
 		var key=R.Threat.knowledge(kind,move)
 		var known=R.Book.level(stats.bestiary[key])>=required
 		var accent=Color("89e3bc") if known else DIM
-		panel(524,y,473,46,Color("153b3a") if known else Color("102330"))
+		panel(524,y,473,36,Color("153b3a") if known else Color("102330"))
 		if not known:
-			draw_texture(LOCKED,Vector2(544,y+13),GOLD)
-			txt(R.Book.ZONES[tier].capitalize(),588,y+30,16,WHITE)
-			txt("%s · poz. %d"%[R.Book.NAMES[key],required],761,y+30,14,DIM)
+			draw_texture(LOCKED,Vector2(544,y+6),GOLD)
+			txt(R.Book.ZONES[tier].capitalize(),588,y+24,16,WHITE)
+			txt("%s · poz. %d"%[R.Book.NAMES[key],required],761,y+24,14,DIM)
 			continue
 		var shape=R.Threat.outline(move,Vector2.ZERO,PI)
 		for j in shape.size():
-			shape[j]=Vector2(556,y+(42 if move in R.Threat.LINE else 24))+shape[j]*(3.8 if move in R.Threat.LINE else 3.5)
+			shape[j]=Vector2(556,y+(33 if move in R.Threat.LINE else 18))+shape[j]*(2.8 if move in R.Threat.LINE else 2.7)
 		draw_colored_polygon(shape,Color(accent,.48))
 		shape.append(shape[0])
 		draw_polyline(shape,accent,1.4,true)
-		txt(R.Threat.LABELS[move],588,y+21,16,WHITE)
-		txt(R.Book.ZONES[tier].capitalize(),588,y+39,13,DIM)
-		draw_texture(OPEN_LOCK,Vector2(826,y+13),accent)
-		txt(R.Book.NAMES[key],857,y+30,14,accent)
+		txt(R.Threat.LABELS[move],588,y+16,15,WHITE)
+		txt(R.Book.ZONES[tier].capitalize(),588,y+32,12,DIM)
+		draw_texture(OPEN_LOCK,Vector2(826,y+6),accent)
+		txt(R.Book.NAMES[key],857,y+24,14,accent)
 
 func echo_progress(egg):
+	if egg>=C.FIRST_IMPRINT:
+		return "Aktywne na pasie" if egg in stats.eggs else "Załóż na pas, by aktywować"
 	var spec=C.EGGS[egg]
 	var known=R.Book.level(stats.bestiary[spec[0]])>=6
 	var amounts="0,3 → 0,5" if egg==85 else "%d → %d"%[spec[1],spec[2]]
@@ -3402,8 +3403,8 @@ func inventory_card(k,i,p):
 	var y=pos.y
 	panel(x,y,455,165+21*changes.size(),Color("051220fc"))
 	icon(k,Vector2(x+9,y+8),52)
-	txt(C.title(k,rank),x+68,y+26,18,color(k),-1,true)
-	var kind="Narzędzie" if dest==-4 else C.ECHO_TRAITS[k][0] if k in C.EGGS else "Żurawit" if k in C.ORBS else "Pieczęć" if k==C.SEAL else C.SLOTS[dest] if dest>=0 else ("Żywność" if k in C.FOOD else ("Opatrunek" if k==17 else ("Zadanie" if dest==-3 else "Materiał")))
+	txt(C.title(k,rank),x+68,y+26,14 if k in C.EGGS else 18,color(k),-1,true)
+	var kind="Narzędzie" if dest==-4 else ("Bonus pasywny" if C.EGGS[k][1] else "Cecha") if k in C.EGGS and k>=C.FIRST_IMPRINT else C.ECHO_TRAITS[k][0] if k in C.EGGS else "Żurawit" if k in C.ORBS else "Pieczęć" if k==C.SEAL else C.SLOTS[dest] if dest>=0 else ("Żywność" if k in C.FOOD else ("Opatrunek" if k==17 else ("Zadanie" if dest==-3 else "Materiał")))
 	txt(C.TIER[info(k)[3]]+"  •  Poz. %d  •  "%info(k)[2]+kind,x+68,y+49,14,DIM)
 	txt(C.gem_text(k,stats.charges[i] if i<stats.bag.size() else stats.orb_xp) if k in C.ORBS else C.detail(k,rank),x+13,y+79,13 if k in C.EGGS else 14)
 	txt("Źródło • "+(sources_for(k) if C.material(k) else info(k)[6]),x+13,y+101,13,DIM)

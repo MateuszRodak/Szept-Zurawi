@@ -56,7 +56,7 @@ func _initialize():
 	body.position=m.p+Vector3.BACK
 	u.hp=u.maxhp
 	server.hurt(m,u,body)
-	assert(u.hp==base-13+u.armor)
+	assert(u.hp==base-16+u.armor)
 	var swing={"weapon":C.LONG_AXE,"dir":PI,"target":0,"heavy":false}
 	u.combo=1
 	u.crit=0

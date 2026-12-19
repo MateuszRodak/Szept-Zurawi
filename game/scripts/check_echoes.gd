@@ -82,11 +82,11 @@ func _initialize():
 	u.roll=0.
 	u.hp=50
 	server.hurt(wolf,u,body)
-	assert(u.hp==37 and u.sp==70.)
+	assert(u.hp==34 and u.sp==70.)
 	server.action(id,body,"support",0,0)
 	assert(u.cd[4]==35. and u.sp==55. and u.aura==6.)
 	server.hurt(wolf,u,body)
-	assert(u.hp==30 and u.sp==55.)
+	assert(u.hp==27 and u.sp==55.)
 	server.inventory(id,"swap",u.bag.find(81),46)
 	assert(u.eggs==[81,80] and u.bag.count(79)==2)
 	server.assists[0][id]=server.now
@@ -105,6 +105,38 @@ func _initialize():
 	assert(u.sp==45. and u.aura==6.)
 	server.tick(.1,{id:body})
 	assert(is_equal_approx(u.sp,47.2))
+	# Legacy eggs keep their original effects. New imprints survive inventory and save swaps.
+	for kind in Realm.FOES.size():
+		var seen={}
+		for j in 128:
+			var egg=C.roll_egg(kind)
+			assert(egg in C.EGGS and C.EGGS[egg][0]==kind)
+			assert(ResourceLoader.exists(C.file(egg,"png")))
+			seen[egg]=true
+		assert(seen.size()==2)
+		for actor in [{"kind":kind,"hp":35,"max":100},{"eggs":[C.imprint(kind,false),0],"hp":35,"maxhp":100}]:
+			var target={"hp":30,"maxhp":100}
+			var received=server.defend_traits(actor,20,0)
+			var hit=server.strike_traits(actor,target,true,3.)
+			assert(hit==[20,0,0,20,18,0,20,15,12][kind])
+			assert(server.strike_traits(actor,target,true,3.)==[0,4,0,20,18,0,20,0,12][kind])
+			actor.hp=100
+			assert(received==20 and server.defend_traits(actor,20,0)==(19 if kind==2 else 16 if kind==5 else 20))
+	u.lock=0.
+	var old_hp=u.maxhp
+	for kind in [0,5]:
+		var imprint=C.imprint(kind,true)
+		assert(server.give(u,imprint))
+		server.inventory(id,"swap",u.bag.find(imprint),u.ranks.size()+1+int(kind==5))
+	assert(u.maxhp==old_hp+24 and u.speed_bonus==10)
+	assert(server.add(id,key,"Lena"))
+	u=server.users[id]
+	assert(u.eggs==[89,99] and u.maxhp==old_hp+24 and u.speed_bonus==10)
+	assert(C.interval(1,u.speed_bonus)<C.interval(1))
+	assert(not server.has_trait(u,0))
+	server.inventory(id,"swap",u.bag.find(0),u.ranks.size()+2)
+	assert(u.maxhp==old_hp and u.speed_bonus==10)
+	print("PASS all species and belt triggers, inheritance, stats, persistence")
 	body.free()
 	DirAccess.remove_absolute(path)
 	print("PASS old save, egg swaps, satchel, lore, dodge, hit, defeat, cooldown, skill costs")

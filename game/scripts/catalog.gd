@@ -3,7 +3,7 @@ extends RefCounted
 const SLOTS=["Broń","Kaftan","Tarcza","Głowa","Dłonie","Stopy","Nogi","Pas","Pierścień","Naszyjnik","Peleryna","Sakwa"]
 const TIER=["Zwykły","Niezwykły","Rzadki","Epicki","Legendarny"]
 # name, slot, level, grade, price, effect, source
-const D=[
+static var D=[
 ["Sakiewka",-1,1,0,0,"",""],
 ["Kord kuriera",0,1,0,12,"Równy rytm • 2,45 m","Start"],
 ["Kaftan gońca",1,1,0,18,"Pancerz +2","Mirost"],
@@ -92,7 +92,7 @@ const D=[
 ["Jajo echa • Biały niedźwiedź",-6,1,3,32,"Unik ciosu skraca odnowę uniku o 0,3 s","Niedźwiedzie śnieżne"],
 ["Jajo echa • Tarczownik",-6,1,2,27,"Blok tarczą zmniejsza koszt o 2 WYT","Szkielety tarczowników"],
 ["Jajo echa • Włócznik",-6,1,2,27,"Trafienie z ponad 2 m zwraca 2 WYT","Szkielety włóczników"]]
-const EGGS={79:[0,6,9],80:[3,14,21],81:[4,2,3],82:[1,3,5],83:[2,10,15],84:[2,8,12],85:[3,3,5],86:[6,2,3],87:[7,2,3]}
+static var EGGS={79:[0,6,9],80:[3,14,21],81:[4,2,3],82:[1,3,5],83:[2,10,15],84:[2,8,12],85:[3,3,5],86:[6,2,3],87:[7,2,3]}
 # Name, trigger and optional combat modifier. EGGS keeps the original mastery scaling.
 const ECHO_TRAITS={
 	79:["Wilczy krok","Unik ciosu • zwrot WYT raz na przewrót"],
@@ -111,6 +111,59 @@ static func echo_description(k):
 
 # Stable enemy kind -> relic. Used by the loot table and the courier's imprint.
 const ECHOES=[79,82,83,84,80,81,85,86,87]
+# Append-only species order. Old eggs (79–87) keep their original mastery effects.
+const FIRST_IMPRINT=88
+const TRAITS=[
+	["Zasadzka","Pierwsze trafienie po 5 s bez trafień • +20% obrażeń"],
+	["Rozpęd","Każdy cios daje +4% obrażeń na 4 s, do 4 ładunków"],
+	["Kamienna skóra","Po trafieniu +1 pancerza na 5 s, do 3 ładunków"],
+	["Rozłupanie","Mocny atak • +20% obrażeń"],
+	["Furia","Poniżej połowy HP • +18% obrażeń"],
+	["Lodowa skorupa","Powyżej 75% HP • o 20% mniej obrażeń"],
+	["Nagonka","Cel poniżej 40% HP • +20% obrażeń"],
+	["Odpłata","Po otrzymaniu ciosu • +15% do kolejnego trafienia w 3 s"],
+	["Długi grot","Trafienie z ponad 2 m • +12% obrażeń"]]
+# Flat attack, armor, attack rate (%), max HP. Shared by monsters and passive imprints.
+const INNATE=[
+	["Łowca",0,0,10,0],["Zwinność",1,0,5,0],["Żelazna warta",1,1,0,0],
+	["Siła kilofa",3,0,0,0],["Gruba skóra",0,2,0,0],["Zmarzlina",0,0,0,24],
+	["Polarny łowca",2,0,3,0],["Bastion",0,1,7,0],["Wyszkolenie",1,0,0,12]]
+
+static func passive_text(kind):
+	var row=INNATE[kind]
+	var parts=[]
+	if row[1]: parts.append("+%d obrażeń"%row[1])
+	if row[2]: parts.append("+%d pancerza"%row[2])
+	if row[3]: parts.append("+%d%% szybkości ataku"%row[3])
+	if row[4]: parts.append("+%d maks. HP"%row[4])
+	return " • ".join(parts)
+
+static func imprint(kind,passive):
+	return FIRST_IMPRINT+kind*2+int(passive)
+
+static func roll_egg(kind):
+	return imprint(kind,randi_range(0,1))
+
+static func egg_icon(k):
+	return ECHOES[(k-FIRST_IMPRINT)/2] if k>=FIRST_IMPRINT else k
+
+static func _static_init():
+	for kind in ECHOES.size():
+		var base=D[ECHOES[kind]]
+		for passive in [false,true]:
+			var id=imprint(kind,passive)
+			assert(id==D.size())
+			var ability=INNATE[kind] if passive else TRAITS[kind]
+			var text=passive_text(kind) if passive else ability[1]
+			D.append([base[0]+" · "+ability[0],-6,1,base[3],base[4],text,base[6]])
+			EGGS[id]=[kind,passive]
+
+static func belt_stat(eggs,column):
+	var result=0
+	for k in eggs:
+		if k>=FIRST_IMPRINT and EGGS[k][1]: result+=INNATE[EGGS[k][0]][column]
+	return result
+
 const SUPPORT=[
 	{"title":"Kamienny płaszcz","icon":"mantle","level":4,"cost":15,"duration":6,"cooldown":35.,"bonus":45},
 	{"title":"Drugi oddech","icon":"breath","level":4,"cost":0,"duration":6,"cooldown":35.,"bonus":35}]
@@ -158,21 +211,22 @@ static func span(k,power=0,quality=0):
 
 # Cooldowns are decremented once per physics step in Realm.tick.
 static var intervals={}
-static func interval(k):
+static func interval(k,speed=0):
 	var hz=Engine.physics_ticks_per_second
+	var key=Vector2i(k,speed)
 	if not intervals.has(hz): intervals[hz]={}
-	if not intervals[hz].has(k):
-		var remaining=WEAPONS[k][2]
+	if not intervals[hz].has(key):
+		var remaining=WEAPONS[k][2]*100./(100+speed)
 		var ticks=0
 		while remaining>0.:
 			remaining-=1./hz
 			ticks+=1
-		intervals[hz][k]=float(ticks)/hz
-	return intervals[hz][k]
+		intervals[hz][key]=float(ticks)/hz
+	return intervals[hz][key]
 
-static func dps(k,power=0,quality=0):
+static func dps(k,power=0,quality=0,speed=0):
 	var v=damage_range(k,power,1,false,quality)
-	return (v.x+v.y)*.5/interval(k)
+	return (v.x+v.y)*.5/interval(k,speed)
 
 static func quantity(amount):
 	return " ×%d"%amount if amount>1 else ""
@@ -224,7 +278,7 @@ static func totals(gear,ranks):
 	return result
 
 static func detail(k,rank,quality=0):
-	if k in EGGS: return echo_description(k)
+	if k in EGGS: return D[k][5] if k>=FIRST_IMPRINT else echo_description(k)
 	if k==78: return "+%d miejsc • torba %d"%[3+rank,33+rank]+(" → %d po ulepszeniu"%(34+rank) if rank<9 else "")
 	if k in FOOD: return summary(k)
 	if k in WEAPONS:
@@ -256,7 +310,7 @@ static func price(k):
 static func stack(k):
 	return 20 if k not in [17,SEAL] and D[k][1] in [-1,-2] else 1
 static func file(k,ext):
-	if k in EGGS: return "res://assets/"+("items/" if ext=="png" else "")+"Echo%d."%k+ext
+	if k in EGGS: return "res://assets/"+("items/" if ext=="png" else "")+"Echo%d."%egg_icon(k)+ext
 	if k==78 or k in ORBS or k==SEAL: return "res://assets/items/i%d."%(k+11)+ext
 	if k==73: return "res://assets/RimeSilver.glb" if ext=="glb" else "res://assets/items/i84.png"
 	return "res://assets/items/i%02d."%(83 if k==LONG_AXE else k)+ext
@@ -267,7 +321,7 @@ static func roll(kind):
 	var items=[]
 	var odds=DROPS[kind]
 	for k in odds:
-		if randf()<odds[k]: items.append([k,2 if k==23 and (kind==3 or randf()<.3) else 1])
+		if randf()<odds[k]: items.append([roll_egg(kind) if k==ECHOES[kind] else k,2 if k==23 and (kind==3 or randf()<.3) else 1])
 	var die=randf()
 	if kind==1:
 		if die<.002: items.append([3,1])
@@ -338,8 +392,12 @@ static func special_description(index):
 
 
 # Resolve once from base values, including hypothetical loadouts for comparisons.
-static func build_stats(gear,ranks,level_value,orb,passive,charge=0):
+static func build_stats(gear,ranks,level_value,orb,passive,charge=0,eggs=[]):
 	var result=totals(gear,ranks)
+	result.damage+=belt_stat(eggs,1)
+	result.armor+=belt_stat(eggs,2)
+	result.speed=belt_stat(eggs,3)
+	result.health+=belt_stat(eggs,4)
 	for key in ORBS.get(orb,{}): result[key]+=gem_value(orb,charge)
 	result.health+=120+8*(level_value-1)
 	result.crit+=6
@@ -349,7 +407,7 @@ static func build_stats(gear,ranks,level_value,orb,passive,charge=0):
 	result.rate=0.
 	if passive==1: result.rate=result.health*.01
 	if passive==2: result.rate=result.sacrifice*1.45
-	result.extra=result.rate*interval(gear[0]) if gear[0] else 0.
+	result.extra=result.rate*interval(gear[0],result.speed) if gear[0] else 0.
 	return result
 
 static func build_span(k,stats,q):

@@ -70,13 +70,14 @@ func run():
 	var enemy=server.mobs.find_custom(func(m): return m.kind==2 and H.region(m.home)==3)
 	server.assists[enemy][1]=server.now
 	server.defeat(enemy)
-	assert(u.echo_job==83)
+	var imprint=u.echo_job
+	assert(imprint in [R.C.imprint(2,false),R.C.imprint(2,true)])
 	server.action(1,body,"ledger",3,0)
 	server.action(1,body,"ledger",3,0)
-	assert(u.echo_job==3 and u.bag.count(83)==1)
-	server.inventory(1,"swap",u.bag.find(83),u.ranks.size()+1)
+	assert(u.echo_job==3 and u.bag.count(imprint)==1)
+	server.inventory(1,"swap",u.bag.find(imprint),u.ranks.size()+1)
 	server.action(1,body,"ledger",3,0)
-	assert(u.echo_job==4 and u.eggs[0]==83)
+	assert(u.echo_job==4 and u.eggs[0]==imprint)
 	u.gold=0
 	server.persistent=true
 	for i in [2,1,1,0]:
@@ -92,7 +93,7 @@ func run():
 	assert(server.add(2,key,"Mewa"))
 	var saved=server.users[2]
 	server.action(2,body,"ledger",2,0)
-	assert(saved.toll==3 and saved.echo_job==4 and saved.eggs[0]==83)
+	assert(saved.toll==3 and saved.echo_job==4 and saved.eggs[0]==imprint)
 	assert(saved.records==7 and saved.gold==16 and 56 in saved.bag and saved.qty[saved.bag.find(56)]==2)
 	DirAccess.remove_absolute(u.path)
 	print("PASS passage, winding route, ore reach, records, full bag and single payout after reload")

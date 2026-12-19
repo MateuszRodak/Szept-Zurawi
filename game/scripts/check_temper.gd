@@ -62,7 +62,8 @@ func _initialize():
 			r.deny=false
 			r.win=false
 			r.action(1,body,"upgrade",pair,original_seq)
-			assert(u.stock[material]==1 and u.bag[copy]==0 and u.ranks[30]==rank)
+			assert(u.stock[material]==0 and u.bag[copy]==0 and u.ranks[30]==rank)
+			u.stock[material]=1
 			r.win=true
 			assert(r.give(u,1))
 			u.ranks[copy]=rank

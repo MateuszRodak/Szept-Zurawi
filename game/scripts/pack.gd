@@ -189,12 +189,13 @@ func add(id,key,title):
 
 func recalc(u):
 	u.level=C.level(u.xp)
-	var bonuses=C.build_stats(u.gear,u.ranks.slice(u.bag.size()),u.level,u.orb,u.passive,u.orb_xp)
+	var bonuses=C.build_stats(u.gear,u.ranks.slice(u.bag.size()),u.level,u.orb,u.passive,u.orb_xp,u.eggs)
 	u.passive_hit=bonuses.extra
 	u.armor=bonuses.armor
 	u.maxhp=bonuses.health
 	u.hp=mini(u.hp,u.maxhp)
 	u.power=bonuses.damage
+	u.speed_bonus=bonuses.speed
 	u.crit=bonuses.crit
 	u.reduction=bonuses.block
 	u.sprint_cost=11-bonuses.sprint
@@ -235,11 +236,10 @@ func upgrade(id,selection,sequence):
 	if u.qty[secondary]!=1 or (main<n and u.qty[main]!=1): return
 	var draft=u.duplicate(true)
 	var material=Forge.finish(k,rank)
-	if material and Forge.supply(u,material)<1: return
+	if material and not consume(draft,material): return
 	var success=roll_upgrade(C.upgrade_chance(rank))
 	take(draft,secondary)
 	if success:
-		if material and not consume(draft,material): return
 		draft.ranks[main]+=1
 		draft.mastered[k]=maxi(draft.mastered[k],rank+1)
 	if k==78 and not resize_pack(draft,capacity(draft)): return
@@ -425,6 +425,8 @@ func inventory(id,op,a,b):
 		draft.bag[slot]=u.eggs[pocket]
 		draft.qty[slot]=int(draft.bag[slot]!=0)
 		draft.eggs[pocket]=item
+		draft.instinct={"opening":u.get("instinct",{}).get("opening",0.)}
+		recalc(draft)
 		if 86 not in draft.eggs: draft.riposte=0.
 		draft.smith_seq+=1
 		if save_user(id,draft): u.merge(draft,true)
