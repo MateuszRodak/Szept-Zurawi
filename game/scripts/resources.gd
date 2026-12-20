@@ -32,6 +32,7 @@ static func veins():
 
 const YIELDS={40:[2,5],41:[2,3],42:[2,4],43:[2,3]}
 const WORKSHOP=Vector3(-3.85,0,-11.34)
+const FORGE=Vector3(-6.07,0,-9.05)
 const ANVIL=Vector3(-2.87,0,-8.16)
 const BENCH=Vector3(-4,0,-5.7)
 const HEARTH=Vector3(-5,0,2)

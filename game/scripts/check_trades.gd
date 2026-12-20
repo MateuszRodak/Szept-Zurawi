@@ -43,7 +43,9 @@ func run():
 				break
 		if not accessible: print("CLOSED ",index," ",pair)
 		assert(accessible)
-	assert(found.size()==T.TYPES.size()-1)
+	# Skinning sources appear only on death. Check every fixed resource by ID.
+	for k in T.TYPES:
+		if T.TYPES[k][0]!=3: assert(found.has(k),str(k))
 	p.position=found[40][1]
 	var mine=found[40][0]
 	r.veins[mine]=[1,2]

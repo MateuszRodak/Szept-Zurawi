@@ -153,3 +153,4 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 20.12.2026 • Cechy i bonusy dziewięciu stworzeń, dziedziczenie jednego efektu przez jajo, trzy sekcje bestiariusza i zużycie materiałów także przy porażce.
 20.12.2026 • Południowe wyrobiska, gobliny pod nadzorem nieumarłych i hutniczy odzysk żelaza z odłamków metalu.
 20.12.2026 • Górnicy i Odprysk, drugi Sztygar, rozjazd do rud żelaza i kuźni goblinów, przebudowa pomostu.
+20.12.2026 • Ogień, obudowy chodników i pomosty w hucie. Poprawione położenie domu Ruty, brzóz oraz oświetlenie przy straganach.

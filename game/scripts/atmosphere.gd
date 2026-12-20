@@ -75,10 +75,10 @@ func update(hud,dt):
 		env.fog_light_color=Color("abc0bc").lerp(Color("aec9e3"),winter)
 		env.fog_light_color=env.fog_light_color.lerp(Color("23404b"),depth)
 		env.fog_density=.01+.012*winter+.045*depth+.013*dusk
-		env.fog_light_color=env.fog_light_color.lerp(Color("303948"),dusk).lerp(Color("644955"),court).lerp(Color("884328"),heat)
+		env.fog_light_color=env.fog_light_color.lerp(Color("303948"),dusk).lerp(Color("644955"),court).lerp(Color("564947"),heat*.48)
 		env.ambient_light_energy=.38-.135*dusk+.058*court
 		env.sky.sky_material.sky_horizon_color=Color("f2c7a2").lerp(Color("d2e7fb"),winter).lerp(Color("566076"),dusk)
-	hud.root.view.sun.light_color=Color("ffe6bf").lerp(Color("dbeaff"),winter).lerp(Color("99b8da"),dusk).lerp(Color("ffd1a4"),court).lerp(Color("ffad68"),heat)
+	hud.root.view.sun.light_color=Color("ffe6bf").lerp(Color("dbeaff"),winter).lerp(Color("99b8da"),dusk).lerp(Color("ffd1a4"),court)
 	hud.root.view.sun.light_energy=.52-.29*dusk
 	var proximity=clampf(1.-hud.hero.distance_to(Vector3(-3.65,0,4))/9.,0.,1.)
 	for i in loops.size():

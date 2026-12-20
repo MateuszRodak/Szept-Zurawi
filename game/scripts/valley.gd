@@ -293,10 +293,13 @@ func join(id):
 		realm.recalc(u)
 		realm.give(u,17)
 		realm.give(u,18,3)
+	elif testing and "--yards" in args:
+		body.position=Vector3(-1,.1,-3.3)
 	elif testing and "--foundry" in args:
 		body.position=Vector3(-124,-.85,-19) if "--pit" in args else Realm.T.CRUCIBLE+Vector3.BACK*2
 		if "--junction" in args: body.position=Vector3(-132,-.3,-41)
 		if "--west" in args: body.position=Vector3(-141,-.55,-35)
+		if "--haul" in args: body.position=Vector3(-113,-.1,-22)
 	elif testing and "--living" in args:
 		body.position=Vector3(-35.1,.1,-15)+Realm.Hex.SHIFT
 		if "--pine" in args: body.position=Vector3(-17,.1,12.25)
@@ -927,11 +930,26 @@ func photo(key):
 	get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../logs/"+key+".png"))
 
 func gallery():
+	if "--yards" in args:
+		hud.play()
+		await get_tree().create_timer(1.).timeout
+		view.pitch=-.48
+		view.yaw=.75
+		await photo("smithyard")
+		view.yaw=2.45
+		await photo("healer")
+		print("PASS town yards")
+		get_tree().quit()
+		return
 	if "--foundry" in args:
 		hud.play()
-		view.yaw=PI if "--junction" in args else PI/2 if "--west" in args else 0.
+		view.yaw=-1.87 if "--haul" in args else PI if "--junction" in args else PI/2 if "--west" in args else 0.
 		await get_tree().create_timer(1.7).timeout
-		await photo("junction" if "--junction" in args else "west" if "--west" in args else "workpit" if "--pit" in args else "foundry")
+		var fire_set=terrain.chunks[2].get_children().filter(func(node): return node.get_script()==preload("res://scripts/pit_fire.gd"))[0]
+		var lights=fire_set.fires.filter(func(lamp): return lamp.visible).size()
+		assert(lights>0 and lights<=fire_set.LIMIT)
+		print("Active fires ",lights," of ",fire_set.fires.size())
+		await photo("haul" if "--haul" in args else "junction" if "--junction" in args else "west" if "--west" in args else "workpit" if "--pit" in args else "foundry")
 		print("PASS foundry view")
 		get_tree().quit()
 		return

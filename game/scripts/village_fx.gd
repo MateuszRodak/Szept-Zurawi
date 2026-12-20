@@ -6,7 +6,18 @@ var time=0.
 func _ready():
 	for x in [-1,1]:
 		for z in [-9,0,9]:
-			fire(Vector3(x*6.37,1.73,z+1.55),.44)
+			# Interior light through the pane, away from the vendor awnings.
+			var window=OmniLight3D.new()
+			window.position=Vector3(x*(7.13 if z==0 else 6.48),1.68,z+(-1.55 if x<0 and z==0 else 1.55))
+			if x<0 and z==-9: window.position=Vector3(-8.45,1.68,-6.49)
+			window.light_color=Color("ffd19b")
+			window.omni_range=2.25
+			window.light_energy=.78
+			window.shadow_enabled=false
+			window.distance_fade_enabled=true
+			window.distance_fade_begin=12.
+			window.distance_fade_length=6.
+			add_child(window)
 	for z in [-14,14]:
 		for x in [-2,2]: fire(Vector3(x,2.52,z-sign(z)*.86),.5)
 	fire(Vector3(-3.65,.21,4),1.)
@@ -58,7 +69,7 @@ func _ready():
 	streambed.mesh=ribbon.commit()
 	streambed.material_override=mat
 	add_child(streambed)
-	fire(Vector3(-5.71,.89,2.4),.33)
+	fire(preload("res://scripts/resources.gd").FORGE+Vector3(.73,.56,0),.33)
 	fire(Vector3(-45.8,.22,16.9),.51)
 	for depth in [-6,-10]:
 		var bracket=preload("res://assets/MineSconce.glb").instantiate()

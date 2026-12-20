@@ -137,8 +137,12 @@ func build(render: bool,id=0):
 	for sign_value in [-1,1]:
 		for z in [-9,0,9]:
 			var p := Vector3(sign_value*9,0,z)
-			place("Lodge",p,1,-sign_value*PI/2)
-			barrier(p+Vector3.UP*2, Vector3(4.6,4,5.3))
+			var smith=sign_value==-1 and z==-9
+			# Face the lane leading to the mine. The forge backs onto a blind gable.
+			if smith: p.x=-10.
+			elif z==0: p.x=sign_value*9.65
+			place("Lodge",p,1,0. if smith else -sign_value*PI/2)
+			barrier(p+Vector3.UP*2, Vector3(5.3,4,4.6) if smith else Vector3(4.6,4,5.3))
 	for i in 30:
 		var h := rng.randf_range(13,36)
 		var bearing=Vector3.BACK.rotated(Vector3.UP,i*TAU/30)
@@ -162,6 +166,9 @@ func build(render: bool,id=0):
 		var kind := "Fir" if i<335 else ("Stone" if i<420 else "Sunleaf")
 		p.y=elevation(p.x,p.z)
 		var species=["Birch","Alder","Fir","Fir","Fir"][i%5] if kind=="Fir" else ("Fern" if kind=="Sunleaf" and i%3==0 else kind)
+		# Reserve canopy clearance behind the two workshops, including the eaves.
+		if kind=="Fir" and p.x< -12 and p.x> -15 and p.z> -12 and p.z<3.2:
+			p.x=minf(p.x,-13.35-1.85*s)
 		place(species,p,s,i*2.42)
 		if kind=="Fir":
 			barrier(p+Vector3.UP*2,Vector3(.58*s,4,.58*s))
@@ -169,15 +176,15 @@ func build(render: bool,id=0):
 			barrier(p+Vector3.UP*.43*s,Vector3(1.55,.86,1.55)*s)
 	for i in 85:
 		var p := Vector3(rng.randf_range(3,6.6)*(-1 if i%2 else 1),0,rng.randf_range(-12,12))
-		if p.x<0 and p.z< -2.95: continue
+		if p.x<0 and (p.z< -2.95 or (p.x< -4.9 and absf(p.z-2.38)<1.65)): continue
 		if p.length()>6 and abs(p.z)>1.3 and abs(abs(p.z)-9)>1.3:
 			place("Sunleaf",p,.85,i)
 	for side in [-1,1]:
 		var site=Vector3(-5.2,0,-12.75) if side<0 else Vector3(3.6,0,10.6)
 		place("Shrine",site,1.,-side*.82)
 		barrier(site+Vector3.UP*.94,Vector3(1.34,1.88,.55))
-		var birch=Vector3(-7.3,0,-5.91) if side<0 else Vector3(5.95,0,6.2)
-		place("Birch",birch,.85,side*1.7)
+		var birch=Vector3(-12.9,0,-14.5) if side<0 else Vector3(4.5,0,5.25)
+		place("Birch",birch,.85 if side<0 else .63,side*1.7)
 		barrier(birch+Vector3.UP*2,Vector3(.56,4,.56))
 	place("items/i38",preload("res://scripts/catalog.gd").PATCH+Vector3.LEFT*.3,.48,.65)
 	place("items/i38",preload("res://scripts/catalog.gd").PATCH+Vector3(.32,0,-.02),.39,-.41)
@@ -186,7 +193,7 @@ func build(render: bool,id=0):
 	place("ArmourersTable",T.WORKSHOP,1.,0.)
 	barrier(T.WORKSHOP+Vector3.UP*.58,Vector3(2.24,1.16,.94))
 	if paced: await get_tree().process_frame
-	for stand in [["RutaHearth",-6.09,-8.25],["FruitExchange",5.99,-1.15],["Apothecary",-5.99,2.38]]:
+	for stand in [["RutaHearth",T.FORGE.x,T.FORGE.z],["FruitExchange",5.99,-1.15],["Apothecary",-5.99,2.38]]:
 		var anchor = Vector3(stand[1],0,stand[2])
 		place(stand[0],anchor,.99 if stand[0]=="RutaHearth" else .82,-signf(anchor.x)*PI/2)
 		barrier(anchor+Vector3.UP*.56,Vector3(1.24,1.38,3.) if stand[0]=="RutaHearth" else Vector3(1.05,1.12,2.5))
@@ -1255,7 +1262,7 @@ func foundry():
 	place("Bloomery",Hex.FURNACE,1.,0.)
 	barrier(Hex.FURNACE+Vector3.UP*2.35,Vector3(4.5,5.,4.46))
 	barrier(Hex.FURNACE+Vector3(0,.4,2.48),Vector3(1.34,1.,.64))
-	for v in [Vector2(-127,-22),Vector2(-119,-27),Vector2(-145,-40),Vector2(-102,-14),Vector2(-87,-26)]:
+	for v in [Vector2(-127,-22),Vector2(-119,-27),Vector2(-145,-40),Vector2(-102,-15.1),Vector2(-87,-26)]:
 		var p=Vector3(v.x,elevation(v.x,v.y),v.y)
 		place("OreCart",p,1.,v.x*.79)
 		barrier(p+Vector3.UP*.6,Vector3(1.5,1.2,1.5))
@@ -1273,6 +1280,7 @@ func foundry():
 		var p=Vector3(v.x,elevation(v.x,v.y),v.y)
 		place("ScrapBin",p,1.,sin(v.x)*.24)
 		barrier(p+Vector3.UP*.39,Vector3(1.7,.8,1.25))
+	industrial_works()
 	if not visible_world: return
 	for road in [Hex.HAUL,Hex.CROSSCUT]:
 		for i in range(1,road.size()):
@@ -1281,13 +1289,30 @@ func foundry():
 			for j in count:
 				var pos=road[i-1].lerp(road[i],(j+.5)/count)
 				place("PitRails",Vector3(pos.x,elevation(pos.x,pos.y)+.015,pos.y),delta.length()/(3.9*count),atan2(delta.x,delta.y))
-	for v in [Vector2(-132,-36),Vector2(-147,-36),Vector2(-125,-25),Vector2(-112,-21),Vector2(-99,-18),Vector2(-89,-22),Vector2(-81,-20.8),Vector2(-81,-25)]:
-		var lamp=OmniLight3D.new()
-		add_child(lamp)
-		lamp.position=Vector3(v.x,elevation(v.x,v.y)+(1.5 if v.y==-20.8 else 3.5),v.y)
-		lamp.light_color=Color("ff8138" if v.x==-81 else "ffac57")
-		lamp.light_energy=3.1 if v.x==-81 else 1.65
-		lamp.omni_range=13.
-		lamp.distance_fade_enabled=true
-		lamp.distance_fade_begin=22.
-		lamp.distance_fade_length=7.
+
+func industrial_works():
+	# Uprights straddle the tramway. Keep the centre line free for ore carts.
+	for mark in [Vector2(-139,-35),Vector2(-116,-24),Vector2(-108,-19),Vector2(-98,-18),Vector2(-91,-22)]:
+		var p=Vector3(mark.x,elevation(mark.x,mark.y),mark.y)
+		place("GoblinShoring",p,1.,PI/2)
+		for side in [-1,1]:
+			barrier(p+Vector3(0,1.8,side*2.42),Vector3(.41,5.,.41))
+	for mark in [Vector2(-148,-31),Vector2(-124,-20),Vector2(-104,-20),Vector2(-80,-14)]:
+		var p=Vector3(mark.x,elevation(mark.x,mark.y),mark.y)
+		place("LogStage",p,1.,0.)
+		barrier(p+Vector3.UP*.49,Vector3(3.82,1.,1.98))
+	var heat
+	if visible_world:
+		heat=preload("res://scripts/pit_fire.gd").new()
+		add_child(heat)
+		heat.kindle(Hex.FURNACE+Vector3(0,1.45,2.24),.83,3.8)
+	# Positions of actual burning fuel, independent of the wooden shoring.
+	for row in [
+		["PitchStake",2.,.52,2.15,.62,[Vector2(-130,-38),Vector2(-141,-33),Vector2(-126,-29),Vector2(-113,-24),Vector2(-96,-17),Vector2(-88,-20)]],
+		["CinderBasket",1.14,.75,2.8,.87,[Vector2(-137,-37),Vector2(-151,-36),Vector2(-121,-27),Vector2(-106,-16),Vector2(-93,-24),Vector2(-78,-25)]],
+		["ShiftHearth",.35,.72,2.65,1.54,[Vector2(-148,-39),Vector2(-122,-22),Vector2(-83,-14)]]]:
+		for v in row[5]:
+			var p=Vector3(v.x,elevation(v.x,v.y),v.y)
+			place(row[0],p,1.,v.x*.72)
+			barrier(p+Vector3.UP*.65,Vector3(row[4],1.6,row[4]))
+			if heat: heat.kindle(p+Vector3.UP*row[1],row[2],row[3])
