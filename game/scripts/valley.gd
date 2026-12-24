@@ -136,7 +136,15 @@ func join(id):
 			if i!=5*trial:
 				realm.mobs[i].p=Vector3(35,0,35)
 				realm.mobs[i].home=Vector3(35,0,35)
-	if testing and "--fall" in args:
+	if testing and "--shared-hp" in args:
+		body.position=realm.mobs[10].home+Vector3(slot*1.6,.1,1.8)
+		realm.senses[10].timer=30.
+		realm.users[id].xp=0 if slot==0 else Realm.C.XP.back()
+		realm.recalc(realm.users[id])
+	elif testing and "--task-list" in args:
+		body.position=Realm.POS[1]+Vector3.BACK*2
+		realm.users[id].chapter=2
+	elif testing and "--fall" in args:
 		body.position=realm.mobs[0].home+Vector3.BACK*1.47
 		realm.users[id].kit[3]=64
 		realm.senses[0].timer=8.
@@ -792,7 +800,7 @@ func update_realm(s,mobs):
 		for j in 2:
 			var badge=badges[j]
 			badge.visible=priority>0 and marks[j]==priority
-			badge.modulate=[Color.WHITE,Color.WHITE,Color("ffda42"),Color("ff5353")][priority]
+			badge.modulate=UI.TASK_COLORS[priority]
 			if badge.visible:
 				badge.pixel_size=clampf(distance*.00065,.005,.009)
 				badge.position.y=(2.91 if n.get_meta("tag").text!="" else 2.45)+(.43*j if marks[0]==marks[1] else 0.)
@@ -848,11 +856,15 @@ func update_realm(s,mobs):
 			var travel=[.48,2.46,1.21,.38,.54,0.,.62,.76,1.34,.26,.69,0.,.54,2.65,.72,.44,.05,0.,.42,0.,1.72,.38,2.52,1.3,.28,1.3,.28][m.move_id]
 			n.position+=Vector3(sin(m.yaw),0,cos(m.yaw))*travel*smoothstep(0.,1.,extension)
 			if m.move_id==1: n.position.y+=.37*sin(PI*release)
-		n.get_meta("tag").text=("Goblin górnik" if m.has("miner") else Realm.NAMES[m.kind])+"  •  "+str(Realm.LEVEL[m.kind])+"    "+str(m.hp)+" / "+str(m.max)
+		var tag=n.get_meta("tag")
+		var selected=i==hud.target
+		tag.visible=m.hp>0 and (selected or me.position.distance_to(m.p)<8.)
+		if tag.visible:
+			var level="Poz. %d"%Realm.LEVEL[m.kind]
+			tag.text=level if selected else "%s  •  %s    %d / %d"%[UI.enemy_name(m),level,m.hp,m.max]
+			tag.modulate=UI.level_color(Realm.LEVEL[m.kind]-s.level,Color("ffe5a7"))
 		var bar=n.get_meta("bar")
-		var show_label=i!=hud.target and me.position.distance_to(m.p)<8. and m.hp>0
-		n.get_meta("tag").visible=show_label
-		bar.visible=show_label and (m.wind>0 or m.hp<m.max)
+		bar.visible=tag.visible and not selected and (m.wind>0 or m.hp<m.max)
 		bar.text=("!   %.1f s"%m.wind if m.wind>0 else ("GARDA" if m.guard else "━".repeat(ceili(10.*m.hp/m.max))))
 		bar.modulate=Color("ffb747") if m.wind>0 else (Color("90cbff") if m.guard else Color("f86d62"))
 		var player=n.get_meta("anim")
@@ -930,6 +942,38 @@ func photo(key):
 	get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../logs/"+key+".png"))
 
 func gallery():
+	if testing and "--shared-hp" in args:
+		enter.rpc_id(1,str(multiplayer.get_unique_id()),"Kurier")
+		view.yaw=0.
+		while visuals.size()<2: await get_tree().process_frame
+		hud.target=10
+		if hud.stats.level==1:
+			await get_tree().create_timer(.7).timeout
+			send("skill")
+		while hud.mobs[10].hp==hud.mobs[10].max: await get_tree().process_frame
+		var m=hud.mobs[10]
+		assert(m.max==Realm.monster_hp(2)+Realm.level_hp_bonus(Realm.BASE_HP[2],5,1))
+		assert(beasts[10].get_meta("tag").modulate==UI.level_color(5-hud.stats.level,Color("ffe5a7")))
+		await photo("shared_hp_"+str(hud.stats.level))
+		if hud.stats.level>1: await get_tree().create_timer(1.).timeout
+		print("PASS shared HP ",m.hp,"/",m.max," level ",hud.stats.level)
+		get_tree().quit()
+		return
+	if testing and "--task-list" in args:
+		hud.play()
+		await get_tree().create_timer(1.6).timeout
+		assert(hud.npc==1)
+		await photo("task_prompt")
+		send("talk",1)
+		hud.show_page("talk")
+		await photo("task_story")
+		assert(hud.stats.chapter==3 and hud.talk_tasks==[[UI.Task.STORY,Realm.QUEST[2]],[UI.Task.SIDE,"List spod skał"]])
+		hud.order_button.pressed.emit()
+		assert(hud.order_rows==[0,3])
+		await photo("task_list")
+		print("PASS mixed task list")
+		get_tree().quit()
+		return
 	if "--yards" in args:
 		hud.play()
 		await get_tree().create_timer(1.).timeout

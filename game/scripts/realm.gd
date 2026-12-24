@@ -6,6 +6,10 @@ const TEXT=["Twoja sakwa nosi znak poczty. Żurawie zniknęły, a ich ostatni li
 const FOES = Book.SPECIES
 const NAMES = ["Wilk mgielny","Goblin tarniny","Strażnik ruin","Sztygar Pustej Zmiany","Niedźwiedź srebrnogrzywy","Bałwan Śnieżny","Niedźwiedź śnieżny","Szkielet tarczownik","Szkielet włócznik"]
 const BASE_HP=[145,210,320,350,285,265,365,335,285]
+const HP_PER_LEVEL_PERCENT=10
+static func level_hp_bonus(base,monster_level,player_level):
+	return roundi(base*maxi(0,monster_level-player_level)*HP_PER_LEVEL_PERCENT/100.0)
+
 static func monster_hp(kind):
 	return BASE_HP[kind]+C.INNATE[kind][4]
 const Threat=preload("res://scripts/threat.gd")
@@ -383,6 +387,17 @@ static func modified_damage(base,crit,fervor):
 	var multiplier=1.+C.SPECIALS[C.FERVOR].bonus*.01 if fervor>0 else 1.
 	return roundi(base*(1.5 if crit else 1.)*multiplier)
 
+# Only the server picks a reference player. Keep one pool until the encounter ends.
+func scale_health(i,id,engaged):
+	var m=mobs[i]
+	var ai=senses[i]
+	if ai.has("hp_locked") or m.hp!=m.max: return
+	var k=m.kind
+	m.max=monster_hp(k)
+	if id: m.max+=level_hp_bonus(BASE_HP[k],LEVEL[k],users[id].level)
+	m.hp=m.max
+	if engaged: ai.hp_locked=true
+
 func strike(id,body):
 	var u=users[id]
 	var swing=u.attack
@@ -409,6 +424,7 @@ func strike(id,body):
 		u.chain=0.
 		return
 	var m=mobs[target]
+	scale_health(target,id,true)
 	var crit=randf()<u.crit*.01
 	var bounds=C.damage_range(k,u.power,u.combo,swing.heavy,u.quality[u.bag.size()])
 	var base=randi_range(bounds.x,bounds.y)
@@ -738,6 +754,8 @@ func brain(i,dt,actors):
 		ai.respawn-=dt
 		if ai.respawn<=0:
 			m.p=m.home
+			ai.erase("hp_locked")
+			m.max=monster_hp(k)
 			m.hp=m.max
 			m.erase("instinct")
 			ai.used=false
@@ -772,10 +790,15 @@ func brain(i,dt,actors):
 	var previous=ai.target
 	ai.target=0
 	var best=0.
+	var nearest=0
+	var distance=19.0
 	if not ai["return"] or m.p.distance_to(m.home)<12.:
 		for id in users:
 			var p=actors[id].position
 			var d=p.distance_to(m.p)
+			if users[id].hp>0 and d<=distance:
+				distance=d
+				nearest=id
 			if k==3 and not foreman_range(m,p): continue
 			if not supervised and now-assists[i].get(id,-100.)>5.: continue
 			if users[id].hp<=0 or routes.safe(p) or (k!=3 and p.distance_to(m.home)>14): continue
@@ -787,6 +810,7 @@ func brain(i,dt,actors):
 				best=score
 				ai.target=id
 	if ai.target:
+		scale_health(i,ai.target,true)
 		ai.lost=0.
 		ai.idle=0.
 		ai.heal=0.
@@ -817,6 +841,9 @@ func brain(i,dt,actors):
 				ai.heal+=dt*m.max*.065
 				m.hp=mini(m.max,m.hp+int(ai.heal))
 				ai.heal-=int(ai.heal)
+			if m.hp==m.max:
+				ai.erase("hp_locked")
+				scale_health(i,nearest,false)
 			if k==3:
 				var path=COLD_ROUTE if m.get("west",false) else PATROL
 				var offset=Vector3.ZERO if m.get("west",false) else Hex.SHIFT

@@ -14,7 +14,7 @@ Kurier odkrywa świat przez podróże, zlecenia, walkę i pracę. Rozwój ma otw
 
 Sakwa zwiększa wspólną pojemność. Magazyn przy skrzyni przechowuje materiały osobno dla każdej postaci. Rzemiosło korzysta z obu zasobów. Gotowanie wymaga stanowiska kulinarnego. Warsztat i ulepszanie mają oddzielne interfejsy. Blokada pozycji chroni ją przed płatnym odświeżeniem.
 
-Drzewo produkcji rozlicza wspólne zapasy, braki i wydajność półproduktów. Mapa podaje obszary znanych źródeł. Wiedza o łupie nie przyznaje przedmiotu. W dzienniku i u NPC rozróżniaj fabułę, ważne zadania rozwojowe i zlecenia odnawialne.
+Drzewo produkcji rozlicza wspólne zapasy, braki i wydajność półproduktów. Mapa podaje obszary znanych źródeł. Wiedza o łupie nie przyznaje przedmiotu. U NPC złota gwiazda wskazuje fabułę, niebieski romb zadanie poboczne, a stonowana zielona kartka zlecenie. Przy rozmowie rozpoczynającej zadanie gracz widzi kategorię przed interakcją. W ofertach wpisy z `T.CLIENTS` to zlecenia odnawialne, a jednorazowe „Skórzane mocowania” są poboczne. „Serce ze śniegu” ma u Witosza oznaczenie poboczne. Dziennik zachowuje osobną zakładkę rozwoju.
 
 ### Mistrzostwo zielarskie i ulepszenia
 
@@ -65,6 +65,10 @@ Premia do obu granic obrażeń to poziom ulepszenia razy większa z wartości 2 
 Forge.FINISH ma wiersz dla każdego slotu i sześć kolumn od +4. Przykład broni w kolejności ulepszeń — pęknięta płyta, żelazo, zardzewiały relikt, srebrzysty szron, srebro i kryształ mgły. Srebro pochodzi z przetopu rudy lub szronu. Monitorować koszt kolejnych kopii. Przy 10% na +9 średnio przepada dziesięć dodatkowych +8, a uzyskanie tych kopii nadal wymaga łączenia przedmiotów +7.
 
 ### Właściwości stworzeń
+
+Serwer dodaje do maksymalnego HP potwora 10% bazowego HP za każdy poziom przewagi. Wartość ustawia `HP_PER_LEVEL_PERCENT` w `realm.gd`. Premię obliczaj z `BASE_HP` i zaokrąglaj raz do pełnego punktu. Stały bonus gatunku dodawaj osobno. Bestiariusz podaje wartość gatunkową bez skalowania.
+
+Przed walką zdrowy potwór skaluje się do najbliższego żywego gracza w promieniu 19 m. Pierwsze obranie celu przez potwora lub pierwsze trafienie gracza ustala jedną pulę HP na serwerze. Zmiana celu, awans i dołączenie innych graczy nie zmieniają jej do pełnej regeneracji poza walką lub odrodzenia. Kolor poziomu zależy od obserwatora. Przy przewadze 1–2 poziomów jest żółty, 3–4 pomarańczowy, od 5 czerwony. Równy lub niższy poziom zachowuje zwykły kolor.
 
 Obok umiejętności aktywnych bestiariusz pokazuje cechę warunkową i stały bonus. Potwór korzysta z obu. Nowe jajo dziedziczy jeden efekt z równą szansą przy powstaniu, także w zadaniu Miry. Na pasie można łączyć oba warianty jednego gatunku. Zachować kolejność gatunków w katalogu ze względu na zapis ID 88–105. Starsze jaja 79–87 zachowują własne efekty i skalowanie przy mistrzostwie 6.
 

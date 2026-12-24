@@ -1,5 +1,7 @@
 # Stan przekazania • 24.12.2026
 
+Zadania i zagrożenie • interface.gd i valley.gd pokazują kategorie przed przyjęciem oraz kolor poziomu dla każdego gracza. Serwer w realm.gd ustala wspólne HP z HP_PER_LEVEL_PERCENT=10. PASS check_threat, check_interactions, check_focus, check_mine i check_renewal. W tools/shared_hp.sh klienci na poziomach 1 i 6 widzieli po trafieniu 438/448 HP. Sprawdzono rozmowy, oferty, znaczniki i panel celu na zrzutach z --task-list, --orders, --votive, --foundry i próby dwóch klientów. Następnie oceń długość walk w grupie o różnych poziomach.
+
 Linux Mint 22.2 • pełne środowisko lokalne z Godot 4.8 stable i Blenderem 4.5.18 LTS. PASS bootstrap.sh --offline --full, import, otwarcie 11 oczyszczonych BLEND, check_living.gd, edytor, play.sh na pustych danych i tools/reaction.sh (interakcja i --foundry). Obejrzano hutę. Serwer po zamknięciu klienta zwolnił port 31875. Zapisy pozostają oddzielne.
 
 Gra ma pięć połączonych regionów, lokalny multiplayer, rozwój postaci i profesji, warsztat, magazyn, bestiariusz, Żurawity i jaja echa. Ostatnia zmiana świata (e5f8880) przeniosła pomnik i księgę do zachodniego lasu ruin. Historię wcześniejszych etapów zawierają CHANGELOG.md i Git.

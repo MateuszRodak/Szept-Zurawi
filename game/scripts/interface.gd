@@ -337,6 +337,7 @@ func bag_filters():
 
 var passive_buttons=[]
 var special_buttons=[]
+var talk_tasks=[]
 var bell_story=false
 var bell_button: Button
 func show_page(next):
@@ -432,6 +433,7 @@ func show_page(next):
 		"gems":
 			gem_controls()
 		"talk":
+			talk_tasks=npc_tasks(npc)
 			if npc==0 and stats.get("toll",0)!=3:
 				bell_button=button("Dzwon powrotu",473,416,330,bell_offer.bind(stats.get("toll",0)))
 			if npc==5:
@@ -947,6 +949,12 @@ func _draw():
 			"talk":
 				if npc==5: icon(77,Vector2(588,176),104)
 				else: portrait(Vector2(640,233),58,R.NPC[npc])
+				for i in talk_tasks.size():
+					var x=282 if i==0 else 732
+					var task=talk_tasks[i]
+					panel(x,198,266,72,Color("102732"))
+					task_label(task[0],x+16,225)
+					txt(task[1],x+16,253,16,WHITE)
 				draw_multiline_string(ui,Vector2(355,330),dialogue(),HORIZONTAL_ALIGNMENT_CENTER,570,18)
 			"map": radar(Vector2(640,354),185,2.06)
 			"quests": draw_journal()
@@ -1340,6 +1348,15 @@ func market_panel():
 		txt("Sprzedać "+C.title(k,stats.ranks[confirm[2]])+" za %d zł?"%C.price(k),245,350,21,color(k),790)
 
 
+static func level_color(gap,standard):
+	if gap>=5: return Color("ff5656")
+	if gap>=3: return Color("ff962f")
+	if gap>=1: return Color("ffeb38")
+	return standard
+
+static func enemy_name(m):
+	return "Goblin górnik" if m.has("miner") else R.NAMES[m.kind]
+
 func hud():
 	var s=stats
 	var idx=s.chapter
@@ -1377,7 +1394,10 @@ func hud():
 		var m=mobs[target]
 		panel(475,18,330,76)
 		portrait(Vector2(456,56),32,R.FOES[m.kind])
-		txt(R.NAMES[m.kind]+"  •  Poz. "+str(R.LEVEL[m.kind]),475,41,17,GOLD,330)
+		var name_size=17
+		while name_size>12 and ui.get_string_size(enemy_name(m),HORIZONTAL_ALIGNMENT_LEFT,-1,name_size).x>232: name_size-=1
+		txt(enemy_name(m),491,41,name_size,GOLD,232)
+		txt("Poz. "+str(R.LEVEL[m.kind]),727,41,17,level_color(R.LEVEL[m.kind]-s.level,GOLD),68)
 		meter(496,49,288,16,100.*m.hp/m.max,"b53745",str(m.hp)+" / "+str(m.max))
 		if m.wind>0: meter(496,71,288,16,100.*(1.-m.wind/R.Threat.duration(maxi(m.move_id,0))),"c45824","ATAK")
 		else: txt("GARDA" if m.guard else "%.1f m"%hero.distance_to(m.p),475,85,13,GOLD,330)
@@ -1790,7 +1810,7 @@ func accept_seal():
 func bell_offer(stage):
 	if not bell_story:
 		bell_story=true
-		bell_button.text=["Przyjmij zadanie","W drogę","Zdaj relację  •  24 zł"][stage]
+		bell_button.text=["Przyjmij • Dzwon powrotu","W drogę","Zdaj relację  •  24 zł"][stage]
 		queue_redraw()
 		return
 	if stage!=1: root.send("toll",stage)
@@ -2354,6 +2374,11 @@ func work_hud():
 		return
 	if npc>=0:
 		remind("npc%d"%npc,"Porozmawiaj")
+		var tasks=npc_tasks(npc)
+		if tasks:
+			var left=640-102*tasks.size()
+			panel(left,590,204*tasks.size(),38)
+			for i in tasks.size(): task_label(tasks[i][0],left+13+i*204,614)
 		return
 	if stats.get("ledger",-1)>=0:
 		remind("ledger%d"%stats.ledger,"Uderz w dzwon" if stats.ledger==4 else "Czytaj list Miry" if stats.ledger==3 else "Odbierz srebro" if stats.ledger==2 else "Odczytaj zapiski")
@@ -2410,29 +2435,73 @@ func order_flags(owner):
 	for index in T.order_ids(stats.orders,owner): flags |= order_status(index)
 	return flags
 
-# Priority per badge (offer, turn-in). A quest chain can coexist with orders.
-func quest_badges(owner):
-	var marks=[0,0]
-	for index in T.order_ids(stats.orders,owner):
-		var state=order_status(index)
-		if state: marks[state-1]=maxi(marks[state-1],1 if index in T.CLIENTS else 2)
+# Priority is shared with the offer/turn-in markers above residents.
+enum Task { NONE, ORDER, SIDE, STORY }
+const TASK_COLORS=[WHITE,Color("92bf99"),Color("73beff"),GOLD]
+const TASK_NAMES=["","Zlecenie","Zadanie poboczne","Zadanie fabularne"]
+
+static func order_type(index):
+	return Task.ORDER if index in T.CLIENTS else Task.SIDE
+
+# Capture before the server advances a quest on greeting.
+func npc_tasks(owner):
+	var tasks=[]
 	match owner:
 		0:
-			if stats.toll==0: marks[0]=2
-			if stats.toll==2: marks[1]=2
-			if stats.chapter==0 and not stats.delivery: marks[0]=3
-			if stats.chapter==5: marks[1]=3
+			if stats.chapter in [0,5]: tasks.append([Task.STORY,R.QUEST[stats.chapter]])
+			if stats.toll!=3: tasks.append([Task.SIDE,"Dzwon powrotu"])
 		1:
-			if stats.dispatch==1: marks[1]=2
-			if stats.chapter==2: marks[1]=3
+			if stats.chapter==2: tasks.append([Task.STORY,R.QUEST[2]])
+			# Greeting Ruta completes chapter 2 and unlocks her mine dialogue.
+			if stats.dispatch==1 or (stats.dispatch==0 and stats.chapter>=2): tasks.append([Task.SIDE,"List spod skał"])
 		3:
-			if stats.chapter==0 and stats.delivery: marks[1]=3
-			if stats.chapter==1 and not stats.trained: marks[0]=3
+			if (stats.chapter==0 and stats.delivery) or stats.chapter==1: tasks.append([Task.STORY,R.QUEST[stats.chapter]])
 		4:
-			if not stats.herbal: marks[0]=2
-			if stats.herbal==1 and available(38)>=2: marks[1]=2
+			if stats.herbal!=2: tasks.append([Task.SIDE,"Zapas dla Malwy"])
 		5:
-			if not stats.seal_quest: marks[1 if stats.orb_open or R.C.SEAL in stats.bag else 0]=3
+			if stats.seal_quest!=2: tasks.append([Task.SIDE,"Serce ze śniegu"])
+	return tasks
+
+func task_label(kind,x,y):
+	var color=TASK_COLORS[kind]
+	var p=Vector2(x+10,y-5)
+	match kind:
+		Task.STORY:
+			var star=PackedVector2Array()
+			for i in 10: star.append(p+Vector2.UP.rotated(i*PI/5)*(10 if i%2==0 else 4.5))
+			ink.draw_colored_polygon(star,color)
+		Task.SIDE:
+			diamond(p,10,color)
+			diamond(p,6,INK)
+			diamond(p,3,color)
+		Task.ORDER:
+			ink.draw_rect(Rect2(p-Vector2(7,8),Vector2(14,16)),color,false,2)
+			for offset in [-3,1,5]: ink.draw_line(p+Vector2(-4,offset),p+Vector2(4,offset),color,1.5)
+	txt(TASK_NAMES[kind],x+27,y,15,color)
+
+# Priority per badge (offer, turn-in). A quest chain can coexist with orders.
+func quest_badges(owner):
+	var marks=[Task.NONE,Task.NONE]
+	for index in T.order_ids(stats.orders,owner):
+		var state=order_status(index)
+		if state: marks[state-1]=maxi(marks[state-1],order_type(index))
+	match owner:
+		0:
+			if stats.toll==0: marks[0]=Task.SIDE
+			if stats.toll==2: marks[1]=Task.SIDE
+			if stats.chapter==0 and not stats.delivery: marks[0]=Task.STORY
+			if stats.chapter==5: marks[1]=Task.STORY
+		1:
+			if stats.dispatch==1: marks[1]=Task.SIDE
+			if stats.chapter==2: marks[1]=Task.STORY
+		3:
+			if stats.chapter==0 and stats.delivery: marks[1]=Task.STORY
+			if stats.chapter==1 and not stats.trained: marks[0]=Task.STORY
+		4:
+			if not stats.herbal: marks[0]=Task.SIDE
+			if stats.herbal==1 and available(38)>=2: marks[1]=Task.SIDE
+		5:
+			if not stats.seal_quest: marks[1 if stats.orb_open or R.C.SEAL in stats.bag else 0]=Task.SIDE
 	return marks
 
 func update_orders():
@@ -2579,7 +2648,9 @@ func draw_trades():
 			panel(275,y,730,62)
 			if o[1]<0: portrait(Vector2(308,y+31),25,R.Book.PORTRAITS[-o[1]-1])
 			else: icon(o[1],Vector2(282,y+4),53)
-			txt(o[4]+"   •   "+str(o[3])+" zł",350,y+24,16,GOLD)
+			task_label(order_type(order_rows[j]),348,y+24)
+			txt(o[4],536,y+24,16,WHITE)
+			txt(str(o[3])+" zł",736,y+24,15,GOLD,68)
 			txt(o[5]+"   %d/%d"%[stats.tallies[order_rows[j]] if o[1]<0 else count_item(o[1]),o[2]],350,y+47,14,WHITE)
 		if order_owner<0: txt("Przyjęte zlecenia",270,556,15,DIM,740)
 	else:
@@ -3325,7 +3396,7 @@ func draw_production():
 
 var journal_tab=0
 const JOURNAL_TABS=["Fabuła","Rozwój","Poboczne","Zlecenia"]
-const JOURNAL_COLORS=[GOLD,Color("ff9280"),Color("ffdb62"),WHITE]
+const JOURNAL_COLORS=[GOLD,Color("ff9280"),TASK_COLORS[Task.SIDE],TASK_COLORS[Task.ORDER]]
 
 func choose_journal(index):
 	journal_tab=index
@@ -3403,7 +3474,7 @@ func draw_journal():
 				if k<0: portrait(Vector2(303,y+31),23,R.Book.PORTRAITS[-k-1])
 				else: icon(k,Vector2(277,y+5),52)
 				var owner=R.PEOPLE[order[0]].split(" •")[0]
-				txt(order[4]+"   ·   "+owner,343,y+24,16,WHITE if j in T.CLIENTS else GOLD)
+				txt(order[4]+"   ·   "+owner,343,y+24,16,TASK_COLORS[order_type(j)])
 				txt(order[5],343,y+48,14,WHITE)
 				txt("Do oddania" if ready else "%d / %d"%[have,order[2]],735,y+26,14,Color("82ddba") if ready else WHITE,121)
 				meter(741,y+39,109,6,100.*have/order[2],"71cbb5","")

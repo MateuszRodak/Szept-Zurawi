@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+./run_server.sh --probe --gallery --shared-hp >logs/shared-server 2>&1 &
+pid=$!
+trap 'kill "$pid" 2>/dev/null || true' EXIT
+for i in {1..100}; do grep -q READY logs/shared-server && break; sleep .1; done
+grep -q READY logs/shared-server
+clients=()
+for client in a b; do
+    if [[ "$client" == b ]]; then
+        for i in {1..200}; do grep -q JOIN logs/shared-server && break; sleep .1; done
+        grep -q JOIN logs/shared-server
+    fi
+    XDG_DATA_HOME="$(mktemp -d)" timeout 40 ./run_client.sh --probe --gallery --shared-hp >"logs/shared-$client" 2>&1 &
+    clients+=("$!")
+done
+for client in "${clients[@]}"; do wait "$client"; done
+if grep -E 'ERROR|WARNING' logs/shared-{server,a,b}; then exit 1; fi
+grep -h 'PASS shared HP' logs/shared-{a,b} | sort -k6n >logs/shared-result
+awk 'NR==1 { hp=$4; low=$6 } END { exit !(NR==2 && low==1 && $6==6 && hp==$4) }' logs/shared-result
+cat logs/shared-result

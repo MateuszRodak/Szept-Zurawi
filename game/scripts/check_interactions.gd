@@ -34,10 +34,14 @@ func _initialize():
 	body.position=R.POS[1]
 	hud.stats=player
 	assert(T.order_ids(player.orders,1)==[0,3])
+	assert(hud.npc_tasks(0)==[[hud.Task.STORY,R.QUEST[0]],[hud.Task.SIDE,"Dzwon powrotu"]])
+	assert(hud.npc_tasks(4)==[[hud.Task.SIDE,"Zapas dla Malwy"]])
+	assert(hud.order_type(3)==hud.Task.SIDE)
+	for index in T.CLIENTS: assert(hud.order_type(index)==hud.Task.ORDER)
 	assert(hud.quest_badges(0)==[3,0])
 	assert(hud.quest_badges(1)==[2,0])
 	assert(hud.quest_badges(2)==[1,0])
-	assert(hud.quest_badges(5)[0]==3)
+	assert(hud.quest_badges(5)[0]==hud.Task.SIDE)
 	assert(server.give(player,21))
 	server.action(1,body,"process",T.MILL.size(),1)
 	server.action(1,body,"cook",0,1)
