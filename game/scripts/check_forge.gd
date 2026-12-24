@@ -22,6 +22,7 @@ func _initialize():
 	data.ranks[30]=4
 	data.gold=40
 	data.chapter=3
+	preload("res://scripts/test_progress.gd").as_v5(data)
 	data.xp=260
 	var file=FileAccess.open(path,FileAccess.WRITE)
 	file.store_string(JSON.stringify(data))
@@ -79,7 +80,7 @@ func _initialize():
 	restart.action(2,body,"reroll",cost,7)
 	assert(u.revision==7 and u.gold==0 and u.locks==5)
 	u.xp=1100
-	u.chapter=6
+	preload("res://scripts/test_progress.gd").at_step(u,6)
 	u.gold=40
 	restart.recalc(u)
 	assert(restart.give(u,25,2) and restart.give(u,37,2))

@@ -11,7 +11,7 @@ func _initialize():
 	assert(server.add(9,"bag","Iwo"))
 	var buyer=server.users[9]
 	buyer.xp=480
-	buyer.chapter=4
+	preload("res://scripts/test_progress.gd").at_step(buyer,4)
 	buyer.gold=46
 	server.recalc(buyer)
 	server.trade(9,"buy",2,78)
@@ -41,6 +41,7 @@ func _initialize():
 	var key=Crypto.new().generate_random_bytes(18).hex_encode()
 	assert(r.add(1,key,"Sakwa"))
 	var u=r.users[1]
+	preload("res://scripts/test_progress.gd").at_step(u,3)
 	# Recreate the previous layout in this isolated test character.
 	var saved=JSON.parse_string(FileAccess.get_file_as_string(u.path))
 	for field in ["gear","quality","ranks","mastered","stock"]: saved[field].pop_back()

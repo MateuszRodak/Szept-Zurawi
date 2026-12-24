@@ -36,6 +36,7 @@ func run():
 	assert(loop.size()==R.COLD_ROUTE.size(),str([loop,r.mobs[west].p]))
 	assert(r.add(1,"mine","Test"))
 	var u=r.users[1]
+	preload("res://scripts/test_progress.gd").at_step(u,3)
 	var body=preload("res://scripts/motor.gd").new()
 	root.add_child(body)
 	for j in range(1,R.Hex.HAUL.size()):

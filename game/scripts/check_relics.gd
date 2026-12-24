@@ -8,6 +8,7 @@ func run():
 	var key=Crypto.new().generate_random_bytes(24).hex_encode()
 	assert(r.add(1,key,"Witosz"))
 	var u=r.users[1]
+	preload("res://scripts/test_progress.gd").at_step(u,13)
 	var body=preload("res://scripts/motor.gd").new()
 	body.position=R.POS[5]
 	u.orb_open=1

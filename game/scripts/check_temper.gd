@@ -18,7 +18,7 @@ func _initialize():
 	var u=r.users[1]
 	var body=preload("res://scripts/motor.gd").new()
 	body.position=r.POS[1]
-	u.chapter=3
+	preload("res://scripts/test_progress.gd").at_step(u,3)
 	u.xp=1100
 	r.recalc(u)
 	var base=u.power

@@ -28,6 +28,7 @@ func run():
 	var key=Crypto.new().generate_random_bytes(18).hex_encode()
 	assert(server.add(1,key,"Mewa"))
 	var u=server.users[1]
+	preload("res://scripts/test_progress.gd").at_step(u,3)
 	u.kit[0]=61
 	u.skills[0]=150
 	for i in server.groups[-2]+server.groups[-1]:
@@ -51,28 +52,19 @@ func run():
 		var p=H.DRIFT[i-1]
 		var q=H.DRIFT[i]
 		assert(server.routes.clear(Vector3(p.x,0,p.y),Vector3(q.x,0,q.y),.36))
-	server.action(1,body,"toll",0,0)
-	assert(u.toll==0)
-	body.position=R.POS[0]+Vector3.BACK*1.6
-	for chapter in [0,1,2,3,4]:
-		u.chapter=chapter
-		server.action(1,body,"toll",0,0)
-		assert(not u.toll and R.side_stage(u,"toll")==-1)
-	u.chapter=5
-	assert(R.side_stage(u,"toll")==0)
-	server.action(1,body,"talk",0,0)
-	assert(not u.toll and u.chapter==R.STORY_END)
-	u.gold=0
-	server.action(1,body,"toll",0,0)
-	server.action(1,body,"ledger",4,0)
-	assert(u.toll==1)
 	body.position=H.MEMORIAL+Vector3.BACK*2
-	server.action(1,body,"ledger",4,0)
-	server.action(1,body,"toll",2,0)
-	assert(u.toll==2 and u.echo_job==0)
+	for step in R.STORY_ORDER:
+		if step==15: break
+		preload("res://scripts/test_progress.gd").at_step(u,step)
+		server.action(1,body,"ledger",4,0)
+		assert(not u.toll and server.near_record(u,body.position)!=4)
+	preload("res://scripts/test_progress.gd").at_step(u,15)
+	u.gold=0
+	for j in 2: server.action(1,body,"ledger",4,0)
+	assert(u.toll==2 and u.chapter==5 and u.echo_job==0)
 	body.position=R.POS[0]+Vector3.BACK*1.6
-	for j in 2: server.action(1,body,"toll",2,0)
-	assert(u.gold==24 and u.toll==3)
+	for j in 2: server.action(1,body,"talk",0,0)
+	assert(u.gold==R.MAIN[15][4]+R.MAIN[5][4] and u.toll==3 and u.chapter==R.STORY_END)
 	body.position=H.LETTER+Vector3.LEFT*1.6
 	server.action(1,body,"ledger",3,0)
 	assert(u.echo_job==1)

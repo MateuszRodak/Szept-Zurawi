@@ -10,13 +10,15 @@ func run():
 	assert(C.named(1,1)==C.D[1][0] and C.named(40,5)==C.D[40][0]+" ×5")
 	var r=R.new()
 	r.persistent=false
-	var terrain=preload("res://scripts/terrain.gd").new()
+	var terrain=preload("res://scripts/regions.gd").new()
 	root.add_child(terrain)
 	terrain.routes=r.routes
 	terrain.build(true)
+	terrain.activate(2)
 	r.setup()
 	assert(r.add(1,"immersion","Próba"))
 	var u=r.users[1]
+	preload("res://scripts/test_progress.gd").at_step(u,3)
 	var body=preload("res://scripts/motor.gd").new()
 	root.add_child(body)
 	u.skills[0]=100
@@ -34,9 +36,9 @@ func run():
 		assert(u.task and u.task.node==i,str(point))
 		r.stop_work(1)
 		terrain.refresh_sites([i])
-		var vein=terrain.sources[i][0]
+		var vein=terrain.chunks[R.Hex.region(point)].sources[i][0]
 		assert(not vein.visible and vein.get_parent().get_node("Bedrock").visible)
-	assert(seen.size()==25)
+	assert(seen.size()==r.groups.reduce(func(total,group): return total+group.size(),0))
 	terrain.refresh_sites([])
 	body.position=Vector3(0,0,-26)
 	u.power=4
@@ -56,5 +58,5 @@ func run():
 			var mult=1.5 if r.events.back()[4] else 1.
 			var hit=1000-r.mobs[0].hp
 			assert(hit>=roundi((w[0].x+bonus)*mult) and hit<=roundi((w[0].y+bonus)*mult))
-	print("PASS quantity, 23 reachable mineral seams, depletion, six weapons and server strikes")
+	print("PASS quantity, reachable mineral seams, depletion, six weapons and server strikes")
 	quit()

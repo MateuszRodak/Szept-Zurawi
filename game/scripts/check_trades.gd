@@ -28,6 +28,7 @@ func run():
 	for i in actors: assert(r.add(i,"job"+str(i),"Próba"))
 	var u=r.users[1]
 	var v=r.users[2]
+	for hero in [u,v]: preload("res://scripts/test_progress.gd").at_step(hero,3)
 	var found={}
 	for index in r.deposits.size():
 		var pair=r.deposits[index]
@@ -99,11 +100,12 @@ func run():
 	r.action(1,p,"use",u.bag.find(57),57)
 	assert(u.satiety==85 and u.hp==hp)
 	p.position=R.POS[1]
+	u.trust[1]=3
 	var gold=u.gold
 	r.action(1,p,"order",0,1)
 	r.action(1,p,"order",0,1)
 	r.action(1,p,"order",0,1)
-	assert(u.gold==gold+10 and u.orders[0]==2)
+	assert(u.gold==gold+10 and u.orders[0]==0 and u.tickets[0]==1)
 	var key=Crypto.new().generate_random_bytes(20).hex_encode()
 	u.path="user://hero-"+key.sha256_text()+".json"
 	r.persistent=true

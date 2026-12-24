@@ -44,7 +44,7 @@ func _initialize():
 	assert(31 in u.bag and u.stock[21]==0 and u.stock[38]==0)
 	u.xp=300
 	u.gold=40
-	u.chapter=3
+	preload("res://scripts/test_progress.gd").at_step(u,3)
 	u.offer=[11,12,14]
 	server.recalc(u)
 	server.forge(1,"craft",11,0)

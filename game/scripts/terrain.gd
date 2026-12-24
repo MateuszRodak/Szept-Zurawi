@@ -129,7 +129,7 @@ func build(render: bool,id=0):
 			crag(Vector3(side*(3.52+2.7*j),0,Hex.SEAL_Z-.58*j+.35*sin(j*side)),j+side)
 		crag(Vector3(side*3.77,0,-57.7),side)
 		crag(Vector3(side*5.2,0,-52.7),side)
-	place("MailChest",T.DEPOT,1.34,PI/2)
+	quest_prop("depot",place("MailChest",T.DEPOT,1.34,PI/2),1.6)
 	barrier(T.DEPOT+Vector3.UP*.56,Vector3(1.2,1.12,1.78))
 	await valley_trails()
 	await tunnel()
@@ -189,7 +189,7 @@ func build(render: bool,id=0):
 	var patch=preload("res://scripts/catalog.gd").PATCH
 	quest_prop(38,place("items/i38",patch+Vector3.LEFT*.3,.48,.65),.98)
 	place("items/i38",patch+Vector3(.32,0,-.02),.39,-.41)
-	place("AnvilBlock",T.ANVIL,1.,.23)
+	quest_prop("anvil",place("AnvilBlock",T.ANVIL,1.,.23),1.6)
 	barrier(T.ANVIL+Vector3.UP*.56,Vector3(1.05,1.12,.84))
 	place("ArmourersTable",T.WORKSHOP,1.,0.)
 	barrier(T.WORKSHOP+Vector3.UP*.58,Vector3(2.24,1.16,.94))

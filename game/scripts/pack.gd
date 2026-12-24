@@ -1,47 +1,27 @@
-extends RefCounted
+extends "res://scripts/campaign.gd"
 const C=preload("res://scripts/catalog.gd")
 const Forge=preload("res://scripts/forge.gd")
 const Book=preload("res://scripts/bestiary.gd")
-const SAVE_FIELDS=["imprints","toll","echo_job","records","eggs","support","support_ready","seal_quest","style_lore","charges","orb_xp","passive","orb_open","orb","special","special_ready","fervor_end","species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","orders","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
+const SAVE_FIELDS=["trust","errands","imprints","toll","echo_job","records","eggs","support","support_ready","seal_quest","style_lore","charges","orb_xp","passive","orb_open","orb","special","special_ready","fervor_end","species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","orders","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
 var users={}
 var events=[]
 var persistent=true
 var next_drop=0
 var now=0.
-const QUEST=["Ostatni lot poczty","Ślady na trakcie","Złamana klamra","Zasadzka tarniny","Sygnał z ruin","Ostatnia pieczęć","Szlak otwarty"]
-# One sequence across chapters. Its entries are stable save keys, not display numbers.
-const STORY_ORDER=[0,1,2,3,4,5]
-const STORY_END=6
-const STORY_HUNTS={1:0,3:1,4:2}
-
-static func story_title(id,order=STORY_ORDER):
-	var index=order.find(id)
-	return "%d. %s"%[index+1,QUEST[id]] if index>=0 else QUEST[id]
-
-static func next_story_step(id,quests,order=STORY_ORDER):
-	for index in range(order.find(id)+1,order.size()):
-		var step=order[index]
-		if quests[step]<NEED[step]: return step
-	return STORY_END
-
-const HINT=["Odszukaj Mirosta na placu","Północ • pokonaj dwa wilki","Odwiedź Rutę na pn. zachodzie","Południe • pokonaj 3 gobliny","Pokonaj strażnika na północy","Oddaj pióro Mirostowi","Wróć do ruin lub handluj"]
-const STORY=["Pierwsza służba w Dolinie Mgieł. Zamiast stada żurawi nadleciał jeden ptak z listem. Dostarcz go na północny posterunek. Mirost zna adresata.","W liście jest szkic rozbitego wozu pocztowego. Dwa wilki odcięły drogę do porzuconych sakw. Otwórz trakt dla Żelisa.","Na klamrze z sakwy widnieje znak Ruty. Pokaż ślad kowalce i wybierz wyposażenie.","Gobliny przejęły pocztę. Odbij południową drogę, aby ustalić, dokąd niosły pieczęć.","Pieczęć przyciąga mgłę. Za północnym łukiem strażnicy ukrywają ostatnie pióro. Obchodź ich gardę.","Pióro drży jak igła kompasu. Starszy wie, dokąd prowadzi szlak.","Pióro wskazuje przełęcz. Pierwszy odcinek szlaku żurawi jest znów bezpieczny."]
-const NEED=[1,2,1,3,1,1]
-const REWARD=[50,60,100,100,210,90]
-const COINS=[7,12,16,24,32,28]
-
 func note(id,msg):
 	events.append([id,msg])
 
 func add(id,key,title):
 	var path="user://hero-"+key.sha256_text()+".json"
-	var u={"toll":0,"echo_job":0,"records":0,"eggs":[0,0],"support":-1,"support_ready":0.,"aura":0.,"riposte":0.,"claw":0.,"evaded":false,"seal_quest":0,"style_lore":{},"passive":0,"orb_open":0,"orb":0,"special":0,"special_ready":0.,"fervor_end":0.,"slow":0.,"fervor":0.,"stock":[],"stock_seq":0,"bestiary":Book.empty(),"dispatch":0,"skills":[0,0,0,0,0],"kit":[0,0,0,0,0],"orders":[0,0,0,0,0],"task":{},"locks":0,"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[0,0,0,0,0,0],"chapter":0,"cd":[0.,0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
+	var u={"trust":[0,0,0,0,0],"errands":[-1,-1,-1,-1,-1],"toll":0,"echo_job":0,"records":0,"eggs":[0,0],"support":-1,"support_ready":0.,"aura":0.,"riposte":0.,"claw":0.,"evaded":false,"seal_quest":0,"style_lore":{},"passive":0,"orb_open":0,"orb":0,"special":0,"special_ready":0.,"fervor_end":0.,"slow":0.,"fervor":0.,"stock":[],"stock_seq":0,"bestiary":Book.empty(),"dispatch":0,"skills":[0,0,0,0,0],"kit":[0,0,0,0,0],"orders":[0,0,0,2,0,0],"task":{},"locks":0,"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[],"chapter":0,"cd":[0.,0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
+	u.quests.resize(MAIN.size())
+	u.quests.fill(0)
 	for field in ["bag","qty","gear"]:
 		u[field].resize(C.SLOTS.size() if field=="gear" else 30)
 		u[field].fill(0)
 	for field in ["quality","requests","goals","payouts","tallies","tickets"]:
 		u[field]=[]
-		u[field].resize(42 if field=="quality" else 5)
+		u[field].resize(42 if field=="quality" else u.orders.size())
 		u[field].fill(0)
 	u.charges=[]
 	u.charges.resize(30)
@@ -64,6 +44,7 @@ func add(id,key,title):
 	u.gear[0]=1
 	var migrate=false
 	var resumed=false
+	var old_route=false
 	if persistent and FileAccess.file_exists(path):
 		var saved=JSON.parse_string(FileAccess.get_file_as_string(path))
 		if not saved is Dictionary or not saved.has_all(["xp","gold","bag","gear","quests","title"]): return false
@@ -71,13 +52,21 @@ func add(id,key,title):
 		var size=saved.bag.size()
 		if size<30 or size>42 or saved.gear.size() not in [2,11,C.SLOTS.size()]: return false
 		resize_pack(u,size)
-		if saved.has("chapter") and (int(saved.get("version",0)) not in [4,5] or not saved.get("qty") is Array or saved.qty.size()!=size or saved.quests.size()!=6): return false
-		if saved.has("version") and int(saved.version) not in [4,5]: return false
-		resumed=saved.get("version",0)==5
+		var version=int(saved.get("version",0))
+		if saved.has("version") and version not in [4,5,6]: return false
+		old_route=version<6
+		if saved.has("chapter"):
+			if version==0 or not saved.get("qty") is Array or saved.qty.size()!=size: return false
+			if old_route and saved.quests.size()!=6: return false
+			if not old_route and not (16<=saved.quests.size() and saved.quests.size()<=MAIN.size()): return false
+		if not old_route and not saved.has_all(["chapter","trust","errands","orders"]): return false
+		resumed=version>=5
 		if not resumed and not FileAccess.file_exists(path+".pre_survival") and DirAccess.copy_absolute(path,path+".pre_survival")!=OK: return false
 		for field in SAVE_FIELDS:
 			if not saved.has(field): continue
-			if field in ["requests","goals","payouts","tallies","tickets","skills","kit","orders"] and (not saved[field] is Array or saved[field].size()!=5): return false
+			if field in ["requests","goals","payouts","tallies","tickets","orders"]:
+				if not saved[field] is Array or saved[field].size()!=(5 if old_route else u.orders.size()): return false
+			if field in ["trust","errands","skills","kit"] and (not saved[field] is Array or saved[field].size()!=5): return false
 			if field=="imprints":
 				var mask=saved.imprints
 				if typeof(mask) not in [TYPE_INT,TYPE_FLOAT] or mask<0 or mask>=(1<<(2*C.TRAITS.size())) or mask!=int(mask): return false
@@ -125,8 +114,8 @@ func add(id,key,title):
 			if not FileAccess.file_exists(path+".v03") and DirAccess.copy_absolute(path,path+".v03")!=OK: return false
 			var old=saved.quests
 			if old.size()!=5: return false
-			u.quests=[int(old[0]),mini(2,int(old[1])),int(old[4]),mini(3,int(old[2])),0,0]
-			while u.chapter<6 and u.quests[u.chapter]>=NEED[u.chapter]: u.chapter+=1
+			for i in 6: u.quests[i]=[int(old[0]),mini(2,int(old[1])),int(old[4]),mini(3,int(old[2])),0,0][i]
+			while u.chapter<6 and u.quests[u.chapter]>=MAIN[u.chapter][2]: u.chapter+=1
 			for i in u.bag.size(): u.qty[i]=int(u.bag[i]!=0)
 			if u.gear[1]==4:
 				u.gear[10]=4
@@ -170,7 +159,13 @@ func add(id,key,title):
 			if migrate and u.ranks[i]>0:
 				u.mastered[equipment[i]]=maxi(u.mastered[equipment[i]],u.ranks[i])
 		if capacity(u)!=size: return false
-		if u.chapter<0 or u.chapter>6 or u.gold<0 or u.xp<0: return false
+		if not MAIN.has(u.chapter) or u.gold<0 or u.xp<0: return false
+		if old_route:
+			if u.chapter>6: return false
+			migrate_campaign(u)
+		for j in LINES.size():
+			if u.trust[j]<0 or u.trust[j]>LINES[j].size() or u.errands[j]< -1: return false
+		if not u.orders.all(func(status): return status in [0,1,2]): return false
 		for i in u.gear.size():
 			if u.gear[i] and C.D[u.gear[i]][1]!=i: return false
 		for i in u.bag.size():
@@ -198,7 +193,7 @@ func add(id,key,title):
 	u.cd[3]=maxf(0,u.ready_at-Time.get_unix_time_from_system())
 	u.satiety=clampf(u.satiety,0.,100.)
 	var issued=issue_offer(u)
-	if persistent and (not resumed or issued or migrate) and not save_user(id):
+	if persistent and (not resumed or issued or migrate or old_route) and not save_user(id):
 		users.erase(id)
 		return false
 	return true
@@ -260,19 +255,18 @@ func upgrade(id,selection,sequence):
 		draft.mastered[k]=maxi(draft.mastered[k],rank+1)
 	if k==78 and not resize_pack(draft,capacity(draft)): return
 	recalc(draft)
-	if save_user(id,draft):
-		u.merge(draft,true)
+	if commit_event(id,draft,"upgrade",0):
 		note(id,("Sukces • " if success else "Niepowodzenie • pozostaje ")+C.title(k,rank+int(success)))
 
 func issue_offer(u):
-	if u.chapter<3 or not u.offer.is_empty(): return false
+	if not service(u,"forge") or not u.offer.is_empty(): return false
 	u.offer=Forge.draw(u)
 	return not u.offer.is_empty()
 
 func save_user(id,draft=null):
 	if not persistent: return true
 	var u=users[id] if draft==null else draft
-	var data={"version":5,"hex_map":1}
+	var data={"version":6,"hex_map":1}
 	for field in SAVE_FIELDS: data[field]=u[field]
 	var file=FileAccess.open(u.path+".tmp",FileAccess.WRITE)
 	if not file:
@@ -326,26 +320,65 @@ func gain(id,xp,gold):
 	if u.level>old:
 		note(id,"Poziom %d • +8 HP%s"%[u.level," • 1  Ciężki cios" if u.level==2 else " • nowe towary u Ruty"])
 
-func progress(id,index):
+# Apply events to the same draft as the underlying transaction.
+func credit(d,xp,gold):
+	d.xp+=xp
+	d.gold+=gold
+	recalc(d)
+
+func advance_story(d,event,target,messages):
+	var step=d.chapter
+	var row=MAIN[step]
+	if step==STORY_END or row[0]!=event or row[1]!=target: return
+	if event=="help": d.quests[step]=d.trust.filter(func(n): return n>0).size()
+	else: d.quests[step]+=1
+	if not passed(d,step): return
+	credit(d,row[3],row[4])
+	messages.append("%s • +%d PD • +%d zł"%[story_title(step),row[3],row[4]])
+	if step==0:
+		d.delivery=1
+		d.errands[0]=0
+		if d.herbal==1: d.errands[4]=0
+	if step==4 and not give(d,27): messages.append("Torba pełna • pióro zabezpieczono w dzienniku")
+	if step==5:
+		d.toll=3
+		if 27 in d.bag: take(d,d.bag.find(27))
+	d.chapter=next_story_step(step,d.quests)
+	if story_target(d,"bell")==4: d.toll=1
+	if MILESTONES.has(step): messages.append("Odblokowano • "+MILESTONES[step])
+	issue_offer(d)
+
+func campaign_event(d,event,target):
+	var messages=[]
+	for owner in LINES.size():
+		if not doing(d,owner,event): continue
+		var row=side(d,owner)
+		if row[1]!=target: continue
+		d.errands[owner]+=row[2] if event=="deliver" else 1
+		if d.errands[owner]<row[2]: continue
+		var level=d.trust[owner]
+		d.trust[owner]+=1
+		d.errands[owner]=-1
+		if owner==0 and level==0 and 26 in d.bag: take(d,d.bag.find(26))
+		if owner==4 and level==0: d.herbal=2
+		credit(d,SIDE_XP[level],SIDE_GOLD[level])
+		messages.append("%s • +%d PD • +%d zł"%[row[4],SIDE_XP[level],SIDE_GOLD[level]])
+		if not level: messages.append("Odblokowano • "+FIRST_SERVICE[owner])
+		if contracts(d,owner): messages.append("Odblokowano zlecenia • "+resident_name(owner))
+	advance_story(d,event,target,messages)
+	if d.chapter==7: advance_story(d,"help",0,messages)
+	if d.chapter==8 and d.kit[0]: advance_story(d,"make",61,messages)
+	return messages
+
+func commit_event(id,d,event,target):
+	var messages=campaign_event(d,event,target)
+	if not save_user(id,d): return false
 	var u=users[id]
-	if u.chapter!=index: return
-	u.quests[index]+=1
-	if u.quests[index]>=NEED[index]:
-		if index==4 and not give(u,27):
-			note(id,"Torba pełna • pióro zabezpieczono w dzienniku")
-		if index in [0,5]:
-			var i=u.bag.find(26 if index==0 else 27)
-			if i>=0: take(u,i)
-		if index==0:
-			if not give(u,2): u.gold+=18
-			if 17 not in u.bag: give(u,17)
-			if not give(u,18): u.gold+=4
-		gain(id,REWARD[index],COINS[index])
-		note(id,"%s  •  +%d PD  +%d zł"%[story_title(index),REWARD[index],COINS[index]])
-		u.chapter=next_story_step(index,u.quests)
-		issue_offer(u)
-		if index==0: note(id,"Żelis • zapasy kurierskie w torbie" if 17 in u.bag else "Pełna torba • odbierz zestaw u Malwy")
-	save_user(id)
+	var previous=u.level
+	u.merge(d,true)
+	for message in messages: note(id,message)
+	if u.level>previous: note(id,"Poziom %d • +8 HP"%u.level)
+	return true
 
 # Per material and source, retain only surveyed 12 m sectors. Never store an exact spawn.
 func survey_sector(point):
@@ -582,7 +615,8 @@ func sustain(id,dt):
 	u.fraction-=int(u.fraction)
 
 func trade(id,op,a,b):
-	var u=users[id]
+	var u=users[id].duplicate(true)
+	var message
 	if op=="sell" and b in C.WEAPONS and not u.gear[0]:
 		var remaining=0
 		for k in u.bag:
@@ -594,7 +628,7 @@ func trade(id,op,a,b):
 		var sold=C.visible_title(u.imprints,b,u.ranks[a])
 		take(u,a)
 		u.gold+=C.price(b)
-		note(id,"Sprzedano %s • +%d zł"%[sold,C.price(b)])
+		message="Sprzedano %s • +%d zł"%[sold,C.price(b)]
 	elif op=="buy" and C.SHOP.has(a) and b in C.SHOP[a]:
 		if u.level<C.D[b][2]:
 			note(id,"Wymagany poziom %d"%C.D[b][2])
@@ -603,9 +637,9 @@ func trade(id,op,a,b):
 			note(id,"Za mało złota lub miejsca")
 			return
 		u.gold-=C.D[b][4]
-		note(id,"Kupiono • "+C.D[b][0])
+		message="Kupiono • "+C.D[b][0]
 	else: return
-	save_user(id)
+	if commit_event(id,u,op,0): note(id,message)
 
 # Only call on a draft. Use carried materials first to release bag space.
 func consume(d,k):

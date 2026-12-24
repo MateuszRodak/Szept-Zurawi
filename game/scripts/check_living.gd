@@ -5,7 +5,7 @@ func _initialize():
 	assert(realm.add(77,"probe","Iga"))
 	var u=realm.users[77]
 	u.gold=10
-	u.chapter=3
+	preload("res://scripts/test_progress.gd").at_step(u,3)
 	u.offer=[14,11,12]
 	realm.give(u,19)
 	realm.forge(77,"craft",14,u.revision)

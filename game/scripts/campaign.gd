@@ -1,0 +1,134 @@
+extends RefCounted
+
+# Stable IDs index the save. Only this sequence defines presentation and progression.
+const STORY_ORDER=[0,7,8,9,10,2,11,1,3,12,13,4,14,15,5]
+const STORY_END=6
+# Event, target, required count, XP, gold, title, objective, journal.
+const MAIN={
+	0:["talk",0,1,15,2,"Ostatni lot poczty","Porozmawiaj z Mirostem na placu","Wrócił jeden żuraw. Do nogi ma przywiązaną kopertę bez adresu. Mirost rozpozna pieczęć."],
+	7:["help",0,5,30,6,"Pięć par rąk","Pomóż mieszkańcom • J","Każdy z pięciorga pamięta inny szczegół ostatniego transportu. Przyjęte prośby znajdziesz w zakładce Poboczne."],
+	8:["make",61,1,15,3,"Kilof kuriera","Odbierz kilof przy stole Ruty","Ruta dopasowała trzonek do twojej dłoni. Przy stole na południe od kuźni wybierz Narzędzia i odbierz bezpłatny kilof."],
+	9:["gather",40,1,25,5,"Pierwsza żyła","Wydobądź miedź na zachodzie","Przy wejściu do zachodniej sztolni błyszczy miedź. Podejdź do żyły i rozpocznij wydobycie. Ruch przerwie pracę."],
+	10:["make",54,1,25,5,"Ogień pod tyglem","Stół Ruty • wytop sztabkę miedzi","Z rudy powstanie metal na nową klamrę. Wróć do stołu obok kuźni i wybierz Obróbkę."],
+	2:["talk",1,1,25,8,"Złamana klamra","Pokaż Rucie ślad z kopalni","Na klamrze z rozbitego wozu widać trzy nacięcia. Kowalka zna rękę, która je zostawiła. Zrób miejsce na dwa kaftany."],
+	11:["upgrade",0,1,35,10,"Drugi szew","Spróbuj połączyć dwa przedmioty","Połącz u Ruty dwa kaftany +0 lub inną parę identycznych przedmiotów tego samego stopnia. Drugi przedmiot zużyje się przy próbie. Wynik nie ma znaczenia."],
+	1:["hunt",0,2,40,12,"Ślady na trakcie","Północ • pokonaj dwa wilki","Wilki rozszarpały sakwę Żelisa za bramą. Załóż kaftan, sprawdź opatrunek i oczyść drogę do porzuconej poczty."],
+	3:["hunt",1,3,55,18,"Zasadzka tarniny","Południe • pokonaj 3 gobliny","Spod wilczych łap wystawał skrawek czerwonej tkaniny. Takie szarfy nosi banda, która napada na wozy na południu."],
+	12:["talk",5,1,40,12,"Wieża pośród śniegu","Odszukaj Witosza na południu","Na podszewce jest mapa. Idź południowym traktem przez śnieżną krainę do wieży Witosza. Zabierz prowiant."],
+	13:["hunt",5,2,65,20,"Śnieżni listonosze","Pokonaj dwa bałwany na południu","Ktoś zaszył listy w brzuchach śnieżnych wartowników. Uważaj na lodowe włócznie. Witosz odczyta ślad nawet bez pieczęci."],
+	4:["hunt",2,1,75,22,"Sygnał z ruin","Pokonaj strażnika na północy","Pióro wskazuje północny łuk Doliny. Pokonaj strażnika. Aby przejść przez bramę, trzeba uciszyć obu wartowników."],
+	14:["ruins",3,2,85,24,"Warta bez imion","Ruiny • pokonaj 2 nieumarłych","Za północną bramą maszerują dawni gońcy. Przerwij ich wartę w Krainie Ruin. Na zachodzie wciąż stoi ich pomnik."],
+	15:["bell",4,1,90,24,"Dzwon powrotu","Uderz w dzwon w lesie Ruin","Przy pomniku w zachodnim lesie stań przed dzwonem i zagraj sygnał powrotu. Niech w dolinie usłyszą, że pamiętamy."],
+	5:["talk",0,1,90,28,"Ostatnia pieczęć","Wróć z piórem do Mirosta","W ciszy po ostatnim uderzeniu słychać szelest skrzydeł. Zanieś pióro i wieści rodzinom na placu."],
+	6:["end",-1,0,0,0,"Szlak otwarty","Odkrywaj dalsze szlaki","Żurawie znów prowadzą kurierów przez przełęcz. Mieszkańcy mają jeszcze własne sprawy."]
+}
+
+# Each line runs independently. Event, target, count, prerequisite step, title, objective, dialogue.
+const LINES=[
+	[["talk",3,1,0,"List bez adresu","Zanieś list Żelisowi przy północnej bramie","Witaj, kurierze. Pomożesz nam odtworzyć drogę poczty? Zanieś list Żelisowi przy północnej bramie. To pismo jego siostry."],
+	["deliver",53,1,9,"Skrzynka pocztowa","Przynieś Mirostowi deskę","Deszcz zalał listy. Zrobisz mi z sosny deskę na nowe wieko? Stół Ruty jest tuż obok."],
+	["hunt",1,1,1,"Czerwony sznur","Pokonaj goblina na południowym trakcie","Ktoś rozwiesza sznur w poprzek traktu. Przepędź jednego z goblinów, zanim przewróci kolejny wóz."]],
+	[["inspect",1,1,0,"Ślady na stole","Obejrzyj stół na południe od Ruty","Obejrzyj mój stół obok kuźni. Widzisz te trzy rysy? Ktoś próbował skopiować klamrę pocztowej sakwy."],
+	["deliver",54,2,10,"Okucia do sakw","Oddaj Rucie 2 sztabki miedzi","Jedna klamra do sakwy, druga na zapas. Przynieś dwie sztabki miedzi, a pokażę ci, gdzie szukać dobrych skór."],
+	["deliver",51,1,11,"Skórzane mocowania","Oddaj Rucie wyprawioną skórę","Metal sam nie wytrzyma drogi. Weź nóż ze stołu, oskóruj wilka i wypraw skórę przy stole."]],
+	[["inspect",2,1,0,"Pierwszy remanent","Sprawdź skrzynię magazynu na południowym zachodzie","Mam w księdze o jedną skrzynię za dużo. Sprawdź znak na magazynie na południowym zachodzie placu."],
+	["deliver",49,2,8,"Połów dla Iwa","Przynieś Iwowi 2 okonie ze stawu","Rybak przysłał pusty kosz. Odbierz wędkę u Ruty i złów dwa okonie przy wschodnim brzegu wioski."],
+	["sell",0,1,8,"Pierwszy utarg","Sprzedaj Iwowi jeden towar","Dobry kupiec zna też drugą stronę lady. Wybierz Sprzedaj i pokaż mi coś, z czym możesz się rozstać."]],
+	[["practice",3,1,0,"Próba warty","Stań przodem do Żelisa i wykonaj zamach","Stań o dwa kroki ode mnie, zamknij rozmowę i wykonaj zamach w moją stronę. Na placu nikogo nie zranisz."],
+	["hunt",0,1,11,"Wypłoszyć watahę","Pokonaj wilka za północną bramą","Siostra pisała o wilku krążącym przy wozie. Zajmij się nim, a ja zostanę na straży."],
+	["hunt",1,2,1,"Bezpieczny trakt","Pokonaj 2 gobliny na południu","Dwie czerwone szarfy widziałem przy tarninie. Oczyść południową drogę, zanim wyślę patrol."]],
+	[["deliver",38,2,0,"Zapas dla Malwy","Oddaj Malwie 2 krwawniki z łąki przy północnej bramie","Na wschód od północnej bramy rośnie krwawnik. Weź dwa zioła ze zbiorów, a przygotuję ci posiłek."],
+	["deliver",46,3,8,"Mięta dla Malwy","Oddaj Malwie 3 gałązki mięty znad stawu","Gorzki napar trudno przełknąć. Weź sierp przy stole Ruty i przynieś trzy gałązki mięty znad stawu."],
+	["cook",0,1,8,"Ciepła strawa","Przygotuj posiłek u Malwy lub w kuchni","Nocna warta czeka na kolację. Przygotuj tu pieczyste z mięsa albo wybierz przepis w kuchni."]]
+]
+const FIRST_SERVICE=["Magazyn poczty","Sklep Ruty","Kupno i sprzedaż","Trening uniku i opatrunki","Zapasy i kuchnia Malwy"]
+const SERVICES={
+	"storage":[0,0],"smith":[1,0],"trade":[2,0],"practice":[3,0],"kitchen":[4,0],
+	"tools":[1,7],"mill":[1,9],"upgrade":[1,2],"forge":[1,2],
+	"gems":[-1,12],"dispatch":[-1,9],"echo":[-1,4],"records":[-1,2]
+}
+const MILESTONES={7:"Narzędzia przy stole Ruty",9:"Obróbka surowców",2:"Warsztat i ulepszanie u Ruty",12:"Szlif Żurawitów u Witosza"}
+# Species in other regions can share models with the village enemies.
+const HUNT_REGIONS={0:0,1:0,2:0,5:1}
+const SIDE_XP=[10,20,30]
+const SIDE_GOLD=[3,9,15]
+
+static func story_title(id,order=STORY_ORDER):
+	var index=order.find(id)
+	return "%d. %s"%[index+1,MAIN[id][5]] if index>=0 else MAIN[id][5]
+
+static func next_story_step(id,quests,order=STORY_ORDER):
+	for index in range(order.find(id)+1,order.size()):
+		var step=order[index]
+		if quests[step]<MAIN[step][2]: return step
+	return STORY_END
+
+static func passed(u,id):
+	return u.quests[id]>=MAIN[id][2]
+
+static func service(u,key):
+	var rule=SERVICES[key]
+	return passed(u,rule[1]) and (rule[0]<0 or u.trust[rule[0]]>0)
+
+static func contracts(u,owner):
+	return owner>=0 and owner<LINES.size() and u.trust[owner]>=LINES[owner].size()
+
+static func side(u,owner):
+	if owner<0 or owner>=LINES.size() or contracts(u,owner): return []
+	var row=LINES[owner][u.trust[owner]]
+	return row if passed(u,row[3]) else []
+
+static func doing(u,owner,event):
+	var row=side(u,owner)
+	return row and u.errands[owner]>=0 and row[0]==event
+
+static func story_target(u,kind):
+	var row=MAIN[u.chapter]
+	return row[1] if row[0]==kind else -1
+
+static func smith_tier(u):
+	if not service(u,"forge"): return 0
+	if passed(u,5): return 6
+	return 4 if passed(u,3) else 3
+
+# Upgrade a previous route without paying completed chapters a second time.
+static func migrate_campaign(u):
+	var old=u.chapter
+	var start=[7 if u.delivery else 0,1,2,3,12,12,STORY_END][old]
+	for step in STORY_ORDER:
+		if step==start: break
+		u.quests[step]=MAIN[step][2]
+	# The old guardian and final return may already be complete.
+	if old>=5: u.quests[4]=MAIN[4][2]
+	if u.toll>=2: u.quests[15]=1
+	if u.toll==2:
+		# The old return to Mirost was still owed. This migration runs once.
+		u.gold+=24
+		u.toll=3
+	elif old==STORY_END and u.toll==1:
+		u.quests[15]=0
+	if old>0: u.trust.fill(1)
+	elif u.delivery: u.errands[0]=0
+	if u.herbal==2: u.trust[4]=1
+	elif u.herbal==1:
+		u.trust[4]=0
+		u.errands[4]=0
+	for i in [0,1,2,4]:
+		var owner=[1,3,4,1,2][i]
+		if owner==4 and u.herbal==1: continue
+		if u.tickets[i]>0 or u.requests[i]!=0 or u.orders[i]==2:
+			u.trust[owner]=LINES[owner].size()
+			u.errands[owner]=-1
+	if u.orders[3]!=1: u.orders[3]=2
+	if u.trust[4]: u.herbal=2
+	if old>0: u.quests[7]=5
+	elif u.delivery: u.quests[7]=u.trust.filter(func(n): return n>0).size()
+	u.chapter=next_story_step(-1,u.quests)
+	if u.chapter==15: u.toll=1
+	if u.chapter==8 and u.kit[0]:
+		u.quests[8]=1
+		u.chapter=next_story_step(8,u.quests)
+
+const PEOPLE = ["Mirost • Starszy","Ruta • Kowalka","Iwo • Kupiec","Żelis • Strażnik","Malwa • Uzdrowicielka","Witosz • Czarodziej Szadzi"]
+static func resident_name(owner):
+	return PEOPLE[owner].split(" •")[0]

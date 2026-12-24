@@ -14,6 +14,7 @@ func run():
 	u.qty[1]=4
 	var old={"version":4}
 	for field in ["title","gear","quests","bag","qty","chapter","xp","gold"]: old[field]=u[field]
+	old.quests=old.quests.slice(0,6)
 	var file=FileAccess.open(path,FileAccess.WRITE)
 	file.store_string(JSON.stringify(old))
 	file.close()

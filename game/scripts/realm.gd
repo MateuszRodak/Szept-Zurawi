@@ -1,8 +1,6 @@
 extends "res://scripts/trades.gd"
 const NPC = ["Elder","Smith","Trader","Scout","Healer","SnowKeeper"]
-const PEOPLE = ["Mirost • Starszy","Ruta • Kowalka","Iwo • Kupiec","Żelis • Strażnik","Malwa • Uzdrowicielka","Witosz • Czarodziej Szadzi"]
 const POS = [Vector3(1,0,1),Vector3(-5,0,-8),Vector3(5,0,-1),Vector3(2,0,-12),Vector3(-5,0,2),Vector3(19,1,121)]
-const TEXT=["Twoja sakwa nosi znak poczty. Żurawie zniknęły, a ich ostatni list wrócił do nas. Idź na północ za łuk.","Znak na klamrze? Gobliny przemykają z naszą pocztą na południe. Dobierz broń do rytmu swoich kroków.","Kupię znaleziska z traktu. Wybierz towar w torbie, sprawdź cenę i dopiero wtedy potwierdź.","Wilk skacze na wprost. Zejdź mu z drogi. Strażnicy na północy opuszczają gardę przed zamachem.","Przynieś dwa krwawniki z łąki na wschód od północnej bramy. W zamian przygotuję posiłek na drogę.","Każdy Żurawit pamięta swój blask. Mogę przenieść go do drugiego kamienia."]
 const FOES = Book.SPECIES
 const NAMES = ["Wilk mgielny","Goblin tarniny","Strażnik ruin","Sztygar Pustej Zmiany","Niedźwiedź srebrnogrzywy","Bałwan Śnieżny","Niedźwiedź śnieżny","Szkielet tarczownik","Szkielet włócznik"]
 const BASE_HP=[145,210,320,350,285,265,365,335,285]
@@ -123,21 +121,37 @@ const HERBAL_MEAL=2
 const HERB=MEALS[HERBAL_MEAL][2][0]
 const HERBAL_REWARD=MEALS[HERBAL_MEAL][0]
 
-# Keep earned turn-ins on older saves, even if they precede the story unlock.
-const SIDE_QUESTS={
-	"toll":{"npc":0,"after":4,"turn_in":2,"gold":24},
-	"dispatch":{"npc":1,"after":2,"turn_in":1,"gold":12},
-	"herbal":{"npc":4,"turn_in":1,"meal":HERBAL_MEAL}
-}
-
 static func herbs_required():
 	return MEALS[HERBAL_MEAL][2].size()
 
-static func side_stage(u,key):
-	var stage=u[key]
-	var quest=SIDE_QUESTS[key]
-	if not quest.has("after") or stage>=quest.turn_in or u.chapter==STORY_END: return stage
-	return stage if STORY_ORDER.find(u.chapter)>STORY_ORDER.find(quest.after) else -1
+static func dispatch_stage(u):
+	return u.dispatch if u.dispatch or service(u,"dispatch") else -1
+
+func errand(id,body,owner,token):
+	var u=users[id]
+	var row=side(u,owner)
+	if not row or u.task or body.position.distance_to(POS[owner])>=2.9: return
+	if not reachable(routes,body.position,POS[owner]): return
+	var accepting=u.errands[owner]<0
+	if token!=2*u.trust[owner]+int(not accepting): return
+	var d=u.duplicate(true)
+	if accepting:
+		d.errands[owner]=0
+		if row[1]==HERB and row[0]=="deliver": d.herbal=1
+		if save_user(id,d):
+			u.merge(d,true)
+			note(id,row[4]+" • "+row[5])
+		return
+	if row[0]!="deliver": return
+	for i in row[2]:
+		if not consume(d,row[1]):
+			note(id,"Potrzeba • "+C.named(row[1],row[2]))
+			return
+	if row[1]==HERB and not give(d,HERBAL_REWARD):
+		note(id,"Zwolnij miejsce na posiłek")
+		return
+	if commit_event(id,d,"deliver",row[1]) and row[1]==HERB:
+		note(id,"Malwa • "+C.named(HERBAL_REWARD,1))
 
 func interrupt_cast(u):
 	if u.pose!=4: return
@@ -145,8 +159,9 @@ func interrupt_cast(u):
 	u.lock=0.
 
 func near_record(u,point):
-	if side_stage(u,"toll")==1 and point.distance_to(Hex.MEMORIAL+Vector3.BACK*1.1)<1.9 and point.z>Hex.MEMORIAL.z+.96 and reachable(routes,point,Hex.MEMORIAL+Vector3.BACK*1.1): return 4
-	if u.echo_job!=4 and point.distance_to(Hex.LETTER)<1.85 and reachable(routes,point,Hex.LETTER): return 3
+	if story_target(u,"bell")==4 and point.distance_to(Hex.MEMORIAL+Vector3.BACK*1.1)<1.9 and point.z>Hex.MEMORIAL.z+.96 and reachable(routes,point,Hex.MEMORIAL+Vector3.BACK*1.1): return 4
+	if (u.echo_job or service(u,"echo")) and u.echo_job!=4 and point.distance_to(Hex.LETTER)<1.85 and reachable(routes,point,Hex.LETTER): return 3
+	if not u.records and not service(u,"records"): return -1
 	for i in Hex.RECORDS.size():
 		if i==2 and u.records!=3: continue
 		if u.records & (1<<i): continue
@@ -157,6 +172,16 @@ func near_record(u,point):
 func action(id,body,op,a,b,from_queue=false):
 	var u=users[id]
 	if u.hp<=0: return
+	if op in ["seal_quest","infuse"] and not service(u,"gems"): return
+	if op=="errand":
+		errand(id,body,a,b)
+		return
+	if op=="inspect":
+		if a not in [1,2] or not doing(u,a,"inspect") or u.task: return
+		if a==1 and (not T.within(body.position,T.BENCH,5) or not reachable(routes,body.position,T.BENCH)): return
+		if a==2 and not T.at_depot(body.position): return
+		commit_event(id,u.duplicate(true),"inspect",a)
+		return
 	if op=="seal_quest":
 		if body.position.distance_to(POS[5])>2.9 or u.seal_quest!=0: return
 		var copy=u.duplicate()
@@ -220,30 +245,14 @@ func action(id,body,op,a,b,from_queue=false):
 	if op=="stop_mining":
 		if u.task and u.task.job==0 and u.task.node==a: stop_work(id)
 		return
-	if op in ["toll","herbal"]:
-		var quest=SIDE_QUESTS[op]
-		if a not in [0,quest.turn_in] or a!=side_stage(u,op): return
-		var owner=POS[quest.npc]
-		if u.task or body.position.distance_to(owner)>=3. or not reachable(routes,body.position,owner): return
-		if a==quest.turn_in and quest.has("meal"):
-			produce(id,MEALS[quest.meal],1,"Zapas dla Malwy",[],op)
-			return
-		var copy=u.duplicate(true)
-		copy[op]+=1
-		if a==quest.turn_in: copy.gold+=quest.gold
-		if save_user(id,copy):
-			u.merge(copy,true)
-			if op=="herbal": note(id,"Zapas dla Malwy • Przyjęto")
-			else: note(id,"Dzwon powrotu • Uderz w dzwon w zachodnim lesie Ruin" if a==0 else "Mirost • Pierwszy raz od lat usłyszeliśmy ich powrót. +24 zł")
-		return
 	if op=="ledger":
 		if u.task or a!=near_record(u,body.position) or a<0: return
 		var copy=u.duplicate(true)
 		if a==4:
-			copy.toll=2
-			if save_user(id,copy):
-				u.merge(copy,true)
-				events.append([id,"toll","Dzwon powrotu • Zanieś wieść Mirostowi"])
+			copy.toll=3 if passed(copy,5) else 2
+			if commit_event(id,copy,"bell",a):
+				var message="Sygnał dotarł do Doliny" if copy.toll==3 else "Zanieś wieść Mirostowi"
+				events.append([id,"toll","Dzwon powrotu • "+message])
 			return
 		if a==3:
 			var message="Mira • Pokonaj nieumarłego w Ruinach. Wróć do listu, a zamknę jego echo w jaju."
@@ -284,7 +293,7 @@ func action(id,body,op,a,b,from_queue=false):
 			note(id,text+" • +%d zł"%reward)
 		return
 	if op=="dispatch":
-		if side_stage(u,"dispatch")!=0 or u.task or body.position.distance_to(T.CACHE)>2.1 or not reachable(routes,body.position,T.CACHE): return
+		if dispatch_stage(u)!=0 or u.task or body.position.distance_to(T.CACHE)>2.1 or not reachable(routes,body.position,T.CACHE): return
 		var copy=u.duplicate(true)
 		copy.dispatch=1
 		if save_user(id,copy):
@@ -303,11 +312,11 @@ func action(id,body,op,a,b,from_queue=false):
 		save_user(id)
 		return
 	if op=="cook" and a>=0 and a<MEALS.size() and body.position.distance_to(POS[4])<3:
-		if a==HERBAL_MEAL and u.herbal==1: return
+		if not service(u,"kitchen"): return
 		produce(id,MEALS[a],1,"Malwa")
 		return
 	if op=="upgrade":
-		if u.chapter>=2 and (body.position.distance_to(POS[1])<3 or at_smith_station(body.position,T.ANVIL)): upgrade(id,a,b)
+		if service(u,"upgrade") and (body.position.distance_to(POS[1])<3 or at_smith_station(body.position,T.ANVIL)): upgrade(id,a,b)
 		return
 	if op in ["craft","reroll","pin_design"] and (body.position.distance_to(POS[1])<3 or at_smith_station(body.position,T.WORKSHOP)):
 		forge(id,op,a,b)
@@ -317,34 +326,27 @@ func action(id,body,op,a,b,from_queue=false):
 		save_user(id)
 		note(id,PATHS[a])
 		return
-	if op=="talk" and a>=0 and a<5 and body.position.distance_to(POS[a])<3:
-		if a==0 and u.chapter==0 and not u.delivery:
-			u.delivery=1
-			save_user(id)
-		elif a==3 and u.chapter==0 and u.delivery: progress(id,0)
-		elif a==0 and u.chapter==5: progress(id,5)
-		if a==1:
-			if side_stage(u,"dispatch")==SIDE_QUESTS.dispatch.turn_in:
-				var copy=u.duplicate(true)
-				copy.dispatch=2
-				copy.gold+=SIDE_QUESTS.dispatch.gold
-				if save_user(id,copy):
-					u.merge(copy,true)
-					note(id,"Ruta • To pismo zaginionej załogi! +12 zł")
-			progress(id,2)
-			if not u.gear[0] and not u.bag.any(func(k): return k in C.WEAPONS and C.D[k][2]<=u.level):
-				u.gear[0]=1
-				u.quality[u.bag.size()]=C.roll_quality()
-				note(id,"Ruta wydała służbowy kord")
-				save_user(id)
-		if a==4 and 17 not in u.bag:
-			if give(u,17):
-				note(id,"Malwa • zestaw opatrunkowy na szlak")
-				save_user(id)
-			else: note(id,"Zwolnij miejsce na zestaw opatrunkowy")
+	if op=="talk" and a>=0 and a<POS.size() and body.position.distance_to(POS[a])<2.9:
+		var d=u.duplicate(true)
+		var changed=story_target(d,"talk")==a or (doing(d,0,"talk") and side(d,0)[1]==a)
+		if a==1 and u.chapter==2 and not give(d,2,2):
+			note(id,"Zwolnij dwa miejsca na kaftany i porozmawiaj ponownie")
+			return
+		var dispatch=a==1 and d.dispatch==1
+		if dispatch:
+			d.dispatch=2
+			d.gold+=12
+			changed=true
+		if a==1 and service(d,"smith") and not d.gear[0] and not d.bag.any(func(k): return k in C.WEAPONS and C.D[k][2]<=d.level):
+			d.gear[0]=1
+			d.quality[d.bag.size()]=C.roll_quality()
+			changed=true
+		if a in [3,4] and d.trust[a] and 17 not in d.bag and give(d,17): changed=true
+		if changed and commit_event(id,d,"talk",a) and dispatch: note(id,"List spod skał • +12 zł")
+		return
 	if op in ["sell","buy"]:
 		var shop=2 if op=="sell" else a
-		if shop in [1,2,4] and body.position.distance_to(POS[shop])<3: trade(id,op,a,b)
+		if shop in [1,2,4] and service(u,["","smith","trade","","kitchen"][shop]) and body.position.distance_to(POS[shop])<3: trade(id,op,a,b)
 	if op in ["swap","use","discard","smelt_egg"]: inventory(id,op,a,b)
 	if op=="pickup" and a>=0: collect(id,body.position,a)
 	if op!="skill" or a<0 or a>2 or u.cd[a]>0 or u.broken>0: return
@@ -363,7 +365,7 @@ func action(id,body,op,a,b,from_queue=false):
 	if a==1 and u.special==C.FERVOR and (body.jump or body.command.length_squared()>.0001 or (body.is_inside_tree() and not body.is_on_floor())): return
 	if a==1 and (u.level<special.level or u.fervor>0): return
 	var k=u.gear[0]
-	var practice=a==0 and u.chapter==1 and u.trained==0 and u.practice<=0 and body.position.distance_to(POS[3])<=2.4 and routes.safe(body.position)
+	var practice=a==0 and (doing(u,3,"practice") or (service(u,"practice") and not u.trained)) and u.practice<=0 and body.position.distance_to(POS[3])<=2.4 and routes.safe(body.position)
 	if not k and a!=2:
 		note(id,"Załóż broń w torbie • I")
 		return
@@ -427,9 +429,17 @@ func strike(id,body):
 	var swing=u.attack
 	u.attack={}
 	if swing.get("practice",false):
-		if u.trained: return
+		if u.trained and not doing(u,3,"practice"): return
 		if body.position.distance_to(POS[3])<=2.5 and facing(swing.dir,POS[3]-body.position,.28):
-			u.practice=1.65
+			if doing(u,3,"practice"):
+				var draft=u.duplicate(true)
+				for item in [2,17,18]:
+					if item==17 and item in draft.bag: continue
+					if not give(draft,item):
+						note(id,"Zwolnij miejsce na kaftan, opatrunek i chleb. Powtórz zamach.")
+						return
+				if not commit_event(id,draft,"practice",3): return
+			if not u.trained: u.practice=1.65
 		else: note(id,"Stań przodem do Żelisa")
 		return
 	if swing.get("harmless",false): return
@@ -562,6 +572,9 @@ func echo_power(u,item):
 	var spec=C.EGGS[item]
 	return spec[2] if Book.level(u.bestiary[spec[0]])>=6 else spec[1]
 
+static func hunt_target(m):
+	return Hex.region(m.home)==HUNT_REGIONS.get(m.kind,-1)
+
 static func echo_target(m):
 	return Hex.region(m.home)==3 and Book.FAMILY[m.kind]==2 and m.kind<C.ECHOES.size()
 
@@ -604,7 +617,9 @@ func defeat(i):
 		if k in C.SKIN and users[id].kit[3] and (skinner==0 or assists[i][id]>assists[i][skinner]): skinner=id
 		var drops=C.roll(k)
 		spawn_loot(id,m.p,drops)
-		if STORY_HUNTS.get(participant.chapter,-1)==k: progress(id,participant.chapter)
+		var messages=[]
+		if echo_target(m): messages=campaign_event(participant,"ruins",3)
+		elif hunt_target(m): messages=campaign_event(participant,"hunt",k)
 		participant.species[k]+=1
 		if participant.species[k]==1: events.append([id,"bestiary","Nowy wpis w bestiariuszu • "+NAMES[k]])
 		var counts=users[id].bestiary
@@ -621,7 +636,9 @@ func defeat(i):
 		if not book.has(habitat): book[habitat]=[]
 		if sector not in book[habitat]: book[habitat].append(sector)
 		var discovery=discover(users[id],C.DROPS[k].keys(),"mob:"+str(k),m.home)
-		if save_user(id): announce(id,discovery)
+		if save_user(id):
+			announce(id,discovery)
+			for message in messages: note(id,message)
 	if skinner:
 		var ground=m.p
 		if k==6: ground.y=preload("res://scripts/terrain.gd").elevation(ground.x,ground.z)
@@ -962,7 +979,7 @@ func at_smith_station(p,point):
 
 func forge(id,op,item,revision):
 	var u=users[id]
-	if u.chapter<3 or u.offer.is_empty() or revision!=u.revision: return
+	if not service(u,"forge") or u.offer.is_empty() or revision!=u.revision: return
 	if op=="craft":
 		if item<0: return
 		var expected=item / 1000
@@ -993,7 +1010,7 @@ func forge(id,op,item,revision):
 	if save_user(id,draft):
 		u.merge(draft,true)
 
-func produce(id,recipe,amount,owner,plan=[],quest=""):
+func produce(id,recipe,amount,owner,plan=[]):
 	var u=users[id]
 	var item=recipe[0]
 	if u.level<C.D[item][2] or u.gold<recipe[1]:
@@ -1014,11 +1031,9 @@ func produce(id,recipe,amount,owner,plan=[],quest=""):
 		draft.ranks[slot]=plan[2]
 		draft.revision+=1
 		draft.smith_seq+=1
-	if quest: draft[quest]+=1
 	draft.gold-=recipe[1]
-	if not save_user(id,draft): return
-	u.merge(draft,true)
-	note(id,owner+(" • Ukończono • " if quest else " • ")+(C.title(item,plan[2]) if plan else C.named(item,amount)))
+	if not commit_event(id,draft,"craft" if plan else "cook",0): return
+	note(id,owner+" • "+(C.title(item,plan[2]) if plan else C.named(item,amount)))
 
 # Never alter the shared polygons used by hurt() while tailoring a snapshot.
 func observed_mobs(id):

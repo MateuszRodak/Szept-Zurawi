@@ -18,38 +18,50 @@ func resolve(hud):
 	var s=hud.stats
 	var preferences=hud.config.get_value("variants",hud.selected,{})
 	var state=[s.chapter,s.quests,s.orders,s.requests,s.goals,s.tallies,s.bag,s.qty,s.stock,
-		s.skills,preferences,s.herbal,s.toll,s.seal_quest,s.echo_job,s.eggs,s.records]
+		s.skills,preferences,s.trust,s.errands,s.seal_quest,s.echo_job,s.eggs,s.records]
 	if previous==state: return
 	previous=state.duplicate(true)
 	goals.clear()
-	for index in T.order_ids(s.orders,-1):
+	for index in hud.R.order_ids(s,-1):
 		if hud.order_status(index)==2: continue
 		var order=T.order(s,index)
-		var item=order[1]
-		var category=hud.order_type(index)
-		need(item,category)
-		# Deliveries come from the bag. Ingredients may also come from storage.
-		if not planner.choices.has(item) or hud.available(item)>=order[2]: continue
-		var plan=planner.build({item:order[2]},hud.available,s.skills,preferences)
-		var ready=true
-		for k in plan.totals:
-			if hud.available(k)<plan.totals[k] and not planner.choices.has(k):
-				need(k,category)
-				ready=false
-		if ready: need("hearth" if planner.selected[item]>=T.MILL.size() else "bench",category)
-	var hunt=hud.R.STORY_HUNTS
-	if hunt.has(s.chapter) and s.quests[s.chapter]<hud.R.NEED[s.chapter]:
-		need(-1-hunt[s.chapter],hud.Task.STORY)
-	if s.herbal==1 and not hud.herbs_ready(): need(hud.R.HERB,hud.Task.SIDE)
+		delivery(hud,order[1],order[2],hud.order_type(index),preferences)
+	for owner in hud.R.LINES.size():
+		var row=hud.R.side(s,owner)
+		if not row or s.errands[owner]<0: continue
+		match row[0]:
+			"deliver":
+				if hud.available(row[1])<row[2]: delivery(hud,row[1],row[2],hud.Task.SIDE,preferences)
+			"inspect": need("bench" if row[1]==1 else "depot",hud.Task.SIDE)
+			"hunt": need(-1-row[1],hud.Task.SIDE)
+			"cook": need("hearth",hud.Task.SIDE)
+	var main=hud.R.MAIN[s.chapter]
+	match main[0]:
+		"hunt": need(-1-main[1],hud.Task.STORY)
+		"gather": need(main[1],hud.Task.STORY)
+		"make": need("bench",hud.Task.STORY)
+		"upgrade": need("anvil",hud.Task.STORY)
+		"bell": need("bell",hud.Task.STORY)
+		"ruins": need("ruins",hud.Task.STORY)
 	if s.seal_quest==1 and C.SEAL not in s.bag:
 		need(C.SEAL,hud.Task.SIDE)
 		for kind in C.DROPS.size():
 			if C.SEAL in C.DROPS[kind]: need(-1-kind,hud.Task.SIDE)
-	if hud.R.side_stage(s,"toll")==1: need("bell",hud.Task.SIDE)
 	if s.echo_job in C.EGGS or (s.echo_job==3 and s.eggs.any(func(k): return k!=0)):
 		need("letter",hud.Task.SIDE)
 	if s.records in [1,2,3]:
 		need("record"+str({1:1,2:0,3:2}[s.records]),hud.Task.SIDE)
+
+func delivery(hud,item,amount,category,preferences):
+	need(item,category)
+	if not planner.choices.has(item) or hud.available(item)>=amount: return
+	var plan=planner.build({item:amount},hud.available,hud.stats.skills,preferences)
+	var ready=true
+	for k in plan.totals:
+		if hud.available(k)<plan.totals[k] and not planner.choices.has(k):
+			need(k,category)
+			ready=false
+	if ready: need("hearth" if planner.selected[item]>=T.MILL.size() else "bench",category)
 
 func mark(node,category,height,colors):
 	if not category or not is_instance_valid(node) or not node.is_inside_tree() or not node.is_visible_in_tree(): return
@@ -106,8 +118,9 @@ func scan(hud,terrain,beasts,drops,piles):
 		var category=0
 		if m.hp>0:
 			category=goals.get(-m.kind-1,0)
-			if s.echo_job==1 and hud.R.echo_target(m):
-				category=maxi(category,hud.Task.SIDE)
+			if category>hud.Task.ORDER and not hud.R.hunt_target(m): category=0
+			if (s.echo_job==1 or goals.has("ruins")) and hud.R.echo_target(m):
+				category=maxi(category,goals.get("ruins",hud.Task.SIDE))
 		elif s.remains.has(1000+i): category=goals.get(C.SKIN.get(m.kind,0),0)
 		mark(beasts[i],category,3.38 if m.hp else 1.2,colors)
 	var loot={}

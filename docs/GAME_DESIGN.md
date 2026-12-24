@@ -16,11 +16,45 @@ Sakwa zwiększa wspólną pojemność. Magazyn przy skrzyni przechowuje materia�
 
 Drzewo produkcji rozlicza wspólne zapasy, braki i wydajność półproduktów. Mapa podaje obszary znanych źródeł. Wiedza o łupie nie przyznaje przedmiotu. U NPC złota gwiazda wskazuje fabułę, niebieski romb zadanie poboczne, a stonowana zielona kartka zlecenie. Przy rozmowie rozpoczynającej zadanie gracz widzi kategorię przed interakcją. W ofertach wpisy z `T.CLIENTS` to zlecenia odnawialne, a jednorazowe „Skórzane mocowania” są poboczne. „Serce ze śniegu” ma u Witosza oznaczenie poboczne. Dziennik zachowuje osobną zakładkę rozwoju.
 
-Zakładka „Fabuła” pokazuje cały Szlak Kuriera w jednej kolejności. Kolejne rozdziały kontynuują numerację. Dziennik, rozmowa z mieszkańcem i panel celu używają tego samego numeru. „Szlak otwarty” podsumowuje ukończoną historię. Podsumowanie, zadania poboczne i zlecenia pozostają bez numeru.
+## Szlak Kuriera i zaufanie mieszkańców
 
-Do 12 m od postaci nad potrzebnym obiektem widać ikonę w kolorze kategorii. Model zachowuje naturalne materiały bez obwódki i podświetlenia. Gdy kilka zadań dotyczy tego samego celu, pierwszeństwo ma złota fabuła, potem niebieskie zadanie poboczne i na końcu zielone zlecenie. Wskazówki dotyczą m.in. roślin, łowisk, złóż, łupów, polowań, ksiąg i dzwonu. Znikają po osiągnięciu wymaganej ilości lub zmianie etapu. Przy dostawie liczy się zawartość torby, a przy produkcji także składniki w magazynie. Wskazówki są osobne dla każdej postaci i nie dodają punktów na mapie.
+Zakładka „Fabuła” odsłania tylko bieżący etap i ukończone zadania. Dziennik, rozmowa i panel celu korzystają z jednej numeracji. Złota gwiazda oznacza fabułę, niebieski romb zadanie poboczne, a stonowany zielony zwój zlecenie. „Szlak otwarty” zamyka historię bez kolejnego numeru.
 
-„Dzwon powrotu” Mirost proponuje po ukończeniu „Sygnału z ruin”. Wybierz temat dzwonu i potwierdź przyjęcie. W starszym zapisie przedwcześnie przyjęte zadanie czeka na ten sam etap. Po uderzeniu w dzwon można odebrać 24 zł także na wcześniejszej postaci. „List spod skał” otwiera się po „Złamanej klamrze”. Meldunek już zabrany ze skrzyni nadal można oddać Rucie.
+| Kolejność | Zadanie | Cel i konsekwencje |
+|---|---|---|
+| 1 | Ostatni lot poczty | Porozmawiaj z Mirostem na środku placu. |
+| 2 | Pięć par rąk | Pomóż każdemu raz w dowolnej kolejności. Dziennik pokazuje pięć osób i licznik. Po piątej pomocy otwiera się stół z bezpłatnymi narzędziami. |
+| 3 | Kilof kuriera | Odbierz kilof przy stole na południe od kuźni. |
+| 4 | Pierwsza żyła | Wydobądź miedź przy zachodniej sztolni. Otwierają się obróbka i opcjonalny meldunek. |
+| 5 | Ogień pod tyglem | Przetop rudę na sztabkę przy stole. |
+| 6 | Złamana klamra | Porozmawiaj z Rutą. Potrzeba dwóch miejsc na kaftany. Otwierają się warsztat, ulepszanie i poszukiwanie zapisków transportu. |
+| 7 | Drugi szew | Podejmij próbę połączenia dwóch identycznych przedmiotów tego samego stopnia. Niepowodzenie też zalicza zadanie. |
+| 8 | Ślady na trakcie | Pokonaj dwa wilki w Dolinie. |
+| 9 | Zasadzka tarniny | Pokonaj trzy gobliny w Dolinie. Ruta może zaoferować kolejne projekty. |
+| 10 | Wieża pośród śniegu | Odszukaj Witosza na południu. Odblokuj szlif Żurawitów i opcjonalne „Serce ze śniegu”. |
+| 11 | Śnieżni listonosze | Pokonaj dwa bałwany w Zimowej krainie. |
+| 12 | Sygnał z ruin | Pokonaj strażnika Doliny. Do przejścia przez bramę obaj wartownicy muszą być martwi. List Miry otwiera „Echo na pasie”. |
+| 13 | Warta bez imion | Pokonaj dwóch nieumarłych w Krainie Ruin. |
+| 14 | Dzwon powrotu | Uderz w dzwon przed pomnikiem w zachodnim lesie. |
+| 15 | Ostatnia pieczęć | Zanieś wieści Mirostowi. Odblokuj ostatni próg projektów Ruty. |
+
+### Pięć niezależnych linii
+
+Pierwsze zadanie każdej osoby otwiera jej podstawowe usługi. Mirost przekazuje list od razu. Pozostałe prośby przyjmuje się w rozmowie. Kolejne prośby wymagają poprzedniej i wskazanego etapu fabuły. Za kolejne przysługi gracz dostaje 10, 20 i 30 PD oraz 3, 9 i 15 zł. Trzecia otwiera odnawialne zlecenia tylko u tego mieszkańca. Żadne zlecenie nie jest warunkiem fabuły.
+
+| Osoba | Pierwsza pomoc i usługi | Druga prośba | Trzecia prośba |
+|---|---|---|---|
+| Mirost | **List bez adresu**. Dostarczenie listu Żelisowi otwiera magazyn poczty. | **Skrzynka pocztowa** po 4. Przynieś deskę. | **Czerwony sznur** po 8. Pokonaj goblina. |
+| Ruta | **Ślady na stole**. Oględziny stołu otwierają sklep kowalki. | **Okucia do sakw** po 5. Oddaj dwie sztabki miedzi. | **Skórzane mocowania** po 7. Dostarcz wyprawioną skórę. |
+| Iwo | **Pierwszy remanent**. Sprawdzenie skrzyni poczty otwiera kupno i sprzedaż. | **Połów dla Iwa** po 3. Dostarcz dwa okonie. | **Pierwszy utarg**. Sprzedaj towar Iwowi. |
+| Żelis | **Próba warty**. Zamach w stronę strażnika daje kaftan, chleb, opatrunek i dostęp do treningu uniku. | **Wypłoszyć watahę** po 7. Pokonaj wilka. | **Bezpieczny trakt** po 8. Pokonaj dwa gobliny. |
+| Malwa | **Zapas dla Malwy**. Dwa krwawniki otwierają sklep z zapasami i kuchnię. | **Mięta dla Malwy** po 3. Przynieś trzy gałązki. | **Ciepła strawa**. Przygotuj dowolny posiłek. |
+
+Zadania poboczne w dzienniku pokazują przyjęte prośby. Dostawy dla mieszkańców korzystają z torby i magazynu. Próbę broni, oględziny, gotowanie, sprzedaż i walkę zalicza czynność po przyjęciu prośby. Wspólne cele fabuły i aktywnych próśb można realizować jednocześnie.
+
+Do 12 m od postaci nad potrzebnym obiektem widać ikonę w kolorze kategorii. Model zachowuje naturalne materiały bez obwódki i podświetlenia. Gdy kilka zadań dotyczy tego samego celu, pierwszeństwo ma złota fabuła, potem niebieskie zadanie poboczne i na końcu zielone zlecenie. Wskazówki dotyczą m.in. roślin, łowisk, złóż, łupów, polowań, ksiąg i dzwonu. Znikają po osiągnięciu wymaganej ilości lub zmianie etapu. Przy odnawialnym zleceniu dostawy liczy się zawartość torby, a przy produkcji także składniki w magazynie. Wskazówki są osobne dla każdej postaci i nie dodają punktów na mapie.
+
+„List spod skał” rozpoczyna się przy skrzyni górników. Oddaj Rucie meldunek za 12 zł. Zadania eksploracyjne, zapiski i pieczęć są opcjonalne. Dzwon jest częścią fabuły i nie wymaga przyjmowania osobnego zadania u Mirosta.
 
 „Zapas dla Malwy” przyjmuje się przyciskiem w rozmowie z uzdrowicielką. Po zebraniu dwóch krwawników wybierz „Oddaj krwawniki”. Malwa pobiera je najpierw z torby, potem z magazynu i wydaje jeden Posiłek podróżnika. Jeśli nagroda się nie zmieści, zioła zostają u postaci. Po ukończeniu zadania można ponownie zamawiać posiłki za zioła.
 
@@ -36,7 +70,7 @@ Jeśli nosisz przedmiot +N i masz już udane łączenie tego modelu do +N, jego 
 
 Jedna interakcja uruchamia wydobywanie do wyczerpania tej samej żyły. Kolejna interakcja lub ruch przerywa pracę. Każdy cykl rozlicza się osobno.
 
-Po ukończeniu początkowych zleceń danego NPC pojawia się kolejne. Ruta, Iwo i Malwa odbierają dostawy z torby. Żelis liczy pokonanych przeciwników po przyjęciu zlecenia zgodnie z zasadami udziału w walce. Nowa oferta zastępuje rozliczoną bez oczekiwania.
+Po trzech przysługach mieszkaniec losuje zlecenie. Mirost, Ruta, Iwo i Malwa odbierają dostawy z torby. Żelis liczy pokonanych przeciwników po przyjęciu zlecenia zgodnie z zasadami udziału w walce. Nowa oferta zastępuje rozliczoną bez oczekiwania.
 
 Jakość egzemplarza broni wynosi od −100% do +100%. Oba końce bazowego zakresu obrażeń są mnożone przez 1 + 0,0015 × jakość i zaokrąglane do liczb całkowitych. Dopiero potem gra dodaje premie. W warsztacie i sklepie przed powstaniem egzemplarza widać wartości bazowe. Ulepszanie zachowuje jakość przedmiotu głównego.
 

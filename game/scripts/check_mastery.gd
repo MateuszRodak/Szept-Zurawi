@@ -8,8 +8,9 @@ func _initialize():
 	server.world_path="user://world-"+key+".json"
 	assert(server.add(1,key,"Próba"))
 	var u=server.users[1]
+	preload("res://scripts/test_progress.gd").at_step(u,3)
 	var body=preload("res://scripts/motor.gd").new()
-	var silver=server.deposits.find([43,Vector3(-53,0,-21)])
+	var silver=server.deposits.find([43,Vector3(-53,0,-21)+R.Hex.SHIFT])
 	assert(silver>=0)
 	server.veins[silver]=[1,2]
 	body.position=server.deposits[silver][1]+Vector3.RIGHT*1.35

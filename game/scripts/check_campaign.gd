@@ -1,0 +1,267 @@
+extends SceneTree
+
+const R=preload("res://scripts/realm.gd")
+const T=R.T
+class Trial extends "res://scripts/realm.gd":
+	func roll_upgrade(_chance): return false
+
+var server=Trial.new()
+var body=preload("res://scripts/motor.gd").new()
+var observer=preload("res://scripts/motor.gd").new()
+var u
+
+func _initialize():
+	run.call_deferred()
+
+func act(op,a=0,b=0):
+	server.action(1,body,op,a,b)
+
+func visit(owner):
+	body.position=R.POS[owner]+Vector3.BACK*1.6
+	act("talk",owner)
+
+func accept(owner):
+	visit(owner)
+	var token=u.trust[owner]*2
+	act("errand",owner,token)
+	assert(u.errands[owner]==0,str(R.resident_name(owner)))
+	act("errand",owner,token)
+	assert(u.errands[owner]==0)
+
+func hand_in(owner):
+	var stage=u.trust[owner]
+	act("errand",owner,stage*2+1)
+	assert(u.trust[owner]==stage+1,str(R.resident_name(owner)))
+	var gold=u.gold
+	act("errand",owner,stage*2+1)
+	assert(u.gold==gold and u.errands[owner]==-1)
+
+func work(op,index):
+	act(op,index,1)
+	assert(u.task,op+str(index))
+	server.now+=u.task.duration+.1
+	server.work_tick(1,body,server.routes)
+	server.stop_work(1)
+
+func win(kind,region=0):
+	var i=server.mobs.find_custom(func(m): return m.hp>0 and m.kind==kind and R.Hex.region(m.home)==region)
+	assert(i>=0,str([kind,region]))
+	server.assists[i][1]=server.now
+	server.mobs[i].hp=0
+	server.defeat(i)
+
+func check_migration():
+	var key=Crypto.new().generate_random_bytes(18).hex_encode()
+	var old=R.new()
+	assert(old.add(1,key,"Test"))
+	var path=old.users[1].path
+	var data=JSON.parse_string(FileAccess.get_file_as_string(path))
+	preload("res://scripts/test_progress.gd").as_v5(data)
+	data.chapter=3
+	data.quests=[1,2,1,1,0,0]
+	data.kit[0]=61
+	data.herbal=1
+	data.orders[3]=1
+	data.orders[1]=1
+	data.requests[1]=-1
+	data.goals[1]=3
+	data.tallies[1]=2
+	data.tickets[1]=7
+	data.toll=2
+	data.gold=40
+	var file=FileAccess.open(path,FileAccess.WRITE)
+	file.store_string(JSON.stringify(data))
+	file.close()
+	var resumed=R.new()
+	for id in [2,3]:
+		assert(resumed.add(id,key,"Test"))
+		var hero=resumed.users[id]
+		assert(hero.chapter==3 and hero.quests[3]==1 and hero.kit[0]==61)
+		assert(hero.toll==3 and hero.gold==64 and R.passed(hero,15))
+		assert(R.doing(hero,4,"deliver") and R.service(hero,"upgrade"))
+		assert(R.order_ids(hero,-1)==[1,3] and R.contracts(hero,3))
+		assert(hero.tickets[1]==7 and hero.tallies[1]==2 and hero.requests[1]==-1)
+		assert(not R.contracts(hero,2))
+	# A finished legacy story may have a pending, separately accepted bell.
+	data.chapter=R.STORY_END
+	data.toll=1
+	file=FileAccess.open(path,FileAccess.WRITE)
+	file.store_string(JSON.stringify(data))
+	file.close()
+	assert(resumed.add(4,key,"Test"))
+	var veteran=resumed.users[4]
+	assert(veteran.chapter==15 and veteran.toll==1 and R.passed(veteran,5))
+	body.position=R.Hex.MEMORIAL+Vector3.BACK*2
+	for i in 2: resumed.action(4,body,"ledger",4,0)
+	assert(veteran.toll==3 and veteran.chapter==R.STORY_END and veteran.gold==40+R.MAIN[15][4])
+	assert(resumed.add(5,key,"Test") and resumed.users[5].gold==veteran.gold)
+	DirAccess.remove_absolute(path)
+	print("PASS v5 to v6, partial hunt, prior orders, herbs and single bell payout")
+
+func check_catalog():
+	assert(R.STORY_ORDER.size()+1==R.MAIN.size())
+	var seen={}
+	for step in R.STORY_ORDER:
+		assert(R.MAIN.has(step) and not seen.has(step) and step!=R.STORY_END)
+		seen[step]=true
+	for owner in R.LINES.size():
+		var line=R.LINES[owner]
+		assert(line.size()<=R.SIDE_XP.size() and line.size()<=R.SIDE_GOLD.size())
+		assert(T.CLIENTS.keys().any(func(i): return T.ORDERS[i][0]==owner))
+		var prior=-1
+		for row in line:
+			var index=R.STORY_ORDER.find(row[3])
+			assert(index>=0 and index>=prior and row[2]>0)
+			prior=index
+		assert(R.STORY_ORDER.find(line[0][3])<R.STORY_ORDER.find(7))
+	for rule in R.SERVICES.values(): assert(seen.has(rule[1]) and rule[0]<R.LINES.size())
+
+func run():
+	check_catalog()
+	check_migration()
+	var world=preload("res://scripts/regions.gd").new()
+	root.add_child(world)
+	world.routes=server.routes
+	world.build(false)
+	server.setup()
+	server.persistent=false
+	server.load_world()
+	for id in [1,2]: assert(server.add(id,str(id),"Test"))
+	u=server.users[1]
+	assert(u.chapter==0 and not u.offer)
+	for key in R.SERVICES: assert(not R.service(u,key))
+	for owner in R.LINES.size():
+		assert(not R.side(u,owner) and not R.order_ids(u,owner))
+		body.position=R.POS[owner]
+		act("errand",owner,0)
+		assert(u.errands[owner]==-1)
+	for i in T.CLIENTS:
+		var owner=T.ORDERS[i][0]
+		body.position=R.POS[owner]
+		act("order",i,owner)
+		assert(u.orders[i]==0)
+	visit(5)
+	act("seal_quest")
+	assert(not u.seal_quest)
+	visit(2)
+	server.give(u,28)
+	act("sell",u.bag.find(28),28)
+	assert(28 in u.bag)
+	body.position=T.BENCH+Vector3.BACK*1.25
+	var pick=T.MILL.size()+T.KITCHEN.size()
+	act("process",pick,1)
+	assert(not u.task)
+	visit(0)
+	visit(0)
+	assert(u.chapter==7 and u.gold==2 and u.errands[0]==0)
+	for owner in R.LINES.size(): assert(R.side(u,owner))
+	accept(2)
+	act("inspect",2)
+	assert(not u.trust[2])
+	body.position=T.DEPOT+Vector3.RIGHT*1.7
+	act("inspect",2)
+	assert(R.service(u,"trade") and not R.service(u,"storage"))
+	accept(1)
+	body.position=T.BENCH+Vector3.BACK*1.25
+	act("inspect",1)
+	assert(R.service(u,"smith") and not R.service(u,"tools"))
+	accept(4)
+	act("errand",4,1)
+	assert(not u.trust[4])
+	body.position=R.C.PATCH
+	server.tick(.1,{1:body,2:observer})
+	act("pickup")
+	visit(4)
+	hand_in(4)
+	assert(32 in u.bag and R.service(u,"kitchen") and u.quests[7]==3)
+	accept(3)
+	assert(R.service(u,"storage") and 26 not in u.bag and u.quests[7]==4)
+	body.facing=PI
+	act("skill",0,-1)
+	server.tick(.26,{1:body,2:observer})
+	assert(u.chapter==8 and u.quests[7]==5 and u.trust==[1,1,1,1,1])
+	assert(R.service(u,"practice") and R.service(u,"tools") and not R.service(u,"mill"))
+	server.tick(1.,{1:body,2:observer})
+	body.position=T.BENCH+Vector3.BACK*1.25
+	work("process",pick)
+	assert(u.kit[0]==61 and u.chapter==9)
+	var ore=0
+	assert(ore in server.veins and server.deposits[ore][0]==40)
+	var point=server.deposits[ore][1]
+	body.position=point+T.outward(point)*1.41
+	work("gather",ore)
+	assert(u.chapter==10 and R.service(u,"mill") and 40 in u.bag)
+	body.position=T.BENCH+Vector3.BACK*1.25
+	work("process",0)
+	assert(u.chapter==2 and 54 in u.bag and not R.service(u,"forge"))
+	var free=u.bag.count(0)
+	assert(server.give(u,1,free-1))
+	visit(1)
+	assert(u.chapter==2 and u.bag.count(2)==1 and not u.offer)
+	for i in free-1: server.take(u,u.bag.find(1))
+	visit(1)
+	assert(u.chapter==11 and u.bag.count(2)>=2 and u.offer)
+	var n=u.bag.size()
+	var slot=u.bag.find(2)
+	act("upgrade",(2*(n+12)+slot)*n+u.bag.rfind(2),u.smith_seq)
+	assert(u.chapter==1 and u.ranks[slot]==0)
+	print("PASS welcome, five first errands, private services, ore and failed upgrade")
+	# No contract or optional quest required for the rest of the main route.
+	win(0)
+	win(0)
+	assert(u.chapter==3)
+	for i in 3: win(1)
+	assert(u.chapter==12)
+	visit(5)
+	assert(u.chapter==13 and R.service(u,"gems"))
+	for i in 2: win(5,1)
+	assert(u.chapter==4)
+	body.position=R.Hex.MEMORIAL+Vector3.BACK*2
+	act("ledger",4)
+	assert(not u.toll)
+	win(2)
+	assert(u.chapter==14)
+	win(2,3)
+	win(7,3)
+	assert(u.chapter==15 and u.toll==1)
+	act("ledger",4)
+	act("ledger",4)
+	assert(u.chapter==5 and u.toll==2)
+	visit(0)
+	assert(u.chapter==R.STORY_END and u.toll==3)
+	for step in R.STORY_ORDER: assert(R.passed(u,step))
+	assert(u.trust==[1,1,1,1,1] and not R.order_ids(u,-1))
+	print("PASS complete campaign without contracts, gated bell, snowmen and ruins")
+	for owner in R.LINES.size():
+		accept(owner)
+		if owner==3: win(0)
+		else:
+			var row=R.side(u,owner)
+			assert(server.give(u,row[1],row[2]))
+			hand_in(owner)
+		assert(u.trust[owner]==2 and not R.order_ids(u,owner))
+		accept(owner)
+		match owner:
+			0: win(1)
+			1:
+				server.give(u,51)
+				hand_in(owner)
+			2: act("sell",u.bag.find(28),28)
+			3:
+				win(1)
+				assert(not R.order_ids(u,3))
+				server.mobs[5].hp=1
+				win(1)
+			4:
+				server.give(u,21)
+				act("cook")
+		assert(u.trust[owner]==3 and R.order_ids(u,owner).size()==1,str(R.resident_name(owner)))
+		for other in R.LINES.size(): assert(R.contracts(u,other)==(other<=owner))
+	assert(server.users[2].chapter==0 and server.users[2].trust==[0,0,0,0,0])
+	for owner in R.LINES.size():
+		assert(server.events.any(func(e): return e[0]==1 and e[1]=="Odblokowano zlecenia • "+R.resident_name(owner)))
+		assert(server.events.any(func(e): return e[0]==1 and e[1]=="Odblokowano • "+R.FIRST_SERVICE[owner]))
+	print("PASS all 15 errands, independent contracts, unlock messages and observer")
+	observer.free()
+	body.free()
+	quit()

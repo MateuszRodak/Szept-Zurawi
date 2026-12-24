@@ -27,7 +27,7 @@ func run():
 	body.position=T.CACHE+Vector3.LEFT*1.6
 	r.action(1,body,"dispatch",0,0)
 	assert(r.users[1].dispatch==0)
-	r.users[1].chapter=3
+	preload("res://scripts/test_progress.gd").at_step(r.users[1],3)
 	r.action(1,body,"dispatch",0,0)
 	assert(r.users[1].dispatch==1)
 	var again=R.new()

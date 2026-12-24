@@ -110,6 +110,11 @@ func target_site(id,n):
 	if carcasses.has(n) and carcasses[n][1]==id and carcasses[n][2]>now: return [C.SKIN[carcasses[n][3] if carcasses[n].size()>3 else 0],carcasses[n][0]]
 	return []
 
+static func work_service(n):
+	if n>=T.MILL.size() and n<T.MILL.size()+T.KITCHEN.size(): return "kitchen"
+	if n>=T.MILL.size()+T.KITCHEN.size() and n<T.REMELT: return "tools"
+	return "mill"
+
 func start_work(id,body,op,n,amount,nav):
 	var u=users[id]
 	if u.task or u.lock>0 or u.bandage>0 or u.block or u.focus>=0: return
@@ -122,6 +127,7 @@ func start_work(id,body,op,n,amount,nav):
 	var job
 	var tool=0
 	if op=="gather":
+		if not service(u,"tools"): return
 		var site=target_site(id,n)
 		if site.is_empty(): return
 		item=site[0]
@@ -146,7 +152,7 @@ func start_work(id,body,op,n,amount,nav):
 		duration=spec[2]*(.82 if tool>=66 else 1.)*T.gather_time(mini(level,4) if job==0 else level)
 		amount=1
 	else:
-		if n<0 or n>T.REMELT or amount<1 or amount>10: return
+		if n<0 or n>T.REMELT or amount<1 or amount>10 or not service(u,work_service(n)): return
 		var plan=T.recipe(n)
 		point=T.CRUCIBLE if n==T.REMELT else T.HEARTH if n>=T.MILL.size() and n<T.MILL.size()+T.KITCHEN.size() else T.BENCH
 		if not manufacture(u,n,amount):
@@ -192,12 +198,24 @@ func manufacture(u,n,count):
 	d.gold-=plan[2]*count
 	return d
 
+# Only grandfather already accepted deliveries. Slot 3 was a one-time leather quest.
+static func order_ids(u,owner):
+	return T.order_ids(u.orders,owner).filter(func(i):
+		return u.orders[i]==1 or (i in T.CLIENTS and contracts(u,T.ORDERS[i][0])))
+
+func campaign_event(d,event,target):
+	var messages=super.campaign_event(d,event,target)
+	for i in T.CLIENTS:
+		if contracts(d,T.ORDERS[i][0]) and d.orders[i]!=1 and not d.requests[i]:
+			renew_order(d,i)
+	return messages
+
 func add(id,key,title):
 	if not super.add(id,key,title): return false
 	var u=users[id]
 	var changed=false
 	for i in T.CLIENTS:
-		if u.orders[i]==2 and T.order_ids(u.orders,T.ORDERS[i][0]).is_empty():
+		if contracts(u,T.ORDERS[i][0]) and u.orders[i]!=1 and (u.orders[i]==2 or not u.requests[i]):
 			renew_order(u,i)
 			changed=true
 	if changed and not save_user(id):
@@ -206,18 +224,18 @@ func add(id,key,title):
 	return true
 
 func renew_order(u,i):
-	var pool={0:[40,41,54,42,55,43,56],1:[-1,-2,-3],2:[46,47,48],4:[49,44,53,52,51,45,50]}[i]
+	var pool={0:[40,41,54,42,55,43,56],1:[-1,-2,-3],2:[46,47,48],4:[49,44,53,52,51,45,50],5:[44,53,52,46]}[i]
 	var choices=[]
 	var previous=T.order(u,i)[1]
 	for k in pool:
 		if k<0:
-			if k==-2 and (u.level<3 or u.chapter<3): continue
-			if k==-3 and (u.level<5 or u.chapter<4): continue
+			if k==-2 and (u.level<3 or not passed(u,2)): continue
+			if k==-3 and (u.level<5 or not passed(u,3)): continue
 		else:
 			var job=T.profession(k)
 			var need=T.TYPES[k][1] if T.TYPES.has(k) else {55:2,56:3}.get(k,1)
 			if T.rank(u.skills[job],job)<need: continue
-			if k in [43,56,48] and (u.level<4 or u.chapter<3): continue
+			if k in [43,56,48] and (u.level<4 or not passed(u,2)): continue
 			if k==51 and not u.kit[3]: continue
 		choices.append(k)
 	if choices.size()>1: choices.erase(previous)
@@ -250,7 +268,7 @@ func count_hunt(u,kind):
 func commission(id,body,token,npc,positions):
 	var u=users[id]
 	var j=token%10
-	if npc<0 or j not in T.order_ids(u.orders,npc) or token!=10*u.tickets[j]+j: return
+	if npc<0 or j not in order_ids(u,npc) or token!=10*u.tickets[j]+j: return
 	var offer=T.order(u,j)
 	if body.position.distance_to(positions[npc])>2.9: return
 	var d=u.duplicate(true)
@@ -276,7 +294,7 @@ func commission(id,body,token,npc,positions):
 			var job=T.profession(offer[1])
 			var xp=T.award(d.skills,job,offer[2]*2)
 			if xp: message+=" • +%d PD "%xp+T.JOBS[job]
-		if T.order_ids(d.orders,npc).is_empty():
+		if contracts(d,npc) and T.order_ids(d.orders,npc).is_empty():
 			renew_order(d,0 if npc==1 else j)
 	if save_user(id,d):
 		u.merge(d,true)
@@ -371,8 +389,9 @@ func work_tick(id,body,nav):
 			if nearby:
 				var found=nearby.pick_random()
 				discovery=discover(d,[found[0]],source,found[1])
-	if save_user(id,d):
-		u.merge(d,true)
+	var event="gather" if j!=5 else "cook" if t.point==T.HEARTH else "make"
+	if j==5: d=d.duplicate(true)
+	if commit_event(id,d,event,0 if event=="cook" else t.item):
 		announce(id,discovery)
 		if j==3: carcasses.erase(n)
 		note(id,msg)

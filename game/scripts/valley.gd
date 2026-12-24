@@ -114,6 +114,8 @@ func offline():
 	if testing:
 		get_tree().quit(1)
 
+const Fixture=preload("res://scripts/test_progress.gd")
+
 func join(id):
 	var body := Motor.new()
 	add_child(body)
@@ -130,7 +132,7 @@ func join(id):
 		if trial==0: u.gear[0]=1; u.xp=50
 		u.gear[1]=2
 		if trial==2: u.gear=[3,2,9,10,11,12,13,14,15,16,4,0]
-		u.chapter=[1,3,4][trial]
+		Fixture.at_step(u,[1,3,4][trial])
 		realm.recalc(u)
 		u.hp=u.maxhp
 		body.position=realm.mobs[5*trial].home+Vector3.BACK*3.1
@@ -147,14 +149,17 @@ func join(id):
 	elif testing and "--start-quests" in args:
 		body.position=Realm.POS[0]+Vector3.BACK*1.6
 	elif testing and "--herbs" in args:
+		Fixture.at_step(realm.users[id],7,0)
 		body.position=Realm.POS[4]+Vector3.RIGHT*1.6
 		realm.give(realm.users[id],38)
 		realm.spawn_loot(id,body.position,[[38,1]])
 	elif testing and "--quest-targets" in args:
+		Fixture.at_step(realm.users[id],2)
 		var herb=realm.deposits.find([46,Vector3(12.8,0,1)])
 		body.position=realm.deposits[herb][1]+Vector3(.32+slot*1.35,.1,1.74+slot*.7)
 		if slot==0:
 			var u=realm.users[id]
+			u.trust[4]=3
 			u.orders[2]=1
 			u.kit[2]=63
 			realm.give(u,46,2)
@@ -163,8 +168,9 @@ func join(id):
 			realm.spawn_loot(id,body.position+Vector3.BACK*4.,[[19,1]])
 	elif testing and "--task-list" in args:
 		body.position=Realm.POS[1]+Vector3.BACK*2
-		realm.users[id].chapter=2
+		Fixture.at_step(realm.users[id],2,3)
 	elif testing and "--fall" in args:
+		Fixture.at_step(realm.users[id],1)
 		body.position=realm.mobs[0].home+Vector3.BACK*1.47
 		realm.users[id].kit[3]=64
 		realm.senses[0].timer=8.
@@ -174,7 +180,7 @@ func join(id):
 		var user=realm.users[id]
 		user.xp=1800
 		user.kit=[61,67,0,0,65]
-		user.chapter=4
+		Fixture.at_step(user,4)
 		user.peace=0.
 		realm.recalc(user)
 		for k in [75,1,2,18,14,26,17]: realm.give(user,k)
@@ -183,26 +189,28 @@ func join(id):
 	elif testing and "--satchel" in args:
 		var user=realm.users[id]
 		user.xp=480
-		user.chapter=4
+		Fixture.at_step(user,4)
 		realm.recalc(user)
 		realm.give(user,78)
 		user.ranks[user.bag.find(78)]=9
 	elif testing and "--keeper" in args:
+		Fixture.at_step(realm.users[id],4)
 		body.position=Realm.POS[5]+Vector3(0,.1,-2.16)
 	elif testing and "--forge-yard" in args:
 		body.position=Realm.T.WORKSHOP+Vector3.BACK*1.04
-		realm.users[id].chapter=4
+		Fixture.at_step(realm.users[id],4)
 	elif testing and "--choir" in args:
 		body.position=Vector3(-109,.2,-81)
 		var user=realm.users[id]
 		user.bag.fill(0)
 		user.qty.fill(0)
-		user.chapter=4
+		Fixture.at_step(user,4)
 	elif testing and "--votive" in args:
-		realm.users[id].chapter=5
+		Fixture.at_step(realm.users[id],15)
 		body.position=Realm.POS[0]+Vector3.BACK*1.6
 		for m in realm.mobs: m.wind=80.
 	elif testing and "--grotto" in args:
+		Fixture.at_step(realm.users[id],4)
 		body.position=Vector3(-120,-.61,-50)
 		realm.users[id].skills[4]=80
 		realm.users[id].kit[4]=65
@@ -224,10 +232,11 @@ func join(id):
 		user.stock[56]=1
 		user.stock[43]=3
 		user.stock[41]=3
-		user.chapter=4
+		Fixture.at_step(user,4)
 		user.xp=950
 		realm.recalc(user)
 	elif testing and "--relics" in args:
+		Fixture.at_step(realm.users[id],4)
 		body.position=Realm.POS[5]+Vector3(0,.1,-1.7)
 		var user=realm.users[id]
 		user.orb_open=1
@@ -242,19 +251,21 @@ func join(id):
 		body.position=Vector3(-65,.1,-53.6)
 		realm.senses[12].leg=10
 		realm.users[id].bestiary[2]=250
-		realm.users[id].chapter=4
+		Fixture.at_step(realm.users[id],4)
 	elif testing and "--provisions" in args:
 		body.position=Realm.POS[4]+Vector3(1.4,.1,0)
 		var user=realm.users[id]
 		user.xp=480
-		user.chapter=4
+		Fixture.at_step(user,4)
 		user.gear[0]=Realm.C.LONG_AXE
 		user.skills[4]=100
 		user.satiety=54.
 		realm.recalc(user)
 		for k in [46,46,50,59,28,30,18,31,57]: realm.give(user,k)
 	elif testing and "--orders" in args:
+		Fixture.at_step(realm.users[id],1)
 		body.position=Realm.POS[2]+Vector3(-2.2,.1,0)
+		realm.users[id].trust[2]=3
 		realm.give(realm.users[id],49,2)
 	elif testing and "--town-profile" in args and "--street" in args:
 		body.position=Vector3(0,.1,4)
@@ -262,6 +273,7 @@ func join(id):
 		realm.users[id].satiety=75.
 		realm.give(realm.users[id],31,2)
 	elif testing and "--storage" in args:
+		Fixture.at_step(realm.users[id],1)
 		body.position=Realm.T.DEPOT+Vector3.RIGHT*1.84
 		var stock_user=realm.users[id]
 		for k in range(19,57):
@@ -321,7 +333,7 @@ func join(id):
 	elif testing and "--interaction-test" in args:
 		body.position=Realm.POS[2]+Vector3.BACK*1.5
 		var u=realm.users[id]
-		u.chapter=4
+		Fixture.at_step(u,4)
 		u.gear[2]=9
 		u.xp=480
 		realm.recalc(u)
@@ -330,6 +342,7 @@ func join(id):
 	elif testing and "--yards" in args:
 		body.position=Vector3(-1,.1,-3.3)
 	elif testing and "--foundry" in args:
+		Fixture.at_step(realm.users[id],4)
 		body.position=Vector3(-124,-.85,-19) if "--pit" in args else Realm.T.CRUCIBLE+Vector3.BACK*2
 		if "--junction" in args: body.position=Vector3(-132,-.3,-41)
 		if "--west" in args: body.position=Vector3(-141,-.55,-35)
@@ -343,12 +356,14 @@ func join(id):
 					var face=realm.deposits[n][1]
 					body.position=face+Realm.T.outward(face)*1.41
 		var courier=realm.users[id]
-		courier.chapter=3
+		Fixture.at_step(courier,3)
 		courier.kit=[61,62,63,64,65]
 	elif testing and "--workshop" in args:
+		Fixture.at_step(realm.users[id],1)
 		body.position=Realm.T.BENCH+Vector3(0,.1,1.28)
 		realm.give(realm.users[id],40,3)
 	elif testing and "--resources" in args:
+		Fixture.at_step(realm.users[id],4)
 		body.position=realm.deposits[0][1]+Vector3(0,.1,1.42)
 		var hero=realm.users[id]
 		hero.kit=[0 if "--no-tool" in args else 61,62,63,64,65]
@@ -357,7 +372,7 @@ func join(id):
 	elif testing and "--forge-test" in args:
 		body.position=Realm.POS[1]+Vector3.RIGHT*1.35
 		var hero=realm.users[id]
-		hero.chapter=6
+		Fixture.at_step(hero,6)
 		hero.xp=1100
 		hero.gold=8
 		realm.recalc(hero)
@@ -380,6 +395,7 @@ func join(id):
 				if hero.bag[i]==2: hero.ranks[i]=2
 				if hero.bag[i]==11: hero.ranks[i]=8
 	elif testing and "--gear-test" in args:
+		Fixture.at_step(realm.users[id],4)
 		body.position=Realm.POS[4]+Vector3.RIGHT*1.35
 		var hero=realm.users[id]
 		hero.gear=[1,2,9,10,11,12,13,14,15,16,4,0]
@@ -394,7 +410,7 @@ func join(id):
 		realm.mobs[0].wind=40.
 		var hero=realm.users[id]
 		hero.hp=72
-		hero.chapter=1
+		Fixture.at_step(hero,1)
 		realm.give(hero,17)
 	elif testing and "--gallery" in args and "--intro" not in args:
 		body.position=Vector3(4,.1,0)
@@ -535,7 +551,7 @@ func _physics_process(delta):
 			for id in actors:
 				var data=realm.users[id].duplicate()
 				var personal=realm.resource_state(id)
-				for field in ["imprints","toll","herbal","echo_job","eggs","records","seal_quest","style_lore","orb_xp","orb_open","orb","passive","support","special","delivery","trained","pathway","dispatch","look","charges","species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","skills","kit","orders","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
+				for field in ["trust","errands","imprints","toll","herbal","echo_job","eggs","records","seal_quest","style_lore","orb_xp","orb_open","orb","passive","support","special","delivery","trained","pathway","dispatch","look","charges","species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","skills","kit","orders","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
 					personal[field]=data[field]
 					data.erase(field)
 				if private_cache.get(id)!=personal:
@@ -993,6 +1009,12 @@ func gallery():
 	if testing and ("--herbs" in args or "--start-quests" in args):
 		hud.play()
 		await get_tree().create_timer(1.6).timeout
+		if "--start-quests" in args:
+			assert(hud.stats.chapter==0 and hud.npc_tasks(0)==[[UI.Task.STORY,Realm.story_title(0)]])
+			for owner in range(1,6): assert(hud.quest_badges(owner)==[0,0] and not hud.npc_tasks(owner))
+			hud.show_page("quests")
+			await photo("welcome")
+			hud.show_page("hud")
 		var event=InputEventKey.new()
 		event.keycode=KEY_E
 		event.pressed=true
@@ -1000,26 +1022,28 @@ func gallery():
 		assert(hud.mode=="talk")
 		if "--start-quests" in args:
 			await photo("mirost_start")
-			assert(hud.npc==0 and hud.stats.delivery and not hud.stats.toll and not hud.bell_button)
-			assert(hud.talk_tasks==[[UI.Task.STORY,Realm.story_title(0)]])
+			assert(hud.npc==0 and hud.stats.delivery and not hud.stats.toll and hud.stats.chapter==7)
+			assert(hud.talk_tasks==[[UI.Task.STORY,Realm.story_title(0)],[UI.Task.SIDE,"List bez adresu"]])
+			hud.show_page("quests")
+			await photo("help_list")
 			print("PASS first delivery without bell")
 		else:
 			await photo("herbs_offer")
 			assert(hud.npc==4 and not hud.stats.herbal and hud.count_item(38)==1)
-			await pointer_press(hud.herbal_button)
+			await pointer_press(hud.errand_button)
 			await photo("herbs_missing")
-			assert(hud.stats.herbal==1 and hud.herbal_button.disabled)
+			assert(hud.stats.herbal==1 and hud.errand_button.disabled)
 			hud.show_page("hud")
 			send("pickup",0)
 			await get_tree().create_timer(.45).timeout
 			hud._input(event)
 			await photo("herbs_ready")
 			assert(hud.stats.herbal==1 and hud.count_item(38)==2 and hud.quest_badges(4)[1]==UI.Task.SIDE)
-			assert(hud.herbal_button.text=="Oddaj krwawniki" and not hud.herbal_button.disabled)
-			await pointer_press(hud.herbal_button)
+			assert(hud.errand_button.text=="Oddaj krwawniki" and not hud.errand_button.disabled)
+			await pointer_press(hud.errand_button)
 			await photo("herbs_complete")
 			assert(hud.count_item(38)==0 and hud.count_item(32)==1 and hud.stats.herbal==2)
-			assert(hud.talk_tasks.is_empty() and not hud.herbal_button)
+			assert(hud.talk_tasks.is_empty() and not hud.errand_button)
 			print("PASS Malwa offer, turn-in, meal and refreshed dialogue")
 		get_tree().quit()
 		return
@@ -1064,9 +1088,9 @@ func gallery():
 		send("talk",1)
 		hud.show_page("talk")
 		await photo("task_story")
-		assert(hud.stats.chapter==3 and hud.talk_tasks==[[UI.Task.STORY,"3. Złamana klamra"],[UI.Task.SIDE,"List spod skał"]])
+		assert(hud.stats.chapter==11 and hud.talk_tasks==[[UI.Task.STORY,"6. Złamana klamra"],[UI.Task.SIDE,"List spod skał"]])
 		hud.order_button.pressed.emit()
-		assert(hud.order_rows==[0,3])
+		assert(hud.order_rows==[0])
 		await photo("task_list")
 		print("PASS mixed task list")
 		get_tree().quit()
@@ -1265,20 +1289,19 @@ func gallery():
 		view.pitch=-.18
 		await get_tree().create_timer(1.).timeout
 		assert(hud.npc==0)
-		hud.show_page("talk")
-		await pointer_press(hud.bell_button)
+		hud.show_page("quests")
 		await photo("votive_story")
-		await pointer_press(hud.bell_button)
+		hud.show_page("hud")
 		while hud.hero.z> -70: await get_tree().process_frame
 		await photo("votive_tree")
 		while hud.hero.x> -40: await get_tree().process_frame
 		await photo("votive_memorial")
 		assert(hud.stats.ledger==4)
 		var bell=terrain.chunks[3].quest_props["bell"][0].get_instance_id()
-		assert(quest_markers.active[bell].category==UI.Task.SIDE)
+		assert(quest_markers.active[bell].category==UI.Task.STORY)
 		send("ledger",4)
 		await get_tree().create_timer(.4).timeout
-		assert(hud.stats.toll==2 and not quest_markers.active.has(bell))
+		assert(hud.stats.chapter==5 and hud.stats.toll==2 and not quest_markers.active.has(bell))
 		while hud.hero.z>Realm.Hex.LETTER.z: await get_tree().process_frame
 		view.yaw=PI+.51
 		await photo("votive_book")
@@ -1586,7 +1609,7 @@ func gallery():
 				hud.choose_journal(tab)
 				await get_tree().create_timer(.3).timeout
 				hud.stats=hud.stats.duplicate(true)
-				hud.stats.merge({"echo_job":3,"seal_quest":1,"toll":1,"dispatch":1,"herbal":1,"orders":[1,1,1,1,1]},true)
+				hud.stats.merge({"echo_job":3,"seal_quest":1,"toll":1,"dispatch":1,"herbal":1,"orders":[1,1,1,2,1,1],"trust":[1,1,1,1,1],"errands":[0,0,0,0,0]},true)
 				hud.queue_redraw()
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../logs/journal%d.png"%tab))
@@ -2177,19 +2200,29 @@ func journey(p):
 		if hud.npc==0:
 			send("talk",0)
 			stage=1
-	elif stage==1 and s.chapter==0 and s.delivery:
+	elif stage==1 and s.chapter==7 and not s.trust[0]:
 		move=Vector2(2-p.x,-12-p.z).normalized()
 		if hud.npc==3: send("talk",3)
-	elif stage==1 and s.chapter==1:
+	elif stage==1 and s.trust[0] and not s.trust[3]:
+		var delta=Realm.POS[3]-p
+		angle=atan2(delta.x,delta.z)
+		view.yaw=angle-PI
+		if delta.length()>2.: move=Vector2(delta.x,delta.z).normalized()
+		elif s.errands[3]<0: send("errand",3,0)
+		elif s.cd[0]<=0: send("skill",0)
+	elif stage==1 and s.trust[3]:
 		send("swap",s.bag.find(2),31)
 		stage=2
+	elif stage==2 and s.gear[1]!=2:
+		if clock%12==0: send("swap",s.bag.find(2),31)
 	elif stage==2 and s.gear[1]==2:
 		move=Vector2(clampf(-p.x*2,-1,1),-1).normalized()
 		if p.z< -16: stage=3
 	elif stage==3:
 		var v=hud.mobs[0].p-p
 		angle=atan2(v.x,v.z)
-		if s.quests[1]>0:
+		view.yaw=angle-PI
+		if s.species[0]>0:
 			stage=4
 			print("NETWORK KILL ",s.xp," HP ",s.hp," time ",(clock-first_attack)/60.)
 		elif v.length()>2.15: move=Vector2(v.x,v.z).normalized()
@@ -2363,7 +2396,7 @@ func focus_test():
 func store_material(k:int,amount:int,seq:int):
 	var id=multiplayer.get_remote_sender_id()
 	if not server or not actors.has(id) or not realm.users.has(id): return
-	if not Realm.T.at_depot(actors[id].position): return
+	if not Realm.service(realm.users[id],"storage") or not Realm.T.at_depot(actors[id].position): return
 	realm.transfer(id,k,amount,seq)
 
 func cpu_ticks():

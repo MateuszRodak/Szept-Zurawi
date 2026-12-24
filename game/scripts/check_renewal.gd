@@ -10,7 +10,7 @@ func _initialize():
 	var u=server.users[1]
 	var body=preload("res://scripts/motor.gd").new()
 	body.position=server.POS[1]
-	u.chapter=5
+	preload("res://scripts/test_progress.gd").at_step(u,5,3)
 	u.xp=1100
 	server.recalc(u)
 	u.orders.fill(2)

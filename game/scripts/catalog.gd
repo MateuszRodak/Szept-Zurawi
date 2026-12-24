@@ -6,7 +6,7 @@ const TIER=["Zwykły","Niezwykły","Rzadki","Epicki","Legendarny"]
 static var D=[
 ["Sakiewka",-1,1,0,0,"",""],
 ["Kord kuriera",0,1,0,12,"Równy rytm • 2,45 m","Start"],
-["Kaftan gońca",1,1,0,18,"Pancerz +2","Mirost"],
+["Kaftan gońca",1,1,0,18,"Pancerz +2","Żelis i Ruta"],
 ["Ostrze świtu",0,4,2,86,"Jednoręczne","Ruta lub goblin"],
 ["Płaszcz mgły",10,5,2,94,"+18 HP • ochrona przed ruinami","Ruiny / Iwo"],
 ["Kieł żurawia",0,6,4,320,"Jednoręczne","Dziedzictwo 0.3"],

@@ -1,5 +1,6 @@
 extends RefCounted
 const C=preload("res://scripts/catalog.gd")
+const Campaign=preload("res://scripts/campaign.gd")
 const COUNT=3
 const ALL_LOCKED=(1<<COUNT)-1
 const FEES=[3,3,3,4,4,5]
@@ -35,7 +36,7 @@ static func draw(u):
 	var pool=[]
 	for k in RECIPES:
 		var item=C.D[k]
-		if item[2]>u.level or RECIPES[k][2]>u.chapter or item[3]>=4: continue
+		if item[2]>u.level or RECIPES[k][2]>Campaign.smith_tier(u) or item[3]>=4: continue
 		if WEIGHTS[item[3]]>0: pool.append(k)
 	# Enumerate unordered sets so reordering alone cannot cost gold.
 	var chosen=[]
@@ -89,7 +90,7 @@ static func supply(u,k):
 
 # A transfer within the player's own stock must never trigger a notice.
 static func opportunity(before,after):
-	if not before or after.chapter<2: return ""
+	if not before or not Campaign.service(after,"upgrade"): return ""
 	var seen={}
 	var items=after.bag+after.gear
 	for i in items.size():

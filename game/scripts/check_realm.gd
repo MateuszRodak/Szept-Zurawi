@@ -108,6 +108,7 @@ func logistics():
 	r.tick(.02,actors)
 	check(u.loot.is_empty(),"expiry")
 	p.position=r.POS[2]
+	preload("res://scripts/test_progress.gd").at_step(u,1)
 	var chosen=u.bag.find(22)
 	r.action(7,p,"sell",chosen,19)
 	check(u.gold==0 and 22 in u.bag,"stale sale")
@@ -136,23 +137,30 @@ func campaign():
 	r.action(7,p,"talk",0,0)
 	p.position=r.POS[3]
 	r.action(7,p,"talk",3,0)
-	check(u.gold==7 and u.xp==50 and u.bag[0]==2,"letter once")
+	check(u.gold==5 and u.xp==25 and u.trust[0]==1 and 26 not in u.bag,"letter once")
+	preload("res://scripts/test_progress.gd").at_step(u,1)
+	r.give(u,2)
 	r.action(7,p,"swap",0,30)
 	check(u.gear[0]==1,"reject invalid gear")
 	r.action(7,p,"swap",0,31)
 	check(u.armor==2,"equip")
-	for i in [0,1,5,6,7,10]:
-		if i==5:
-			p.position=r.POS[1]
-			r.action(7,p,"talk",1,0)
+	for i in [0,1,5,6,7,14,15,10]:
+		if i==14:
+			p.position=r.POS[5]
+			r.action(7,p,"talk",5,0)
 		r.assists[i][7]=r.now
 		r.mobs[i].hp=0
 		r.defeat(i)
 		var limits=r.RESPAWN[r.mobs[i].kind]
 		check(r.senses[i].respawn>=limits[0] and r.senses[i].respawn<=limits[1],"respawn range "+str(i))
+	for i in [r.mobs.find_custom(func(m): return m.kind==2 and r.echo_target(m)),r.mobs.find_custom(func(m): return m.kind==7 and r.echo_target(m))]:
+		r.assists[i][7]=r.now
+		r.defeat(i)
+	p.position=Realm.Hex.MEMORIAL+Vector3.BACK*2
+	r.action(7,p,"ledger",4,0)
 	p.position=r.POS[0]
 	r.action(7,p,"talk",0,0)
-	check(u.chapter==6 and u.level==5 and not 27 in u.bag,"story and progression")
+	check(u.chapter==6 and u.level>=5 and not 27 in u.bag,"story and progression")
 	p.position=r.POS[1]
 	r.action(7,p,"buy",1,9)
 	r.action(7,p,"swap",u.bag.find(9),32)
@@ -168,7 +176,7 @@ func campaign():
 	r.save_user(7)
 	var again=Realm.new()
 	check(again.add(8,key,"Tester") and again.users[8].bag==u.bag and again.users[8].gear==u.gear and again.users[8].quests==u.quests and again.users[8].qty==u.qty,"save reload")
-	check(again.users[8].chapter==Realm.STORY_END and again.users[8].quests==Realm.NEED,"all story steps retained by ID")
+	check(again.users[8].chapter==Realm.STORY_END and Realm.STORY_ORDER.all(func(id): return Realm.passed(again.users[8],id)),"all story steps retained by ID")
 	DirAccess.remove_absolute(path)
 
 func migration():
@@ -185,7 +193,7 @@ func migration():
 	var r=Realm.new()
 	check(r.add(7,key,"test"),"legacy profile")
 	var u=r.users[7]
-	check(u.gear[10]==4 and u.gear[0]==5 and u.qty[3]==1 and u.chapter==4 and u.gold==92 and u.xp==450,"preserve legacy gear")
+	check(u.gear[10]==4 and u.gear[0]==5 and u.qty[3]==1 and u.chapter==12 and u.gold==92 and u.xp==450,"preserve legacy gear")
 	r.save_user(7)
 	check(FileAccess.get_file_as_string(path+".v03")==JSON.stringify(old),"unchanged backup")
 	DirAccess.remove_absolute(path)

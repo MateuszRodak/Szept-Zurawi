@@ -15,7 +15,7 @@ func _initialize():
 	var body=preload("res://scripts/motor.gd").new()
 	body.position=R.POS[1]
 	u.xp=260
-	u.chapter=3
+	preload("res://scripts/test_progress.gd").at_step(u,3)
 	u.gold=40
 	server.recalc(u)
 	assert(C.file(AXE,"glb").ends_with("i83.glb"))

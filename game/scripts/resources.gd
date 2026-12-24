@@ -41,11 +41,12 @@ const ORDERS=[
 	[3,53,2,10,"Naprawa przeprawy","Żelis czeka na dwie deski na północy."],
 	[4,46,3,8,"Mięta dla Malwy","Zbierz trzy gałązki przy stawie."],
 	[1,51,1,9,"Skórzane mocowania","Wypraw wilczą skórę dla Ruty."],
-	[2,49,2,8,"Połów dla Iwa","Dostarcz dwa okonie kupcowi."]]
+	[2,49,2,8,"Połów dla Iwa","Dostarcz dwa okonie kupcowi."],
+	[0,53,2,9,"Zapasy poczty","Dostarcz dwie deski Mirostowi."]]
 const GOODS=preload("res://scripts/catalog.gd")
 # Negative targets identify hunts by -(mob kind + 1).
 const HUNTS=["Wilk mgielny","Goblin tarniny","Strażnik ruin"]
-const CLIENTS={0:"Zapasy kuźni",1:"Bezpieczny trakt",2:"Zbiory dla Malwy",4:"Dostawa dla Iwa"}
+const CLIENTS={0:"Zapasy kuźni",1:"Bezpieczny trakt",2:"Zbiory dla Malwy",4:"Dostawa dla Iwa",5:"Zapasy poczty"}
 
 static func order(u,i):
 	var k=u.requests[i]

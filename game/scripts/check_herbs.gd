@@ -7,6 +7,7 @@ func _initialize():
 	server.load_world()
 	assert(server.add(1,"herbs","Próba"))
 	var u=server.users[1]
+	preload("res://scripts/test_progress.gd").at_step(u,3)
 	var body=preload("res://scripts/motor.gd").new()
 	u.kit=[61,62,63,64,65]
 	assert(R.C.points(78.43)=="78" and R.C.points(15.)=="15")

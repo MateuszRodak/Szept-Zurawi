@@ -33,6 +33,7 @@ func _initialize():
 	server.persistent=false
 	assert(server.add(1,key,"Próba"))
 	u=server.users[1]
+	preload("res://scripts/test_progress.gd").at_step(u,13)
 	var body=preload("res://scripts/motor.gd").new()
 	body.position=R.POS[5]
 	server.give(u,R.C.SEAL)

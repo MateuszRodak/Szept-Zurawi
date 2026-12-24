@@ -5,17 +5,21 @@ const T=preload("res://scripts/resources.gd")
 func check_story():
 	var sequence=R.STORY_ORDER.duplicate()
 	for i in sequence.size():
-		assert(R.story_title(sequence[i])=="%d. %s"%[i+1,R.QUEST[sequence[i]]])
+		assert(R.story_title(sequence[i])=="%d. %s"%[i+1,R.MAIN[sequence[i]][5]])
 	assert(R.story_title(R.STORY_END)=="Szlak otwarty")
 	# Insert an existing ID between two others without reindexing saved counters.
 	sequence.erase(5)
 	sequence.insert(1,5)
-	var progress=[1,1,0,0,0,0]
+	var progress=[]
+	progress.resize(R.MAIN.size())
+	progress.fill(0)
+	progress[0]=1
+	progress[1]=1
 	assert(R.story_title(5,sequence)=="2. Ostatnia pieczęć")
-	assert(R.story_title(2,sequence)=="4. Złamana klamra")
+	assert(R.story_title(2,sequence)=="7. Złamana klamra")
 	assert(R.next_story_step(0,progress,sequence)==5)
-	assert(R.next_story_step(5,progress,sequence)==1)
-	assert(R.next_story_step(0,progress)==1 and progress==[1,1,0,0,0,0])
+	assert(R.next_story_step(5,progress,sequence)==7)
+	assert(R.next_story_step(0,progress)==7 and progress[1]==1)
 	assert(R.next_story_step(5,progress)==R.STORY_END)
 
 func check_targets(hud,server):
@@ -36,7 +40,8 @@ func check_targets(hud,server):
 	assert(markers.goals.is_empty())
 	u.orders[0]=1
 	u.orders[3]=1
-	u.herbal=1
+	preload("res://scripts/test_progress.gd").at_step(u,7,0)
+	u.errands[4]=0
 	markers.resolve(hud)
 	assert(markers.goals[40]==hud.Task.ORDER and markers.goals[19]==hud.Task.SIDE)
 	assert(markers.goals[38]==hud.Task.SIDE)
@@ -48,16 +53,19 @@ func check_targets(hud,server):
 	u.requests[1]=-1
 	u.goals[1]=2
 	u.chapter=1
+	u.trust[0]=1
+	u.errands[0]=-1
 	u.toll=1
 	u.records=1
 	markers.resolve(hud)
 	assert(markers.goals[-1]==hud.Task.STORY and "bell" not in markers.goals)
 	assert(hud.npc_tasks(0).is_empty() and hud.quest_badges(0)==[0,0])
 	assert(markers.goals.record1==hud.Task.SIDE)
-	u.chapter=5
+	u.chapter=15
 	markers.resolve(hud)
-	assert(markers.goals.bell==hud.Task.SIDE)
-	assert(hud.npc_tasks(0).has([hud.Task.SIDE,"Dzwon powrotu"]))
+	assert(markers.goals.bell==hud.Task.STORY)
+	assert(not hud.npc_tasks(0).has([hud.Task.SIDE,"Dzwon powrotu"]))
+	u.chapter=5
 	u.toll=2
 	u.records=3
 	u.echo_job=R.C.ECHOES[2]
@@ -88,7 +96,9 @@ func _initialize():
 	var body=preload("res://scripts/motor.gd").new()
 	player.kit=[61,62,63,64,65]
 	server.carcasses[1001]=[Vector3(32,0,-12),1,server.now+100.]
-	hud.stats=server.resource_state(1)
+	check_targets(hud,server)
+	preload("res://scripts/test_progress.gd").at_step(player,3)
+	hud.stats=player.merged(server.resource_state(1))
 	for index in [0,23,server.deposits.find([46,Vector3(12.8,0,1)]),1001]:
 		var site=server.target_site(1,index)
 		var job=T.TYPES[site[0]][0]
@@ -108,18 +118,14 @@ func _initialize():
 	server.action(1,body,"gather",herb,1)
 	assert(not player.task)
 	body.position=R.POS[1]
-	check_targets(hud,server)
-	hud.stats=player
-	assert(T.order_ids(player.orders,1)==[0,3])
+	hud.stats=server.users[2]
 	assert(hud.npc_tasks(0)==[[hud.Task.STORY,"1. Ostatni lot poczty"]])
-	assert(hud.npc_tasks(1).is_empty())
-	assert(hud.npc_tasks(4)==[[hud.Task.SIDE,"Zapas dla Malwy"]])
+	assert(hud.quest_badges(0)==[3,0])
+	for owner in range(1,6): assert(not hud.npc_tasks(owner) and hud.quest_badges(owner)==[0,0])
 	assert(hud.order_type(3)==hud.Task.SIDE)
 	for index in T.CLIENTS: assert(hud.order_type(index)==hud.Task.ORDER)
-	assert(hud.quest_badges(0)==[3,0])
-	assert(hud.quest_badges(1)==[2,0])
-	assert(hud.quest_badges(2)==[1,0])
-	assert(hud.quest_badges(5)[0]==hud.Task.SIDE)
+	hud.stats=player
+	assert(hud.quest_badges(1)==[2,0] and hud.quest_badges(2)==[2,0])
 	assert(server.give(player,21))
 	server.action(1,body,"process",T.MILL.size(),1)
 	server.action(1,body,"cook",0,1)
@@ -131,16 +137,17 @@ func _initialize():
 	body.position=R.POS[1]
 	server.action(1,body,"order",4,1)
 	assert(player.orders[4]==0)
-	server.action(1,body,"order",3,1)
-	assert(hud.order_flags(1)==1 and T.order_ids(player.orders,-1)==[3])
 	server.action(1,body,"order",0,1)
-	assert(hud.order_flags(1)==0 and T.order_ids(player.orders,1)==[0,3])
-	assert(server.give(player,51))
+	assert(player.orders[0]==0 and not R.order_ids(player,1))
+	player.trust[1]=3
+	server.action(1,body,"order",0,1)
+	assert(hud.order_flags(1)==0 and R.order_ids(player,-1)==[0])
+	assert(server.give(player,54,2))
 	assert(hud.order_flags(1)==2)
-	server.action(1,body,"order",3,1)
-	assert(T.order_ids(player.orders,1)==[0] and hud.order_flags(1)==0)
+	server.action(1,body,"order",0,1)
+	assert(R.order_ids(player,1)==[0] and hud.order_flags(1)==1)
 	hud.stats=server.users[2]
-	assert(hud.order_flags(1)==1 and T.order_ids(hud.stats.orders,1)==[0,3])
+	assert(hud.order_flags(1)==0 and not R.order_ids(hud.stats,1))
 	body.free()
 	hud.music.free()
 	hud.free()
