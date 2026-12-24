@@ -29,6 +29,7 @@ var ambience
 var villagers=[]
 var beasts=[]
 var drops=[]
+var quest_markers
 var last_chat={}
 var last_action={}
 var private_cache={}
@@ -82,6 +83,8 @@ func _ready():
 		add_child(view)
 		var layer=CanvasLayer.new()
 		add_child(layer)
+		quest_markers=preload("res://scripts/quest_markers.gd").new()
+		add_child(quest_markers)
 		hud=UI.new()
 		hud.root=self
 		hud.probe=testing
@@ -141,6 +144,17 @@ func join(id):
 		realm.senses[10].timer=30.
 		realm.users[id].xp=0 if slot==0 else Realm.C.XP.back()
 		realm.recalc(realm.users[id])
+	elif testing and "--quest-targets" in args:
+		var herb=realm.deposits.find([46,Vector3(12.8,0,1)])
+		body.position=realm.deposits[herb][1]+Vector3(.32+slot*1.35,.1,1.74+slot*.7)
+		if slot==0:
+			var u=realm.users[id]
+			u.orders[2]=1
+			u.kit[2]=63
+			realm.give(u,46,2)
+			realm.spawn_loot(id,body.position+Vector3.BACK*11.7,[[19,1],[46,1]])
+			realm.spawn_loot(id,body.position+Vector3.BACK*12.3,[[46,1]])
+			realm.spawn_loot(id,body.position+Vector3.BACK*4.,[[19,1]])
 	elif testing and "--task-list" in args:
 		body.position=Realm.POS[1]+Vector3.BACK*2
 		realm.users[id].chapter=2
@@ -932,6 +946,7 @@ func update_realm(s,mobs):
 		label.text=("Zbiory" if point==Realm.C.PATCH else "Łup")+Realm.C.quantity(piles[point][0])
 		label.modulate=hud.color(piles[point][1])
 		index+=1
+	quest_markers.refresh(hud,terrain,beasts,drops,piles)
 	if hud.mode=="loot" and not hud.nearby(): hud.show_page("hud")
 	if me.goal[2]>1 and not me.goal[3] and clock-last_step>17:
 		last_step=clock
@@ -967,6 +982,38 @@ func gallery():
 		print("PASS shared HP ",m.hp,"/",m.max," level ",hud.stats.level)
 		get_tree().quit()
 		return
+	if testing and "--quest-targets" in args:
+		enter.rpc_id(1,str(multiplayer.get_unique_id()),"Zielarz")
+		view.yaw=-.43
+		view.pitch=-.47
+		if "--pair" in args:
+			while visuals.size()<2: await get_tree().process_frame
+		await get_tree().create_timer(1.6).timeout
+		var herb=hud.source_list.find([46,Vector3(12.8,0,1)])
+		if "--observer" in args:
+			assert(hud.stats.orders[2]==0 and quest_markers.active.is_empty())
+			await photo("mint_observer")
+			print("PASS observer without order")
+			get_tree().quit()
+			return
+		var plant=terrain.chunks[0].sources[herb][0]
+		var mark=quest_markers.active[plant.get_instance_id()]
+		assert(mark.category==UI.Task.ORDER and not mark.saved.is_empty())
+		assert(mark.saved[0][0].material_overlay!=null)
+		assert(drops.size()==3 and quest_markers.active.has(drops[0].get_instance_id()))
+		assert(not quest_markers.active.has(drops[1].get_instance_id()))
+		assert(not quest_markers.active.has(drops[2].get_instance_id()))
+		await photo("mint_needed")
+		assert(hud.closest_source()==herb)
+		send("gather",herb)
+		await get_tree().create_timer(2.6).timeout
+		print("Mint ",hud.count_item(46)," active markers ",quest_markers.active.size())
+		assert(hud.count_item(46)>=3 and hud.stats.orders[2]==1 and quest_markers.active.is_empty())
+		assert(mark.saved[0][0].material_overlay==null)
+		await photo("mint_complete")
+		print("PASS local highlights, gathering and required count")
+		get_tree().quit()
+		return
 	if testing and "--task-list" in args:
 		hud.play()
 		await get_tree().create_timer(1.6).timeout
@@ -975,7 +1022,7 @@ func gallery():
 		send("talk",1)
 		hud.show_page("talk")
 		await photo("task_story")
-		assert(hud.stats.chapter==3 and hud.talk_tasks==[[UI.Task.STORY,Realm.QUEST[2]],[UI.Task.SIDE,"List spod skał"]])
+		assert(hud.stats.chapter==3 and hud.talk_tasks==[[UI.Task.STORY,"3. Złamana klamra"],[UI.Task.SIDE,"List spod skał"]])
 		hud.order_button.pressed.emit()
 		assert(hud.order_rows==[0,3])
 		await photo("task_list")
@@ -1185,9 +1232,11 @@ func gallery():
 		while hud.hero.x> -40: await get_tree().process_frame
 		await photo("votive_memorial")
 		assert(hud.stats.ledger==4)
+		var bell=terrain.chunks[3].quest_props["bell"][0].get_instance_id()
+		assert(quest_markers.active[bell].category==UI.Task.SIDE)
 		send("ledger",4)
 		await get_tree().create_timer(.4).timeout
-		assert(hud.stats.toll==2)
+		assert(hud.stats.toll==2 and not quest_markers.active.has(bell))
 		while hud.hero.z>Realm.Hex.LETTER.z: await get_tree().process_frame
 		view.yaw=PI+.51
 		await photo("votive_book")
@@ -1992,6 +2041,8 @@ func gallery():
 	if "--focus-test" in args:
 		hud.play()
 		await get_tree().create_timer(1.5).timeout
+		assert(quest_markers.active[beasts[0].get_instance_id()].category==UI.Task.STORY)
+		await photo("story_hunt")
 		await focus_test()
 		return
 	if "--intro" in args:

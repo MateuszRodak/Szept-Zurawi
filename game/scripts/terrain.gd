@@ -186,8 +186,9 @@ func build(render: bool,id=0):
 		var birch=Vector3(-12.9,0,-14.5) if side<0 else Vector3(4.5,0,5.25)
 		place("Birch",birch,.85 if side<0 else .63,side*1.7)
 		barrier(birch+Vector3.UP*2,Vector3(.56,4,.56))
-	place("items/i38",preload("res://scripts/catalog.gd").PATCH+Vector3.LEFT*.3,.48,.65)
-	place("items/i38",preload("res://scripts/catalog.gd").PATCH+Vector3(.32,0,-.02),.39,-.41)
+	var patch=preload("res://scripts/catalog.gd").PATCH
+	quest_prop(38,place("items/i38",patch+Vector3.LEFT*.3,.48,.65),.98,
+		place("items/i38",patch+Vector3(.32,0,-.02),.39,-.41))
 	place("AnvilBlock",T.ANVIL,1.,.23)
 	barrier(T.ANVIL+Vector3.UP*.56,Vector3(1.05,1.12,.84))
 	place("ArmourersTable",T.WORKSHOP,1.,0.)
@@ -195,7 +196,8 @@ func build(render: bool,id=0):
 	if paced: await get_tree().process_frame
 	for stand in [["RutaHearth",T.FORGE.x,T.FORGE.z],["FruitExchange",5.99,-1.15],["Apothecary",-5.99,2.38]]:
 		var anchor = Vector3(stand[1],0,stand[2])
-		place(stand[0],anchor,.99 if stand[0]=="RutaHearth" else .82,-signf(anchor.x)*PI/2)
+		var model=place(stand[0],anchor,.99 if stand[0]=="RutaHearth" else .82,-signf(anchor.x)*PI/2)
+		if stand[0]=="Apothecary": quest_prop("hearth",model,3.2)
 		barrier(anchor+Vector3.UP*.56,Vector3(1.24,1.38,3.) if stand[0]=="RutaHearth" else Vector3(1.05,1.12,2.5))
 	for z in [-41,-14,14]:
 		place("SealGate" if z==-41 else "Arch",Vector3(0,0,z),1,0)
@@ -453,6 +455,11 @@ func meadow():
 const T=preload("res://scripts/resources.gd")
 var sites=T.sites()
 var sources=[]
+var quest_props={}
+
+func quest_prop(key,model,height,extra=null):
+	if model: quest_props[key]=[model,height,extra]
+
 var fellable={}
 var last_spent=null
 
@@ -619,7 +626,7 @@ func valley_trails():
 		deep_gallery()
 		offset=Vector3.ZERO
 		return
-	place("items/i81",T.BENCH,1.,0.)
+	quest_prop("bench",place("items/i81",T.BENCH,1.,0.),1.66)
 	barrier(T.BENCH+Vector3.UP*.51,Vector3(1.59,1.02,.82))
 	place("Schist",Vector3(-49,0,-5),1.,0.)
 	for z in [-6,-10]: brace(Vector3(-49,0,z),true)
@@ -983,11 +990,11 @@ var gate_open=false
 
 func sanctum():
 	var shrine=Hex.MEMORIAL
-	place("ReturnBell",shrine,1.,0.)
+	quest_prop("bell",place("ReturnBell",shrine,1.,0.),4.55)
 	barrier(shrine+Vector3.UP*1.92,Vector3(2.52,4.,1.83))
 	beacon(shrine+Vector3(0,1.76,1.15),Color("ffc478"),5.4)
 	var desk=Hex.LETTER
-	place("Ledger",desk,.76,PI-.39)
+	quest_prop("letter",place("Ledger",desk,.76,PI-.39),1.6)
 	barrier(desk+Vector3.UP*.51,Vector3(.86,1.04,.69))
 	for side in [-1,1]:
 		place("Fern",desk+Vector3(side*.59,0,-.17),1.2,side)
@@ -1111,7 +1118,7 @@ func beacon(at,tint,radius):
 
 func ledger(index):
 	var p=Hex.RECORDS[index]
-	place("Ledger",p,1.,0.)
+	quest_prop("record"+str(index),place("Ledger",p,1.,0.),1.86)
 	barrier(p+Vector3.UP*.65,Vector3(1.05,1.3,.81))
 	beacon(p+Vector3.UP*2.,Color("ffd685"),5.)
 
@@ -1242,7 +1249,7 @@ func castle_square():
 			if abs(z+234.)<3.8: continue
 			place("Fern",Vector3(x,elevation(x,z),z),rng.randf_range(.65,1.32),j)
 	ledger(1)
-	place("MailChest",Hex.RECORDS[2],.85,0.)
+	quest_prop("record2",place("MailChest",Hex.RECORDS[2],.85,0.),1.4)
 	barrier(Hex.RECORDS[2]+Vector3.UP*.37,Vector3(.86,.74,1.07))
 	var palace=place("MourningKeep",Vector3(0,5.86,-275),1.,0.)
 	if palace:

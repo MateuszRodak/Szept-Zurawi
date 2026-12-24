@@ -16,6 +16,10 @@ Sakwa zwiększa wspólną pojemność. Magazyn przy skrzyni przechowuje materia�
 
 Drzewo produkcji rozlicza wspólne zapasy, braki i wydajność półproduktów. Mapa podaje obszary znanych źródeł. Wiedza o łupie nie przyznaje przedmiotu. U NPC złota gwiazda wskazuje fabułę, niebieski romb zadanie poboczne, a stonowana zielona kartka zlecenie. Przy rozmowie rozpoczynającej zadanie gracz widzi kategorię przed interakcją. W ofertach wpisy z `T.CLIENTS` to zlecenia odnawialne, a jednorazowe „Skórzane mocowania” są poboczne. „Serce ze śniegu” ma u Witosza oznaczenie poboczne. Dziennik zachowuje osobną zakładkę rozwoju.
 
+Zakładka „Fabuła” pokazuje cały Szlak Kuriera w jednej kolejności. Kolejne rozdziały kontynuują numerację. Dziennik, rozmowa z mieszkańcem i panel celu używają tego samego numeru. „Szlak otwarty” podsumowuje ukończoną historię. Podsumowanie, zadania poboczne i zlecenia pozostają bez numeru.
+
+Do 12 m od postaci nad potrzebnym obiektem widać znaczek, a model jest lekko podświetlony. Gdy kilka zadań dotyczy tego samego celu, pierwszeństwo ma złota fabuła, potem niebieskie zadanie poboczne i na końcu zielone zlecenie. Wskazówki dotyczą m.in. roślin, łowisk, złóż, łupów, polowań, ksiąg i dzwonu. Znikają po osiągnięciu wymaganej ilości lub zmianie etapu. Przy dostawie liczy się zawartość torby, a przy produkcji także składniki w magazynie. Wskazówki są osobne dla każdej postaci i nie dodają punktów na mapie.
+
 ### Mistrzostwo zielarskie i ulepszenia
 
 Zielarstwo zachowuje progi 0, 30, 80 i 150 PD. Dla poziomu L powyżej 4 potrzeba łącznie 150 + 90 × (L − 4) + 20 × (L − 4)² PD. Każdy poziom po czwartym dodaje punkt procentowy szansy na dodatkową sztukę i skraca zbiór o 0,5% bazowego czasu. Limit to 30 (16 010 PD). Pozostałe profesje również mają 30 poziomów. Poziomy 1–4 zachowują dotychczasowe progi. Powyżej 4 stosujemy wzór zielarstwa ze współczynnikami 76 i 15 dla górnictwa, 65 i 11 dla drwalstwa, 65 i 7 dla skórowania oraz 70 i 13 dla rybołówstwa. Górnictwo po poziomie 4 zwiększa szansę na dodatkową sztukę bez skracania wydobycia. Po osiągnięciu limitu materiały wpadają normalnie, bez kolejnych PD.

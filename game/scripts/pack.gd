@@ -9,6 +9,21 @@ var persistent=true
 var next_drop=0
 var now=0.
 const QUEST=["Ostatni lot poczty","Ślady na trakcie","Złamana klamra","Zasadzka tarniny","Sygnał z ruin","Ostatnia pieczęć","Szlak otwarty"]
+# One sequence across chapters. Its entries are stable save keys, not display numbers.
+const STORY_ORDER=[0,1,2,3,4,5]
+const STORY_END=6
+const STORY_HUNTS={1:0,3:1,4:2}
+
+static func story_title(id,order=STORY_ORDER):
+	var index=order.find(id)
+	return "%d. %s"%[index+1,QUEST[id]] if index>=0 else QUEST[id]
+
+static func next_story_step(id,quests,order=STORY_ORDER):
+	for index in range(order.find(id)+1,order.size()):
+		var step=order[index]
+		if quests[step]<NEED[step]: return step
+	return STORY_END
+
 const HINT=["Odszukaj Mirosta na placu","Północ • pokonaj dwa wilki","Odwiedź Rutę na pn. zachodzie","Południe • pokonaj 3 gobliny","Pokonaj strażnika na północy","Oddaj pióro Mirostowi","Wróć do ruin lub handluj"]
 const STORY=["Pierwsza służba w Dolinie Mgieł. Zamiast stada żurawi nadleciał jeden ptak z listem. Dostarcz go na północny posterunek. Mirost zna adresata.","W liście jest szkic rozbitego wozu pocztowego. Dwa wilki odcięły drogę do porzuconych sakw. Otwórz trakt dla Żelisa.","Na klamrze z sakwy widnieje znak Ruty. Pokaż ślad kowalce i wybierz wyposażenie.","Gobliny przejęły pocztę. Odbij południową drogę, aby ustalić, dokąd niosły pieczęć.","Pieczęć przyciąga mgłę. Za północnym łukiem strażnicy ukrywają ostatnie pióro. Obchodź ich gardę.","Pióro drży jak igła kompasu. Starszy wie, dokąd prowadzi szlak.","Pióro wskazuje przełęcz. Pierwszy odcinek szlaku żurawi jest znów bezpieczny."]
 const NEED=[1,2,1,3,1,1]
@@ -326,9 +341,8 @@ func progress(id,index):
 			if 17 not in u.bag: give(u,17)
 			if not give(u,18): u.gold+=4
 		gain(id,REWARD[index],COINS[index])
-		note(id,"%s  •  +%d PD  +%d zł"%[QUEST[index],REWARD[index],COINS[index]])
-		u.chapter+=1
-		while u.chapter<6 and u.quests[u.chapter]>=NEED[u.chapter]: u.chapter+=1
+		note(id,"%s  •  +%d PD  +%d zł"%[story_title(index),REWARD[index],COINS[index]])
+		u.chapter=next_story_step(index,u.quests)
 		issue_offer(u)
 		if index==0: note(id,"Żelis • zapasy kurierskie w torbie" if 17 in u.bag else "Pełna torba • odbierz zestaw u Malwy")
 	save_user(id)

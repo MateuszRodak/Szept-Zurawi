@@ -26,7 +26,15 @@ Nowe ID dopisuj na końcu. Zgraj przejścia, geometrię terrain.gd, routes.gd, k
 
 regions.gd przygotowuje sąsiedztwo lokalnie. Odłączone fragmenty pozostają w pamięci, przy presji RAM zwalniany jest najstarszy zbędny fragment. Serwer uwzględnia wszystkich graczy. Stan zasobów, odnowienia i łupy muszą przetrwać zmianę aktywnego regionu.
 
+## Zadania
+
+W `pack.gd` kolejność `STORY_ORDER` służy do wyboru następnego kroku i numerowania przez `story_title`. Wstawiaj do tej listy stabilne ID kroków w kolejności fabuły. Zachowaj istniejące indeksy danych i liczników `quests` oraz ID epilogu `STORY_END`. Numer widoczny w UI nie trafia do zapisu. `STORY_HUNTS` łączy etap z gatunkiem dla serwera, dziennika i oznaczeń w świecie.
+
+Klient w `quest_markers.gd` wyznacza brakujące cele z prywatnego stanu postaci, ofert `T.order` i drzewa produkcji. Zasoby i łupy korzystają z ID przedmiotu, polowania z klucza `-(gatunek + 1)`. Inne obiekty rejestruj przez `terrain.gd::quest_prop` i powiąż klucz z aktywnym etapem w `resolve`. `refresh` śledzi dostępne modele w pobliżu i przywraca poprzedni materiał po utracie oznaczenia. O zaliczeniu celu decyduje serwer.
+
 ## Testy zależne od zmiany
+
+Zadania sprawdzają `check_interactions.gd` oraz `tools/shared_hp.sh --quest-targets` z dwiema postaciami przy tym samym krzaku. Dla rozmowy, dziennika i dzwonu użyj kolejno `tools/reaction.sh --task-list`, `tools/reaction.sh --orders --journal-review` i `tools/reaction.sh --votive` na osobnych danych.
 
 Bestiariusz korzysta z osobnych liczników zwycięstw `species` i mistrzostwa `bestiary`. W zapisie v5 pole `imprints` zawiera maskę efektów jaj, jeden bit na ID od `C.FIRST_IMPRINT`. W starszych zapisach brak maski oznacza brak potwierdzonego wytopu. Serwer przywraca brakujące liczniki tylko z jednoznacznych danych i wysyła odkrycia prywatnie. Uruchom `check_bestiary.gd` dla migracji i odmowy zapisu oraz `tools/shared_hp.sh --book` dla dwóch klientów, w tym obserwatora.
 

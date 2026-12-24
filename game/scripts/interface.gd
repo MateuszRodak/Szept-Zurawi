@@ -799,6 +799,7 @@ func guide():
 	return ""
 
 func _process(dt):
+	if mode=="quests" and journal_tab==0 and journal_step!=stats.chapter: show_page("quests")
 	if tree_link: tree_link.visible=has_tracked_recipe()
 	if mode=="bestiary" and book_snapshot!=[stats.species,stats.bestiary]: show_page("bestiary")
 	if mode=="bag" and bag_snapshot!=stats.bag:
@@ -1389,7 +1390,7 @@ func hud():
 	if cursor: txt(tr("TOWN") if s.safe else ("Północny trakt" if hero.z<0 else "Kotlina Szadzi" if hero.z>50 else "Tarnina"),1052,226,16,GOLD,208,true)
 	if s.chapter<6 or cursor or not s.safe:
 		panel(955,254,310,78)
-		txt(R.QUEST[idx],966,281,17,GOLD,290,true)
+		txt(R.story_title(idx),966,281,17,GOLD,290,true)
 		txt(objective(),963,308,13,WHITE,294)
 	if target>=0 and target<mobs.size():
 		var m=mobs[target]
@@ -2453,14 +2454,14 @@ func npc_tasks(owner):
 	var tasks=[]
 	match owner:
 		0:
-			if stats.chapter in [0,5]: tasks.append([Task.STORY,R.QUEST[stats.chapter]])
+			if stats.chapter in [0,5]: tasks.append([Task.STORY,R.story_title(stats.chapter)])
 			if stats.toll!=3: tasks.append([Task.SIDE,"Dzwon powrotu"])
 		1:
-			if stats.chapter==2: tasks.append([Task.STORY,R.QUEST[2]])
+			if stats.chapter==2: tasks.append([Task.STORY,R.story_title(2)])
 			# Greeting Ruta completes chapter 2 and unlocks her mine dialogue.
 			if stats.dispatch==1 or (stats.dispatch==0 and stats.chapter>=2): tasks.append([Task.SIDE,"List spod skał"])
 		3:
-			if (stats.chapter==0 and stats.delivery) or stats.chapter==1: tasks.append([Task.STORY,R.QUEST[stats.chapter]])
+			if (stats.chapter==0 and stats.delivery) or stats.chapter==1: tasks.append([Task.STORY,R.story_title(stats.chapter)])
 		4:
 			if stats.herbal!=2: tasks.append([Task.SIDE,"Zapas dla Malwy"])
 		5:
@@ -3438,6 +3439,7 @@ func draw_production():
 		txt(source,x+50,y+41,13,accent if ready else DIM,555-x if production_buttons[j][1].visible else 645-x)
 
 var journal_tab=0
+var journal_step=-1
 const JOURNAL_TABS=["Fabuła","Rozwój","Poboczne","Zlecenia"]
 const JOURNAL_COLORS=[GOLD,Color("ff9280"),TASK_COLORS[Task.SIDE],TASK_COLORS[Task.ORDER]]
 
@@ -3449,6 +3451,35 @@ func journal_controls():
 	for i in JOURNAL_TABS.size():
 		var tab=button(JOURNAL_TABS[i],267+189*i,167,179,choose_journal.bind(i),i==journal_tab,39)
 		tab.add_theme_font_size_override("font_size",17)
+
+	if journal_tab!=0: return
+	journal_step=stats.chapter
+	var scroll=ScrollContainer.new()
+	scroll.position=Vector2(278,265)
+	scroll.size=Vector2(260,276)
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
+	var list=VBoxContainer.new()
+	list.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	for id in R.STORY_ORDER:
+		var row=Label.new()
+		row.text=R.story_title(id)
+		row.custom_minimum_size.y=42
+		row.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+		row.add_theme_font_override("font",ui)
+		row.add_theme_font_size_override("font_size",15)
+		var active_step=stats.chapter==id
+		var done=stats.quests[id]>=R.NEED[id]
+		row.add_theme_color_override("font_color",GOLD if active_step else Color("82ddba") if done else DIM)
+		var style=StyleBoxFlat.new()
+		style.bg_color=Color("213a42") if active_step else Color("102732")
+		style.border_width_left=3
+		style.border_color=GOLD if active_step else Color("579b86") if done else Color("28444e")
+		style.content_margin_left=12
+		row.add_theme_stylebox_override("normal",style)
+		list.add_child(row)
+		if active_step: scroll.call_deferred("ensure_control_visible",row)
 
 func journal_card(y,title,goal,reward,source,item,done=false):
 	var tint=Color("82ddba") if done else JOURNAL_COLORS[journal_tab]
@@ -3465,25 +3496,24 @@ func draw_journal():
 	var y=220
 	match journal_tab:
 		0:
-			panel(268,y,744,331,Color("102732"))
-			txt("SZLAK KURIERA    /    %d Z 6 ETAPÓW UKOŃCZONYCH"%i,290,252,13,DIM,700)
-			for j in 6:
-				draw_rect(Rect2(374+j*90,267,82,4),Color("75d6bc") if j<i else GOLD if j==i else Color("36515b"))
-			txt(R.QUEST[i],285,315,27,GOLD,710,true)
-			draw_multiline_string(ui,Vector2(314,350),R.STORY[i],HORIZONTAL_ALIGNMENT_CENTER,652,16)
-			if i==6:
-				txt("Ukończono główny wątek Doliny Mgieł",285,473,18,Color("82ddba"),710)
+			panel(268,y,280,331,Color("102732"))
+			var done=R.STORY_ORDER.filter(func(id): return stats.quests[id]>=R.NEED[id]).size()
+			txt("SZLAK KURIERA    •    %d / %d"%[done,R.STORY_ORDER.size()],268,249,14,GOLD,280)
+			panel(558,y,454,331,Color("102732"))
+			txt(R.story_title(i),564,265,23,GOLD,442,true)
+			draw_multiline_string(ui,Vector2(578,300),R.STORY[i],HORIZONTAL_ALIGNMENT_CENTER,414,15)
+			if i not in R.STORY_ORDER:
+				txt("Ukończono główny wątek Doliny Mgieł",564,465,17,Color("82ddba"),442)
 				return
-			panel(287,414,706,73)
-			if i in [1,3,4]: portrait(Vector2(330,450),26,R.Book.PORTRAITS[{1:0,3:1,4:2}[i]])
-			else: icon(27 if i==5 else 26,Vector2(302,422),55)
-			txt(objective(),378,445,17,WHITE)
-			txt(count(i),887,445,16,GOLD,90)
-			meter(378,460,583,7,100.*stats.quests[i]/R.NEED[i],"71cbb5","")
+			panel(573,398,424,93)
+			if i in R.STORY_HUNTS: portrait(Vector2(610,445),25,R.Book.PORTRAITS[R.STORY_HUNTS[i]])
+			else: icon(27 if i==5 else 26,Vector2(585,420),51)
+			txt(objective(),640,427,14,WHITE,350)
+			meter(653,446,322,17,100.*stats.quests[i]/R.NEED[i],"28746b",count(i))
 			var reward="Nagroda     %d PD    ·    %d zł"%[R.REWARD[i],R.COINS[i]]
 			if i==0: reward+="    ·    Zapasy kurierskie"
 			if i==4: reward+="    ·    "+info(27)[0]
-			txt(reward,285,526,17,GOLD,710)
+			txt(reward,564,526,15,GOLD,442)
 		1:
 			var step=stats.echo_job
 			if step:

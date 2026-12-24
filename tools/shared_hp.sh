@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 scenario=${1:---shared-hp}
-[[ "$scenario" == --book || "$scenario" == --shared-hp ]] || exit 2
+[[ "$scenario" == --book || "$scenario" == --shared-hp || "$scenario" == --quest-targets ]] || exit 2
 ./run_server.sh --probe --gallery "$scenario" >logs/shared-server 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
@@ -17,12 +17,19 @@ for client in a b; do
     options=("$scenario")
     if [[ "$scenario" == --book ]]; then
         if [[ "$client" == a ]]; then options+=(--pair); else options=(--watch-book); fi
+    elif [[ "$scenario" == --quest-targets ]]; then
+        if [[ "$client" == a ]]; then options+=(--pair); else options+=(--observer); fi
     fi
     XDG_DATA_HOME="$(mktemp -d)" timeout 40 ./run_client.sh --probe --gallery "${options[@]}" >"logs/shared-$client" 2>&1 &
     clients+=("$!")
 done
 for client in "${clients[@]}"; do wait "$client"; done
 if grep -E 'ERROR|WARNING' logs/shared-{server,a,b}; then exit 1; fi
+if [[ "$scenario" == --quest-targets ]]; then
+    grep 'PASS local highlights' logs/shared-a
+    grep 'PASS observer' logs/shared-b
+    exit 0
+fi
 if [[ "$scenario" == --book ]]; then
     grep 'PASS bestiary' logs/shared-a
     grep 'PASS observer' logs/shared-b

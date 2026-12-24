@@ -157,3 +157,4 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 24.12.2026 • Sprawdzono pełną instalację na Linux Mint 22.2. Usunięto ścieżki domowe z 11 modeli BLEND blokujących bootstrap i dostosowano test check_living do bieżącej obsługi warsztatu.
 24.12.2026 • Ikony i kategorie zadań u NPC, kolor poziomu zagrożenia nad potworami i w panelu celu, wspólne HP z premią 10% podstawy za poziom przewagi. Dodano test dwóch klientów tools/shared_hp.sh.
 24.12.2026 • Bestiariusz odsłania gatunki po pierwszym zwycięstwie i cechy po wytopie echa w torbie. Dodano liczniki, powiadomienia i prywatny zapis odkryć postaci oraz test obserwatora.
+24.12.2026 • Znaczniki i podświetlenie potrzebnych celów do 12 m od postaci. Dziennik pokazuje całą linię fabularną z dynamicznymi numerami wspólnymi dla rozmów i panelu celu. Sprawdzono grę dwóch postaci przy tym samym krzaku mięty.

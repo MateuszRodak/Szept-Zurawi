@@ -53,17 +53,19 @@ func combat():
 	var wolf=other.mobs[0]
 	wolf.p=Vector3(0,0,-20)
 	player.gear[2]=9
+	other.recalc(player)
 	wolf.yaw=0.
 	player.block=true
 	other.hurt(wolf,player,p)
-	check(player.hp==116 and player.sp==90,"directional guard")
+	# Ambush raises the opening hit from 13 to 16. The basic shield absorbs 72%.
+	check(player.reduction==72 and player.hp==115 and player.sp==90,"directional guard")
 	p.facing=0.
 	other.hurt(wolf,player,p)
-	check(player.hp==103,"unprotected back")
+	check(player.hp==102,"unprotected back")
 	player.block=false
 	other.action(7,p,"skill",2,0)
 	other.hurt(wolf,player,p)
-	check(player.hp==103 and player.sp==68,"dodge window")
+	check(player.hp==102 and player.sp==68,"dodge window")
 	player.roll=0
 	player.hp=1
 	other.hurt(wolf,player,p)
@@ -166,6 +168,7 @@ func campaign():
 	r.save_user(7)
 	var again=Realm.new()
 	check(again.add(8,key,"Tester") and again.users[8].bag==u.bag and again.users[8].gear==u.gear and again.users[8].quests==u.quests and again.users[8].qty==u.qty,"save reload")
+	check(again.users[8].chapter==Realm.STORY_END and again.users[8].quests==Realm.NEED,"all story steps retained by ID")
 	DirAccess.remove_absolute(path)
 
 func migration():

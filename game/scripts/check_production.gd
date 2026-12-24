@@ -11,7 +11,8 @@ func _initialize():
 	var realm=preload("res://scripts/realm.gd").new()
 	realm.persistent=false
 	assert(realm.add(1,"frost","Nela"))
-	var i=realm.mobs.size()-1
+	var i=realm.mobs.find_custom(func(m): return m.kind==6)
+	assert(i>=0)
 	realm.users[1].kit[3]=64
 	realm.assists[i][1]=realm.now
 	realm.mobs[i].hp=0

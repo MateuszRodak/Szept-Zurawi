@@ -538,6 +538,9 @@ func echo_power(u,item):
 	var spec=C.EGGS[item]
 	return spec[2] if Book.level(u.bestiary[spec[0]])>=6 else spec[1]
 
+static func echo_target(m):
+	return Hex.region(m.home)==3 and Book.FAMILY[m.kind]==2 and m.kind<C.ECHOES.size()
+
 func defeat(i):
 	var m=mobs[i]
 	var ai=senses[i]
@@ -563,7 +566,7 @@ func defeat(i):
 		var xp=[25,40,65,85,54,55,78,78,76][k]
 		var gold=[0,randi_range(2,6) if randf()<.65 else 0,randi_range(4,9),randi_range(6,10),0,0,0,randi_range(4,9),randi_range(4,9)][k]
 		var participant=users[id]
-		if participant.echo_job==1 and Hex.region(m.home)==3 and Book.FAMILY[k]==2 and k<C.ECHOES.size():
+		if participant.echo_job==1 and echo_target(m):
 			participant.echo_job=C.roll_egg(k)
 			note(id,"Schwytano echo • Wróć do listu Miry za posągiem w zachodnim lesie")
 		participant.sp=minf(100,participant.sp+echo_power(participant,83))
@@ -577,7 +580,7 @@ func defeat(i):
 		if k in C.SKIN and users[id].kit[3] and (skinner==0 or assists[i][id]>assists[i][skinner]): skinner=id
 		var drops=C.roll(k)
 		spawn_loot(id,m.p,drops)
-		if k<3: progress(id,[1,3,4][k])
+		if STORY_HUNTS.get(participant.chapter,-1)==k: progress(id,participant.chapter)
 		participant.species[k]+=1
 		if participant.species[k]==1: events.append([id,"bestiary","Nowy wpis w bestiariuszu • "+NAMES[k]])
 		var counts=users[id].bestiary
