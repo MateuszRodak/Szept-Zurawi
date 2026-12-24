@@ -6,11 +6,12 @@ func _initialize():
 	var u=realm.users[77]
 	u.gold=10
 	u.chapter=3
+	u.offer=[14,11,12]
 	realm.give(u,19)
-	realm.forge(77,0)
+	realm.forge(77,"craft",14,u.revision)
 	assert(19 in u.bag and u.gold==10)
 	realm.give(u,20)
-	realm.forge(77,0)
+	realm.forge(77,"craft",14,u.revision)
 	assert(14 in u.bag and 19 not in u.bag and 20 not in u.bag and u.gold==7)
 	var body=preload("res://scripts/motor.gd").new()
 	realm.action(77,body,"pathway",2,0)

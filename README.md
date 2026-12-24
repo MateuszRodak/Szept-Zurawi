@@ -4,7 +4,7 @@ Polska gra RPG 3D o kurierach Doliny Mgieł. Klient i lokalny serwer ENet korzys
 
 ## Pierwsze uruchomienie
 
-Wymagany Linux x86-64, Bash i Python 3.9+. Do gry potrzebna jest sesja graficzna z OpenGL. Środowisko odniesienia to Kubuntu 24.04. Repozytorium jest publiczne, pobranie nie wymaga logowania.
+Wymagany Linux x86-64, Bash i Python 3.9+. Do gry potrzebna jest sesja graficzna z OpenGL. Środowisko odniesienia to Kubuntu 24.04. Na Linux Mint 22.2 sprawdzono tryb `--full`, edytor i grę z lokalnym serwerem. Repozytorium jest publiczne, pobranie nie wymaga logowania.
 
 ```bash
 git clone https://github.com/MateuszRodak/Szept-Zurawi.git
@@ -30,6 +30,8 @@ cd Szept-Zurawi
 Wybór wersji przebiega od jawnej ścieżki przez dotychczasowe dowiązanie i lokalną kopię po programy godot, godot4 i blender z PATH. Wymagane są Godot 4.8 stable oraz w pełnym trybie Blender 4.5.18. Niezgodne programy systemowe pozostają bez zmian. Do wskazania własnych binariów użyj pełnych ścieżek, np. `SZEPT_GODOT="$HOME/bin/godot" ./bootstrap.sh --dev`. Analogicznie działa SZEPT_BLENDER. Błędne jawne wskazanie przerywa operację. Po aktualizacji systemowej ponownie uruchom diagnostykę i bootstrap w wybranym trybie.
 
 Jeśli brakuje zgodnego programu, instalator sprawdza archiwum w .local/, a w razie jego braku pobiera je i sprawdza SHA-256. Do pracy offline skopiuj w razie potrzeby Godot_v4.8-stable_linux.x86_64.zip i blender-4.5.18-linux-x64.tar.xz do .local/. Programy oraz dowiązania pozostają poza Git. Nie kopiuj dowiązań systemowych z innego komputera. Przy problemach z uruchomieniem sprawdź biblioteki zaufanego programu przez ldd. Nie uruchamiaj gry jako root.
+
+Jeśli weryfikacja zatrzyma się na `Check assets`, sprawdź wymienione pliki według [zasad przenośności eksportu](docs/ASSET_PIPELINE.md#przenośność-eksportu). Po poprawkach możesz dokończyć instalację przez `./bootstrap.sh --offline --full`, jeśli oba narzędzia są już lokalnie.
 
 ## Uruchamianie i eksport
 

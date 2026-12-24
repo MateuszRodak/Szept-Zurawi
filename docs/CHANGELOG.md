@@ -154,3 +154,4 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 20.12.2026 • Południowe wyrobiska, gobliny pod nadzorem nieumarłych i hutniczy odzysk żelaza z odłamków metalu.
 20.12.2026 • Górnicy i Odprysk, drugi Sztygar, rozjazd do rud żelaza i kuźni goblinów, przebudowa pomostu.
 20.12.2026 • Ogień, obudowy chodników i pomosty w hucie. Poprawione położenie domu Ruty, brzóz oraz oświetlenie przy straganach.
+24.12.2026 • Sprawdzono pełną instalację na Linux Mint 22.2. Usunięto ścieżki domowe z 11 modeli BLEND blokujących bootstrap i dostosowano test check_living do bieżącej obsługi warsztatu.

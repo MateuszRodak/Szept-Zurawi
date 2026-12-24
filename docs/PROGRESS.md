@@ -1,4 +1,6 @@
-# Stan przekazania • 20.12.2026
+# Stan przekazania • 24.12.2026
+
+Linux Mint 22.2 • pełne środowisko lokalne z Godot 4.8 stable i Blenderem 4.5.18 LTS. PASS bootstrap.sh --offline --full, import, otwarcie 11 oczyszczonych BLEND, check_living.gd, edytor, play.sh na pustych danych i tools/reaction.sh (interakcja i --foundry). Obejrzano hutę. Serwer po zamknięciu klienta zwolnił port 31875. Zapisy pozostają oddzielne.
 
 Gra ma pięć połączonych regionów, lokalny multiplayer, rozwój postaci i profesji, warsztat, magazyn, bestiariusz, Żurawity i jaja echa. Ostatnia zmiana świata (e5f8880) przeniosła pomnik i księgę do zachodniego lasu ruin. Historię wcześniejszych etapów zawierają CHANGELOG.md i Git.
 
