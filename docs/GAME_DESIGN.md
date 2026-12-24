@@ -42,6 +42,10 @@ Witosz mieszka pod wieżą magów w zimowej krainie. W zadaniu „Serce ze śnie
 
 Przez 2 sekundy przygotowania Zapału bojowego stój w miejscu. Ruch, skok, unik, atak i otrzymanie obrażeń przerywają przygotowanie. Możesz obracać kamerę. Naturalne odzyskanie 10% maksymalnych HP kosztuje 1 punkt najedzenia.
 
+### Odkrywanie bestiariusza
+
+Na początku każda postać widzi 0/9 typów i 0/18 cech. Pierwsze zwycięstwo zaliczone przez serwer odsłania dany gatunek. Uczestnicy walki zachowują indywidualne zaliczenie według zasad nagród. Samo przebywanie w pobliżu nie daje odkrycia. Wspólne mistrzostwo rodziny nie odsłania pozostałych gatunków. Na liście stylów ukryte są także portrety nieznanych przeciwników.
+
 W bestiariuszu ataki stworzeń są nadal odkrywane przez poziomy mistrzostwa. Umiejętności stylów mają po 1% szansy na odkrycie za pokonanie wroga, który wykorzystał daną zdolność. Najpóźniej przy 175. takim zwycięstwie poznasz ją na stałe.
 
 ### Ekwipunek i jaja echa
@@ -49,6 +53,8 @@ W bestiariuszu ataki stworzeń są nadal odkrywane przez poziomy mistrzostwa. Um
 W ekwipunku (I) wybierz ikonę kategorii. Pierwsza pokazuje całą torbę. Przewijaj kółkiem lub suwakiem. Licznik uwzględnia wszystkie zajęte miejsca. Narzędzia profesji pozostają w swoim zestawie.
 
 Dwa uchwyty przy pasie mieszczą różne jaja echa. Dwuklik zakłada lub zdejmuje jajo. Przeciągnij nowe jajo na wybrany uchwyt, aby je wymienić. Zmiana pasa nie zwalnia uchwytów.
+
+Aby poznać efekt, w torbie kliknij jajo prawym przyciskiem myszy i wybierz „Wytop”. Serwer sprawdza jajo, miejsce w torbie i aktualność operacji. Po udanym zapisie odsłania jeden efekt i pozostawia jajo w torbie. Każdy z dziewięciu gatunków ma osobną cechę warunkową i bonus pasywny. Zdobycie lub założenie jaja nie odkrywa efektu. Starsze jaja 79–87 mają własne działanie i nie podlegają wytopowi.
 
 Jaja różnych gatunków uruchamiają efekty sytuacyjne. Pełny katalog i bieżące wartości sprawdzaj w catalog.gd. Ukryta księga Miry w ruinach wprowadza w tę mechanikę.
 
@@ -70,7 +76,7 @@ Serwer dodaje do maksymalnego HP potwora 10% bazowego HP za każdy poziom przewa
 
 Przed walką zdrowy potwór skaluje się do najbliższego żywego gracza w promieniu 19 m. Pierwsze obranie celu przez potwora lub pierwsze trafienie gracza ustala jedną pulę HP na serwerze. Zmiana celu, awans i dołączenie innych graczy nie zmieniają jej do pełnej regeneracji poza walką lub odrodzenia. Kolor poziomu zależy od obserwatora. Przy przewadze 1–2 poziomów jest żółty, 3–4 pomarańczowy, od 5 czerwony. Równy lub niższy poziom zachowuje zwykły kolor.
 
-Obok umiejętności aktywnych bestiariusz pokazuje cechę warunkową i stały bonus. Potwór korzysta z obu. Nowe jajo dziedziczy jeden efekt z równą szansą przy powstaniu, także w zadaniu Miry. Na pasie można łączyć oba warianty jednego gatunku. Zachować kolejność gatunków w katalogu ze względu na zapis ID 88–105. Starsze jaja 79–87 zachowują własne efekty i skalowanie przy mistrzostwie 6.
+Obok umiejętności aktywnych bestiariusz pokazuje odkryte efekty jaj. Potwór korzysta z obu. Nowe jajo dziedziczy jeden efekt z równą szansą przy powstaniu, także w zadaniu Miry. Na pasie można łączyć oba warianty jednego gatunku. Zachować kolejność gatunków w katalogu ze względu na zapis ID 88–105. Starsze jaja 79–87 zachowują własne efekty i skalowanie przy mistrzostwie 6.
 
 | Stworzenie | Cecha | Stały bonus |
 |---|---|---|

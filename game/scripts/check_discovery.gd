@@ -14,7 +14,7 @@ func _initialize():
 	file.close()
 	assert(server.add(1,key,"Mewa"))
 	var u=server.users[1]
-	assert(u.species==[137,4,0,0,0,0] and u.bestiary==[137,4,10,0,0])
+	assert(u.species==[137,4,0,0,0,0,0,0,0] and u.bestiary==[137,4,10,0,0,0,0,0,0])
 	var original=u.bag.duplicate()
 	for index in 4:
 		var result=server.discover(u,R.C.DROPS[0].keys(),"mob:0",Vector3(0,0,-25))
@@ -37,7 +37,7 @@ func _initialize():
 	server.assists[13][1]=server.now
 	m.hp=0
 	server.defeat(13)
-	assert(u.species[4]==1 and u.species[0]==137 and u.bestiary==[137,4,10,1,0])
+	assert(u.species[4]==1 and u.species[0]==137 and u.bestiary==[137,4,10,1,0,0,0,0,0])
 	assert(server.users[2].knowledge.is_empty() and u.knowledge.size()==5)
 	assert(u.knowledge["20"].size()+u.knowledge["21"].size()==3)
 	server.persistent=true

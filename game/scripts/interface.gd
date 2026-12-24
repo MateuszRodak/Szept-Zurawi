@@ -205,8 +205,9 @@ func sound(key,pitch=1.):
 	player.finished.connect(player.queue_free)
 	player.play()
 
-func notify(msg,discovery=[],cue=""):
-	messages.append([msg,4.,discovery])
+func notify(msg,discovery=[],cue="",priority=false):
+	if priority: messages.push_front([msg,4.,discovery])
+	else: messages.append([msg,4.,discovery])
 
 	sound(cue if cue else ("reward" if "+" in msg else "bell"))
 
@@ -470,22 +471,7 @@ func show_page(next):
 		"storage":
 			storage=preload("res://scripts/storage.gd").new()
 			storage.open(self)
-		"bestiary":
-			if family==3:
-				button("Srebrnogrzywy" if miner_page else "Niedźwiedź śnieżny",697,565,304,toggle_miner)
-			if family==2:
-				button(R.NAMES[UNDEAD_VARIANTS[(undead_index+1)%UNDEAD_VARIANTS.size()]],697,565,304,toggle_miner)
-			var styles=family>=R.Book.STYLE_START
-			button("Stworzenia",278,168,113,select_family.bind(0),not styles,38).add_theme_font_size_override("font_size",14)
-			button("Style walki",393,168,113,select_family.bind(R.Book.STYLE_START),styles,38).add_theme_font_size_override("font_size",14)
-			var first=R.Book.STYLE_START if styles else 0
-			for i in range(first,R.Book.NAMES.size() if styles else R.Book.STYLE_START):
-				var pick=button(R.Book.NAMES[i],280,212+60*(i-first),225,select_family.bind(i),family==i,56)
-				pick.icon=load("res://assets/faces/"+R.Book.PORTRAITS[i]+".png")
-				pick.expand_icon=true
-				pick.add_theme_constant_override("icon_max_width",62)
-				pick.add_theme_font_size_override("font_size",17)
-			button("Wróć",393 if family in [2,3] else 535,565,210,show_page.bind("hud"))
+		"bestiary": book_controls()
 		"skills":
 			var row=0
 			for op in C.ACTIVE_GROUPS:
@@ -814,6 +800,7 @@ func guide():
 
 func _process(dt):
 	if tree_link: tree_link.visible=has_tracked_recipe()
+	if mode=="bestiary" and book_snapshot!=[stats.species,stats.bestiary]: show_page("bestiary")
 	if mode=="bag" and bag_snapshot!=stats.bag:
 		drag=-1
 		rebuild_bag()
@@ -845,7 +832,8 @@ func _process(dt):
 		mannequin.goal[12]=mannequin.goal[14][2]
 	chat_time-=dt
 	for j in mini(3,messages.size()): messages[j][1]-=dt
-	while messages and messages[0][1]<=0: messages.pop_front()
+	for j in range(mini(3,messages.size())-1,-1,-1):
+		if messages[j][1]<=0: messages.remove_at(j)
 	fade=maxf(0,fade-dt)
 	modulate.a=1.-fade*3.
 	queue_redraw()
@@ -1287,9 +1275,20 @@ func weapon_card(k,x,y,rank=0,quality=null):
 	txt(info(k)[5]+"   ·   "+info(k)[6]+"   ·   Sprzedaż %d zł"%C.price(k),x+13,y+301,13,GOLD)
 
 var sale_buttons=[]
-func ask_sale(row,discard=false):
+var smelting=false
+func discard_instead():
+	var row=confirm
+	finish_sale(false)
+	ask_sale(row,true)
+
+func ask_sale(row,discard=false,smelt=false):
 	confirm=row
-	sale_buttons=[button("Wyrzuć" if discard else "Sprzedaj",419,393,210,finish_sale.bind(true),true),button("Anuluj",650,393,210,finish_sale.bind(false))]
+	smelting=smelt
+	var action="Wytop" if smelt else "Wyrzuć" if discard else "Sprzedaj"
+	sale_buttons=[button(action,306 if smelt else 419,393,210,finish_sale.bind(true),true),
+		button("Anuluj",535 if smelt else 650,393,210,finish_sale.bind(false))]
+	if smelt:
+		sale_buttons.append(button("Wyrzuć…",764,393,210,discard_instead))
 	sale_buttons[0].tooltip_text="Enter"
 	sale_buttons[1].tooltip_text="Esc"
 	for child in get_children():
@@ -1305,7 +1304,9 @@ func finish_sale(accept):
 	sale_buttons.clear()
 	for child in get_children():
 		if child is Button: child.disabled=false
-	if accept and mode=="bag":
+	if accept and smelting:
+		root.send("smelt_egg",(row[0]<<6)|row[2],row[3])
+	elif accept and mode=="bag":
 		root.send("discard",(row[0]<<14)|(row[1]<<6)|row[2],row[3])
 	elif accept: root.send("sell",row[2],row[0])
 
@@ -1322,10 +1323,10 @@ func market_panel():
 		panel(290,y,700,54,Color("214453") if focus else Color("102330"))
 		icon(k,Vector2(301,y+3),48)
 		var rank=stats.ranks[row[2]] if mode=="sale" else 0
-		txt(C.title(k,rank)+C.quantity(row[1]),368,y+22,16,color(k))
+		txt(C.visible_title(stats.imprints,k,rank)+C.quantity(row[1]),368,y+22,16,color(k))
 		var q=market_quality(row)
 		if k in C.WEAPONS: txt("Jakość "+grade(q),584,y+22,13,quality_color(q))
-		txt(C.TIER[info(k)[3]]+"   •   "+(C.gem_text(k,stats.charges[row[2]]) if mode=="sale" and k in C.ORBS else C.detail(k,rank,q if q!=null else 0)),368,y+43,13,DIM)
+		txt(C.TIER[info(k)[3]]+"   •   "+(C.gem_text(k,stats.charges[row[2]]) if mode=="sale" and k in C.ORBS else "Nieznany efekt • wytop jajo w torbie" if C.sealed(stats.imprints,k) else C.detail(k,rank,q if q!=null else 0)),368,y+43,13,DIM)
 		if mode=="loot":
 			txt("Pozostało %d s"%ceili(row[3]-stats.now),739,y+32,13,DIM)
 			txt("Podnieś",896,y+32,16,GOLD)
@@ -1345,7 +1346,7 @@ func market_panel():
 		draw_rect(Rect2(255,157,770,403),Color("04101bea"))
 		var k=confirm[0]
 		icon(k,Vector2(590,210),100)
-		txt("Sprzedać "+C.title(k,stats.ranks[confirm[2]])+" za %d zł?"%C.price(k),245,350,21,color(k),790)
+		txt("Sprzedać "+C.visible_title(stats.imprints,k,stats.ranks[confirm[2]])+" za %d zł?"%C.price(k),245,350,21,color(k),790)
 
 
 static func level_color(gap,standard):
@@ -1416,7 +1417,7 @@ func hud():
 			var row=list[0]
 			panel(424,497,432,77)
 			icon(row[1],Vector2(435,505),57)
-			txt(C.named(row[1],row[2])+("   + %d poz."%(list.size()-1) if list.size()>1 else ""),505,525,16,color(row[1]))
+			txt(C.visible_title(stats.imprints,row[1])+C.quantity(row[2])+("   + %d poz."%(list.size()-1) if list.size()>1 else ""),505,525,16,color(row[1]))
 			txt(hint_once("loot",shortcut("loot")+"  ·  Obejrzyj zawartość sakiewki"),505,554,14,WHITE)
 		else:
 			var tip=guide()
@@ -1601,11 +1602,15 @@ func inventory():
 	if confirm:
 		draw_rect(Rect2(255,215,770,250),Color("04101bfa"))
 		icon(confirm[0],Vector2(606,237),68)
-		txt("Wyrzucić „"+confirm[4]+"”?",255,338,19,WHITE,770)
-		txt("Przedmiot zniknie bezpowrotnie.",255,368,15,Color("ff9880"),770)
+		if smelting:
+			txt("Wytopić echo z jaja?",255,338,19,WHITE,770)
+			txt("Poznasz jedną cechę. Jajo pozostanie w torbie.",255,368,15,GOLD,770)
+		else:
+			txt("Wyrzucić „"+confirm[4]+"”?",255,338,19,WHITE,770)
+			txt("Przedmiot zniknie bezpowrotnie.",255,368,15,Color("ff9880"),770)
 		return
 	if mode=="bag" and i>=0 and i<stats.bag.size() and C.discardable(all[i]):
-		txt("PPM • wyrzuć",820,553,14,DIM,240)
+		txt("PPM • wytop lub wyrzuć" if C.sealed(stats.imprints,all[i]) else "PPM • wyrzuć",820,553,14,DIM,240)
 	if shield_locked(i):
 		txt("Tarcza zablokowana • broń dwuręczna",244,450,13,DIM,310)
 	if drag>=all.size(): drag=-1
@@ -1712,10 +1717,10 @@ func _input(e):
 		if i>=0 and i<stats.bag.size() and C.discardable(stats.bag[i]):
 			drag=-1
 			var k=stats.bag[i]
-			var title=C.title(k,stats.ranks[i])+C.quantity(stats.qty[i])
+			var title=C.visible_title(stats.imprints,k,stats.ranks[i])+C.quantity(stats.qty[i])
 			if k in C.ORBS: title+=" • poz. %d"%C.gem_level(stats.charges[i])
 			if k in C.WEAPONS: title+=" • jakość %+d%%"%stats.quality[i]
-			ask_sale([k,stats.qty[i],i,stats.smith_seq,title],true)
+			ask_sale([k,stats.qty[i],i,stats.smith_seq,title],true,C.sealed(stats.imprints,k))
 			get_viewport().set_input_as_handled()
 			return
 	if mode=="bag" and not confirm and e is InputEventMouseButton and e.button_index==1:
@@ -2930,34 +2935,66 @@ func draw_skills():
 			food_card(k,439,190)
 		index+=1
 
-var family=0
-var undead_index=0
-const UNDEAD_VARIANTS=[2,3,7,8]
-var miner_page=false
-func toggle_miner():
-	if family==2: undead_index=(undead_index+1)%UNDEAD_VARIANTS.size()
-	else: miner_page=not miner_page
+var book_index=0
+var book_styles=false
+var book_snapshot=[]
+
+func select_entry(index,styles=false):
+	book_index=index
+	book_styles=styles
 	show_page("bestiary")
 
-func select_family(index):
-	undead_index=0
-	miner_page=false
-	family=index
-	show_page("bestiary")
+# A shared mastery rank must never reveal an unseen variant or its portrait.
+func entry_species(index,styles):
+	if not styles: return index if stats.species[index]>0 else -1
+	if stats.bestiary[index]<=0: return -1
+	var kind=R.Book.STYLE.find_key(index)
+	if index==8 and not stats.species[kind] and stats.species[1]: return 1
+	return kind if stats.species[kind]>0 else -1
+
+func book_controls():
+	book_snapshot=[stats.species,stats.bestiary].duplicate(true)
+	button("Stworzenia",278,168,113,select_entry.bind(0),not book_styles,38).add_theme_font_size_override("font_size",14)
+	button("Style walki",393,168,113,select_entry.bind(R.Book.STYLE_START,true),book_styles,38).add_theme_font_size_override("font_size",14)
+	var first=R.Book.STYLE_START if book_styles else 0
+	var end=R.Book.NAMES.size() if book_styles else R.FOES.size()
+	for i in range(first,end):
+		var kind=entry_species(i,book_styles)
+		var title="???" if kind<0 else R.Book.NAMES[i] if book_styles else R.NAMES[kind]
+		var pick=button(title,278,212+39*(i-first),228,select_entry.bind(i,book_styles),book_index==i,36)
+		pick.icon=LOCKED if kind<0 else load("res://assets/faces/"+R.FOES[kind]+".png")
+		pick.expand_icon=true
+		pick.add_theme_constant_override("icon_max_width",21 if kind<0 else 31)
+		pick.add_theme_font_size_override("font_size",13 if title.length()>21 else 15)
+	button("Wróć",535,574,210,show_page.bind("hud"))
 
 func draw_bestiary():
+	var found=stats.species.filter(func(count): return count>0).size()
+	var traits=0
+	for bit in C.TRAITS.size()*2:
+		if stats.imprints & (1<<bit): traits+=1
+	txt("Typy  %d / %d"%[found,R.FOES.size()],277,132,16,GOLD,180)
+	txt("Cechy  %d / %d"%[traits,C.TRAITS.size()*2],823,132,16,GOLD,180)
+	var kind=entry_species(book_index,book_styles)
+	if kind<0:
+		panel(524,183,473,377,Color("102732"))
+		draw_texture_rect(LOCKED,Rect2(736,267,48,48),false,GOLD)
+		txt("???",524,365,31,GOLD,473,true)
+		txt("Pokonaj przeciwnika o tym stylu walki." if book_styles else "Pokonaj stworzenie tego typu, by odkryć wpis.",524,409,15,DIM,473)
+		return
+	var family=book_index if book_styles else R.Book.FAMILY[kind]
 	var kills=stats.bestiary[family]
 	var rank=R.Book.level(kills)
 	var current=R.Book.threshold(rank)
 	var next=R.Book.threshold(rank+1)
 	var capped=rank==R.Book.CAP
 	panel(524,183,473,151,Color("122c36"))
-	var kind=(6 if family==3 else 3) if miner_page and family in [2,3] else R.Book.FAMILY.find(family)
-	if family==2: kind=UNDEAD_VARIANTS[undead_index]
-	if family>=R.Book.STYLE_START: kind=R.Book.STYLE.find_key(family)
 	portrait(Vector2(598,257),54,R.FOES[kind])
 	if family==8:
-		txt("Goblin górnik   •   Sztygar Pustej Zmiany",528,327,13,WHITE,463)
+		var names=[]
+		if kills>stats.species[3] and stats.species[1]: names.append("Goblin górnik")
+		if stats.species[3]: names.append(R.NAMES[3])
+		txt("   •   ".join(names),528,327,13,WHITE,463)
 	else: txt("%s   ·   Poz. %d   ·   %d HP   ·   Pokonano %d"%[R.NAMES[kind],R.LEVEL[kind],R.monster_hp(kind),stats.species[kind]],528,327,13,WHITE,463)
 	txt(R.Book.SPECIALTY[family],678,218,20,GOLD,-1,true)
 	txt("Poziom %d    •    Zwycięstwa %d"%[rank,kills],678,245,16,WHITE)
@@ -2987,7 +3024,11 @@ func draw_bestiary():
 	for row in 2:
 		var y=338+row*43
 		panel(524,y,473,41,Color("282c37") if not row else Color("153b3a"))
-		txt("Cechy" if not row else "Bonusy pasywne",535,y+16,13,GOLD)
+		txt("Cecha" if not row else "Bonus pasywny",535,y+16,13,GOLD)
+		if not C.imprint_known(stats.imprints,C.imprint(kind,row==1)):
+			txt("???",722,y+16,14,WHITE)
+			txt("Wytop jajo z tym efektem w torbie.",535,y+34,13,DIM)
+			continue
 		txt(C.TRAITS[kind][0] if not row else C.INNATE[kind][0],722,y+16,14,WHITE)
 		txt(C.TRAITS[kind][1] if not row else C.passive_text(kind),535,y+34,13,DIM)
 	txt("Umiejętności aktywne",528,440,14,GOLD)
@@ -3016,6 +3057,8 @@ func draw_bestiary():
 		txt(R.Book.NAMES[key],857,y+24,14,accent)
 
 func echo_progress(egg):
+	if C.sealed(stats.imprints,egg):
+		return "Przenieś do torby, aby wytopić echo" if egg in stats.eggs else "PPM • wytop echo"
 	if egg>=C.FIRST_IMPRINT:
 		return "Aktywne na pasie" if egg in stats.eggs else "Załóż na pas, by aktywować"
 	var spec=C.EGGS[egg]
@@ -3499,10 +3542,10 @@ func inventory_card(k,i,p):
 	var y=pos.y
 	panel(x,y,455,165+21*changes.size(),Color("051220fc"))
 	icon(k,Vector2(x+9,y+8),52)
-	txt(C.title(k,rank),x+68,y+26,14 if k in C.EGGS else 18,color(k),-1,true)
+	txt(C.visible_title(stats.imprints,k,rank),x+68,y+26,14 if k in C.EGGS else 18,color(k),-1,true)
 	var kind="Narzędzie" if dest==-4 else ("Bonus pasywny" if C.EGGS[k][1] else "Cecha") if k in C.EGGS and k>=C.FIRST_IMPRINT else C.ECHO_TRAITS[k][0] if k in C.EGGS else "Żurawit" if k in C.ORBS else "Pieczęć" if k==C.SEAL else C.SLOTS[dest] if dest>=0 else ("Żywność" if k in C.FOOD else ("Opatrunek" if k==17 else ("Zadanie" if dest==-3 else "Materiał")))
 	txt(C.TIER[info(k)[3]]+"  •  Poz. %d  •  "%info(k)[2]+kind,x+68,y+49,14,DIM)
-	txt(C.gem_text(k,stats.charges[i] if i<stats.bag.size() else stats.orb_xp) if k in C.ORBS else C.detail(k,rank),x+13,y+79,13 if k in C.EGGS else 14)
+	txt(C.gem_text(k,stats.charges[i] if i<stats.bag.size() else stats.orb_xp) if k in C.ORBS else "Nieznany efekt • wytop jajo w torbie" if C.sealed(stats.imprints,k) else C.detail(k,rank),x+13,y+79,13 if k in C.EGGS else 14)
 	txt("Źródło • "+(sources_for(k) if C.material(k) else info(k)[6]),x+13,y+101,13,DIM)
 	txt("Sprzedaż  %d zł"%C.price(k) if C.price(k) else "Nie na sprzedaż",x+13,y+123,13,GOLD)
 	if k in C.EGGS:

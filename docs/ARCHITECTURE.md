@@ -28,4 +28,6 @@ regions.gd przygotowuje sąsiedztwo lokalnie. Odłączone fragmenty pozostają w
 
 ## Testy zależne od zmiany
 
+Bestiariusz korzysta z osobnych liczników zwycięstw `species` i mistrzostwa `bestiary`. W zapisie v5 pole `imprints` zawiera maskę efektów jaj, jeden bit na ID od `C.FIRST_IMPRINT`. W starszych zapisach brak maski oznacza brak potwierdzonego wytopu. Serwer przywraca brakujące liczniki tylko z jednoznacznych danych i wysyła odkrycia prywatnie. Uruchom `check_bestiary.gd` dla migracji i odmowy zapisu oraz `tools/shared_hp.sh --book` dla dwóch klientów, w tym obserwatora.
+
 Po imporcie uruchamiaj wybraną próbę z katalogu głównego, np. `.local/godot --headless --path game -s res://scripts/check_regions.gd`. Sprawdź PASS, błędy i logi. Dla sterowania sprawdź check_focus.gd i tools/focus.sh. Dla widoków użyj odpowiedniej próby tools/reaction.sh (np. --votive dla pomnika) i obejrzyj kadr. Testy graficzne wymagają sesji graficznej. Przy zmianach zapisu użyj osobnego XDG_DATA_HOME dla wszystkich procesów testu. Sprawdź ponowne wczytanie, odmowę niedozwolonej operacji i brak duplikacji. Nie testuj na prywatnych zapisach.

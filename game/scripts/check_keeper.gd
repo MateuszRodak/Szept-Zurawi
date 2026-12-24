@@ -20,7 +20,8 @@ func _initialize():
 	assert(not R.Threat.known(u,8,21) and R.Threat.known(u,8,20))
 	u.style_lore.trip=174
 	u.bestiary[7]=1800
-	var mob=server.mobs.size()-1
+	var mob=server.mobs.find_custom(func(m): return m.kind==8)
+	assert(mob>=0)
 	server.assists[mob][1]=server.now
 	server.defeat(mob)
 	assert(u.style_lore.trip==174)

@@ -281,8 +281,13 @@ func join(id):
 		test.offer=[11,8,14]
 		realm.discover(test,[55],"bench",Realm.T.BENCH)
 		realm.discover(test,[42],"job:0",Vector3(-49,0,-18))
+	elif testing and "--book" in args and slot>0:
+		body.position=realm.mobs[0].home+Vector3.RIGHT*10
 	elif testing and "--book" in args:
-		realm.users[id].bestiary=[137,0,500,0,0]
+		body.position=realm.mobs[0].home+Vector3.BACK*1.8
+		realm.mobs[0].hp=1
+		realm.senses[0].timer=30.
+		realm.give(realm.users[id],Realm.C.imprint(0,false))
 	elif testing and "--danger" in args:
 		if "--blind" not in args: realm.users[id].bestiary[trial]=201
 		if "--strong" in args: realm.mobs[5*trial].serial=3
@@ -508,7 +513,7 @@ func _physics_process(delta):
 			for id in actors:
 				var data=realm.users[id].duplicate()
 				var personal=realm.resource_state(id)
-				for field in ["toll","echo_job","eggs","records","seal_quest","style_lore","orb_xp","orb_open","orb","passive","support","special","delivery","trained","pathway","dispatch","look","charges","species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","skills","kit","orders","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
+				for field in ["imprints","toll","echo_job","eggs","records","seal_quest","style_lore","orb_xp","orb_open","orb","passive","support","special","delivery","trained","pathway","dispatch","look","charges","species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","skills","kit","orders","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
 					personal[field]=data[field]
 					data.erase(field)
 				if private_cache.get(id)!=personal:
@@ -653,6 +658,9 @@ func receive(msg):
 
 @rpc("authority","reliable")
 func report(event):
+	if event.size()==3 and event[1]=="bestiary":
+		hud.notify(event[2],[],"",true)
+		return
 	if event.size()==3 and event[1]=="toll":
 		hud.notify(event[2],[],"return")
 		return
@@ -1229,7 +1237,7 @@ func gallery():
 		view.pitch=.08
 		await get_tree().create_timer(1.45).timeout
 		await photo("court")
-		hud.select_family(7)
+		hud.select_entry(7,true)
 		await photo("court_style")
 		print("PASS castle")
 		get_tree().quit()
@@ -1239,7 +1247,7 @@ func gallery():
 		view.yaw=0.
 		await get_tree().create_timer(.58).timeout
 		await photo("pike" if "--pike" in args else "dark")
-		hud.select_family(6)
+		hud.select_entry(6,true)
 		await photo("styles")
 		print("PASS wardens")
 		get_tree().quit()
@@ -1278,8 +1286,7 @@ func gallery():
 		view.pitch=-.22
 		while hud.hero.x>0: await get_tree().process_frame
 		await photo("frost_bear")
-		hud.select_family(3)
-		hud.toggle_miner()
+		hud.select_entry(6)
 		await photo("snow_record")
 		print("PASS workshop tree, batch, storage, winter")
 		get_tree().quit()
@@ -1399,7 +1406,7 @@ func gallery():
 		assert(beasts[14].get_meta("area").visible)
 		view.yaw=atan2(hud.hero.x-hud.mobs[14].p.x,hud.hero.z-hud.mobs[14].p.z)
 		await photo("winter_enemy")
-		hud.select_family(4)
+		hud.select_entry(5)
 		await photo("winter_book")
 		hud.show_page("map")
 		await photo("winter_map")
@@ -1425,8 +1432,7 @@ func gallery():
 		assert(not hud.mobs[12].zone.is_empty())
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../logs/mine_wind.png"))
-		hud.select_family(2)
-		hud.toggle_miner()
+		hud.select_entry(3)
 		await photo("mine_book")
 		print("PASS mine client")
 		get_tree().quit()
@@ -1598,7 +1604,7 @@ func gallery():
 		send("gather",1013)
 		await get_tree().create_timer(4.5).timeout
 		assert(hud.count_item(22)>0 and hud.stats.remains.is_empty())
-		hud.select_family(3)
+		hud.select_entry(4)
 		await photo("bear_book")
 		hud.set_tracking(8,[])
 		hud.show_page("map")
@@ -1632,7 +1638,7 @@ func gallery():
 		if "--entrance" in args:
 			hud.trigger("bestiary")
 			await photo("book_locked")
-			hud.select_family(1)
+			hud.select_entry(1)
 			await photo("book_progress")
 			hud.open_trade(0)
 			await photo("herbal_progress")
@@ -1641,14 +1647,49 @@ func gallery():
 		print("PASS mine view and panels")
 		get_tree().quit()
 		return
-	if "--book" in args:
+	if testing and "--watch-book" in args:
+		enter.rpc_id(1,str(multiplayer.get_unique_id()),"Świadek")
+		while visuals.size()<2: await get_tree().process_frame
+		while visuals.size()==2: await get_tree().process_frame
+		assert(hud.mobs[0].hp==0 and hud.stats.species[0]==0 and hud.stats.imprints==0)
+		assert(hud.messages.is_empty())
+		print("PASS observer has no discoveries")
+		get_tree().quit()
+		return
+	if testing and "--book" in args:
 		hud.play()
+		if "--pair" in args:
+			while visuals.size()<2: await get_tree().process_frame
 		await get_tree().create_timer(1.6).timeout
+		view.yaw=0.
 		hud.trigger("bestiary")
+		assert(hud.stats.species.count(0)==Realm.FOES.size() and not hud.stats.imprints)
+		assert(hud.get_children().filter(func(node): return node is Button and node.text=="???").size()==Realm.FOES.size())
 		await photo("bestiary")
-		assert(hud.stats.bestiary==[137,0,500,0,0])
-		hud.select_family(2)
+		hud.select_entry(Realm.Book.STYLE_START,true)
+		await photo("book_styles")
+		hud.show_page("hud")
+		await get_tree().create_timer(.25).timeout
+		send("skill")
+		await get_tree().create_timer(.8).timeout
+		assert(hud.stats.species[0]==1 and not hud.stats.imprints)
+		hud.select_entry(0)
 		await photo("known")
+		hud.show_page("bag")
+		var egg=Realm.C.imprint(0,false)
+		var click=InputEventMouseButton.new()
+		click.button_index=MOUSE_BUTTON_RIGHT
+		click.pressed=true
+		click.position=hud.slot(hud.stats.bag.find(egg))+Vector2(25,25)
+		hud._input(click)
+		assert(hud.smelting)
+		await photo("book_smelt")
+		await pointer_press(hud.sale_buttons[0])
+		await get_tree().create_timer(.4).timeout
+		assert(hud.stats.imprints==1 and egg in hud.stats.bag)
+		assert(hud.messages.any(func(msg): return msg[0].begins_with("Nowa cecha")))
+		hud.select_entry(0)
+		await photo("book_trait")
 		print("PASS bestiary")
 		get_tree().quit()
 		return
@@ -1700,7 +1741,7 @@ func gallery():
 		await photo("casting")
 		await get_tree().create_timer(1.7).timeout
 		assert(hud.stats.fervor>28 and hud.stats.cd[1]>71)
-		hud.select_family(3)
+		hud.select_entry(4)
 		await photo("bear_split")
 		print("PASS special selection, buff and bear page")
 		get_tree().quit()

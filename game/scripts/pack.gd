@@ -2,7 +2,7 @@ extends RefCounted
 const C=preload("res://scripts/catalog.gd")
 const Forge=preload("res://scripts/forge.gd")
 const Book=preload("res://scripts/bestiary.gd")
-const SAVE_FIELDS=["toll","echo_job","records","eggs","support","support_ready","seal_quest","style_lore","charges","orb_xp","passive","orb_open","orb","special","special_ready","fervor_end","species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","orders","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
+const SAVE_FIELDS=["imprints","toll","echo_job","records","eggs","support","support_ready","seal_quest","style_lore","charges","orb_xp","passive","orb_open","orb","special","special_ready","fervor_end","species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","orders","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
 var users={}
 var events=[]
 var persistent=true
@@ -32,6 +32,7 @@ func add(id,key,title):
 	u.charges.resize(30)
 	u.charges.fill(0)
 	u.orb_xp=0
+	u.imprints=0
 	u.species=[]
 	u.species.resize(Book.SPECIES.size())
 	u.species.fill(0)
@@ -62,6 +63,9 @@ func add(id,key,title):
 		for field in SAVE_FIELDS:
 			if not saved.has(field): continue
 			if field in ["requests","goals","payouts","tallies","tickets","skills","kit","orders"] and (not saved[field] is Array or saved[field].size()!=5): return false
+			if field=="imprints":
+				var mask=saved.imprints
+				if typeof(mask) not in [TYPE_INT,TYPE_FLOAT] or mask<0 or mask>=(1<<(2*C.TRAITS.size())) or mask!=int(mask): return false
 			if field=="eggs" and (not saved.eggs is Array or saved.eggs.size()!=2): return false
 			if field=="style_lore":
 				if not saved.style_lore is Dictionary: return false
@@ -74,7 +78,6 @@ func add(id,key,title):
 				if not saved.knowledge is Dictionary: return false
 				u.knowledge=saved.knowledge
 				continue
-			if field=="species" and (not saved.species is Array or saved.species.size()>u.species.size()): return false
 			if field=="quality" and (not saved.quality is Array or saved.quality.size()!=size+maxi(11,saved.gear.size())): return false
 			if field=="ranks" and (not saved.ranks is Array or saved.ranks.size()!=size+maxi(11,saved.gear.size())): return false
 			if field=="mastered":
@@ -86,9 +89,9 @@ func add(id,key,title):
 				for k in saved.stock.size():
 					var q=saved.stock[k]
 					if typeof(q) not in [TYPE_INT,TYPE_FLOAT] or q<0 or int(q)!=q or q>9007199254740991 or (q>0 and not C.material(k)): return false
-			if field=="bestiary":
-				if not saved.bestiary is Array or saved.bestiary.size()>u.bestiary.size(): return false
-				for count in saved.bestiary:
+			if field in ["bestiary","species"]:
+				if not saved[field] is Array or saved[field].size()>u[field].size(): return false
+				for count in saved[field]:
 					if typeof(count) not in [TYPE_INT,TYPE_FLOAT] or count<0 or int(count)!=count: return false
 			if field=="offer":
 				if not saved.offer is Array or saved.offer.size() not in [0,Forge.COUNT]: return false
@@ -130,16 +133,14 @@ func add(id,key,title):
 			if k<0 or k>=C.D.size(): return false
 		if saved.get("bestiary",[]).size()==3:
 			var total=u.bestiary[0]
-			if u.species[4]>=0 and u.species[0]>=0 and u.species[0]+u.species[4]==total:
+			if u.species[0]+u.species[4]==total:
 				u.bestiary[0]=u.species[0]
 				u.bestiary[3]=u.species[4]
-			else:
-				u.species[0]=total
-				u.species[4]=0
-		if not saved.has("species"):
-			# Historical undead counts combine two species; never guess their split.
-			u.species[0]=u.bestiary[0]
-			u.species[1]=u.bestiary[1]
+		# Only unique family/style counters can reconstruct missing species.
+		# Bears, undead and miners share counters across different enemies.
+		var recorded=saved.get("species",[]).size()
+		for kind in [0,1,5,2,7,8]:
+			if kind>=recorded: u.species[kind]=u.bestiary[Book.STYLE.get(kind,Book.FAMILY[kind])]
 		if not saved.has("style_lore"):
 			# Only the three historically rank-gated abilities are grandfathered.
 			for legacy in [[5,3,"guard"],[6,11,"riposte"],[7,6,"trip"]]:
@@ -373,7 +374,7 @@ func collect(id,p,token):
 			full=true
 			continue
 		u.loot.erase(d)
-		note(id,"+ "+C.named(d[1],d[2]))
+		note(id,"+ "+C.visible_title(u.imprints,d[1])+C.quantity(d[2]))
 	if full: note(id,"Brak miejsca • reszta pozostaje na ziemi")
 	if not found: note(id,"Łup wygasł lub jest za daleko")
 	if found: save_user(id)
@@ -381,6 +382,20 @@ func collect(id,p,token):
 func inventory(id,op,a,b):
 	var u=users[id]
 	var n=u.bag.size()
+	if op=="smelt_egg":
+		if a<0 or b!=u.smith_seq or u.lock>0 or u.task: return
+		var slot=a&63
+		var item=a>>6
+		if slot>=n or u.bag[slot]!=item or u.qty[slot]!=1 or not C.sealed(u.imprints,item): return
+		var draft=u.duplicate(true)
+		draft.imprints|=1<<(item-C.FIRST_IMPRINT)
+		draft.smith_seq+=1
+		if save_user(id,draft):
+			u.merge(draft,true)
+			var effect=C.EGGS[item]
+			var label=C.INNATE[effect[0]][0] if effect[1] else C.TRAITS[effect[0]][0]
+			events.append([id,"bestiary","Nowa cecha • "+label])
+		return
 	if op=="discard":
 		# Bind confirmation to the original slot, item, stack size and equipment revision.
 		if a<0 or b!=u.smith_seq or u.lock>0 or u.task: return
@@ -396,7 +411,7 @@ func inventory(id,op,a,b):
 				note(id,"Zachowaj ostatnią broń na szlak")
 				return
 		var draft=u.duplicate(true)
-		var title=C.title(k,u.ranks[slot])+C.quantity(amount)
+		var title=C.visible_title(u.imprints,k,u.ranks[slot])+C.quantity(amount)
 		for j in amount: take(draft,slot)
 		draft.smith_seq=u.smith_seq+1
 		if save_user(id,draft):
@@ -562,7 +577,7 @@ func trade(id,op,a,b):
 			note(id,"Zachowaj ostatnią broń na szlak")
 			return
 	if op=="sell" and a>=0 and a<u.bag.size() and u.bag[a]==b and b>0 and C.price(b)>0:
-		var sold=C.title(b,u.ranks[a])
+		var sold=C.visible_title(u.imprints,b,u.ranks[a])
 		take(u,a)
 		u.gold+=C.price(b)
 		note(id,"Sprzedano %s • +%d zł"%[sold,C.price(b)])

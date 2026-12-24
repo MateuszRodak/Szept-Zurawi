@@ -237,7 +237,7 @@ func action(id,body,op,a,b,from_queue=false):
 						note(id,"Zwolnij miejsce na jajo echa")
 						return
 					copy.echo_job=3
-					message=C.D[egg][0]+" • W torbie kliknij jajo dwa razy i wróć do listu."
+					message=C.visible_title(u.imprints,egg)+" • W torbie kliknij jajo dwa razy i wróć do listu."
 			if save_user(id,copy):
 				u.merge(copy,true)
 				note(id,message)
@@ -321,7 +321,7 @@ func action(id,body,op,a,b,from_queue=false):
 	if op in ["sell","buy"]:
 		var shop=2 if op=="sell" else a
 		if shop in [1,2,4] and body.position.distance_to(POS[shop])<3: trade(id,op,a,b)
-	if op in ["swap","use","discard"]: inventory(id,op,a,b)
+	if op in ["swap","use","discard","smelt_egg"]: inventory(id,op,a,b)
 	if op=="pickup" and a>=0: collect(id,body.position,a)
 	if op!="skill" or a<0 or a>2 or u.cd[a]>0 or u.broken>0: return
 	if not from_queue and u.focus>=0 and a==1 and u.level>=2:
@@ -578,7 +578,8 @@ func defeat(i):
 		var drops=C.roll(k)
 		spawn_loot(id,m.p,drops)
 		if k<3: progress(id,[1,3,4][k])
-		users[id].species[k]+=1
+		participant.species[k]+=1
+		if participant.species[k]==1: events.append([id,"bestiary","Nowy wpis w bestiariuszu • "+NAMES[k]])
 		var counts=users[id].bestiary
 		for message in Book.award(counts,k,m.has("miner")).split("\n"): note(id,message)
 		var style=Book.style(k,m.has("miner"))

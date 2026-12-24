@@ -1,5 +1,7 @@
 # Stan przekazania • 24.12.2026
 
+Bestiariusz • 9 wpisów według species i 18 niezależnych efektów według imprints. PPM na jaju w torbie → Wytop. Serwer zapisuje odkrycie i zachowuje jajo. PASS check_bestiary, check_discovery, check_echoes, check_keeper, check_square, check_threat oraz tools/shared_hp.sh z --book i bez opcji. Obejrzano pusty bestiariusz, style, kartę po zabójstwie, okno wytopu i pierwszą cechę. Sprawdzono migrację na przygotowanym zapisie. Wcześniejsze wersje nie rejestrowały wytopu. Następnie oceń tempo odkrywania efektów w zwykłej grze.
+
 Zadania i zagrożenie • interface.gd i valley.gd pokazują kategorie przed przyjęciem oraz kolor poziomu dla każdego gracza. Serwer w realm.gd ustala wspólne HP z HP_PER_LEVEL_PERCENT=10. PASS check_threat, check_interactions, check_focus, check_mine i check_renewal. W tools/shared_hp.sh klienci na poziomach 1 i 6 widzieli po trafieniu 438/448 HP. Sprawdzono rozmowy, oferty, znaczniki i panel celu na zrzutach z --task-list, --orders, --votive, --foundry i próby dwóch klientów. Następnie oceń długość walk w grupie o różnych poziomach.
 
 Linux Mint 22.2 • pełne środowisko lokalne z Godot 4.8 stable i Blenderem 4.5.18 LTS. PASS bootstrap.sh --offline --full, import, otwarcie 11 oczyszczonych BLEND, check_living.gd, edytor, play.sh na pustych danych i tools/reaction.sh (interakcja i --foundry). Obejrzano hutę. Serwer po zamknięciu klienta zwolnił port 31875. Zapisy pozostają oddzielne.

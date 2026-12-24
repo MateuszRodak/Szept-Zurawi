@@ -141,6 +141,15 @@ static func passive_text(kind):
 static func imprint(kind,passive):
 	return FIRST_IMPRINT+kind*2+int(passive)
 
+static func imprint_known(mask,item):
+	return item>=FIRST_IMPRINT and item in EGGS and (mask & (1<<(item-FIRST_IMPRINT)))!=0
+
+static func sealed(mask,item):
+	return item>=FIRST_IMPRINT and item in EGGS and not imprint_known(mask,item)
+
+static func visible_title(mask,item,rank=0):
+	return D[egg_icon(item)][0]+" · ???" if sealed(mask,item) else title(item,rank)
+
 static func roll_egg(kind):
 	return imprint(kind,randi_range(0,1))
 
