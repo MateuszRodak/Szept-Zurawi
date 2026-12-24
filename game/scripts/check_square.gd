@@ -54,6 +54,15 @@ func run():
 	server.action(1,body,"toll",0,0)
 	assert(u.toll==0)
 	body.position=R.POS[0]+Vector3.BACK*1.6
+	for chapter in [0,1,2,3,4]:
+		u.chapter=chapter
+		server.action(1,body,"toll",0,0)
+		assert(not u.toll and R.side_stage(u,"toll")==-1)
+	u.chapter=5
+	assert(R.side_stage(u,"toll")==0)
+	server.action(1,body,"talk",0,0)
+	assert(not u.toll and u.chapter==R.STORY_END)
+	u.gold=0
 	server.action(1,body,"toll",0,0)
 	server.action(1,body,"ledger",4,0)
 	assert(u.toll==1)

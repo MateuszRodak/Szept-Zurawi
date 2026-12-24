@@ -51,9 +51,13 @@ func check_targets(hud,server):
 	u.toll=1
 	u.records=1
 	markers.resolve(hud)
-	assert(markers.goals[-1]==hud.Task.STORY and markers.goals.bell==hud.Task.SIDE)
+	assert(markers.goals[-1]==hud.Task.STORY and "bell" not in markers.goals)
+	assert(hud.npc_tasks(0).is_empty() and hud.quest_badges(0)==[0,0])
 	assert(markers.goals.record1==hud.Task.SIDE)
-	u.chapter=2
+	u.chapter=5
+	markers.resolve(hud)
+	assert(markers.goals.bell==hud.Task.SIDE)
+	assert(hud.npc_tasks(0).has([hud.Task.SIDE,"Dzwon powrotu"]))
 	u.toll=2
 	u.records=3
 	u.echo_job=R.C.ECHOES[2]
@@ -107,7 +111,8 @@ func _initialize():
 	check_targets(hud,server)
 	hud.stats=player
 	assert(T.order_ids(player.orders,1)==[0,3])
-	assert(hud.npc_tasks(0)==[[hud.Task.STORY,"1. Ostatni lot poczty"],[hud.Task.SIDE,"Dzwon powrotu"]])
+	assert(hud.npc_tasks(0)==[[hud.Task.STORY,"1. Ostatni lot poczty"]])
+	assert(hud.npc_tasks(1).is_empty())
 	assert(hud.npc_tasks(4)==[[hud.Task.SIDE,"Zapas dla Malwy"]])
 	assert(hud.order_type(3)==hud.Task.SIDE)
 	for index in T.CLIENTS: assert(hud.order_type(index)==hud.Task.ORDER)

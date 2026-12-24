@@ -187,8 +187,8 @@ func build(render: bool,id=0):
 		place("Birch",birch,.85 if side<0 else .63,side*1.7)
 		barrier(birch+Vector3.UP*2,Vector3(.56,4,.56))
 	var patch=preload("res://scripts/catalog.gd").PATCH
-	quest_prop(38,place("items/i38",patch+Vector3.LEFT*.3,.48,.65),.98,
-		place("items/i38",patch+Vector3(.32,0,-.02),.39,-.41))
+	quest_prop(38,place("items/i38",patch+Vector3.LEFT*.3,.48,.65),.98)
+	place("items/i38",patch+Vector3(.32,0,-.02),.39,-.41)
 	place("AnvilBlock",T.ANVIL,1.,.23)
 	barrier(T.ANVIL+Vector3.UP*.56,Vector3(1.05,1.12,.84))
 	place("ArmourersTable",T.WORKSHOP,1.,0.)
@@ -457,8 +457,8 @@ var sites=T.sites()
 var sources=[]
 var quest_props={}
 
-func quest_prop(key,model,height,extra=null):
-	if model: quest_props[key]=[model,height,extra]
+func quest_prop(key,model,height):
+	if model: quest_props[key]=[model,height]
 
 var fellable={}
 var last_spent=null

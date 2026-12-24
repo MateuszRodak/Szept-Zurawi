@@ -2,7 +2,7 @@ extends "res://scripts/trades.gd"
 const NPC = ["Elder","Smith","Trader","Scout","Healer","SnowKeeper"]
 const PEOPLE = ["Mirost • Starszy","Ruta • Kowalka","Iwo • Kupiec","Żelis • Strażnik","Malwa • Uzdrowicielka","Witosz • Czarodziej Szadzi"]
 const POS = [Vector3(1,0,1),Vector3(-5,0,-8),Vector3(5,0,-1),Vector3(2,0,-12),Vector3(-5,0,2),Vector3(19,1,121)]
-const TEXT=["Twoja sakwa nosi znak poczty. Żurawie zniknęły, a ich ostatni list wrócił do nas. Idź na północ za łuk.","Znak na klamrze? Gobliny przemykają z naszą pocztą na południe. Dobierz broń do rytmu swoich kroków.","Kupię znaleziska z traktu. Wybierz towar w torbie, sprawdź cenę i dopiero wtedy potwierdź.","Wilk skacze na wprost. Zejdź mu z drogi. Strażnicy na północy opuszczają gardę przed zamachem.","Przynieś dwa krwawniki spod północnej kapliczki. W zamian przygotuję posiłek na drogę.","Każdy Żurawit pamięta swój blask. Mogę przenieść go do drugiego kamienia."]
+const TEXT=["Twoja sakwa nosi znak poczty. Żurawie zniknęły, a ich ostatni list wrócił do nas. Idź na północ za łuk.","Znak na klamrze? Gobliny przemykają z naszą pocztą na południe. Dobierz broń do rytmu swoich kroków.","Kupię znaleziska z traktu. Wybierz towar w torbie, sprawdź cenę i dopiero wtedy potwierdź.","Wilk skacze na wprost. Zejdź mu z drogi. Strażnicy na północy opuszczają gardę przed zamachem.","Przynieś dwa krwawniki z łąki na wschód od północnej bramy. W zamian przygotuję posiłek na drogę.","Każdy Żurawit pamięta swój blask. Mogę przenieść go do drugiego kamienia."]
 const FOES = Book.SPECIES
 const NAMES = ["Wilk mgielny","Goblin tarniny","Strażnik ruin","Sztygar Pustej Zmiany","Niedźwiedź srebrnogrzywy","Bałwan Śnieżny","Niedźwiedź śnieżny","Szkielet tarczownik","Szkielet włócznik"]
 const BASE_HP=[145,210,320,350,285,265,365,335,285]
@@ -119,6 +119,25 @@ func continue_series(id,body,u):
 	action(id,body,"skill",0,-1,true)
 
 const MEALS=[[30,0,[21]],[31,0,[21,38]],[32,0,[38,38]]]
+const HERBAL_MEAL=2
+const HERB=MEALS[HERBAL_MEAL][2][0]
+const HERBAL_REWARD=MEALS[HERBAL_MEAL][0]
+
+# Keep earned turn-ins on older saves, even if they precede the story unlock.
+const SIDE_QUESTS={
+	"toll":{"npc":0,"after":4,"turn_in":2,"gold":24},
+	"dispatch":{"npc":1,"after":2,"turn_in":1,"gold":12},
+	"herbal":{"npc":4,"turn_in":1,"meal":HERBAL_MEAL}
+}
+
+static func herbs_required():
+	return MEALS[HERBAL_MEAL][2].size()
+
+static func side_stage(u,key):
+	var stage=u[key]
+	var quest=SIDE_QUESTS[key]
+	if not quest.has("after") or stage>=quest.turn_in or u.chapter==STORY_END: return stage
+	return stage if STORY_ORDER.find(u.chapter)>STORY_ORDER.find(quest.after) else -1
 
 func interrupt_cast(u):
 	if u.pose!=4: return
@@ -126,7 +145,7 @@ func interrupt_cast(u):
 	u.lock=0.
 
 func near_record(u,point):
-	if u.toll==1 and point.distance_to(Hex.MEMORIAL+Vector3.BACK*1.1)<1.9 and point.z>Hex.MEMORIAL.z+.96 and reachable(routes,point,Hex.MEMORIAL+Vector3.BACK*1.1): return 4
+	if side_stage(u,"toll")==1 and point.distance_to(Hex.MEMORIAL+Vector3.BACK*1.1)<1.9 and point.z>Hex.MEMORIAL.z+.96 and reachable(routes,point,Hex.MEMORIAL+Vector3.BACK*1.1): return 4
 	if u.echo_job!=4 and point.distance_to(Hex.LETTER)<1.85 and reachable(routes,point,Hex.LETTER): return 3
 	for i in Hex.RECORDS.size():
 		if i==2 and u.records!=3: continue
@@ -201,14 +220,21 @@ func action(id,body,op,a,b,from_queue=false):
 	if op=="stop_mining":
 		if u.task and u.task.job==0 and u.task.node==a: stop_work(id)
 		return
-	if op=="toll":
-		if u.task or a!=u.toll or a not in [0,2] or body.position.distance_to(POS[0])>=3. or not reachable(routes,body.position,POS[0]): return
+	if op in ["toll","herbal"]:
+		var quest=SIDE_QUESTS[op]
+		if a not in [0,quest.turn_in] or a!=side_stage(u,op): return
+		var owner=POS[quest.npc]
+		if u.task or body.position.distance_to(owner)>=3. or not reachable(routes,body.position,owner): return
+		if a==quest.turn_in and quest.has("meal"):
+			produce(id,MEALS[quest.meal],1,"Zapas dla Malwy",[],op)
+			return
 		var copy=u.duplicate(true)
-		copy.toll+=1
-		if a==2: copy.gold+=24
+		copy[op]+=1
+		if a==quest.turn_in: copy.gold+=quest.gold
 		if save_user(id,copy):
 			u.merge(copy,true)
-			note(id,"Dzwon powrotu • Uderz w dzwon w zachodnim lesie Ruin" if a==0 else "Mirost • Pierwszy raz od lat usłyszeliśmy ich powrót. +24 zł")
+			if op=="herbal": note(id,"Zapas dla Malwy • Przyjęto")
+			else: note(id,"Dzwon powrotu • Uderz w dzwon w zachodnim lesie Ruin" if a==0 else "Mirost • Pierwszy raz od lat usłyszeliśmy ich powrót. +24 zł")
 		return
 	if op=="ledger":
 		if u.task or a!=near_record(u,body.position) or a<0: return
@@ -258,7 +284,7 @@ func action(id,body,op,a,b,from_queue=false):
 			note(id,text+" • +%d zł"%reward)
 		return
 	if op=="dispatch":
-		if u.dispatch or u.task or body.position.distance_to(T.CACHE)>2.1 or not reachable(routes,body.position,T.CACHE): return
+		if side_stage(u,"dispatch")!=0 or u.task or body.position.distance_to(T.CACHE)>2.1 or not reachable(routes,body.position,T.CACHE): return
 		var copy=u.duplicate(true)
 		copy.dispatch=1
 		if save_user(id,copy):
@@ -277,6 +303,7 @@ func action(id,body,op,a,b,from_queue=false):
 		save_user(id)
 		return
 	if op=="cook" and a>=0 and a<MEALS.size() and body.position.distance_to(POS[4])<3:
+		if a==HERBAL_MEAL and u.herbal==1: return
 		produce(id,MEALS[a],1,"Malwa")
 		return
 	if op=="upgrade":
@@ -297,10 +324,10 @@ func action(id,body,op,a,b,from_queue=false):
 		elif a==3 and u.chapter==0 and u.delivery: progress(id,0)
 		elif a==0 and u.chapter==5: progress(id,5)
 		if a==1:
-			if u.dispatch==1:
+			if side_stage(u,"dispatch")==SIDE_QUESTS.dispatch.turn_in:
 				var copy=u.duplicate(true)
 				copy.dispatch=2
-				copy.gold+=12
+				copy.gold+=SIDE_QUESTS.dispatch.gold
 				if save_user(id,copy):
 					u.merge(copy,true)
 					note(id,"Ruta • To pismo zaginionej załogi! +12 zł")
@@ -310,9 +337,6 @@ func action(id,body,op,a,b,from_queue=false):
 				u.quality[u.bag.size()]=C.roll_quality()
 				note(id,"Ruta wydała służbowy kord")
 				save_user(id)
-		if a==4 and not u.herbal:
-			u.herbal=1
-			save_user(id)
 		if a==4 and 17 not in u.bag:
 			if give(u,17):
 				note(id,"Malwa • zestaw opatrunkowy na szlak")
@@ -969,7 +993,7 @@ func forge(id,op,item,revision):
 	if save_user(id,draft):
 		u.merge(draft,true)
 
-func produce(id,recipe,amount,owner,plan=[]):
+func produce(id,recipe,amount,owner,plan=[],quest=""):
 	var u=users[id]
 	var item=recipe[0]
 	if u.level<C.D[item][2] or u.gold<recipe[1]:
@@ -990,13 +1014,11 @@ func produce(id,recipe,amount,owner,plan=[]):
 		draft.ranks[slot]=plan[2]
 		draft.revision+=1
 		draft.smith_seq+=1
-	var completed=item==32 and u.herbal==1
-	if completed: draft.herbal=2
+	if quest: draft[quest]+=1
 	draft.gold-=recipe[1]
 	if not save_user(id,draft): return
 	u.merge(draft,true)
-	if completed: note(id,"Zapas dla Malwy • ukończono")
-	note(id,owner+" • "+(C.title(item,plan[2]) if plan else C.named(item,amount)))
+	note(id,owner+(" • Ukończono • " if quest else " • ")+(C.title(item,plan[2]) if plan else C.named(item,amount)))
 
 # Never alter the shared polygons used by hurt() while tailoring a snapshot.
 func observed_mobs(id):

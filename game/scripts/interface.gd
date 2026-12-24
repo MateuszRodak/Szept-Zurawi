@@ -341,8 +341,13 @@ var special_buttons=[]
 var talk_tasks=[]
 var bell_story=false
 var bell_button: Button
+var herbal_button: Button
+var herbal_step=-1
+var talk_state=[]
 func show_page(next):
 	bell_story=false
+	bell_button=null
+	herbal_button=null
 	category_buttons.clear()
 	passive_buttons.clear()
 	special_buttons.clear()
@@ -435,8 +440,9 @@ func show_page(next):
 			gem_controls()
 		"talk":
 			talk_tasks=npc_tasks(npc)
-			if npc==0 and stats.get("toll",0)!=3:
-				bell_button=button("Dzwon powrotu",473,416,330,bell_offer.bind(stats.get("toll",0)))
+			talk_state=[stats.chapter,stats.dispatch,stats.seal_quest]
+			if npc==0 and R.side_stage(stats,"toll") in [0,1,2]:
+				bell_button=button("Dzwon powrotu",473,416,330,bell_offer.bind(stats.toll))
 			if npc==5:
 				button("Szlif Żurawitów",486,424,308,open_gems,true)
 				if not stats.seal_quest:
@@ -447,10 +453,18 @@ func show_page(next):
 				button("Ulepszanie",758,411,203,show_page.bind("upgrade"),true)
 			elif npc==1: button("Obejrzyj towary",427,411,207,show_page.bind("shop"),true)
 			if npc==4:
+				herbal_step=stats.herbal
 				button("Kup zapasy",291,419,158,show_page.bind("shop"),true)
-				for i in 3:
+				if herbal_step<2:
+					herbal_button=button("Przyjmij zadanie",764,475,234,root.send.bind("herbal",herbal_step),true)
+					herbal_button.add_theme_font_size_override("font_size",18)
+					herbal_button.tooltip_text=ingredients(R.HERBAL_REWARD)+"   →   "+info(R.HERBAL_REWARD)[0]
+				for i in R.MEALS.size():
 					var k=R.MEALS[i][0]
 					var meal_button=button(["Pieczyste","Gulasz","Zapas"][i]+" +"+str(C.FOOD[k]),453+184*i,419,148,root.send.bind("cook",i))
+					if i==R.HERBAL_MEAL and herbal_step==1:
+						meal_button.disabled=true
+						meal_button.text="Nagroda"
 					var mark=button("",603+184*i,419,31,track_meal.bind(i))
 					mark.icon=preload("res://assets/hud/bookmark.svg")
 					mark.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -1064,7 +1078,7 @@ func radar(origin,r,zoom):
 		draw_circle(p+Vector2(0,70)*zoom,13*zoom,Color("7795a9"))
 	elif id==3:
 		draw_line(p+Vector2(0,-59)*zoom,p+Vector2(0,-176)*zoom,Color("d4ba91"),4*zoom)
-		if stats.get("toll",0)==1:
+		if R.side_stage(stats,"toll")==1:
 			var bell=p+Vector2(Hex.MEMORIAL.x,Hex.MEMORIAL.z)*zoom
 			diamond(bell,5,GOLD)
 			if r>100: txt("Dzwon powrotu",bell.x+9,bell.y+15,13,GOLD)
@@ -1497,7 +1511,7 @@ func ingredients(k):
 				used.append(ingredient)
 				parts.append(C.named(ingredient,plan[1].count(ingredient)))
 		return " + ".join(parts)
-	if k==32: return C.named(38,2)
+	if k==R.HERBAL_REWARD: return C.named(R.HERB,R.herbs_required())
 	return ""
 
 func food_card(k,x,y,bag=false):
@@ -1833,9 +1847,12 @@ func dialogue():
 		if stats.orb_open: return "Widzę ślad otwartej pieczęci! Nie potrzebujesz drugiej. Przynieś mi też zbędne Żurawity z walk, a przeleję ich moc w wybrany okaz."
 		if C.SEAL in stats.bag: return "Masz Pieczęć Białego Kuriera! Kliknij ją w torbie. Otworzy miejsce na magiczny Żurawit. Sam Żurawit musisz znaleźć w łupach."
 		return "Moje maleństwa pod kloszem? Jeszcze nie gryzą. Duże bałwany czasem skrywają Pieczęć Białego Kuriera. Kliknij ją w torbie, by otworzyć miejsce na magiczny Żurawit."
-	if npc==1 and stats.get("dispatch",0)==0 and stats.chapter>=3:
+	if npc==1 and R.side_stage(stats,"dispatch")==0:
 		return "Za drugim łukiem srebro obrosło sztygara. Górnicy porzucili wózek i uciekli. Za trzecim skręć w prawo. Za meldunek ze skrzyni dam 12 zł."
-	if npc==4: return "Syty szybciej odzyskasz siły po walce. Przy opatrywaniu unikaj ciosów. Upiekę mięso lub dodam zioła do gulaszu. Przynieś dwa krwawniki z łąki na wschód od północnej bramy, a dam ci prowiant."
+	if npc==4:
+		if stats.herbal==2: return "Dziękuję za krwawniki. Jeśli potrzebujesz prowiantu, mogę przygotować kolejny posiłek na drogę."
+		if stats.herbal==1 and herbs_ready(): return "Masz już oba krwawniki. Oddaj mi je, a w zamian otrzymasz Posiłek podróżnika."
+		return R.TEXT[4]
 	if npc==0 and stats.chapter==0: return "Pierwsza służba w dolinie? Ten list przyniósł ostatni żuraw. Zanieś go Żelisowi przy północnej bramie. Pozna pismo siostry."
 	if npc==3 and stats.chapter==0 and not stats.delivery: return "Witaj na służbie. Mirost czeka na placu, przy poczcie."
 	if first_delivery: return "Siostra utknęła na szlaku. Weź kaftan, chleb i opatrunek z zapasów poczty. Możesz go używać wielokrotnie. Po walce posiłek przyspieszy powrót do sił."
@@ -1855,6 +1872,9 @@ const NAV=[["bestiary","Bestiariusz",""],["trades","Profesje",""],["bag","Ekwipu
 
 func available(k):
 	return count_item(k)+stats.stock[k]
+
+func herbs_ready():
+	return available(R.HERB)>=R.herbs_required()
 
 func count_item(k):
 	var total=0
@@ -2291,7 +2311,7 @@ func at_bench():
 	return T.within(hero,T.BENCH,5) and (npc<0 or hero.distance_to(T.BENCH)<hero.distance_to(R.POS[npc])) and not stats.get("bench_blocked",false)
 
 func near_dispatch():
-	return stats.get("dispatch",0)==0 and hero.distance_to(T.CACHE)<=2.1 and not stats.get("cache_blocked",false)
+	return R.side_stage(stats,"dispatch")==0 and hero.distance_to(T.CACHE)<=2.1 and not stats.get("cache_blocked",false)
 
 func closest_source():
 	if stats.is_empty() or not stats.has("spent"): return -1
@@ -2455,11 +2475,10 @@ func npc_tasks(owner):
 	match owner:
 		0:
 			if stats.chapter in [0,5]: tasks.append([Task.STORY,R.story_title(stats.chapter)])
-			if stats.toll!=3: tasks.append([Task.SIDE,"Dzwon powrotu"])
+			if R.side_stage(stats,"toll") in [0,1,2]: tasks.append([Task.SIDE,"Dzwon powrotu"])
 		1:
 			if stats.chapter==2: tasks.append([Task.STORY,R.story_title(2)])
-			# Greeting Ruta completes chapter 2 and unlocks her mine dialogue.
-			if stats.dispatch==1 or (stats.dispatch==0 and stats.chapter>=2): tasks.append([Task.SIDE,"List spod skał"])
+			if R.side_stage(stats,"dispatch") in [0,1]: tasks.append([Task.SIDE,"List spod skał"])
 		3:
 			if (stats.chapter==0 and stats.delivery) or stats.chapter==1: tasks.append([Task.STORY,R.story_title(stats.chapter)])
 		4:
@@ -2493,8 +2512,9 @@ func quest_badges(owner):
 		if state: marks[state-1]=maxi(marks[state-1],order_type(index))
 	match owner:
 		0:
-			if stats.toll==0: marks[0]=Task.SIDE
-			if stats.toll==2: marks[1]=Task.SIDE
+			var stage=R.side_stage(stats,"toll")
+			if stage==0: marks[0]=Task.SIDE
+			if stage==2: marks[1]=Task.SIDE
 			if stats.chapter==0 and not stats.delivery: marks[0]=Task.STORY
 			if stats.chapter==5: marks[1]=Task.STORY
 		1:
@@ -2505,12 +2525,25 @@ func quest_badges(owner):
 			if stats.chapter==1 and not stats.trained: marks[0]=Task.STORY
 		4:
 			if not stats.herbal: marks[0]=Task.SIDE
-			if stats.herbal==1 and available(38)>=2: marks[1]=Task.SIDE
+			if stats.herbal==1 and herbs_ready(): marks[1]=Task.SIDE
 		5:
 			if not stats.seal_quest: marks[1 if stats.orb_open or R.C.SEAL in stats.bag else 0]=Task.SIDE
 	return marks
 
 func update_orders():
+	if mode=="talk":
+		if npc==4 and herbal_step!=stats.herbal:
+			show_page("talk")
+			return
+		if herbal_button and herbal_step==1:
+			herbal_button.disabled=not herbs_ready()
+			herbal_button.text="Oddaj krwawniki" if herbs_ready() else "Krwawnik %d/%d"%[available(R.HERB),R.herbs_required()]
+		# Keep the story title from the greeting, refresh side offers after the server replies.
+		var current=[stats.chapter,stats.dispatch,stats.seal_quest]
+		if talk_state!=current:
+			talk_state=current
+			talk_tasks=talk_tasks.filter(func(row): return row[0]==Task.STORY)
+			talk_tasks.append_array(npc_tasks(npc).filter(func(row): return row[0]==Task.SIDE))
 	if mode=="trades" and order_owner>=0 and order_owner!=npc:
 		show_page("hud")
 		return
@@ -3203,6 +3236,7 @@ func direct_reason(spec,n):
 		result=index
 	else:
 		if npc!=4: return "Podejdź do Malwy"
+		if index==R.HERBAL_MEAL and stats.herbal==1: return "Oddaj krwawniki w rozmowie z Malwą"
 		var plan=R.MEALS[index]
 		result=plan[0]
 		materials=plan[2]
@@ -3527,15 +3561,15 @@ func draw_journal():
 				journal_card(y,"Serce ze śniegu",goal,"Slot Żurawitu","Witosz   /   Zimowa kraina",C.SEAL,stats.seal_quest==2)
 				y+=115
 		2:
-			if stats.toll:
+			if R.side_stage(stats,"toll")>0:
 				journal_card(y,"Dzwon powrotu","Uderz w dzwon w zachodnim lesie Krainy Ruin." if stats.toll==1 else "Wróć do Mirosta na placu.","24 zł","Mirost",27,stats.toll==3)
 				y+=115
 			if stats.dispatch:
 				journal_card(y,"List spod skał","Oddaj Rucie meldunek ze sztolni.","12 zł","Ruta   /   Kuźnia",26,stats.dispatch==2)
 				y+=115
 			if stats.herbal:
-				var have=mini(available(38),2)
-				journal_card(y,"Zapas dla Malwy","Krwawnik na wschód od północnej bramy   %d/2"%have if have<2 else "Przygotuj zapas u Malwy.",info(32)[0],"Malwa   /   Palenisko",38,stats.herbal==2)
+				var goal="Oddaj krwawniki Malwie w rozmowie." if herbs_ready() else "Krwawnik na wschód od północnej bramy   %d/%d"%[available(R.HERB),R.herbs_required()]
+				journal_card(y,"Zapas dla Malwy",goal,info(R.HERBAL_REWARD)[0],R.PEOPLE[4],R.HERB,stats.herbal==2)
 				y+=115
 		3:
 			for j in T.order_ids(stats.orders,-1):

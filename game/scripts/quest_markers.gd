@@ -6,7 +6,6 @@ const C=preload("res://scripts/catalog.gd")
 const RANGE=12.
 const BADGE=preload("res://assets/hud/order_new.svg")
 var active={}
-var materials={}
 var goals={}
 var planner=preload("res://scripts/production.gd").new()
 var previous=[]
@@ -41,28 +40,18 @@ func resolve(hud):
 	var hunt=hud.R.STORY_HUNTS
 	if hunt.has(s.chapter) and s.quests[s.chapter]<hud.R.NEED[s.chapter]:
 		need(-1-hunt[s.chapter],hud.Task.STORY)
-	if s.herbal==1 and hud.available(38)<2: need(38,hud.Task.SIDE)
+	if s.herbal==1 and not hud.herbs_ready(): need(hud.R.HERB,hud.Task.SIDE)
 	if s.seal_quest==1 and C.SEAL not in s.bag:
 		need(C.SEAL,hud.Task.SIDE)
 		for kind in C.DROPS.size():
 			if C.SEAL in C.DROPS[kind]: need(-1-kind,hud.Task.SIDE)
-	if s.toll==1: need("bell",hud.Task.SIDE)
+	if hud.R.side_stage(s,"toll")==1: need("bell",hud.Task.SIDE)
 	if s.echo_job in C.EGGS or (s.echo_job==3 and s.eggs.any(func(k): return k!=0)):
 		need("letter",hud.Task.SIDE)
 	if s.records in [1,2,3]:
 		need("record"+str({1:1,2:0,3:2}[s.records]),hud.Task.SIDE)
 
-func tint(category,color):
-	if not materials.has(category):
-		var mat=StandardMaterial3D.new()
-		mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.blend_mode=BaseMaterial3D.BLEND_MODE_ADD
-		mat.albedo_color=Color(color,.26)
-		materials[category]=mat
-	return materials[category]
-
-func mark(node,category,height,colors,extra=null):
+func mark(node,category,height,colors):
 	if not category or not is_instance_valid(node) or not node.is_inside_tree() or not node.is_visible_in_tree(): return
 	var distance=focus.distance_to(node.global_position)
 	if distance>RANGE: return
@@ -73,18 +62,12 @@ func mark(node,category,height,colors,extra=null):
 		badge.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 		badge.shaded=false
 		add_child(badge)
-		var parts=node.find_children("*","MeshInstance3D",true,false)
-		if node is MeshInstance3D: parts.append(node)
-		if extra: parts.append_array(extra.find_children("*","MeshInstance3D",true,false))
-		var saved=[]
-		for part in parts: saved.append([part,part.material_overlay])
-		active[id]={"badge":badge,"saved":saved,"category":0}
+		active[id]={"badge":badge,"category":0}
 	var entry=active[id]
 	entry.used=true
 	if entry.category!=category:
 		entry.category=category
 		entry.badge.modulate=colors[category]
-		for pair in entry.saved: pair[0].material_overlay=tint(category,colors[category])
 	entry.badge.global_position=node.global_position+Vector3.UP*height
 	entry.badge.pixel_size=clampf(distance*.001,.0055,.012)
 
@@ -97,8 +80,6 @@ func refresh(hud,terrain,beasts,drops,piles):
 	for id in active.keys():
 		var entry=active[id]
 		if entry.used: continue
-		for pair in entry.saved:
-			if is_instance_valid(pair[0]): pair[0].material_overlay=pair[1]
 		entry.badge.queue_free()
 		active.erase(id)
 
@@ -117,9 +98,9 @@ func scan(hud,terrain,beasts,drops,piles):
 			mark(site[0],goals[item],height,colors)
 		for key in chunk.quest_props:
 			if not goals.has(key): continue
-			if key is int and key==38 and s.harvest>Time.get_unix_time_from_system(): continue
+			if key is int and key==hud.R.HERB and s.harvest>Time.get_unix_time_from_system(): continue
 			var prop=chunk.quest_props[key]
-			mark(prop[0],goals[key],prop[1],colors,prop[2])
+			mark(prop[0],goals[key],prop[1],colors)
 	for i in hud.mobs.size():
 		var m=hud.mobs[i]
 		var category=0

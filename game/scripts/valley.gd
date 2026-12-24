@@ -144,6 +144,12 @@ func join(id):
 		realm.senses[10].timer=30.
 		realm.users[id].xp=0 if slot==0 else Realm.C.XP.back()
 		realm.recalc(realm.users[id])
+	elif testing and "--start-quests" in args:
+		body.position=Realm.POS[0]+Vector3.BACK*1.6
+	elif testing and "--herbs" in args:
+		body.position=Realm.POS[4]+Vector3.RIGHT*1.6
+		realm.give(realm.users[id],38)
+		realm.spawn_loot(id,body.position,[[38,1]])
 	elif testing and "--quest-targets" in args:
 		var herb=realm.deposits.find([46,Vector3(12.8,0,1)])
 		body.position=realm.deposits[herb][1]+Vector3(.32+slot*1.35,.1,1.74+slot*.7)
@@ -193,6 +199,7 @@ func join(id):
 		user.qty.fill(0)
 		user.chapter=4
 	elif testing and "--votive" in args:
+		realm.users[id].chapter=5
 		body.position=Realm.POS[0]+Vector3.BACK*1.6
 		for m in realm.mobs: m.wind=80.
 	elif testing and "--grotto" in args:
@@ -336,6 +343,7 @@ func join(id):
 					var face=realm.deposits[n][1]
 					body.position=face+Realm.T.outward(face)*1.41
 		var courier=realm.users[id]
+		courier.chapter=3
 		courier.kit=[61,62,63,64,65]
 	elif testing and "--workshop" in args:
 		body.position=Realm.T.BENCH+Vector3(0,.1,1.28)
@@ -527,7 +535,7 @@ func _physics_process(delta):
 			for id in actors:
 				var data=realm.users[id].duplicate()
 				var personal=realm.resource_state(id)
-				for field in ["imprints","toll","echo_job","eggs","records","seal_quest","style_lore","orb_xp","orb_open","orb","passive","support","special","delivery","trained","pathway","dispatch","look","charges","species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","skills","kit","orders","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
+				for field in ["imprints","toll","herbal","echo_job","eggs","records","seal_quest","style_lore","orb_xp","orb_open","orb","passive","support","special","delivery","trained","pathway","dispatch","look","charges","species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","skills","kit","orders","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
 					personal[field]=data[field]
 					data.erase(field)
 				if private_cache.get(id)!=personal:
@@ -982,6 +990,39 @@ func gallery():
 		print("PASS shared HP ",m.hp,"/",m.max," level ",hud.stats.level)
 		get_tree().quit()
 		return
+	if testing and ("--herbs" in args or "--start-quests" in args):
+		hud.play()
+		await get_tree().create_timer(1.6).timeout
+		var event=InputEventKey.new()
+		event.keycode=KEY_E
+		event.pressed=true
+		hud._input(event)
+		assert(hud.mode=="talk")
+		if "--start-quests" in args:
+			await photo("mirost_start")
+			assert(hud.npc==0 and hud.stats.delivery and not hud.stats.toll and not hud.bell_button)
+			assert(hud.talk_tasks==[[UI.Task.STORY,Realm.story_title(0)]])
+			print("PASS first delivery without bell")
+		else:
+			await photo("herbs_offer")
+			assert(hud.npc==4 and not hud.stats.herbal and hud.count_item(38)==1)
+			await pointer_press(hud.herbal_button)
+			await photo("herbs_missing")
+			assert(hud.stats.herbal==1 and hud.herbal_button.disabled)
+			hud.show_page("hud")
+			send("pickup",0)
+			await get_tree().create_timer(.45).timeout
+			hud._input(event)
+			await photo("herbs_ready")
+			assert(hud.stats.herbal==1 and hud.count_item(38)==2 and hud.quest_badges(4)[1]==UI.Task.SIDE)
+			assert(hud.herbal_button.text=="Oddaj krwawniki" and not hud.herbal_button.disabled)
+			await pointer_press(hud.herbal_button)
+			await photo("herbs_complete")
+			assert(hud.count_item(38)==0 and hud.count_item(32)==1 and hud.stats.herbal==2)
+			assert(hud.talk_tasks.is_empty() and not hud.herbal_button)
+			print("PASS Malwa offer, turn-in, meal and refreshed dialogue")
+		get_tree().quit()
+		return
 	if testing and "--quest-targets" in args:
 		enter.rpc_id(1,str(multiplayer.get_unique_id()),"Zielarz")
 		view.yaw=-.43
@@ -998,8 +1039,9 @@ func gallery():
 			return
 		var plant=terrain.chunks[0].sources[herb][0]
 		var mark=quest_markers.active[plant.get_instance_id()]
-		assert(mark.category==UI.Task.ORDER and not mark.saved.is_empty())
-		assert(mark.saved[0][0].material_overlay!=null)
+		assert(mark.category==UI.Task.ORDER and mark.badge.is_visible_in_tree())
+		var meshes=plant.find_children("*","MeshInstance3D",true,false)
+		assert(not meshes.is_empty() and meshes.all(func(mesh): return mesh.material_overlay==null))
 		assert(drops.size()==3 and quest_markers.active.has(drops[0].get_instance_id()))
 		assert(not quest_markers.active.has(drops[1].get_instance_id()))
 		assert(not quest_markers.active.has(drops[2].get_instance_id()))
@@ -1009,9 +1051,9 @@ func gallery():
 		await get_tree().create_timer(2.6).timeout
 		print("Mint ",hud.count_item(46)," active markers ",quest_markers.active.size())
 		assert(hud.count_item(46)>=3 and hud.stats.orders[2]==1 and quest_markers.active.is_empty())
-		assert(mark.saved[0][0].material_overlay==null)
+		assert(meshes.all(func(mesh): return mesh.material_overlay==null))
 		await photo("mint_complete")
-		print("PASS local highlights, gathering and required count")
+		print("PASS local icons, gathering and required count")
 		get_tree().quit()
 		return
 	if testing and "--task-list" in args:

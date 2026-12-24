@@ -30,9 +30,13 @@ regions.gd przygotowuje sąsiedztwo lokalnie. Odłączone fragmenty pozostają w
 
 W `pack.gd` kolejność `STORY_ORDER` służy do wyboru następnego kroku i numerowania przez `story_title`. Wstawiaj do tej listy stabilne ID kroków w kolejności fabuły. Zachowaj istniejące indeksy danych i liczników `quests` oraz ID epilogu `STORY_END`. Numer widoczny w UI nie trafia do zapisu. `STORY_HUNTS` łączy etap z gatunkiem dla serwera, dziennika i oznaczeń w świecie.
 
-Klient w `quest_markers.gd` wyznacza brakujące cele z prywatnego stanu postaci, ofert `T.order` i drzewa produkcji. Zasoby i łupy korzystają z ID przedmiotu, polowania z klucza `-(gatunek + 1)`. Inne obiekty rejestruj przez `terrain.gd::quest_prop` i powiąż klucz z aktywnym etapem w `resolve`. `refresh` śledzi dostępne modele w pobliżu i przywraca poprzedni materiał po utracie oznaczenia. O zaliczeniu celu decyduje serwer.
+Klient w `quest_markers.gd` wyznacza brakujące cele z prywatnego stanu postaci, ofert `T.order` i drzewa produkcji. Zasoby i łupy korzystają z ID przedmiotu, polowania z klucza `-(gatunek + 1)`. Inne obiekty rejestruj przez `terrain.gd::quest_prop` i powiąż klucz z aktywnym etapem w `resolve`. `refresh` śledzi dostępne modele w pobliżu i zarządza wyłącznie ikonami Sprite3D. Materiały modeli pozostają bez zmian. O zaliczeniu celu decyduje serwer.
+
+Definicje zadań pobocznych w `realm.gd` (`SIDE_QUESTS`) wskazują NPC, próg fabuły oraz etap oddania. `side_stage` zwraca −1 przed odblokowaniem, zachowując stan w zapisie v5. Serwer i klient używają tej reguły w rozmowach, dzienniku i świecie. Malwa korzysta z receptury `MEALS`. Serwer zatwierdza pobranie materiałów, wydanie posiłku i postęp w jednym zapisie. Stan `herbal` trafia do klienta razem z torbą i magazynem.
 
 ## Testy zależne od zmiany
+
+Dla dostępności zadań uruchom `check_intro.gd`, `check_square.gd` i `check_crosscut.gd`. Próby `tools/reaction.sh --start-quests` i `tools/reaction.sh --herbs` sprawdzają pierwszą rozmowę z Mirostem oraz przyjęcie, brakujące zioło i odbiór nagrody u Malwy.
 
 Zadania sprawdzają `check_interactions.gd` oraz `tools/shared_hp.sh --quest-targets` z dwiema postaciami przy tym samym krzaku. Dla rozmowy, dziennika i dzwonu użyj kolejno `tools/reaction.sh --task-list`, `tools/reaction.sh --orders --journal-review` i `tools/reaction.sh --votive` na osobnych danych.
 

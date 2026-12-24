@@ -26,7 +26,7 @@ done
 for client in "${clients[@]}"; do wait "$client"; done
 if grep -E 'ERROR|WARNING' logs/shared-{server,a,b}; then exit 1; fi
 if [[ "$scenario" == --quest-targets ]]; then
-    grep 'PASS local highlights' logs/shared-a
+    grep 'PASS local icons' logs/shared-a
     grep 'PASS observer' logs/shared-b
     exit 0
 fi

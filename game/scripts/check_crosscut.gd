@@ -26,6 +26,9 @@ func run():
 	assert(r.users[1].dispatch==0)
 	body.position=T.CACHE+Vector3.LEFT*1.6
 	r.action(1,body,"dispatch",0,0)
+	assert(r.users[1].dispatch==0)
+	r.users[1].chapter=3
+	r.action(1,body,"dispatch",0,0)
 	assert(r.users[1].dispatch==1)
 	var again=R.new()
 	assert(again.add(2,key,"Próba"))

@@ -18,7 +18,11 @@ Drzewo produkcji rozlicza wspólne zapasy, braki i wydajność półproduktów. 
 
 Zakładka „Fabuła” pokazuje cały Szlak Kuriera w jednej kolejności. Kolejne rozdziały kontynuują numerację. Dziennik, rozmowa z mieszkańcem i panel celu używają tego samego numeru. „Szlak otwarty” podsumowuje ukończoną historię. Podsumowanie, zadania poboczne i zlecenia pozostają bez numeru.
 
-Do 12 m od postaci nad potrzebnym obiektem widać znaczek, a model jest lekko podświetlony. Gdy kilka zadań dotyczy tego samego celu, pierwszeństwo ma złota fabuła, potem niebieskie zadanie poboczne i na końcu zielone zlecenie. Wskazówki dotyczą m.in. roślin, łowisk, złóż, łupów, polowań, ksiąg i dzwonu. Znikają po osiągnięciu wymaganej ilości lub zmianie etapu. Przy dostawie liczy się zawartość torby, a przy produkcji także składniki w magazynie. Wskazówki są osobne dla każdej postaci i nie dodają punktów na mapie.
+Do 12 m od postaci nad potrzebnym obiektem widać ikonę w kolorze kategorii. Model zachowuje naturalne materiały bez obwódki i podświetlenia. Gdy kilka zadań dotyczy tego samego celu, pierwszeństwo ma złota fabuła, potem niebieskie zadanie poboczne i na końcu zielone zlecenie. Wskazówki dotyczą m.in. roślin, łowisk, złóż, łupów, polowań, ksiąg i dzwonu. Znikają po osiągnięciu wymaganej ilości lub zmianie etapu. Przy dostawie liczy się zawartość torby, a przy produkcji także składniki w magazynie. Wskazówki są osobne dla każdej postaci i nie dodają punktów na mapie.
+
+„Dzwon powrotu” Mirost proponuje po ukończeniu „Sygnału z ruin”. Wybierz temat dzwonu i potwierdź przyjęcie. W starszym zapisie przedwcześnie przyjęte zadanie czeka na ten sam etap. Po uderzeniu w dzwon można odebrać 24 zł także na wcześniejszej postaci. „List spod skał” otwiera się po „Złamanej klamrze”. Meldunek już zabrany ze skrzyni nadal można oddać Rucie.
+
+„Zapas dla Malwy” przyjmuje się przyciskiem w rozmowie z uzdrowicielką. Po zebraniu dwóch krwawników wybierz „Oddaj krwawniki”. Malwa pobiera je najpierw z torby, potem z magazynu i wydaje jeden Posiłek podróżnika. Jeśli nagroda się nie zmieści, zioła zostają u postaci. Po ukończeniu zadania można ponownie zamawiać posiłki za zioła.
 
 ### Mistrzostwo zielarskie i ulepszenia
 
