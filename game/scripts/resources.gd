@@ -132,6 +132,7 @@ static func sites(legacy=false):
 	for x in [-148,-145]: list.append([42,Vector3(x,-1.,-43)])
 	return list
 
+# Index 0 is reserved for old recipe IDs. Only the quest can issue item 61.
 static func tools():
 	var plans=[]
 	for j in 5: plans.append([61+j,[],0,1,j,1])

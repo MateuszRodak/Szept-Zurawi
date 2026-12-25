@@ -13,7 +13,7 @@ func note(id,msg):
 
 func add(id,key,title):
 	var path="user://hero-"+key.sha256_text()+".json"
-	var u={"trust":[0,0,0,0,0],"errands":[-1,-1,-1,-1,-1],"toll":0,"echo_job":0,"records":0,"eggs":[0,0],"support":-1,"support_ready":0.,"aura":0.,"riposte":0.,"claw":0.,"evaded":false,"seal_quest":0,"style_lore":{},"passive":0,"orb_open":0,"orb":0,"special":0,"special_ready":0.,"fervor_end":0.,"slow":0.,"fervor":0.,"stock":[],"stock_seq":0,"bestiary":Book.empty(),"dispatch":0,"skills":[0,0,0,0,0],"kit":[0,0,0,0,0],"orders":[0,0,0,2,0,0],"task":{},"locks":0,"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[],"chapter":0,"cd":[0.,0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
+	var u={"trust":[0,0,0,0,0],"errands":[-1,-1,-1,-1,-1,-1],"toll":0,"echo_job":0,"records":0,"eggs":[0,0],"support":-1,"support_ready":0.,"aura":0.,"riposte":0.,"claw":0.,"evaded":false,"seal_quest":0,"style_lore":{},"passive":0,"orb_open":0,"orb":0,"special":0,"special_ready":0.,"fervor_end":0.,"slow":0.,"fervor":0.,"stock":[],"stock_seq":0,"bestiary":Book.empty(),"dispatch":0,"skills":[0,0,0,0,0],"kit":[0,0,0,0,0],"orders":[0,0,0,2,0,0],"task":{},"locks":0,"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[],"chapter":0,"cd":[0.,0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
 	u.quests.resize(MAIN.size())
 	u.quests.fill(0)
 	for field in ["bag","qty","gear"]:
@@ -45,6 +45,7 @@ func add(id,key,title):
 	var migrate=false
 	var resumed=false
 	var old_route=false
+	var old_errands=false
 	if persistent and FileAccess.file_exists(path):
 		var saved=JSON.parse_string(FileAccess.get_file_as_string(path))
 		if not saved is Dictionary or not saved.has_all(["xp","gold","bag","gear","quests","title"]): return false
@@ -53,8 +54,9 @@ func add(id,key,title):
 		if size<30 or size>42 or saved.gear.size() not in [2,11,C.SLOTS.size()]: return false
 		resize_pack(u,size)
 		var version=int(saved.get("version",0))
-		if saved.has("version") and version not in [4,5,6]: return false
+		if saved.has("version") and version not in [4,5,6,7]: return false
 		old_route=version<6
+		old_errands=version<7
 		if saved.has("chapter"):
 			if version==0 or not saved.get("qty") is Array or saved.qty.size()!=size: return false
 			if old_route and saved.quests.size()!=6: return false
@@ -66,7 +68,8 @@ func add(id,key,title):
 			if not saved.has(field): continue
 			if field in ["requests","goals","payouts","tallies","tickets","orders"]:
 				if not saved[field] is Array or saved[field].size()!=(5 if old_route else u.orders.size()): return false
-			if field in ["trust","errands","skills","kit"] and (not saved[field] is Array or saved[field].size()!=5): return false
+			if field=="errands" and (not saved[field] is Array or saved[field].size()!=(5 if old_errands else u.errands.size())): return false
+			if field in ["trust","skills","kit"] and (not saved[field] is Array or saved[field].size()!=5): return false
 			if field=="imprints":
 				var mask=saved.imprints
 				if typeof(mask) not in [TYPE_INT,TYPE_FLOAT] or mask<0 or mask>=(1<<(2*C.TRAITS.size())) or mask!=int(mask): return false
@@ -163,6 +166,10 @@ func add(id,key,title):
 		if old_route:
 			if u.chapter>6: return false
 			migrate_campaign(u)
+		if old_errands and u.chapter==8 and u.kit[0]:
+			u.quests[8]=MAIN[8][2]
+			u.chapter=next_story_step(8,u.quests)
+		if u.errands[PICK_SLOT] not in [-1,0]: return false
 		for j in LINES.size():
 			if u.trust[j]<0 or u.trust[j]>LINES[j].size() or u.errands[j]< -1: return false
 		if not u.orders.all(func(status): return status in [0,1,2]): return false
@@ -193,7 +200,7 @@ func add(id,key,title):
 	u.cd[3]=maxf(0,u.ready_at-Time.get_unix_time_from_system())
 	u.satiety=clampf(u.satiety,0.,100.)
 	var issued=issue_offer(u)
-	if persistent and (not resumed or issued or migrate or old_route) and not save_user(id):
+	if persistent and (not resumed or issued or migrate or old_errands) and not save_user(id):
 		users.erase(id)
 		return false
 	return true
@@ -266,7 +273,7 @@ func issue_offer(u):
 func save_user(id,draft=null):
 	if not persistent: return true
 	var u=users[id] if draft==null else draft
-	var data={"version":6,"hex_map":1}
+	var data={"version":7,"hex_map":1}
 	for field in SAVE_FIELDS: data[field]=u[field]
 	var file=FileAccess.open(u.path+".tmp",FileAccess.WRITE)
 	if not file:
@@ -329,10 +336,17 @@ func credit(d,xp,gold):
 func advance_story(d,event,target,messages):
 	var step=d.chapter
 	var row=MAIN[step]
-	if step==STORY_END or row[0]!=event or row[1]!=target: return
-	if event=="help": d.quests[step]=d.trust.filter(func(n): return n>0).size()
-	else: d.quests[step]+=1
-	if not passed(d,step): return
+	if step==STORY_END: return
+	if event=="report":
+		if reporter(d)!=target or target<0: return
+	else:
+		if row[0]!=event or row[1]!=target or reporter(d)>=0: return
+		if event=="help": d.quests[step]=d.trust.filter(func(n): return n>0).size()
+		else: d.quests[step]+=1
+		if d.quests[step]<row[2]: return
+		if reporter(d)>=0:
+			messages.append(READY+" • "+resident_name(reporter(d)))
+			return
 	credit(d,row[3],row[4])
 	messages.append("%s • +%d PD • +%d zł"%[story_title(step),row[3],row[4]])
 	if step==0:
@@ -340,6 +354,7 @@ func advance_story(d,event,target,messages):
 		d.errands[0]=0
 		if d.herbal==1: d.errands[4]=0
 	if step==4 and not give(d,27): messages.append("Torba pełna • pióro zabezpieczono w dzienniku")
+	if step==15 and passed(d,5): d.toll=3
 	if step==5:
 		d.toll=3
 		if 27 in d.bag: take(d,d.bag.find(27))
@@ -348,26 +363,38 @@ func advance_story(d,event,target,messages):
 	if MILESTONES.has(step): messages.append("Odblokowano • "+MILESTONES[step])
 	issue_offer(d)
 
-func campaign_event(d,event,target):
-	var messages=[]
-	for owner in LINES.size():
-		if not doing(d,owner,event): continue
-		var row=side(d,owner)
-		if row[1]!=target: continue
-		d.errands[owner]+=row[2] if event=="deliver" else 1
-		if d.errands[owner]<row[2]: continue
-		var level=d.trust[owner]
+func finish_side(d,owner,messages):
+	var row=side(d,owner)
+	var slot=side_slot(d,owner)
+	var level=side_stage(d,owner)
+	d.errands[slot]=-1
+	if slot==PICK_SLOT:
+		d.kit[0]=61
+		messages.append("Ruta • Kilof ucznia dodano do zestawu")
+	else:
 		d.trust[owner]+=1
-		d.errands[owner]=-1
-		if owner==0 and level==0 and 26 in d.bag: take(d,d.bag.find(26))
 		if owner==4 and level==0: d.herbal=2
-		credit(d,SIDE_XP[level],SIDE_GOLD[level])
-		messages.append("%s • +%d PD • +%d zł"%[row[4],SIDE_XP[level],SIDE_GOLD[level]])
 		if not level: messages.append("Odblokowano • "+FIRST_SERVICE[owner])
 		if contracts(d,owner): messages.append("Odblokowano zlecenia • "+resident_name(owner))
+	credit(d,SIDE_XP[level],SIDE_GOLD[level])
+	messages.append("%s • +%d PD • +%d zł"%[row[4],SIDE_XP[level],SIDE_GOLD[level]])
+
+func campaign_event(d,event,target):
+	var messages=[]
+	if event=="hand_in":
+		finish_side(d,target,messages)
+	else:
+		for owner in LINES.size():
+			if not doing(d,owner,event): continue
+			var row=side(d,owner)
+			if row[1]!=target: continue
+			d.errands[side_slot(d,owner)]+=1
+			if ready_side(d,owner):
+				if owner==0 and event=="talk" and 26 in d.bag: take(d,d.bag.find(26))
+				messages.append(READY+" • "+resident_name(owner))
 	advance_story(d,event,target,messages)
 	if d.chapter==7: advance_story(d,"help",0,messages)
-	if d.chapter==8 and d.kit[0]: advance_story(d,"make",61,messages)
+	if d.chapter==8 and d.kit[0]: advance_story(d,"kit",61,messages)
 	return messages
 
 func commit_event(id,d,event,target):
@@ -466,15 +493,17 @@ func inventory(id,op,a,b):
 			note(id,"Wyrzucono • "+title)
 		return
 	if op=="use" and b==C.SEAL:
-		if a<0 or a>=n or u.bag[a]!=b or u.qty[a]!=1 or u.orb_open or u.lock>0: return
+		if a<0 or a>=n or u.bag[a]!=b or u.qty[a]!=1 or u.orb_open or u.seal_quest==3 or u.lock>0: return
 		var draft=u.duplicate(true)
 		take(draft,a)
 		draft.orb_open=1
-		if draft.seal_quest==1: draft.seal_quest=2
+		if draft.seal_quest==1:
+			draft.orb_open=0
+			draft.seal_quest=3
 		recalc(draft)
 		if save_user(id,draft):
 			u.merge(draft,true)
-			note(id,("Serce ze śniegu • Ukończono • " if draft.seal_quest==2 else "")+"Odblokowano miejsce na Żurawit")
+			note(id,READY+" • Witosz" if draft.seal_quest==3 else "Odblokowano miejsce na Żurawit")
 		return
 	if op=="swap" and maxi(a,b)>=n+13:
 		var pocket=maxi(a,b)-n-13

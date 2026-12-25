@@ -65,7 +65,7 @@ static var D=[
 ["Zupa grzybowa", -1, 1, 0, 15, "+60 najedzenia", "Palenisko Malwy"],
 ["Leśny posiłek", -1, 1, 0, 21, "+90 najedzenia", "Palenisko Malwy"],
 ["Wędzony pstrąg", -1, 1, 1, 24, "+100 najedzenia", "Palenisko Malwy"],
-["Kilof ucznia", -4, 1, 0, 0, "Narzędzie pocztowe", "Stół Ruty"],
+["Kilof ucznia", -4, 1, 0, 0, "Nagroda za przysługę", "Ruta • Trzonek z przecinki"],
 ["Siekiera ucznia", -4, 1, 0, 0, "Narzędzie pocztowe", "Stół Ruty"],
 ["Sierp ucznia", -4, 1, 0, 0, "Narzędzie pocztowe", "Stół Ruty"],
 ["Nóż garbarski ucznia", -4, 1, 0, 0, "Narzędzie pocztowe", "Stół Ruty"],

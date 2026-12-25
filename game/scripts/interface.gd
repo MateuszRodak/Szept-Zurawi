@@ -340,9 +340,11 @@ var passive_buttons=[]
 var special_buttons=[]
 var talk_tasks=[]
 var errand_button: Button
+var report_button: Button
 var talk_state=[]
 func show_page(next):
 	errand_button=null
+	report_button=null
 	category_buttons.clear()
 	passive_buttons.clear()
 	special_buttons.clear()
@@ -437,22 +439,32 @@ func show_page(next):
 			talk_tasks=npc_tasks(npc)
 			talk_state=conversation_state()
 			var row=R.side(stats,npc)
+			if R.reporter(stats)==npc:
+				report_button=button("Zdaj raport • Fabuła",303 if row else 470,397,324,root.send.bind("report",npc,stats.chapter),true)
+			elif R.story_target(stats,"talk")==npc and stats.chapter in [2,5]:
+				report_button=button("Porozmawiaj • Fabuła",303 if row else 470,397,324,root.send.bind("talk",npc),true)
 			if row:
-				var active_task=stats.errands[npc]>=0
-				var token=stats.trust[npc]*2+int(active_task)
-				var action=root.send.bind("errand",npc,token)
-				if active_task and row[0]!="deliver": action=show_page.bind("hud")
-				errand_button=button("W drogę" if active_task else "Przyjmij zadanie",470,397,340,action,true)
-				errand_button.add_theme_font_size_override("font_size",18)
+				var active_task=R.progress(stats,npc)>=0
+				var action=root.send.bind("errand",npc,R.side_token(stats,npc))
+				var label="Przyjmij zadanie"
+				if active_task:
+					label="Zdaj raport • Poboczne"
+					if not R.ready_side(stats,npc) and row[0]!="deliver":
+						action=show_page.bind("hud")
+						label="W drogę"
+				errand_button=button(label,652 if report_button else 470,397,324,action,true)
+				errand_button.add_theme_font_size_override("font_size",17)
 				errand_button.tooltip_text=row[5]
 			if npc==5 and R.service(stats,"gems"):
-				button("Szlif Żurawitów",486,424,308,open_gems,true)
+				button("Szlif Żurawitów",486,457,308,open_gems,true)
 				if not stats.seal_quest:
-					button("Pokaż otwarty slot" if stats.orb_open else "Przyjmij • Serce ze śniegu",466,477,348,accept_seal)
+					button("Pokaż otwarty slot" if stats.orb_open else "Przyjmij • Serce ze śniegu",466,511,348,accept_seal)
+				elif stats.seal_quest==3: button("Zdaj raport • Serce ze śniegu",454,511,372,accept_seal)
 			if npc==1 and R.service(stats,"smith"):
 				button("Obejrzyj towary",321,460,203,show_page.bind("shop"))
 				if R.service(stats,"forge"): button("Warsztat",538,460,203,show_page.bind("forge"))
 				if R.service(stats,"upgrade"): button("Ulepszanie",755,460,203,show_page.bind("upgrade"))
+				if stats.dispatch==1: button("Oddaj meldunek",762,516,212,root.send.bind("dispatch",1))
 				if R.service(stats,"tools"): button("Stół i narzędzia",324,516,245,open_trade.bind(2,0))
 			if npc==4 and R.service(stats,"kitchen"):
 				button("Kup zapasy",291,460,158,show_page.bind("shop"))
@@ -721,6 +733,7 @@ func tutorial(skip):
 	show_page("hud")
 
 func objective():
+	if R.reporter(stats)>=0: return R.READY+" • "+R.resident_name(R.reporter(stats))
 	if R.MAIN[stats.chapter][0]=="help": return "Pomoc mieszkańcom   "+count(stats.chapter)+"   •   J"
 	return R.MAIN[stats.chapter][6]
 
@@ -771,10 +784,10 @@ func hint_once(key,message,seconds=7.):
 func guide():
 	if not initialized or lessons.has("skip") or stats.task: return ""
 	if at_bench():
-		var bench_tip=hint_once("bench",shortcut("interact")+"  ·  Odbierz narzędzia pocztowe przy stole Ruty.")
+		var bench_tip=hint_once("bench",shortcut("interact")+"  ·  Przy stole znajdziesz m.in. siekierę i sierp.")
 		if bench_tip: return bench_tip
 	if hint_object.begins_with("site"):
-		var tutorial_tip=hint_once("resource",shortcut("interact")+"  ·  Zbierz zasób. Narzędzia czekają przy stole Ruty.")
+		var tutorial_tip=hint_once("resource",shortcut("interact")+"  ·  Zbierz zasób. Kilof zdobędziesz za pomoc Rucie.")
 		if tutorial_tip: return tutorial_tip
 	if stats.practice>0:
 		if stats.practice<.47: return hint_once("dodge",shortcut("dodge")+"  ·  Teraz unik!")
@@ -1165,8 +1178,8 @@ func valley_map(p,r,zoom):
 	draw_polyline(road,Color("916f47"),maxf(2.,zoom))
 	draw_line(p+Vector2(-49,-33)*zoom,p+Vector2(-49,29)*zoom,Color("916f47"),maxf(2.,zoom))
 	draw_line(p+Vector2.UP*48*zoom,p+Vector2.DOWN*48*zoom,Color("916f47"),6.)
-	if R.story_target(stats,"talk") in range(5):
-		var goal=R.POS[R.story_target(stats,"talk")]
+	if R.story_npc(stats) in range(5):
+		var goal=R.POS[R.story_npc(stats)]
 		draw_arc(p+Vector2(goal.x,goal.z)*zoom,8,0,TAU,24,Color("ffdc6b"),2,true)
 	for pos in R.POS.slice(0,5): diamond(p+Vector2(pos.x,pos.z)*zoom,4,GOLD)
 	diamond(p+Vector2(0,Hex.SEAL_Z)*zoom,5,Color("ad88ff"))
@@ -1818,23 +1831,28 @@ func _input(e):
 		elif e.keycode==KEY_R and nearby(): root.send("pickup",0)
 
 func accept_seal():
-	root.send("seal_quest")
+	root.send("seal_quest",stats.seal_quest)
 	show_page("hud")
 
 func conversation_state():
-	return [stats.chapter,stats.trust,stats.errands,stats.dispatch,stats.seal_quest,stats.orders]
+	return [stats.chapter,stats.quests,stats.trust,stats.errands,stats.kit,stats.dispatch,stats.seal_quest,stats.orders]
 
 func dialogue():
+	if R.reporter(stats)==npc: return R.READY+" • "+R.MAIN[stats.chapter][5]+"\n"+R.REPORTS[stats.chapter][1]
+	if npc==4 and stats.herbal==1 and R.ready_side(stats,npc): return R.READY+" • Oddaj mi oba krwawniki, a dostaniesz Posiłek podróżnika."
+	if npc==1 and R.side_slot(stats,npc)==R.PICK_SLOT and R.ready_side(stats,npc): return R.READY+" • Ta sosna ma gęste słoje. Oddaj obie kłody, a osadzę żeleźce na nowym trzonku."
+	if R.ready_side(stats,npc): return R.READY+" • "+R.side(stats,npc)[4]+"."
+	if npc==5 and stats.seal_quest==3: return R.READY+" • Pokaż mi złamaną pieczęć. Otworzę miejsce na Żurawit."
+	if npc==0 and stats.chapter==5: return "Słyszałem sygnał. Masz pióro strażnika? Przyłóż je do ostatniej pieczęci."
 	if stats.chapter==0 and npc!=0: return "Mirost czeka na środku placu. Idź do niego z listem."
 	if npc==0 and stats.chapter==R.STORY_END and talk_tasks.has([Task.STORY,R.story_title(5)]): return "Słyszeliśmy dzwon. Każda rodzina poznała ten sygnał. Żurawie znów prowadzą nas przez przełęcz."
 	if npc==1 and stats.chapter==11 and talk_tasks.has([Task.STORY,R.story_title(2)]): return "Dałam ci dwa kaftany. Wybierz Ulepszanie. Nawet jeśli drugi szew puści, pierwszy kaftan zostanie u ciebie."
 	if npc==5:
 		if not R.service(stats,"gems"): return "Zimą listy zamarzają po drodze. Wróć, gdy znajdziesz mapę południa."
 		return "Śnieżni wartownicy połknęli listy. Przeszukaj ich zaspy. Jeśli trafisz na Pieczęć Białego Kuriera, użyj jej w torbie."
-	if npc==4 and stats.herbal==1 and herbs_ready(): return "Masz już oba krwawniki. Oddaj mi je, a w zamian otrzymasz Posiłek podróżnika."
 	var row=R.side(stats,npc)
 	if row:
-		if stats.errands[npc]<0 or row[0]=="talk": return row[6]
+		if R.progress(stats,npc)<0 or row[0]=="talk": return row[6]
 		if row[0]=="inspect": return row[5]+". Podejdź i użyj klawisza "+shortcut("interact")+"."
 		if row[0]=="practice": return "Zamknij rozmowę. Stań dwa kroki ode mnie, spójrz w moją stronę i wykonaj zamach ("+shortcut("cut")+")."
 		return row[5]+"."
@@ -1848,9 +1866,6 @@ const NAV=[["bestiary","Bestiariusz",""],["trades","Profesje",""],["bag","Ekwipu
 
 func available(k):
 	return count_item(k)+stats.stock[k]
-
-func herbs_ready():
-	return available(R.HERB)>=R.herbs_required()
 
 func count_item(k):
 	var total=0
@@ -2461,7 +2476,7 @@ static func order_type(index):
 # Capture before the server advances a quest on greeting.
 func npc_tasks(owner):
 	var tasks=[]
-	if owner==R.story_target(stats,"talk"): tasks.append([Task.STORY,R.story_title(stats.chapter)])
+	if owner==R.story_npc(stats): tasks.append([Task.STORY,R.story_title(stats.chapter)])
 	var row=R.side(stats,owner)
 	if row: tasks.append([Task.SIDE,row[4]])
 	if owner==1 and R.dispatch_stage(stats) in [0,1] and tasks.size()<2: tasks.append([Task.SIDE,"List spod skał"])
@@ -2493,12 +2508,13 @@ func quest_badges(owner):
 		if state: marks[state-1]=maxi(marks[state-1],order_type(index))
 	var row=R.side(stats,owner)
 	if row:
-		if stats.errands[owner]<0: marks[0]=Task.SIDE
-		elif row[0]=="deliver" and available(row[1])>=row[2]: marks[1]=Task.SIDE
+		if R.progress(stats,owner)<0: marks[0]=Task.SIDE
+		elif R.ready_side(stats,owner): marks[1]=Task.SIDE
 	if R.doing(stats,0,"talk") and R.side(stats,0)[1]==owner: marks[1]=Task.SIDE
 	if owner==1 and stats.dispatch==1: marks[1]=Task.SIDE
 	if owner==5 and R.service(stats,"gems") and not stats.seal_quest: marks[0]=Task.SIDE
-	if owner==R.story_target(stats,"talk"): marks[0 if stats.chapter==0 else 1]=Task.STORY
+	if owner==5 and stats.seal_quest==3: marks[1]=Task.SIDE
+	if owner==R.story_npc(stats): marks[0 if stats.chapter==0 else 1]=Task.STORY
 	return marks
 
 func update_orders():
@@ -2506,7 +2522,7 @@ func update_orders():
 		if talk_state!=conversation_state():
 			var greeting=talk_tasks.filter(func(row): return row[0]==Task.STORY)
 			show_page("talk")
-			if greeting: talk_tasks=(greeting+talk_tasks.filter(func(row): return row[0]!=Task.STORY)).slice(0,2)
+			if greeting and R.story_npc(stats)!=npc and talk_state[0] in [7,11,13,R.STORY_END]: talk_tasks=(greeting+talk_tasks.filter(func(row): return row[0]!=Task.STORY)).slice(0,2)
 			return
 		if errand_button and R.doing(stats,npc,"deliver"):
 			var row=R.side(stats,npc)
@@ -2568,13 +2584,13 @@ func trade_controls():
 		base=T.MILL.size()
 		trade_rows=T.KITCHEN
 	if trade_tab in [1,2,3]:
-		recipe_ids=range(trade_rows.size())
+		recipe_ids=range(1 if trade_tab==2 else 0,trade_rows.size())
 		if trade_tab==3:
 			recipe_ids.sort_custom(func(a,b): return C.FOOD[trade_rows[a][0]]<C.FOOD[trade_rows[b][0]])
-		for i in trade_rows.size():
+		for i in recipe_ids.size():
 			var index=recipe_ids[i]
 			trade_actions.append(button("",854,223+i*63,138,root_trade.bind(base+index),false,38))
-		configure_list(trade_rows.size(),5,210,315)
+		configure_list(recipe_ids.size(),5,210,315)
 		if trade_tab!=2:
 			button("−",280,575,42,change_batch.bind(-1),false,35)
 			button("+",394,575,42,change_batch.bind(1),false,35)
@@ -2623,11 +2639,12 @@ func update_trade_buttons():
 		var plan=trade_rows[recipe_ids[i]]
 		var near=T.within(hero,T.HEARTH if trade_tab==3 else T.BENCH,5) and not stats.get("hearth_blocked" if trade_tab==3 else "bench_blocked",false)
 		var learned_tool=trade_tab==2 and stats.kit[plan[4]]>=plan[0]
-		var eligible=T.rank(stats.skills[plan[4]],plan[4])>=plan[5]
+		var eligible=T.rank(stats.skills[plan[4]],plan[4])>=plan[5] and (plan[0]!=66 or stats.kit[0]!=0)
 		btn.text="W zestawie" if learned_tool else ("Odbierz" if trade_tab==2 and recipe_ids[i]<5 else "Wykonaj")
 		btn.disabled=learned_tool or not near or not eligible or not stats.task.is_empty() or stats.gold<plan[2]*batch or plan[1].any(func(k): return available(k)<plan[1].count(k)*batch)
 		btn.tooltip_text=T.JOBS[plan[4]]+" • poz. "+str(plan[5])+"   /   "+("Malwa" if trade_tab==3 else "Stół Ruty")
-		if not near: btn.tooltip_text="Podejdź do stanowiska • "+btn.tooltip_text
+		if plan[0]==66 and not stats.kit[0]: btn.tooltip_text="Najpierw zdobądź kilof ucznia u Ruty"
+		elif not near: btn.tooltip_text="Podejdź do stanowiska • "+btn.tooltip_text
 
 func draw_trades():
 	if trade_tab==0:
@@ -2643,7 +2660,7 @@ func draw_trades():
 			var part=xp-start
 			var total=1 if capped else T.threshold(j,rank+1)-start
 			meter(347,y+34,137,16,100. if capped else 100.*part/total,"21786e","Maks. poziom" if capped else "%d / %d PD"%[part,total])
-			txt(info(stats.kit[j])[0] if stats.kit[j] else "Odbierz u Ruty",504,y+23,14,WHITE)
+			txt(info(stats.kit[j])[0] if stats.kit[j] else ("Zadanie Ruty" if j==0 else "Stół Ruty"),504,y+23,14,WHITE)
 			txt(T.DIRECTIONS[j],504,y+46,13,DIM)
 			var unlock=T.UNLOCK[j].split(" • ")
 			var benefit="Pełna wydajność"
@@ -2651,7 +2668,7 @@ func draw_trades():
 			else: benefit="Dodatkowa sztuka • %.1f%%"%(100*T.extra_chance(rank,stats.kit[j]))
 			txt(benefit,775,y+34,14,GOLD)
 
-		txt("Bezpłatne narzędzia czekają na stole obok kuźni." if R.service(stats,"tools") else "Poznaj mieszkańców, aby rozpocząć naukę profesji.",270,556,15,DIM,740)
+		txt("Kilof zdobędziesz za pomoc Rucie. Pozostałe narzędzia czekają przy stole." if R.service(stats,"tools") else "Poznaj mieszkańców, aby rozpocząć naukę profesji.",270,556,15,DIM,740)
 	elif trade_tab==4:
 		for j in range(first_row,mini(first_row+5,order_rows.size())):
 			var o=T.order(stats,order_rows[j])
@@ -3194,6 +3211,7 @@ func direct_reason(spec,n):
 		if not station_here(index): return "Podejdź do paleniska Malwy" if food else "Podejdź do stołu Ruty"
 		if T.rank(stats.skills[plan[4]],plan[4])<plan[5]: return T.JOBS[plan[4]]+" · poz. "+str(plan[5])
 		result=plan[0]
+		if result==61 or (result==66 and not stats.kit[0]): return "Kilof ucznia zdobędziesz za pomoc Rucie"
 		if result in range(61,71) and stats.kit[plan[4]]>=result: return "Narzędzie już w zestawie"
 		materials=plan[1]
 		fee=plan[2]*n
@@ -3511,7 +3529,9 @@ func draw_journal():
 			var title=R.story_title(i)
 			if R.MAIN[i][0]=="help": title+="    ·    "+count(i)
 			txt(title,564,265,23,GOLD,442,true)
-			draw_multiline_string(ui,Vector2(578,300),R.MAIN[i][7],HORIZONTAL_ALIGNMENT_CENTER,414,15)
+			var description=R.MAIN[i][7]
+			if R.reporter(stats)>=0: description=objective()+"\nWróć do zleceniodawcy i wybierz „Zdaj raport”."
+			draw_multiline_string(ui,Vector2(578,300),description,HORIZONTAL_ALIGNMENT_CENTER,414,15)
 			if i not in R.STORY_ORDER:
 				txt("Ukończono główny wątek Doliny Mgieł",564,465,17,Color("82ddba"),442)
 				return
@@ -3519,11 +3539,13 @@ func draw_journal():
 				for owner in R.LINES.size():
 					var top=342+owner*33
 					var helped=stats.trust[owner]>0
-					var status="Pomoc udzielona" if helped else "W toku" if stats.errands[owner]>=0 else "Porozmawiaj"
+					var status="Pomoc udzielona" if helped else R.READY if R.ready_side(stats,owner) else "W toku" if R.progress(stats,owner)>=0 else "Porozmawiaj"
 					panel(577,top,417,30,Color("173937") if helped else Color("19343f"))
 					txt(R.PEOPLE[owner],587,top+21,15,WHITE)
 					txt(status,827,top+21,14,Color("82ddba") if helped else GOLD,158)
 			else:
+				if R.REPORTS.has(i) and R.reporter(stats)<0:
+					txt("Zleceniodawca • "+R.resident_name(R.REPORTS[i][0]),564,379,15,GOLD,442)
 				panel(573,398,424,93)
 				var hunt=R.story_target(stats,"hunt")
 				if hunt>=0: portrait(Vector2(610,445),25,R.Book.PORTRAITS[R.Book.FAMILY[hunt]])
@@ -3537,27 +3559,28 @@ func draw_journal():
 		1:
 			var step=stats.echo_job
 			if step:
-				var goal="Odbierz jajo przy liście za posągiem w zachodnim lesie."
+				var goal=R.READY+" • Odbierz jajo w archiwum Miry."
 				if step==1: goal="Pokonaj nieumarłego w Krainie Ruin."
-				if step==3: goal="Wróć do listu Miry z jajem na pasie." if stats.eggs.any(func(k): return k!=0) else "Przeciągnij jajo do kieszeni pasa lub kliknij je dwukrotnie."
+				if step==3: goal=R.READY+" • Wróć do księgi Miry." if stats.eggs.any(func(k): return k!=0) else "Przeciągnij jajo do kieszeni pasa lub kliknij je dwukrotnie."
 				journal_card(y,"Echo na pasie",goal,"Jajo echa   ·   18 zł","Mira   /   Kraina Ruin",step if step in C.EGGS else C.ECHOES[2],step==4)
 				y+=115
 			if stats.seal_quest:
 				var goal="Użyj pieczęci w torbie." if C.SEAL in stats.bag else "Zdobądź Pieczęć Białego Kuriera z bałwanów."
-				journal_card(y,"Serce ze śniegu",goal,"Slot Żurawitu","Witosz   /   Zimowa kraina",C.SEAL,stats.seal_quest==2)
+				journal_card(y,"Serce ze śniegu",R.READY+" • Witosz" if stats.seal_quest==3 else goal,"Slot Żurawitu","Witosz   /   Zimowa kraina",C.SEAL,stats.seal_quest==2)
 				y+=115
 			if stats.dispatch:
-				journal_card(y,"List spod skał","Oddaj Rucie meldunek ze sztolni.","12 zł","Ruta   /   Kuźnia",26,stats.dispatch==2)
+				journal_card(y,"List spod skał",R.READY+" • Oddaj Rucie meldunek ze sztolni.","12 zł","Ruta   /   Kuźnia",26,stats.dispatch==2)
 				y+=115
 		2:
 			for owner in R.LINES.size():
 				var row=R.side(stats,owner)
-				if not row or stats.errands[owner]<0: continue
-				var n=stats.trust[owner]
-				var have=mini(row[2],available(row[1])) if row[0]=="deliver" else stats.errands[owner]
+				if not row or R.progress(stats,owner)<0: continue
+				var n=R.side_stage(stats,owner)
+				var have=mini(row[2],available(row[1])) if row[0]=="deliver" else R.progress(stats,owner)
 				panel(268,y,744,62,Color("173937") if have>=row[2] else Color("102732"))
 				txt(row[4]+"   ·   "+R.resident_name(owner),285,y+24,17,TASK_COLORS[Task.SIDE])
-				txt(row[5],285,y+48,15,WHITE)
+				txt(R.READY+" • "+R.resident_name(owner) if have>=row[2] else row[5],285,y+48,15,WHITE)
+				if R.side_slot(stats,owner)==R.PICK_SLOT: icon(61,Vector2(735,y+10),42)
 				txt("%d / %d"%[have,row[2]],788,y+38,16,WHITE,62)
 				txt("%d PD   ·   %d zł"%[R.SIDE_XP[n],R.SIDE_GOLD[n]],855,y+38,15,GOLD,148)
 				y+=67
@@ -3573,7 +3596,7 @@ func draw_journal():
 				var owner=R.PEOPLE[order[0]].split(" •")[0]
 				txt(order[4]+"   ·   "+owner,343,y+24,16,TASK_COLORS[order_type(j)])
 				txt(order[5],343,y+48,14,WHITE)
-				txt("Do oddania" if ready else "%d / %d"%[have,order[2]],735,y+26,14,Color("82ddba") if ready else WHITE,121)
+				txt(R.READY if ready else "%d / %d"%[have,order[2]],716,y+26,13,Color("82ddba") if ready else WHITE,159)
 				meter(741,y+39,109,6,100.*have/order[2],"71cbb5","")
 				txt("%d zł"%order[3],869,y+37,16,GOLD,125)
 				y+=67

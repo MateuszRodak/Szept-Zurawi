@@ -126,6 +126,12 @@ func logistics():
 		check(rolls[k]>1000 and rolls[k]<9500 and (drops==0 if k==0 else drops<1500),"drop category "+str(k))
 		print("rolls ",rolls[k]," equipment ",drops)
 
+func report(r,u):
+	var owner=Realm.reporter(u)
+	if owner<0: return
+	p.position=r.POS[owner]
+	r.action(7,p,"report",owner,u.chapter)
+
 func campaign():
 	var r=session()
 	var u=r.users[7]
@@ -137,6 +143,8 @@ func campaign():
 	r.action(7,p,"talk",0,0)
 	p.position=r.POS[3]
 	r.action(7,p,"talk",3,0)
+	p.position=r.POS[0]
+	r.action(7,p,"errand",0,1)
 	check(u.gold==5 and u.xp==25 and u.trust[0]==1 and 26 not in u.bag,"letter once")
 	preload("res://scripts/test_progress.gd").at_step(u,1)
 	r.give(u,2)
@@ -151,13 +159,16 @@ func campaign():
 		r.assists[i][7]=r.now
 		r.mobs[i].hp=0
 		r.defeat(i)
+		report(r,u)
 		var limits=r.RESPAWN[r.mobs[i].kind]
 		check(r.senses[i].respawn>=limits[0] and r.senses[i].respawn<=limits[1],"respawn range "+str(i))
 	for i in [r.mobs.find_custom(func(m): return m.kind==2 and r.echo_target(m)),r.mobs.find_custom(func(m): return m.kind==7 and r.echo_target(m))]:
 		r.assists[i][7]=r.now
 		r.defeat(i)
+		report(r,u)
 	p.position=Realm.Hex.MEMORIAL+Vector3.BACK*2
 	r.action(7,p,"ledger",4,0)
+	report(r,u)
 	p.position=r.POS[0]
 	r.action(7,p,"talk",0,0)
 	check(u.chapter==6 and u.level>=5 and not 27 in u.bag,"story and progression")

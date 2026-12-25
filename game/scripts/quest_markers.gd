@@ -18,7 +18,7 @@ func resolve(hud):
 	var s=hud.stats
 	var preferences=hud.config.get_value("variants",hud.selected,{})
 	var state=[s.chapter,s.quests,s.orders,s.requests,s.goals,s.tallies,s.bag,s.qty,s.stock,
-		s.skills,preferences,s.trust,s.errands,s.seal_quest,s.echo_job,s.eggs,s.records]
+		s.skills,preferences,s.trust,s.errands,s.kit,s.seal_quest,s.echo_job,s.eggs,s.records]
 	if previous==state: return
 	previous=state.duplicate(true)
 	goals.clear()
@@ -28,14 +28,14 @@ func resolve(hud):
 		delivery(hud,order[1],order[2],hud.order_type(index),preferences)
 	for owner in hud.R.LINES.size():
 		var row=hud.R.side(s,owner)
-		if not row or s.errands[owner]<0: continue
+		if not row or hud.R.progress(s,owner)<0 or hud.R.ready_side(s,owner): continue
 		match row[0]:
 			"deliver":
 				if hud.available(row[1])<row[2]: delivery(hud,row[1],row[2],hud.Task.SIDE,preferences)
 			"inspect": need("bench" if row[1]==1 else "depot",hud.Task.SIDE)
 			"hunt": need(-1-row[1],hud.Task.SIDE)
 			"cook": need("hearth",hud.Task.SIDE)
-	var main=hud.R.MAIN[s.chapter]
+	var main=hud.R.MAIN[s.chapter if hud.R.reporter(s)<0 else hud.R.STORY_END]
 	match main[0]:
 		"hunt": need(-1-main[1],hud.Task.STORY)
 		"gather": need(main[1],hud.Task.STORY)

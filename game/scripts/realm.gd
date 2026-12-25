@@ -132,25 +132,30 @@ func errand(id,body,owner,token):
 	var row=side(u,owner)
 	if not row or u.task or body.position.distance_to(POS[owner])>=2.9: return
 	if not reachable(routes,body.position,POS[owner]): return
-	var accepting=u.errands[owner]<0
-	if token!=2*u.trust[owner]+int(not accepting): return
+	var accepting=progress(u,owner)<0
+	if token!=side_token(u,owner): return
 	var d=u.duplicate(true)
 	if accepting:
-		d.errands[owner]=0
+		d.errands[side_slot(u,owner)]=0
 		if row[1]==HERB and row[0]=="deliver": d.herbal=1
 		if save_user(id,d):
 			u.merge(d,true)
 			note(id,row[4]+" • "+row[5])
 		return
-	if row[0]!="deliver": return
-	for i in row[2]:
-		if not consume(d,row[1]):
-			note(id,"Potrzeba • "+C.named(row[1],row[2]))
+	if not ready_side(u,owner): return
+	if row[0]=="deliver":
+		for i in row[2]:
+			if not consume(d,row[1]): return
+		if row[1]==HERB and not give(d,HERBAL_REWARD):
+			note(id,"Zwolnij miejsce na posiłek")
 			return
-	if row[1]==HERB and not give(d,HERBAL_REWARD):
-		note(id,"Zwolnij miejsce na posiłek")
-		return
-	if commit_event(id,d,"deliver",row[1]) and row[1]==HERB:
+	if row[0]=="practice":
+		for item in [2,17,18]:
+			if item==17 and item in d.bag: continue
+			if not give(d,item):
+				note(id,"Zwolnij miejsce na kaftan, opatrunek i chleb")
+				return
+	if commit_event(id,d,"hand_in",owner) and row[0]=="deliver" and row[1]==HERB:
 		note(id,"Malwa • "+C.named(HERBAL_REWARD,1))
 
 func interrupt_cast(u):
@@ -173,6 +178,11 @@ func action(id,body,op,a,b,from_queue=false):
 	var u=users[id]
 	if u.hp<=0: return
 	if op in ["seal_quest","infuse"] and not service(u,"gems"): return
+	if op=="report":
+		if u.task or b!=u.chapter or a<0 or a!=reporter(u): return
+		if body.position.distance_to(POS[a])>=2.9 or not reachable(routes,body.position,POS[a]): return
+		commit_event(id,u.duplicate(true),"report",a)
+		return
 	if op=="errand":
 		errand(id,body,a,b)
 		return
@@ -183,7 +193,18 @@ func action(id,body,op,a,b,from_queue=false):
 		commit_event(id,u.duplicate(true),"inspect",a)
 		return
 	if op=="seal_quest":
-		if body.position.distance_to(POS[5])>2.9 or u.seal_quest!=0: return
+		if a!=u.seal_quest: return
+		if body.position.distance_to(POS[5])>2.9 or not reachable(routes,body.position,POS[5]): return
+		if u.seal_quest==3:
+			var draft=u.duplicate(true)
+			draft.seal_quest=2
+			draft.orb_open=1
+			recalc(draft)
+			if save_user(id,draft):
+				u.merge(draft,true)
+				note(id,"Serce ze śniegu • Odblokowano miejsce na Żurawit")
+			return
+		if u.seal_quest!=0: return
 		var copy=u.duplicate()
 		copy.seal_quest=2 if u.orb_open else 1
 		if save_user(id,copy):
@@ -249,9 +270,9 @@ func action(id,body,op,a,b,from_queue=false):
 		if u.task or a!=near_record(u,body.position) or a<0: return
 		var copy=u.duplicate(true)
 		if a==4:
-			copy.toll=3 if passed(copy,5) else 2
+			copy.toll=2
 			if commit_event(id,copy,"bell",a):
-				var message="Sygnał dotarł do Doliny" if copy.toll==3 else "Zanieś wieść Mirostowi"
+				var message="Zanieś wieść Mirostowi"
 				events.append([id,"toll","Dzwon powrotu • "+message])
 			return
 		if a==3:
@@ -293,12 +314,16 @@ func action(id,body,op,a,b,from_queue=false):
 			note(id,text+" • +%d zł"%reward)
 		return
 	if op=="dispatch":
-		if dispatch_stage(u)!=0 or u.task or body.position.distance_to(T.CACHE)>2.1 or not reachable(routes,body.position,T.CACHE): return
+		if a not in [0,1] or dispatch_stage(u)!=a or u.task: return
+		var point=T.CACHE if a==0 else POS[1]
+		var distance=2.1 if a==0 else 2.9
+		if body.position.distance_to(point)>distance or not reachable(routes,body.position,point): return
 		var copy=u.duplicate(true)
-		copy.dispatch=1
+		copy.dispatch=a+1
+		if a==1: copy.gold+=12
 		if save_user(id,copy):
-			u.dispatch=1
-			note(id,"List spod skał • Zanieś Rucie meldunek o srebrnej żyle.")
+			u.merge(copy,true)
+			note(id,"List spod skał • "+(READY+" • Ruta" if a==0 else "+12 zł"))
 		return
 	if op in ["gather","process"]:
 		start_work(id,body,op,a,b,routes)
@@ -332,17 +357,12 @@ func action(id,body,op,a,b,from_queue=false):
 		if a==1 and u.chapter==2 and not give(d,2,2):
 			note(id,"Zwolnij dwa miejsca na kaftany i porozmawiaj ponownie")
 			return
-		var dispatch=a==1 and d.dispatch==1
-		if dispatch:
-			d.dispatch=2
-			d.gold+=12
-			changed=true
 		if a==1 and service(d,"smith") and not d.gear[0] and not d.bag.any(func(k): return k in C.WEAPONS and C.D[k][2]<=d.level):
 			d.gear[0]=1
 			d.quality[d.bag.size()]=C.roll_quality()
 			changed=true
 		if a in [3,4] and d.trust[a] and 17 not in d.bag and give(d,17): changed=true
-		if changed and commit_event(id,d,"talk",a) and dispatch: note(id,"List spod skał • +12 zł")
+		if changed: commit_event(id,d,"talk",a)
 		return
 	if op in ["sell","buy"]:
 		var shop=2 if op=="sell" else a
@@ -431,15 +451,8 @@ func strike(id,body):
 	if swing.get("practice",false):
 		if u.trained and not doing(u,3,"practice"): return
 		if body.position.distance_to(POS[3])<=2.5 and facing(swing.dir,POS[3]-body.position,.28):
-			if doing(u,3,"practice"):
-				var draft=u.duplicate(true)
-				for item in [2,17,18]:
-					if item==17 and item in draft.bag: continue
-					if not give(draft,item):
-						note(id,"Zwolnij miejsce na kaftan, opatrunek i chleb. Powtórz zamach.")
-						return
-				if not commit_event(id,draft,"practice",3): return
-			if not u.trained: u.practice=1.65
+			if doing(u,3,"practice"): commit_event(id,u.duplicate(true),"practice",3)
+			elif not u.trained: u.practice=1.65
 		else: note(id,"Stań przodem do Żelisa")
 		return
 	if swing.get("harmless",false): return
@@ -605,7 +618,7 @@ func defeat(i):
 		var participant=users[id]
 		if participant.echo_job==1 and echo_target(m):
 			participant.echo_job=C.roll_egg(k)
-			note(id,"Schwytano echo • Wróć do listu Miry za posągiem w zachodnim lesie")
+			note(id,"Schwytano echo • Wróć do księgi Miry w leśnym archiwum")
 		participant.sp=minf(100,participant.sp+echo_power(participant,83))
 		var refund=echo_power(participant,81)
 		if refund and participant.cd[4]>0:

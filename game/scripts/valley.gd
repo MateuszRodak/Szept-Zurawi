@@ -148,6 +148,18 @@ func join(id):
 		realm.recalc(realm.users[id])
 	elif testing and "--start-quests" in args:
 		body.position=Realm.POS[0]+Vector3.BACK*1.6
+	elif testing and "--reports" in args:
+		var u=realm.users[id]
+		Fixture.at_step(u,7)
+		u.trust[0]=0
+		u.errands[0]=1
+		u.quests[7]=4
+		if 26 in u.bag: realm.take(u,u.bag.find(26))
+		body.position=Realm.POS[0]+Vector3.BACK*1.6
+	elif testing and "--pick-quest" in args:
+		Fixture.at_step(realm.users[id],8)
+		realm.give(realm.users[id],44,2)
+		body.position=Realm.POS[1]+Vector3.BACK*2
 	elif testing and "--herbs" in args:
 		Fixture.at_step(realm.users[id],7,0)
 		body.position=Realm.POS[4]+Vector3.RIGHT*1.6
@@ -169,6 +181,8 @@ func join(id):
 	elif testing and "--task-list" in args:
 		body.position=Realm.POS[1]+Vector3.BACK*2
 		Fixture.at_step(realm.users[id],2,3)
+		realm.users[id].dispatch=1
+		realm.users[id].kit[0]=61
 	elif testing and "--fall" in args:
 		Fixture.at_step(realm.users[id],1)
 		body.position=realm.mobs[0].home+Vector3.BACK*1.47
@@ -262,10 +276,11 @@ func join(id):
 		user.satiety=54.
 		realm.recalc(user)
 		for k in [46,46,50,59,28,30,18,31,57]: realm.give(user,k)
-	elif testing and "--orders" in args:
+	elif testing and ("--orders" in args or "--journal-review" in args):
 		Fixture.at_step(realm.users[id],1)
 		body.position=Realm.POS[2]+Vector3(-2.2,.1,0)
 		realm.users[id].trust[2]=3
+		realm.users[id].kit[0]=61
 		realm.give(realm.users[id],49,2)
 	elif testing and "--town-profile" in args and "--street" in args:
 		body.position=Vector3(0,.1,4)
@@ -413,6 +428,9 @@ func join(id):
 		Fixture.at_step(hero,1)
 		realm.give(hero,17)
 	elif testing and "--gallery" in args and "--intro" not in args:
+		# The market gallery needs a courier who has unlocked trade and the forge.
+		Fixture.at_step(realm.users[id],1)
+		realm.users[id].kit[0]=61
 		body.position=Vector3(4,.1,0)
 		realm.users[id].gold=22
 		realm.spawn_loot(id,Vector3(body.position.x,0,1.3),[[19,2],[20,1]])
@@ -504,7 +522,7 @@ func _physics_process(delta):
 			var age=clock-visitor.get_meta("arrival")
 			if age==152: visitor.position=Vector3(4.,1.65,-80.)
 			if age==240: visitor.position=Realm.Hex.MEMORIAL+Vector3(0,.35,2.38)
-			if age==425: visitor.position=Realm.Hex.LETTER+Vector3(-1.3,.4,-.78)
+			if age==425: visitor.position=Realm.Hex.LETTER+Vector3(0,.27,1.63)
 			if age==565: visitor.position=Vector3(-109,.2,-81)
 		if testing and "--plaza" in args and actors.size():
 			var visitor=actors.values()[0]
@@ -1006,6 +1024,42 @@ func gallery():
 		print("PASS shared HP ",m.hp,"/",m.max," level ",hud.stats.level)
 		get_tree().quit()
 		return
+	if testing and ("--reports" in args or "--pick-quest" in args):
+		hud.play()
+		await get_tree().create_timer(1.6).timeout
+		var owner=int("--pick-quest" in args)
+		assert(hud.npc==owner)
+		send("talk",owner)
+		hud.show_page("talk")
+		if owner==1:
+			assert(hud.quest_badges(1)[0]==UI.Task.SIDE)
+			await photo("pick_offer")
+			await pointer_press(hud.errand_button)
+			await photo("pick_return")
+			assert(hud.quest_badges(1)[1]==UI.Task.SIDE and not hud.stats.kit[0])
+			await pointer_press(hud.errand_button)
+			await get_tree().create_timer(.5).timeout
+			assert(hud.stats.chapter==9 and hud.stats.kit[0]==61 and not hud.count_item(44))
+			print("PASS pickaxe hand-in at Ruta")
+		else:
+			await photo("report_side")
+			assert(hud.quest_badges(0)[1]==UI.Task.SIDE)
+			await pointer_press(hud.errand_button)
+			await photo("report_ready")
+			assert(hud.stats.quests[7]==5 and not Realm.service(hud.stats,"tools"))
+			assert(hud.quest_badges(0)[1]==UI.Task.STORY and hud.report_button)
+			hud.show_page("quests")
+			await photo("report_journal")
+			hud.show_page("hud")
+			await photo("report_marker")
+			hud.show_page("talk")
+			await get_tree().create_timer(.25).timeout
+			await pointer_press(hud.report_button)
+			await get_tree().create_timer(.5).timeout
+			assert(hud.stats.chapter==8 and Realm.service(hud.stats,"tools"))
+			print("PASS side and story reports, marker, service")
+		get_tree().quit()
+		return
 	if testing and ("--herbs" in args or "--start-quests" in args):
 		hud.play()
 		await get_tree().create_timer(1.6).timeout
@@ -1089,6 +1143,13 @@ func gallery():
 		hud.show_page("talk")
 		await photo("task_story")
 		assert(hud.stats.chapter==11 and hud.talk_tasks==[[UI.Task.STORY,"6. Złamana klamra"],[UI.Task.SIDE,"List spod skał"]])
+		assert(hud.stats.dispatch==1 and hud.quest_badges(1)[1]==UI.Task.SIDE)
+		var gold=hud.stats.gold
+		var handover=hud.get_children().filter(func(node): return node is Button and node.text=="Oddaj meldunek")
+		assert(handover.size()==1)
+		await pointer_press(handover[0])
+		await get_tree().create_timer(.45).timeout
+		assert(hud.stats.dispatch==2 and hud.stats.gold==gold+12)
 		hud.order_button.pressed.emit()
 		assert(hud.order_rows==[0])
 		await photo("task_list")
@@ -1301,9 +1362,15 @@ func gallery():
 		assert(quest_markers.active[bell].category==UI.Task.STORY)
 		send("ledger",4)
 		await get_tree().create_timer(.4).timeout
-		assert(hud.stats.chapter==5 and hud.stats.toll==2 and not quest_markers.active.has(bell))
-		while hud.hero.z>Realm.Hex.LETTER.z: await get_tree().process_frame
-		view.yaw=PI+.51
+		assert(Realm.reporter(hud.stats)==0 and hud.stats.toll==2 and not quest_markers.active.has(bell))
+		view.yaw=-PI/2+.24
+		view.pitch=-.12
+		await photo("votive_east")
+		while hud.hero.x<Realm.Hex.LETTER.x-2: await get_tree().process_frame
+		view.yaw=PI/2-.23
+		await photo("votive_west")
+		view.yaw=.12
+		view.pitch=-.27
 		await photo("votive_book")
 		assert(hud.stats.ledger==3)
 		send("ledger",3)
@@ -1597,7 +1664,7 @@ func gallery():
 		print("PASS two hand animation, shop, scrolling, navigation, sorted cooking and sale")
 		get_tree().quit()
 		return
-	if "--orders" in args:
+	if "--orders" in args or "--journal-review" in args:
 		hud.play()
 		await get_tree().create_timer(1.7).timeout
 		assert(hud.npc==2 and hud.order_flags(2)==1 and hud.order_flags(0)==0)
@@ -1609,7 +1676,7 @@ func gallery():
 				hud.choose_journal(tab)
 				await get_tree().create_timer(.3).timeout
 				hud.stats=hud.stats.duplicate(true)
-				hud.stats.merge({"echo_job":3,"seal_quest":1,"toll":1,"dispatch":1,"herbal":1,"orders":[1,1,1,2,1,1],"trust":[1,1,1,1,1],"errands":[0,0,0,0,0]},true)
+				hud.stats.merge({"echo_job":3,"seal_quest":1,"toll":1,"dispatch":1,"herbal":1,"orders":[1,1,1,2,1,1],"trust":[1,1,1,1,1],"errands":[0,0,0,0,0,-1]},true)
 				hud.queue_redraw()
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../logs/journal%d.png"%tab))
@@ -1928,7 +1995,7 @@ func gallery():
 		assert(hud.mode=="trades" and hud.trade_tab==2 and not hud.trade_actions[0].disabled)
 		hud.trade_actions[0].pressed.emit()
 		await get_tree().create_timer(1.95).timeout
-		assert(hud.stats.kit[0]==61 and hud.trade_actions[0].disabled)
+		assert(not hud.stats.kit[0] and hud.stats.kit[1]==62 and hud.trade_actions[0].disabled and 0 not in hud.recipe_ids)
 		hud.open_trade(1,0)
 		hud.change_batch(2)
 		await pointer_press(hud.track_buttons[0])
@@ -2200,15 +2267,16 @@ func journey(p):
 		if hud.npc==0:
 			send("talk",0)
 			stage=1
-	elif stage==1 and s.chapter==7 and not s.trust[0]:
+	elif stage==1 and s.chapter==7 and s.errands[0]==0:
 		move=Vector2(2-p.x,-12-p.z).normalized()
 		if hud.npc==3: send("talk",3)
-	elif stage==1 and s.trust[0] and not s.trust[3]:
+	elif stage==1 and s.errands[0]==1 and not s.trust[3]:
 		var delta=Realm.POS[3]-p
 		angle=atan2(delta.x,delta.z)
 		view.yaw=angle-PI
 		if delta.length()>2.: move=Vector2(delta.x,delta.z).normalized()
 		elif s.errands[3]<0: send("errand",3,0)
+		elif s.errands[3]==1: send("errand",3,1)
 		elif s.cd[0]<=0: send("skill",0)
 	elif stage==1 and s.trust[3]:
 		send("swap",s.bag.find(2),31)

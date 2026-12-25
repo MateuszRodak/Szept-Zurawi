@@ -40,6 +40,10 @@ func _initialize():
 	server.action(1,body,"seal_quest",0,0)
 	var maxhp=u.maxhp
 	server.inventory(1,"use",u.bag.find(R.C.SEAL),R.C.SEAL)
+	assert(u.seal_quest==3 and not u.orb_open)
+	server.action(1,body,"seal_quest",0,0)
+	assert(u.seal_quest==3 and not u.orb_open)
+	server.action(1,body,"seal_quest",3,0)
 	assert(u.seal_quest==2 and u.orb_open and not u.orb and u.maxhp==maxhp)
 	u.hp=maxhp-1
 	u.peace=0

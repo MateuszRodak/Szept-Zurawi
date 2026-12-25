@@ -140,7 +140,7 @@ func start_work(id,body,op,n,amount,nav):
 			point=water[1]
 		var level=T.rank(u.skills[job],job)
 		if not u.kit[job]:
-			note(id,"Odbierz narzędzie przy stole Ruty")
+			note(id,"Pomóż Rucie zdobyć drewno na kilof" if job==0 else "Odbierz narzędzie przy stole Ruty")
 			return
 		if level<spec[1]:
 			note(id,T.JOBS[job]+" • wymagany poziom "+str(spec[1]))
@@ -185,6 +185,7 @@ func start_work(id,body,op,n,amount,nav):
 func manufacture(u,n,count):
 	var plan=T.recipe(n)
 	var result=plan[0]
+	if result==61 or (result==66 and not u.kit[0]): return {}
 	if T.rank(u.skills[plan[4]],plan[4])<plan[5] or u.gold<plan[2]*count: return {}
 	var d=u.duplicate()
 	for field in ["bag","qty","kit","stock","quality","ranks"]: d[field]=u[field].duplicate()

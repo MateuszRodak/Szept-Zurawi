@@ -36,7 +36,12 @@ func run():
 	assert(u.dispatch==1)
 	var gold=u.gold
 	body.position=R.POS[1]
-	for i in 2: again.action(2,body,"talk",1,0)
+	again.action(2,body,"talk",1,0)
+	body.position=T.CACHE
+	again.action(2,body,"dispatch",1,0)
+	assert(u.dispatch==1 and u.gold==gold)
+	body.position=R.POS[1]+Vector3.BACK*2
+	for i in 2: again.action(2,body,"dispatch",1,0)
 	assert(u.dispatch==2 and u.gold==gold+12)
 	r.world_path="user://patch-"+key+".json"
 	var herb=r.deposits.find([46,Vector3(12.8,0,1)])

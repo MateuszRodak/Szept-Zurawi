@@ -315,8 +315,8 @@ static func elevation(x,z):
 		var hillside=smoothstep(7.,34.,absf(x))*(3.4+2.*sin(z*.19)+1.4*cos(x*.28))
 		var ground=smoothstep(60.,78.,-z)*(hillside*(1.-smoothstep(157.,175.,-z)* (1.-smoothstep(16.,30.,absf(x))))+smoothstep(80.,101.,-z)*1.3+smoothstep(115.,118.,-z)*.76+smoothstep(137.,164.,-z)*2.)
 		# A level shelf for the plinth and the book, blending back into the hillside.
-		var distance=Vector2(x-Hex.MEMORIAL.x,z-Hex.MEMORIAL.z).length()
-		return lerpf(Hex.MEMORIAL.y,ground,smoothstep(4.5,10.,distance))
+		var distance=Hex.court_distance(Vector2(x,z))
+		return lerpf(Hex.MEMORIAL.y,ground,smoothstep(5.1,13.,distance))
 	if x< -40 and z< -6:
 		var apron=Vector2(x,z).distance_to(Hex.HALL)
 		if apron<13.: return lerpf(-.48,0.,smoothstep(9.,13.,apron))
@@ -414,6 +414,29 @@ func meadow():
 		}""")
 	if region==3:
 		earth.shader.code=earth.shader.code.replace("mix(ALBEDO,snow,frost)","mix(vec3(.065,.098,.083),vec3(.285,.272,.256),smoothstep(.31,.82,n+0.38*(1.-smoothstep(5.,11.,abs(p.x+.54*sin(p.y*.43))))*smoothstep(.02,.09,min(abs(fract(p.y*1.6)-.5),abs(fract(p.x+.5*floor(p.y*1.6))-.5)))))")
+		# Two worn rings of flagstones joined along the open, walkable axis.
+		earth.shader.code=earth.shader.code.replace("void fragment()", """
+		uniform vec2 memorial;
+		uniform vec2 archive;
+		vec3 paving(vec3 base, vec2 v, float grain){
+			vec2 local=v-memorial;
+			float radius=min(length(local),length(v-archive));
+			float lane=max(abs(local.y-2.0)-1.04,max(-local.x,v.x-archive.x));
+			float wear=min(radius-4.1,lane)+.52*(grain-.5);
+			if(wear>.38) return base;
+			vec2 tile=vec2(local.x*1.14+.5*mod(floor(local.y*1.62),2.),local.y*1.62);
+			vec2 edge=abs(fract(tile)-.5);
+			float joint=smoothstep(.435,.49,max(edge.x,edge.y)+.043*(grain-.5));
+			float tint=hash(floor(tile));
+			vec3 stone=mix(vec3(.145,.147,.165),vec3(.385,.33,.23),tint*.52+grain*.36);
+			float rim=min(abs(radius-3.57),abs(radius-3.83));
+			stone=mix(stone,vec3(.64,.419,.158),1.-smoothstep(.028,.062,rim));
+			stone=mix(stone,vec3(.042,.056,.043),joint*.84);
+			return mix(stone,base,max(smoothstep(-.25,.38,wear),.48*smoothstep(.68,.86,grain)));
+		}
+		void fragment()""").replace("ROUGHNESS=.96;","ALBEDO=paving(ALBEDO,p,n); ROUGHNESS=.89;")
+		earth.set_shader_parameter("memorial",Hex.COURT_AXIS)
+		earth.set_shader_parameter("archive",Hex.ARCHIVE_AXIS)
 	if region==4:
 		earth.shader.code=earth.shader.code.replace("mix(ALBEDO,snow,frost)","court(p,n)")
 		earth.shader.code=earth.shader.code.replace("void fragment()", """
@@ -988,20 +1011,54 @@ func install_cutaway(part):
 var seal
 var gate_open=false
 
-func sanctum():
-	var shrine=Hex.MEMORIAL
-	quest_prop("bell",place("ReturnBell",shrine,1.,0.),4.55)
-	barrier(shrine+Vector3.UP*1.92,Vector3(2.52,4.,1.83))
-	beacon(shrine+Vector3(0,1.76,1.15),Color("ffc478"),5.4)
+func court_lamp(p):
+	place("CourtLamp",p,1.,0.)
+	barrier(p+Vector3.UP*.73,Vector3(.63,1.52,.63))
+	beacon(p+Vector3.UP*1.04,Color("ffb065"),3.65)
+
+func forest_court():
+	var bell=Hex.MEMORIAL
 	var desk=Hex.LETTER
-	quest_prop("letter",place("Ledger",desk,.76,PI-.39),1.6)
-	barrier(desk+Vector3.UP*.51,Vector3(.86,1.04,.69))
+	var monument=place("ReturnBell",bell,1.,0.)
+	if monument:
+		# Keep the badge in front of the lintel even at interaction distance.
+		var anchor=Node3D.new()
+		monument.add_child(anchor)
+		anchor.position=Vector3.BACK*1.03
+		quest_prop("bell",anchor,3.32)
+	barrier(bell+Vector3.UP*1.92,Vector3(2.52,4.,1.83))
+	beacon(bell+Vector3(0,1.76,1.15),Color("ffc478"),5.4)
+	quest_prop("letter",place("Ledger",desk,.95,0.),1.92)
+	barrier(desk+Vector3.UP*.65,Vector3(1.17,1.38,.93))
+	var arch=desk+Vector3.FORWARD*1.63
+	place("ArchiveArch",arch,1.,0.)
+	barrier(arch+Vector3.UP*1.18,Vector3(4.34,2.4,.93))
+	barrier(arch+Vector3.UP*3.59,Vector3(4.1,2.4,.65),false)
+	beacon(arch+Vector3(0,3.2,.88),Color("72ebde"),5.5)
+	beacon(desk+Vector3(0,1.93,.48),Color("ffe0a6"),2.8)
 	for side in [-1,1]:
-		place("Fern",desk+Vector3(side*.59,0,-.17),1.2,side)
-		place("Stone",shrine+Vector3(1.3*side,-.13,-.92),.55,side)
-	# Leave the southern approach and the path around the plinth clear.
-	for spec in [[-4.8,1.9,1.3],[3.9,.8,1.16],[-3.7,-3.6,1.08],[3.6,-4.7,1.42],[6.,5.6,.9],[-6.3,6.8,1.2]]:
-		var tree=shrine+Vector3(spec[0],0,spec[1])
+		var seat=bell+Vector3(side*3.53,0,-1.28)
+		place("PilgrimSeat",seat,1.,-side*PI/2)
+		barrier(seat+Vector3.UP*.5,Vector3(.76,1.05,2.54))
+		for center in [bell,desk]:
+			var wall=center+Vector3(side*2.15,-.11,-3.18)
+			place("BrokenRampart" if center==bell else "Remnant",wall,.82,PI if side>0 else 0.)
+			barrier(wall+Vector3.UP*.95,Vector3(3.84,2.04,.76))
+			court_lamp(center+Vector3(side*2.13,0,3.26))
+			for j in 4:
+				var patch=center+Vector3(side*(2.5+.5*j),0,-2.61+.28*sin(2.*j))
+				place("Fern",patch,1.1+.23*j,j*side)
+			place("Stone",center+Vector3(side*2.32,-.17,-2.33),.75,side)
+		var column=desk+Vector3(side*3.38,0,-.4)
+		var pillar=place("Pillar",column,.77,0.)
+		var h=.53 if side<0 else .86
+		if pillar: pillar.scale.y*=h
+		barrier(column+Vector3.UP*1.7*h,Vector3(1.14,3.4*h,1.14))
+		var root=bell+Vector3(8.+side*1.94,0,-.56)
+		court_lamp(root)
+		place("Fern",root+Vector3(.42,0,-.37),1.4,side)
+	for spec in [[-5.7,-1.6,1.13],[-4.8,5.6,1.24],[3.6,-5.7,1.36],[8.,-6.46,1.12],[12.4,-5.9,1.32],[20.92,-3.8,1.4],[21.,5.8,1.05],[8.,6.1,1.12]]:
+		var tree=bell+Vector3(spec[0],0,spec[1])
 		tree.y=elevation(tree.x,tree.z)-.07
 		place("AshSnag",tree,spec[2],spec[0])
 		barrier(tree+Vector3.UP*1.65,Vector3(.54*spec[2],3.4,.54*spec[2]))
@@ -1009,6 +1066,9 @@ func sanctum():
 			var fern=tree+Vector3(.93,0,0).rotated(Vector3.UP,spec[0]+j*1.86)
 			fern.y=elevation(fern.x,fern.z)
 			place("Fern",fern,.85+j*.18,j+spec[0])
+
+func sanctum():
+	forest_court()
 	# Three successive postal courts, their colonnades broken by roots.
 	for side in [-1,1]:
 		for j in 6:
@@ -1051,7 +1111,7 @@ func sanctum():
 			p.y=elevation(p.x,p.z)-.12
 			var kind=["AshSnag","AshSnag","Stone","Fern","Fern"][i%5]
 			var scale_factor=rng.randf_range(.85,1.32)
-			if Vector2(p.x-shrine.x,p.z-shrine.z).length()<8.5: continue
+			if Hex.court_distance(Vector2(p.x,p.z))<8.5: continue
 			place(kind,p,scale_factor,i)
 			if i%5<3:
 				var w=1.48 if kind=="Stone" else .62

@@ -1,6 +1,6 @@
 # Stan przekazania • 25.12.2026
 
-Szlak Kuriera • 15 etapów i 5 linii po 3 przysługi. Reguły w campaign.gd, zapis v6 i zdarzenia w pack/realm/trades, prezentacja w interface/quest_markers/valley. Przebieg i progi opisano w GAME_DESIGN.md. PASS check_campaign (nowa postać, migracja, stary finał z dzwonem, brak obowiązkowych zleceń), journey, start-quests, herbs, task-list, living, orders, journal-review, votive i quest-targets. Obejrzano dziennik i rozmowy. Przeszło 35 z 38 skryptów check_*.gd. check_motion, check_special i check_winter zawodzą także na 5808640. Następnie oceń w zwykłej grze tempo pomocy mieszkańcom i trudność wypraw na południe oraz do ruin.
+Oddawanie zadań i leśne place • Po piątej przysłudze zgłoś się do Mirosta, przyjmij „Trzonek z przecinki” i oddaj Rucie dwie sosnowe kłody za Kilof ucznia. REPORTS w campaign.gd określa odbiorców raportów. Zapis v7 zachowuje narzędzia. Archiwum Miry stoi 16 m na wschód od dzwonu. PASS 28 testów Godot, w tym check_campaign, check_square i check_crosscut, 10 prób interfejsu, journey, shared_hp --quest-targets oraz verify_assets. Obejrzano rozmowy, dziennik, znaczniki i oba widoki w ruinach. Następnie oceń w zwykłej grze tempo powrotów do Żelisa i Mirosta.
 
 Bestiariusz • 9 wpisów według species i 18 niezależnych efektów według imprints. PPM na jaju w torbie → Wytop. Serwer zapisuje odkrycie i zachowuje jajo. PASS check_bestiary, check_discovery, check_echoes, check_keeper, check_square, check_threat oraz tools/shared_hp.sh z --book i bez opcji. Obejrzano pusty bestiariusz, style, kartę po zabójstwie, okno wytopu i pierwszą cechę. Sprawdzono migrację na przygotowanym zapisie. Wcześniejsze wersje nie rejestrowały wytopu. Następnie oceń tempo odkrywania efektów w zwykłej grze.
 
@@ -8,7 +8,7 @@ Zadania i zagrożenie • interface.gd i valley.gd pokazują kategorie przed prz
 
 Linux Mint 22.2 • pełne środowisko lokalne z Godot 4.8 stable i Blenderem 4.5.18 LTS. PASS bootstrap.sh --offline --full, import, otwarcie 11 oczyszczonych BLEND, check_living.gd, edytor, play.sh na pustych danych i tools/reaction.sh (interakcja i --foundry). Obejrzano hutę. Serwer po zamknięciu klienta zwolnił port 31875. Zapisy pozostają oddzielne.
 
-Gra ma pięć połączonych regionów, lokalny multiplayer, rozwój postaci i profesji, warsztat, magazyn, bestiariusz, Żurawity i jaja echa. Ostatnia zmiana świata (e5f8880) przeniosła pomnik i księgę do zachodniego lasu ruin. Historię wcześniejszych etapów zawierają CHANGELOG.md i Git.
+Gra ma pięć połączonych regionów, lokalny multiplayer, rozwój postaci i profesji, warsztat, magazyn, bestiariusz, Żurawity i jaja echa. Historię wcześniejszych etapów zawierają CHANGELOG.md i Git.
 
 Repozytorium publiczne MateuszRodak/Szept-Zurawi. Po commicie wykonaj zwykły push według AGENTS.md.
 

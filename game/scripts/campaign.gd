@@ -7,7 +7,7 @@ const STORY_END=6
 const MAIN={
 	0:["talk",0,1,15,2,"Ostatni lot poczty","Porozmawiaj z Mirostem na placu","Wrócił jeden żuraw. Do nogi ma przywiązaną kopertę bez adresu. Mirost rozpozna pieczęć."],
 	7:["help",0,5,30,6,"Pięć par rąk","Pomóż mieszkańcom • J","Każdy z pięciorga pamięta inny szczegół ostatniego transportu. Przyjęte prośby znajdziesz w zakładce Poboczne."],
-	8:["make",61,1,15,3,"Kilof kuriera","Odbierz kilof przy stole Ruty","Ruta dopasowała trzonek do twojej dłoni. Przy stole na południe od kuźni wybierz Narzędzia i odbierz bezpłatny kilof."],
+	8:["kit",61,1,15,3,"Kilof kuriera","Pomóż Rucie wykonać kilof","Ruta zachowała żeleźce z dawnej poczty. Przyjmij u niej prośbę „Trzonek z przecinki”. Do pracy wystarczy siekiera."],
 	9:["gather",40,1,25,5,"Pierwsza żyła","Wydobądź miedź na zachodzie","Przy wejściu do zachodniej sztolni błyszczy miedź. Podejdź do żyły i rozpocznij wydobycie. Ruch przerwie pracę."],
 	10:["make",54,1,25,5,"Ogień pod tyglem","Stół Ruty • wytop sztabkę miedzi","Z rudy powstanie metal na nową klamrę. Wróć do stołu obok kuźni i wybierz Obróbkę."],
 	2:["talk",1,1,25,8,"Złamana klamra","Pokaż Rucie ślad z kopalni","Na klamrze z rozbitego wozu widać trzy nacięcia. Kowalka zna rękę, która je zostawiła. Zrób miejsce na dwa kaftany."],
@@ -41,6 +41,25 @@ const LINES=[
 	["deliver",46,3,8,"Mięta dla Malwy","Oddaj Malwie 3 gałązki mięty znad stawu","Gorzki napar trudno przełknąć. Weź sierp przy stole Ruty i przynieś trzy gałązki mięty znad stawu."],
 	["cook",0,1,8,"Ciepła strawa","Przygotuj posiłek u Malwy lub w kuchni","Nocna warta czeka na kolację. Przygotuj tu pieczyste z mięsa albo wybierz przepis w kuchni."]]
 ]
+# Insert this request after Ruta's first favour. The permanent kit is proof of
+# completion. A separate slot preserves accepted deliveries and old trust levels.
+const PICK_SLOT=5
+const PICK_JOB=["deliver",44,2,7,"Trzonek z przecinki","Przynieś Rucie 2 sosnowe kłody z przecinki","Stary kilof pękł przy trzonku. Weź siekierę ze stołu. Przynieś dwie sosnowe kłody, a wybiorę twardszą i osadzę na niej żeleźce. Kilof będzie twój."]
+# A conversation or handover already brings the player to the responsible NPC.
+# Field objectives wait here until an explicit report, including the bell.
+const REPORTS={
+	7:[0,"Pięcioro świadków, pięć śladów. Co udało ci się ustalić o transporcie?"],
+	9:[1,"Jak wyglądała żyła? Jeśli miedź jest czysta, odlejemy z niej klamrę."],
+	10:[1,"Powiedz, jak metal płynął z tygla. Po tym poznam, czy nada się na okucie."],
+	11:[1,"Jak poszedł drugi szew? Każdy z nas kiedyś zerwał nić."],
+	1:[3,"Wilki odeszły od wozu? Powiedz, co zostało z sakwy mojej siostry."],
+	3:[3,"Co zostało na trakcie? Gobliny lubią zaszywać łupy w ubraniach."],
+	13:[5,"Nawet w topniejącym śniegu potrafię odczytać ślad. Co kryli wartownicy?"],
+	4:[3,"Strażnik nie porzuciłby warty bez rozkazu. Opowiedz mi o walce."],
+	14:[3,"Pamiętam tych gońców, zanim stali się widmami. Czy ich warta już się skończyła?"],
+	15:[0,"Słyszeliśmy dzwon aż tutaj. Jak odpowiedziały mu ruiny?"]
+}
+const READY="Gotowe do oddania"
 const FIRST_SERVICE=["Magazyn poczty","Sklep Ruty","Kupno i sprzedaż","Trening uniku i opatrunki","Zapasy i kuchnia Malwy"]
 const SERVICES={
 	"storage":[0,0],"smith":[1,0],"trade":[2,0],"practice":[3,0],"kitchen":[4,0],
@@ -64,7 +83,7 @@ static func next_story_step(id,quests,order=STORY_ORDER):
 	return STORY_END
 
 static func passed(u,id):
-	return u.quests[id]>=MAIN[id][2]
+	return u.chapter!=id and u.quests[id]>=MAIN[id][2]
 
 static func service(u,key):
 	var rule=SERVICES[key]
@@ -73,18 +92,52 @@ static func service(u,key):
 static func contracts(u,owner):
 	return owner>=0 and owner<LINES.size() and u.trust[owner]>=LINES[owner].size()
 
+static func side_slot(u,owner):
+	if owner==1 and u.trust[1]>0 and not u.kit[0] and passed(u,PICK_JOB[3]):
+		return PICK_SLOT
+	return owner
+
 static func side(u,owner):
-	if owner<0 or owner>=LINES.size() or contracts(u,owner): return []
+	if owner<0 or owner>=LINES.size(): return []
+	if side_slot(u,owner)==PICK_SLOT: return PICK_JOB
+	if contracts(u,owner): return []
 	var row=LINES[owner][u.trust[owner]]
 	return row if passed(u,row[3]) else []
 
+static func side_stage(u,owner):
+	return 1 if side_slot(u,owner)==PICK_SLOT else u.trust[owner]
+
+static func progress(u,owner):
+	return u.errands[side_slot(u,owner)]
+
+static func side_token(u,owner):
+	var index=LINES[owner].size() if side_slot(u,owner)==PICK_SLOT else u.trust[owner]
+	return 2*index+int(progress(u,owner)>=0)
+
+static func ready_side(u,owner):
+	var row=side(u,owner)
+	if not row or progress(u,owner)<0: return false
+	if row[0]!="deliver": return progress(u,owner)>=row[2]
+	var have=u.stock[row[1]]
+	for i in u.bag.size():
+		if u.bag[i]==row[1]: have+=u.qty[i]
+	return have>=row[2]
+
 static func doing(u,owner,event):
 	var row=side(u,owner)
-	return row and u.errands[owner]>=0 and row[0]==event
+	return row and row[0]==event and progress(u,owner)>=0 and progress(u,owner)<row[2]
+
+static func reporter(u):
+	if u.quests[u.chapter]<MAIN[u.chapter][2]: return -1
+	return REPORTS[u.chapter][0] if REPORTS.has(u.chapter) else -1
 
 static func story_target(u,kind):
 	var row=MAIN[u.chapter]
-	return row[1] if row[0]==kind else -1
+	return row[1] if row[0]==kind and reporter(u)<0 else -1
+
+static func story_npc(u):
+	var owner=reporter(u)
+	return owner if owner>=0 else story_target(u,"talk")
 
 static func smith_tier(u):
 	if not service(u,"forge"): return 0
@@ -125,9 +178,6 @@ static func migrate_campaign(u):
 	elif u.delivery: u.quests[7]=u.trust.filter(func(n): return n>0).size()
 	u.chapter=next_story_step(-1,u.quests)
 	if u.chapter==15: u.toll=1
-	if u.chapter==8 and u.kit[0]:
-		u.quests[8]=1
-		u.chapter=next_story_step(8,u.quests)
 
 const PEOPLE = ["Mirost • Starszy","Ruta • Kowalka","Iwo • Kupiec","Żelis • Strażnik","Malwa • Uzdrowicielka","Witosz • Czarodziej Szadzi"]
 static func resident_name(owner):

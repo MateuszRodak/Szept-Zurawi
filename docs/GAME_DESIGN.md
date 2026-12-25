@@ -20,41 +20,45 @@ Drzewo produkcji rozlicza wspólne zapasy, braki i wydajność półproduktów. 
 
 Zakładka „Fabuła” odsłania tylko bieżący etap i ukończone zadania. Dziennik, rozmowa i panel celu korzystają z jednej numeracji. Złota gwiazda oznacza fabułę, niebieski romb zadanie poboczne, a stonowany zielony zwój zlecenie. „Szlak otwarty” zamyka historię bez kolejnego numeru.
 
-| Kolejność | Zadanie | Cel i konsekwencje |
-|---|---|---|
-| 1 | Ostatni lot poczty | Porozmawiaj z Mirostem na środku placu. |
-| 2 | Pięć par rąk | Pomóż każdemu raz w dowolnej kolejności. Dziennik pokazuje pięć osób i licznik. Po piątej pomocy otwiera się stół z bezpłatnymi narzędziami. |
-| 3 | Kilof kuriera | Odbierz kilof przy stole na południe od kuźni. |
-| 4 | Pierwsza żyła | Wydobądź miedź przy zachodniej sztolni. Otwierają się obróbka i opcjonalny meldunek. |
-| 5 | Ogień pod tyglem | Przetop rudę na sztabkę przy stole. |
-| 6 | Złamana klamra | Porozmawiaj z Rutą. Potrzeba dwóch miejsc na kaftany. Otwierają się warsztat, ulepszanie i poszukiwanie zapisków transportu. |
-| 7 | Drugi szew | Podejmij próbę połączenia dwóch identycznych przedmiotów tego samego stopnia. Niepowodzenie też zalicza zadanie. |
-| 8 | Ślady na trakcie | Pokonaj dwa wilki w Dolinie. |
-| 9 | Zasadzka tarniny | Pokonaj trzy gobliny w Dolinie. Ruta może zaoferować kolejne projekty. |
-| 10 | Wieża pośród śniegu | Odszukaj Witosza na południu. Odblokuj szlif Żurawitów i opcjonalne „Serce ze śniegu”. |
-| 11 | Śnieżni listonosze | Pokonaj dwa bałwany w Zimowej krainie. |
-| 12 | Sygnał z ruin | Pokonaj strażnika Doliny. Do przejścia przez bramę obaj wartownicy muszą być martwi. List Miry otwiera „Echo na pasie”. |
-| 13 | Warta bez imion | Pokonaj dwóch nieumarłych w Krainie Ruin. |
-| 14 | Dzwon powrotu | Uderz w dzwon przed pomnikiem w zachodnim lesie. |
-| 15 | Ostatnia pieczęć | Zanieś wieści Mirostowi. Odblokuj ostatni próg projektów Ruty. |
+Po osiągnięciu celu w terenie zadanie ma stan **Gotowe do oddania**. Dziennik i panel celu podają imię, nad mieszkańcem pojawia się znacznik oddania w kolorze kategorii. W rozmowie wybierz „Zdaj raport” lub oddaj wymagane przedmioty. Dopiero wtedy dostajesz nagrody, dostęp do usług i następny etap. Rozmowa będąca całym celem od razu zamyka etap. Przy zdobyciu kilofa jeden odbiór rozlicza oba powiązane zadania.
+
+| Nr | Zadanie | Cel | Rozliczenie |
+|---|---|---|---|
+| 1 | Ostatni lot poczty | Odszukaj starszego na środku placu. | Rozmowa z Mirostem |
+| 2 | Pięć par rąk | Pomóż każdemu raz w dowolnej kolejności. Dziennik pokazuje pięć osób i licznik. Raport otwiera stół z narzędziami. | Mirost |
+| 3 | Kilof kuriera | Wykonaj „Trzonek z przecinki”. | Odbiór kilofa u Ruty |
+| 4 | Pierwsza żyła | Wydobądź miedź przy zachodniej sztolni. Raport otwiera obróbkę i opcjonalny meldunek. | Ruta |
+| 5 | Ogień pod tyglem | Przetop rudę na sztabkę przy stole. | Ruta |
+| 6 | Złamana klamra | Zrób miejsce na dwa kaftany. Rozmowa otwiera warsztat, ulepszanie i poszukiwanie zapisków transportu. | Rozmowa z Rutą |
+| 7 | Drugi szew | Spróbuj połączyć dwa identyczne przedmioty tego samego stopnia. Niepowodzenie także liczy się do celu. | Ruta |
+| 8 | Ślady na trakcie | Pokonaj dwa wilki w Dolinie. | Żelis |
+| 9 | Zasadzka tarniny | Pokonaj trzy gobliny w Dolinie. Po raporcie Ruta może zaoferować kolejne projekty. | Żelis |
+| 10 | Wieża pośród śniegu | Odszukaj Witosza na południu. Odblokuj szlif Żurawitów i opcjonalne „Serce ze śniegu”. | Rozmowa z Witoszem |
+| 11 | Śnieżni listonosze | Pokonaj dwa bałwany w Zimowej krainie. | Witosz |
+| 12 | Sygnał z ruin | Pokonaj strażnika Doliny. Do przejścia przez bramę obaj wartownicy muszą być martwi. Po raporcie list Miry otwiera „Echo na pasie”. | Żelis |
+| 13 | Warta bez imion | Pokonaj dwóch nieumarłych w Krainie Ruin. | Żelis |
+| 14 | Dzwon powrotu | Uderz w dzwon przed pomnikiem w zachodnim lesie. | Mirost |
+| 15 | Ostatnia pieczęć | Przekaż pióro i wieści rodzinom. Odblokuj ostatni próg projektów Ruty. | Rozmowa z Mirostem |
 
 ### Pięć niezależnych linii
 
-Pierwsze zadanie każdej osoby otwiera jej podstawowe usługi. Mirost przekazuje list od razu. Pozostałe prośby przyjmuje się w rozmowie. Kolejne prośby wymagają poprzedniej i wskazanego etapu fabuły. Za kolejne przysługi gracz dostaje 10, 20 i 30 PD oraz 3, 9 i 15 zł. Trzecia otwiera odnawialne zlecenia tylko u tego mieszkańca. Żadne zlecenie nie jest warunkiem fabuły.
+Oddanie pierwszej przysługi otwiera podstawowe usługi mieszkańca. Mirost przekazuje list od razu. Pozostałe prośby przyjmuje się w rozmowie. Kolejne prośby wymagają poprzedniej i wskazanego etapu fabuły. Za trzy stałe przysługi gracz dostaje 10, 20 i 30 PD oraz 3, 9 i 15 zł. Ostatnia otwiera odnawialne zlecenia tylko u tego mieszkańca. Żadne zlecenie nie jest warunkiem fabuły.
 
-| Osoba | Pierwsza pomoc i usługi | Druga prośba | Trzecia prośba |
+| Osoba | Pierwsza pomoc i usługi | Dalsze prośby | Ostatnia prośba |
 |---|---|---|---|
-| Mirost | **List bez adresu**. Dostarczenie listu Żelisowi otwiera magazyn poczty. | **Skrzynka pocztowa** po 4. Przynieś deskę. | **Czerwony sznur** po 8. Pokonaj goblina. |
-| Ruta | **Ślady na stole**. Oględziny stołu otwierają sklep kowalki. | **Okucia do sakw** po 5. Oddaj dwie sztabki miedzi. | **Skórzane mocowania** po 7. Dostarcz wyprawioną skórę. |
-| Iwo | **Pierwszy remanent**. Sprawdzenie skrzyni poczty otwiera kupno i sprzedaż. | **Połów dla Iwa** po 3. Dostarcz dwa okonie. | **Pierwszy utarg**. Sprzedaj towar Iwowi. |
-| Żelis | **Próba warty**. Zamach w stronę strażnika daje kaftan, chleb, opatrunek i dostęp do treningu uniku. | **Wypłoszyć watahę** po 7. Pokonaj wilka. | **Bezpieczny trakt** po 8. Pokonaj dwa gobliny. |
+| Mirost | **List bez adresu**. Zanieś list Żelisowi i wróć do Mirosta po dostęp do magazynu poczty. | **Skrzynka pocztowa** po 4. Przynieś deskę. | **Czerwony sznur** po 8. Pokonaj goblina. |
+| Ruta | **Ślady na stole**. Obejrzyj stół i wróć po dostęp do sklepu. | **Trzonek z przecinki** po 2. **Okucia do sakw** po 5. Oddaj dwie sztabki miedzi. | **Skórzane mocowania** po 7. Dostarcz wyprawioną skórę. |
+| Iwo | **Pierwszy remanent**. Sprawdź skrzynię poczty i wróć po dostęp do handlu. | **Połów dla Iwa** po 3. Dostarcz dwa okonie. | **Pierwszy utarg**. Sprzedaj towar Iwowi. |
+| Żelis | **Próba warty**. Po zamachu w stronę strażnika zgłoś się po kaftan, chleb, opatrunek i trening uniku. | **Wypłoszyć watahę** po 7. Pokonaj wilka. | **Bezpieczny trakt** po 8. Pokonaj dwa gobliny. |
 | Malwa | **Zapas dla Malwy**. Dwa krwawniki otwierają sklep z zapasami i kuchnię. | **Mięta dla Malwy** po 3. Przynieś trzy gałązki. | **Ciepła strawa**. Przygotuj dowolny posiłek. |
+
+**Trzonek z przecinki** to dodatkowa prośba Ruty o drewno do naprawy dawnego kilofa pocztowego. Przyjmij ją po raporcie „Pięć par rąk”. Weź bezpłatną siekierę ze stołu na południe od kuźni i zetnij dwie sosny. Oddaj dwie sosnowe kłody Rucie. Dostajesz Kilof ucznia bezpośrednio do zestawu, 20 PD i 9 zł za przysługę oraz 15 PD i 3 zł za etap główny. Pozostałe podstawowe narzędzia nadal czekają przy stole. Postacie z dowolnym kilofem pomijają tę przysługę.
 
 Zadania poboczne w dzienniku pokazują przyjęte prośby. Dostawy dla mieszkańców korzystają z torby i magazynu. Próbę broni, oględziny, gotowanie, sprzedaż i walkę zalicza czynność po przyjęciu prośby. Wspólne cele fabuły i aktywnych próśb można realizować jednocześnie.
 
 Do 12 m od postaci nad potrzebnym obiektem widać ikonę w kolorze kategorii. Model zachowuje naturalne materiały bez obwódki i podświetlenia. Gdy kilka zadań dotyczy tego samego celu, pierwszeństwo ma złota fabuła, potem niebieskie zadanie poboczne i na końcu zielone zlecenie. Wskazówki dotyczą m.in. roślin, łowisk, złóż, łupów, polowań, ksiąg i dzwonu. Znikają po osiągnięciu wymaganej ilości lub zmianie etapu. Przy odnawialnym zleceniu dostawy liczy się zawartość torby, a przy produkcji także składniki w magazynie. Wskazówki są osobne dla każdej postaci i nie dodają punktów na mapie.
 
-„List spod skał” rozpoczyna się przy skrzyni górników. Oddaj Rucie meldunek za 12 zł. Zadania eksploracyjne, zapiski i pieczęć są opcjonalne. Dzwon jest częścią fabuły i nie wymaga przyjmowania osobnego zadania u Mirosta.
+„List spod skał” rozpoczyna się przy skrzyni górników. W rozmowie z Rutą wybierz „Oddaj meldunek” za 12 zł. Zadania eksploracyjne, zapiski i pieczęć są opcjonalne. Dzwon jest częścią fabuły i nie wymaga przyjmowania osobnego zadania u Mirosta.
 
 „Zapas dla Malwy” przyjmuje się przyciskiem w rozmowie z uzdrowicielką. Po zebraniu dwóch krwawników wybierz „Oddaj krwawniki”. Malwa pobiera je najpierw z torby, potem z magazynu i wydaje jeden Posiłek podróżnika. Jeśli nagroda się nie zmieści, zioła zostają u postaci. Po ukończeniu zadania można ponownie zamawiać posiłki za zioła.
 
@@ -70,7 +74,7 @@ Jeśli nosisz przedmiot +N i masz już udane łączenie tego modelu do +N, jego 
 
 Jedna interakcja uruchamia wydobywanie do wyczerpania tej samej żyły. Kolejna interakcja lub ruch przerywa pracę. Każdy cykl rozlicza się osobno.
 
-Po trzech przysługach mieszkaniec losuje zlecenie. Mirost, Ruta, Iwo i Malwa odbierają dostawy z torby. Żelis liczy pokonanych przeciwników po przyjęciu zlecenia zgodnie z zasadami udziału w walce. Nowa oferta zastępuje rozliczoną bez oczekiwania.
+Po oddaniu ostatniej przysługi mieszkaniec losuje zlecenie. Mirost, Ruta, Iwo i Malwa odbierają dostawy z torby. Żelis liczy pokonanych przeciwników po przyjęciu zlecenia zgodnie z zasadami udziału w walce. Nowa oferta zastępuje rozliczoną bez oczekiwania.
 
 Jakość egzemplarza broni wynosi od −100% do +100%. Oba końce bazowego zakresu obrażeń są mnożone przez 1 + 0,0015 × jakość i zaokrąglane do liczb całkowitych. Dopiero potem gra dodaje premie. W warsztacie i sklepie przed powstaniem egzemplarza widać wartości bazowe. Ulepszanie zachowuje jakość przedmiotu głównego.
 
@@ -78,7 +82,7 @@ Jakość egzemplarza broni wynosi od −100% do +100%. Oba końce bazowego zakre
 
 Od poziomu 4 w zakładce Umiejętności (K) otwórz Pasywne. Jeden wybór można zmieniać lub wyłączać za darmo poza walką. Potęga witalności daje 1% maksymalnego HP jako bazowy DPS. Ofensywne poświęcenie zamienia 20% pancerza (zaokrąglenie do najbliższego punktu, minimum jeden przy dodatnim pancerzu) na 1,45 DPS za punkt. Premia do trafienia to DPS razy odstęp ataków broni. Ułamek określa szansę na dodatkowy punkt. Krytyk, Zapał bojowy i mistrzostwo działają dalej na wynik.
 
-Witosz mieszka pod wieżą magów w zimowej krainie. W zadaniu „Serce ze śniegu” opowie o Pieczęci Białego Kuriera. Bałwan Śnieżny ma 0,5% szansy na pozostawienie pieczęci. Kliknięcie jej w torbie odblokowuje jeden pusty slot. Dwuklik lub przeciągnięcie wymienia Żurawit. U Witosza można poświęcić zapasowe Żurawity na rozwój wybranego egzemplarza.
+Witosz mieszka pod wieżą magów w zimowej krainie. W zadaniu „Serce ze śniegu” opowie o Pieczęci Białego Kuriera. Bałwan Śnieżny ma 0,5% szansy na pozostawienie pieczęci. Po użyciu pieczęci w trakcie zadania wróć do Witosza i złóż raport, aby otworzyć slot. Użycie pieczęci poza zadaniem nadal otwiera slot bezpośrednio. Dwuklik lub przeciągnięcie wymienia Żurawit. U Witosza można poświęcić zapasowe Żurawity na rozwój wybranego egzemplarza.
 
 Żurawity można zdobyć wyłącznie w łupach. Witalność wypada z niedźwiedzi i bałwanów, Ochrona ze strażników ruin, tarczowników i sztygara, a Precyzja z goblinów i włóczników.
 
@@ -98,7 +102,7 @@ Dwa uchwyty przy pasie mieszczą różne jaja echa. Dwuklik zakłada lub zdejmuj
 
 Aby poznać efekt, w torbie kliknij jajo prawym przyciskiem myszy i wybierz „Wytop”. Serwer sprawdza jajo, miejsce w torbie i aktualność operacji. Po udanym zapisie odsłania jeden efekt i pozostawia jajo w torbie. Każdy z dziewięciu gatunków ma osobną cechę warunkową i bonus pasywny. Zdobycie lub założenie jaja nie odkrywa efektu. Starsze jaja 79–87 mają własne działanie i nie podlegają wytopowi.
 
-Jaja różnych gatunków uruchamiają efekty sytuacyjne. Pełny katalog i bieżące wartości sprawdzaj w catalog.gd. Ukryta księga Miry w ruinach wprowadza w tę mechanikę.
+Jaja różnych gatunków uruchamiają efekty sytuacyjne. Pełny katalog i bieżące wartości sprawdzaj w catalog.gd. Księga Miry w leśnym archiwum stoi 16 m na wschód od Dzwonu Powrotu. Po pokonaniu nieumarłego wróć do księgi po jajo. Załóż je i ponownie przeczytaj list, by odebrać 18 zł.
 
 ### Obsługa ekwipunku
 

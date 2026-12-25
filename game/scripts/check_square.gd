@@ -19,10 +19,19 @@ func run():
 	for v in H.WINDING:
 		assert(not server.routes.grid.is_point_solid(Vector2i(v)))
 	var approach=Vector2i(roundi(H.MEMORIAL.x),roundi(H.MEMORIAL.z+2.))
-	var reading=Vector2i(roundi(H.LETTER.x-1.6),roundi(H.LETTER.z))
+	var reading=Vector2i(roundi(H.LETTER.x),roundi(H.LETTER.z+1.6))
 	assert(server.routes.grid.get_id_path(Vector2i(0,-104),approach).size()>1)
 	assert(server.routes.grid.get_id_path(approach,reading).size()>1)
-	assert(not server.routes.clear(H.MEMORIAL+Vector3.BACK*2,H.LETTER))
+	var bell=H.MEMORIAL+Vector3.BACK*2.
+	var desk=H.LETTER+Vector3.BACK*1.6
+	assert(bell.distance_to(desk)>=14. and server.routes.clear(bell,desk,.45))
+	assert(server.routes.clear(bell,H.LETTER+Vector3.LEFT*.7))
+	assert(server.routes.clear(desk,H.MEMORIAL+Vector3.RIGHT*1.35))
+	for point in [H.MEMORIAL,H.LETTER,H.LETTER+Vector3.FORWARD*1.63,H.MEMORIAL+Vector3(3.53,0,-1.28)]:
+		assert(not server.routes.clear(point,point,.35))
+	for i in 33:
+		var point=bell.lerp(desk,i/32.)
+		assert(absf(world.elevation(point.x,point.z)-bell.y)<.03)
 	var body=preload("res://scripts/motor.gd").new()
 	root.add_child(body)
 	var key=Crypto.new().generate_random_bytes(18).hex_encode()
@@ -61,11 +70,12 @@ func run():
 	preload("res://scripts/test_progress.gd").at_step(u,15)
 	u.gold=0
 	for j in 2: server.action(1,body,"ledger",4,0)
-	assert(u.toll==2 and u.chapter==5 and u.echo_job==0)
+	assert(u.toll==2 and u.chapter==15 and u.gold==0 and R.reporter(u)==0 and u.echo_job==0)
 	body.position=R.POS[0]+Vector3.BACK*1.6
+	for j in 2: server.action(1,body,"report",0,15)
 	for j in 2: server.action(1,body,"talk",0,0)
 	assert(u.gold==R.MAIN[15][4]+R.MAIN[5][4] and u.toll==3 and u.chapter==R.STORY_END)
-	body.position=H.LETTER+Vector3.LEFT*1.6
+	body.position=desk
 	server.action(1,body,"ledger",3,0)
 	assert(u.echo_job==1)
 	var enemy=server.mobs.find_custom(func(m): return m.kind==2 and H.region(m.home)==3)

@@ -53,7 +53,10 @@ func run():
 	r.action(1,p,"gather",mine,1)
 	assert(not u.task)
 	p.position=T.BENCH+Vector3.BACK
-	for i in 5: perform("process",T.MILL.size()+T.KITCHEN.size()+i)
+	r.action(1,p,"process",T.MILL.size()+T.KITCHEN.size(),1)
+	assert(not u.task and not u.kit[0])
+	u.kit[0]=61
+	for i in range(1,5): perform("process",T.MILL.size()+T.KITCHEN.size()+i)
 	assert(u.kit==[61,62,63,64,65])
 	v.kit=u.kit.duplicate()
 	p.position=found[40][1]

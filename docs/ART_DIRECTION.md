@@ -3,4 +3,6 @@ Czytelne sylwetki z płaskich faset, matowe materiały, barwa zamiast tekstur. J
 
 Zima ma własną geometrię śniegu i chłodne światło. W ruinach zachowaj kontrast sylwetek i czytelne strefy na ciemnej nawierzchni. W kopalni odsłaniaj wyłącznie przesłaniające sklepienie. Oceniaj chwyt narzędzi, kontakt z terenem i zgodność z kolizją z normalnej kamery gracza. Render katalogowy służy do sprawdzania detali.
 
+W zachodnim lesie ruin plac zgromadzeń ma kamienne siedziska i ciepłe światło przy dzwonie. Łuk archiwum Miry wyróżniają turkusowa pieczęć i wnęki ze zwojami. Oba place łączy pas płyt z latarniami i powtórzonym motywem złotych kręgów. Zachowaj prześwit między stanowiskami interakcji. Sprawdzaj ujęcia `votive_east` i `votive_west` z kamery postaci.
+
 W części przemysłowej kopalni modele CinderBasket, PitchStake i ShiftHearth zawierają emisyjny żar. Węzeł pit_fire.gd wybiera co 0,2 s maksymalnie cztery najbliższe źródła w promieniu 19 m dla płomieni i lokalnego światła bez cieni. Efekty należą do heksagonu. Przy ustawianiu kolejnych obudów zostaw wolny środek toru i sprawdź check_mine.gd. W mieście położenie ognia paleniska Ruty wynika z Resources.FORGE.

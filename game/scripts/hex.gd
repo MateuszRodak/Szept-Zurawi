@@ -9,7 +9,7 @@ const CELLS=[
 	{"axial":Vector2i.ZERO,"title":"Dolina Mgieł","color":Color("315947"),"assets":["Wings","SealGate","Rootstock","MailChest","Arch","AnvilBlock","ArmourersTable","RutaHearth","FruitExchange","Apothecary","items/i38","items/i46","items/i47","items/i48","items/i72","items/i73","items/i74","items/i75","items/i76","items/i77","items/i80","items/i81","items/i82","DriftFrame","Fir","Alder","Birch","Sunleaf","Lodge","Fern","Shrine","Schist","Stone"]},
 	{"axial":Vector2i(0,1),"title":"Zimowa kraina","color":Color("406686"),"assets":["RimeCrag0","RimeCrag1","RimeFir0","RimeFir1","Watchspire","RimeBear","SnowKeeper","FrostNursery","WoodBay","Windbreak","WinterStore","Lapidary","SnowSupplies"]},
 	{"axial":Vector2i(-1,0),"title":"Nawiedzona kopalnia","color":Color("524657"),"assets":["DriftFrame","SlateBeds","Crosscut","OreCart","Choir0","Choir1","GaugePier","items/i50","CinderBasket","GoblinShoring","PitchStake","ShiftHearth","LogStage","HaulGate","PierApproach","PitBellows","ScrapBin","SlagFloor","AnvilBlock","Bloomery","ChainWinch","PitRails","BlueDruse","Ledger","items/i79","items/i75","Schist","Stone"]},
-	{"axial":Vector2i(0,-1),"title":"Kraina Ruin","color":Color("786b47"),"assets":["Ledger","ReturnBell","Remnant","Pillar","Procession","AshSnag","Fern","BrokenRampart","Stone","HighPassage","Bulwark","Pikeman"]},
+	{"axial":Vector2i(0,-1),"title":"Kraina Ruin","color":Color("786b47"),"assets":["Ledger","ArchiveArch","PilgrimSeat","CourtLamp","ReturnBell","Remnant","Pillar","Procession","AshSnag","Fern","BrokenRampart","Stone","HighPassage","Bulwark","Pikeman"]},
 	{"axial":Vector2i(0,-2),"title":"Plac Zamkowy","color":Color("714653"),"assets":["BellWalk","MailChest","MourningKeep","CourierMonument","Ledger","BrokenRampart","AshSnag","Remnant","Stone","Fern","Pillar"]}
 ]
 # Endpoints, shared gate in XZ, setback for peaks, traversable half-width.
@@ -18,7 +18,12 @@ const SPIRE=Vector2(19,128)
 const SNOW_CLEARINGS=[Vector2(-19,97),Vector2(25,106),Vector2(3,151),Vector2(-23,134)]
 const WINDING=[Vector2(-113,-65),Vector2(-132,-65),Vector2(-132,-42),Vector2(-105,-42)]
 const MEMORIAL=Vector3(-49.,4.1,-121.4)
-const LETTER=MEMORIAL+Vector3(-.72,0,-1.69)
+const LETTER=MEMORIAL+Vector3(16.,0,0)
+const COURT_AXIS=Vector2(MEMORIAL.x,MEMORIAL.z)
+const ARCHIVE_AXIS=Vector2(LETTER.x,LETTER.z)
+
+static func court_distance(p):
+	return p.distance_to(Geometry2D.get_closest_point_to_segment(p,COURT_AXIS,ARCHIVE_AXIS))
 const VAULT=Vector2(-110,-86)
 const DRIFT=[Vector2(-105,-70),Vector2(-109,-77),VAULT]
 const RECORDS=[Vector3(-129,-.85,-51),Vector3(24,4.06,-234),Vector3(0,4.06,-230.7)]

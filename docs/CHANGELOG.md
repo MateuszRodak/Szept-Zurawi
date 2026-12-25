@@ -161,3 +161,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 24.12.2026 • Dzwon powrotu i meldunek Ruty odblokowują się wraz z fabułą. Malwa ma osobne przyciski przyjęcia zadania i oddania krwawników. Nad potrzebnymi obiektami pozostały ikony bez kolorowych nakładek.
 
 25.12.2026 • Szlak Kuriera prowadzi od pierwszej rozmowy przez pomoc pięciu mieszkańcom, kopalnię, warsztat i zimową wyprawę do ruin. Każdy mieszkaniec ma trzy przysługi, własne usługi i odnawialne zlecenia. Dziennik ukrywa przyszłe etapy. Zapis v6 przenosi dawne postępy.
+
+25.12.2026 • Ruta wydaje Kilof ucznia za „Trzonek z przecinki”. Cele terenowe czekają na raport u zleceniodawcy, a dziennik i znaczniki pokazują gotowość. Zapis v7 zachowuje wcześniej zdobyte narzędzia. W zachodnim lesie ruin powstały plac Dzwonu Powrotu z siedziskami i osobne archiwum Miry połączone kamienną drogą.
