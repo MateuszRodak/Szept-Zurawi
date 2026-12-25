@@ -4,6 +4,9 @@ const B=R.Book
 const C=R.C
 class Trial extends "res://scripts/realm.gd":
 	var deny=false
+	var drops=[]
+	func roll_loot(_kind):
+		return drops
 	func save_user(id,draft=null):
 		if deny: return false
 		return super.save_user(id,draft)
@@ -11,14 +14,87 @@ class Trial extends "res://scripts/realm.gd":
 func notices(server,id):
 	return server.events.filter(func(e): return e[0]==id and e[1]=="bestiary").size()
 
+func defeat(server,id,index):
+	server.assists[index][id]=server.now
+	server.mobs[index].hp=0
+	server.defeat(index)
+
+func check_variants():
+	var server=Trial.new()
+	server.persistent=false
+	assert(server.add(1,"a","Test"))
+	var u=server.users[1]
+	for key in B.ATTRIBUTES:
+		assert(B.CATEGORIES.has(B.ATTRIBUTES[key].category) and not B.discovered(u,key))
+	assert(B.members(u.species).is_empty())
+	for id in B.VARIANTS.size():
+		var row=B.VARIANTS[id]
+		var mob={"kind":row.kind}
+		if row.has("tag"): mob[row.tag]=true
+		assert(B.identify(mob)==id)
+		var categories=[]
+		assert(B.VARIANTS[id].kind in range(R.FOES.size()))
+		for key in B.VARIANTS[id].attributes:
+			assert(key in B.ATTRIBUTES and B.ATTRIBUTES[key].category not in categories)
+			categories.append(B.ATTRIBUTES[key].category)
+		assert("family" in categories)
+	assert(B.attributes("family").size()==5 and B.attributes("style").size()==4)
+	for kind in [6,4,4]:
+		defeat(server,1,server.mobs.find_custom(func(m): return m.kind==kind))
+		if kind==6:
+			assert(B.members(u.species)==[6] and B.discovered(u,B.Attribute.BEAR))
+			assert(u.species[4]==0 and u.bestiary[3]==1)
+	assert(B.members(u.species,B.Attribute.BEAR)==[4,6])
+	assert(u.species[4]==2 and u.species[6]==1 and u.bestiary[3]==3 and notices(server,1)==2)
+	var miner=server.mobs.find_custom(func(m): return m.has("miner"))
+	defeat(server,1,miner)
+	assert(B.members(u.species,B.Attribute.GOBLIN)==[B.MINING_GOBLIN])
+	assert(B.members(u.species,B.Attribute.MINER)==[B.MINING_GOBLIN])
+	assert(u.bestiary[1]==1 and u.bestiary[8]==1 and not u.species[1] and not u.species[3])
+	assert(not B.discovered(u,B.Attribute.UNDEAD))
+	defeat(server,1,5)
+	assert(u.species[1]==1 and u.bestiary[1]==2 and u.bestiary[8]==1)
+	defeat(server,1,12)
+	assert(B.members(u.species,B.Attribute.MINER)==[3,B.MINING_GOBLIN])
+	assert(B.members(u.species,B.Attribute.UNDEAD)==[3] and u.bestiary[8]==2)
+	assert(not B.discovered(u,B.Attribute.WARRIOR) and not u.imprints)
+	assert(notices(server,1)==5)
+	print("PASS two bears, two goblins, shared miner style, private variant counts")
+
+func check_old_goblins(server,key,path):
+	var old=JSON.parse_string(FileAccess.get_file_as_string(path))
+	old.species=old.species.slice(0,9)
+	old.species[1]=7
+	old.species[3]=3
+	old.bestiary[1]=7
+	old.bestiary[8]=10
+	old.imprints=8
+	var file=FileAccess.open(path,FileAccess.WRITE)
+	file.store_string(JSON.stringify(old))
+	file.close()
+	assert(server.add(4,key,"Próba"))
+	var u=server.users[4]
+	assert(u.species[1]==0 and u.species[9]==7 and u.imprints==8 and u.bestiary[8]==10)
+	assert(server.save_user(4) and server.add(5,key,"Próba"))
+	assert(u.species==server.users[5].species)
+	old.erase("species")
+	file=FileAccess.open(path,FileAccess.WRITE)
+	file.store_string(JSON.stringify(old))
+	file.close()
+	assert(server.add(6,key,"Próba"))
+	var unknown=server.users[6]
+	assert(unknown.bestiary[1]==7 and B.members(unknown.species,B.Attribute.GOBLIN).is_empty())
+	print("PASS old combined goblin counter, ambiguous history, existing effect and second login")
+
 func _initialize():
+	check_variants()
 	var server=Trial.new()
 	var key=Crypto.new().generate_random_bytes(24).hex_encode()
 	var path="user://hero-"+key.sha256_text()+".json"
 	assert(not FileAccess.file_exists(path))
 	assert(server.add(1,key,"Próba"))
 	var old=JSON.parse_string(FileAccess.get_file_as_string(path))
-	assert(server.users[1].species.count(0)==B.SPECIES.size() and old.imprints==0)
+	assert(server.users[1].species.count(0)==B.VARIANTS.size() and old.imprints==0)
 	old.erase("imprints")
 	old.erase("bestiary")
 	old.species[7]=3
@@ -29,12 +105,8 @@ func _initialize():
 	assert(server.add(1,key,"Próba"))
 	var u=server.users[1]
 	assert(u.bestiary==B.empty() and u.species[7]==3 and u.imprints==0)
-	var hud=preload("res://scripts/interface.gd").new()
-	hud.stats=u
-	assert(hud.entry_species(7,false)==7 and hud.entry_species(2,false)==-1)
-	assert(hud.entry_species(3,false)==-1 and hud.entry_species(8,false)==-1)
-	hud.music.free()
-	hud.free()
+	assert(B.members(u.species)==[7] and B.discovered(u,B.Attribute.SHIELD))
+	assert(B.discovered(u,B.Attribute.UNDEAD) and not B.discovered(u,B.Attribute.SPEAR))
 	server.persistent=false
 	assert(server.add(2,"other","B") and server.add(3,"late","C"))
 	var m=server.mobs[0]
@@ -66,44 +138,53 @@ func _initialize():
 	assert(server.save_user(1))
 	assert(server.add(1,key,"Próba") and server.users[1].bestiary[0]==8)
 	u=server.users[1]
-	server.assists[1][1]=server.now
-	server.mobs[1].hp=0
-	server.defeat(1)
-	assert(notices(server,1)==1 and u.species[0]==2)
 	var egg=C.imprint(0,false)
 	var passive=C.imprint(0,true)
-	assert(server.give(u,egg) and server.give(u,passive))
+	server.drops=[[egg,1]]
+	defeat(server,1,1)
+	var point=server.mobs[1].p
+	assert(notices(server,1)==1 and u.species[0]==2 and not u.imprints and egg not in u.bag)
+	var token=u.loot[0][3]
+	server.collect(1,point+Vector3.RIGHT*4,token)
 	assert(not u.imprints and "???" in C.visible_title(u.imprints,egg))
-	var token=(egg<<6)|u.bag.find(egg)
-	var seq=u.smith_seq
-	server.inventory(1,"smelt_egg",token,seq+1)
-	server.inventory(1,"smelt_egg",(passive<<6)|u.bag.find(egg),seq)
 	server.deny=true
-	server.inventory(1,"smelt_egg",token,seq)
+	server.collect(1,point,token)
 	server.deny=false
-	assert(not u.imprints and notices(server,1)==1 and egg in u.bag)
-	server.inventory(1,"smelt_egg",token,seq)
+	assert(not u.imprints and notices(server,1)==1 and egg not in u.bag and u.loot.size()==1)
+	var slots=u.bag.count(0)
+	assert(server.give(u,1,slots))
+	server.collect(1,point,0)
+	assert(not u.imprints and u.loot.size()==1)
+	for i in slots: server.take(u,u.bag.find(1))
+	server.collect(1,point,token)
 	assert(C.imprint_known(u.imprints,egg) and not C.imprint_known(u.imprints,passive))
-	assert(egg in u.bag and server.users[2].imprints==0 and server.users[3].imprints==0)
-	server.inventory(1,"smelt_egg",token,u.smith_seq)
+	assert(egg in u.bag and not u.loot and server.users[2].imprints==0 and server.users[3].imprints==0)
+	server.collect(1,point,token)
 	assert(notices(server,1)==2)
+	defeat(server,1,1)
+	server.collect(1,point,0)
+	assert(notices(server,1)==2 and u.bag.count(egg)==2)
 	var again=R.new()
 	assert(again.add(1,key,"Próba"))
 	u=again.users[1]
-	assert(u.species[0]==2 and u.species[7]==3 and u.imprints==1)
-	again.inventory(1,"smelt_egg",(passive<<6)|u.bag.find(passive),u.smith_seq)
-	assert(u.imprints==3 and notices(again,1)==1)
+	assert(u.species[0]==3 and u.species[7]==3 and u.imprints==1)
+	# Neither a gift nor loot unrelated to a monster can teach an imprint.
+	assert(again.give(u,passive))
+	again.spawn_loot(1,point,[[passive,1]])
+	again.collect(1,point,0)
+	assert(u.imprints==1 and not notices(again,1))
 	again.persistent=false
-	for kind in B.SPECIES.size():
+	for kind in C.TRAITS.size():
 		for passive_slot in [false,true]:
 			var item=C.imprint(kind,passive_slot)
 			if C.imprint_known(u.imprints,item): continue
-			assert(again.give(u,item))
+			again.spawn_loot(1,point,[[item,1]],kind)
 			var previous=u.imprints
-			again.inventory(1,"smelt_egg",(item<<6)|u.bag.find(item),u.smith_seq)
+			again.collect(1,point,0)
 			assert((u.imprints^previous)==1<<(item-C.FIRST_IMPRINT))
-	assert(u.imprints==(1<<(2*B.SPECIES.size()))-1)
-	print("PASS individual entries, failed save, independent imprints, replay and reload")
+	assert(u.imprints==(1<<(2*C.TRAITS.size()))-1 and notices(again,1)==17)
+	print("PASS loot-only discovery, all 18 effects, full bag, failed save, replay and reload")
+	check_old_goblins(server,key,path)
 	DirAccess.remove_absolute(path)
 	for kills in [0,10,100,500,1000,1800,9999]: print(kills," -> ",B.level(kills))
 	print("PASS migration, participation, persistence, independent zones and damage")

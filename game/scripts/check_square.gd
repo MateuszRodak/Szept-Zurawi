@@ -85,7 +85,7 @@ func run():
 	assert(imprint in [R.C.imprint(2,false),R.C.imprint(2,true)])
 	server.action(1,body,"ledger",3,0)
 	server.action(1,body,"ledger",3,0)
-	assert(u.echo_job==3 and u.bag.count(imprint)==1)
+	assert(u.echo_job==3 and u.bag.count(imprint)==1 and not u.imprints)
 	server.inventory(1,"swap",u.bag.find(imprint),u.ranks.size()+1)
 	server.action(1,body,"ledger",3,0)
 	assert(u.echo_job==4 and u.eggs[0]==imprint)

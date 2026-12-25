@@ -163,3 +163,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 25.12.2026 • Szlak Kuriera prowadzi od pierwszej rozmowy przez pomoc pięciu mieszkańcom, kopalnię, warsztat i zimową wyprawę do ruin. Każdy mieszkaniec ma trzy przysługi, własne usługi i odnawialne zlecenia. Dziennik ukrywa przyszłe etapy. Zapis v6 przenosi dawne postępy.
 
 25.12.2026 • Ruta wydaje Kilof ucznia za „Trzonek z przecinki”. Cele terenowe czekają na raport u zleceniodawcy, a dziennik i znaczniki pokazują gotowość. Zapis v7 zachowuje wcześniej zdobyte narzędzia. W zachodnim lesie ruin powstały plac Dzwonu Powrotu z siedziskami i osobne archiwum Miry połączone kamienną drogą.
+
+25.12.2026 • Bestiariusz grupuje wiedzę według rodzaju i stylu. Katalog pod ikoną książki pokazuje wyłącznie odkryte odmiany i ich zwycięstwa. Podniesienie jaja z łupu odkrywa przypisany efekt. Zachowano wcześniejsze odkrycia i wydzielono licznik goblinów górników.

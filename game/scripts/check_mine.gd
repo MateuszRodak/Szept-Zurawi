@@ -50,7 +50,7 @@ func run():
 	var counts=R.Book.empty()
 	R.Book.award(counts,1)
 	assert(counts[8]==0)
-	R.Book.award(counts,1,true)
+	R.Book.award(counts,R.Book.MINING_GOBLIN)
 	R.Book.award(counts,3)
 	assert(counts[8]==2)
 	assert(R.Threat.choose(3,2.,9,1)==26 and R.Threat.choose(1,2.,3,1,true)==26)

@@ -45,13 +45,13 @@ const ORDERS=[
 	[0,53,2,9,"Zapasy poczty","Dostarcz dwie deski Mirostowi."]]
 const GOODS=preload("res://scripts/catalog.gd")
 # Negative targets identify hunts by -(mob kind + 1).
-const HUNTS=["Wilk mgielny","Goblin tarniny","Strażnik ruin"]
+const CREATURES=preload("res://scripts/bestiary.gd")
 const CLIENTS={0:"Zapasy kuźni",1:"Bezpieczny trakt",2:"Zbiory dla Malwy",4:"Dostawa dla Iwa",5:"Zapasy poczty"}
 
 static func order(u,i):
 	var k=u.requests[i]
 	if not k: return ORDERS[i]
-	var label=HUNTS[-k-1] if k<0 else GOODS.D[k][0]
+	var label=CREATURES.NAMES[-k-1] if k<0 else GOODS.D[k][0]
 	return [ORDERS[i][0],k,u.goals[i],u.payouts[i],CLIENTS[i],("Pokonaj • " if k<0 else "Dostarcz • ")+label]
 
 static func profession(k):

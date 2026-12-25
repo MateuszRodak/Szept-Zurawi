@@ -10,7 +10,11 @@ var actors := {}
 var visuals := {}
 const Realm = preload("res://scripts/realm.gd")
 const UI = preload("res://scripts/interface.gd")
-var realm=Realm.new()
+class BookTrial extends "res://scripts/realm.gd":
+	func roll_loot(kind):
+		return [[C.imprint(kind,false),1]]
+
+var realm=BookTrial.new() if "--probe" in args and "--book" in args else Realm.new()
 # Both peers construct the same roster before navigation snaps homes.
 # Each packet stands alone, even when the previous unreliable packet was lost.
 var roster=realm.mobs.duplicate(true)
@@ -298,7 +302,9 @@ func join(id):
 		body.position=Vector3(-49,.1,-4. if "--entrance" in args else -8.)
 		realm.users[id].skills=[150,172,6000,80,150]
 		realm.users[id].satiety=78.43
-		realm.users[id].bestiary=[0,137,500,0,0]
+		realm.users[id].bestiary[1]=137
+		realm.users[id].species[1]=137
+		realm.users[id].bestiary[2]=500
 	elif testing and "--sigils" in args:
 		var user=realm.users[id]
 		user.xp=480
@@ -329,13 +335,19 @@ func join(id):
 		test.offer=[11,8,14]
 		realm.discover(test,[55],"bench",Realm.T.BENCH)
 		realm.discover(test,[42],"job:0",Vector3(-49,0,-18))
+	elif testing and "--catalogue" in args:
+		var u=realm.users[id]
+		for index in Realm.Book.VARIANTS.size():
+			var count=15+index
+			u.species[index]=count
+			for key in Realm.Book.VARIANTS[index].attributes: u.bestiary[key]+=count
+		u.imprints=1<<8
 	elif testing and "--book" in args and slot>0:
 		body.position=realm.mobs[0].home+Vector3.RIGHT*10
 	elif testing and "--book" in args:
 		body.position=realm.mobs[0].home+Vector3.BACK*1.8
 		realm.mobs[0].hp=1
 		realm.senses[0].timer=30.
-		realm.give(realm.users[id],Realm.C.imprint(0,false))
 	elif testing and "--danger" in args:
 		if "--blind" not in args: realm.users[id].bestiary[trial]=201
 		if "--strong" in args: realm.mobs[5*trial].serial=3
@@ -1418,7 +1430,7 @@ func gallery():
 		view.pitch=.08
 		await get_tree().create_timer(1.45).timeout
 		await photo("court")
-		hud.select_entry(7,true)
+		hud.select_entry(7,"style")
 		await photo("court_style")
 		print("PASS castle")
 		get_tree().quit()
@@ -1428,7 +1440,7 @@ func gallery():
 		view.yaw=0.
 		await get_tree().create_timer(.58).timeout
 		await photo("pike" if "--pike" in args else "dark")
-		hud.select_entry(6,true)
+		hud.select_entry(6,"style")
 		await photo("styles")
 		print("PASS wardens")
 		get_tree().quit()
@@ -1467,7 +1479,7 @@ func gallery():
 		view.pitch=-.22
 		while hud.hero.x>0: await get_tree().process_frame
 		await photo("frost_bear")
-		hud.select_entry(6)
+		hud.select_entry(3,"family",6)
 		await photo("snow_record")
 		print("PASS workshop tree, batch, storage, winter")
 		get_tree().quit()
@@ -1587,7 +1599,7 @@ func gallery():
 		assert(beasts[14].get_meta("area").visible)
 		view.yaw=atan2(hud.hero.x-hud.mobs[14].p.x,hud.hero.z-hud.mobs[14].p.z)
 		await photo("winter_enemy")
-		hud.select_entry(5)
+		hud.select_entry(4)
 		await photo("winter_book")
 		hud.show_page("map")
 		await photo("winter_map")
@@ -1613,7 +1625,7 @@ func gallery():
 		assert(not hud.mobs[12].zone.is_empty())
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../logs/mine_wind.png"))
-		hud.select_entry(3)
+		hud.select_entry(2,"family",3)
 		await photo("mine_book")
 		print("PASS mine client")
 		get_tree().quit()
@@ -1785,7 +1797,7 @@ func gallery():
 		send("gather",1013)
 		await get_tree().create_timer(4.5).timeout
 		assert(hud.count_item(22)>0 and hud.stats.remains.is_empty())
-		hud.select_entry(4)
+		hud.select_entry(3)
 		await photo("bear_book")
 		hud.set_tracking(8,[])
 		hud.show_page("map")
@@ -1828,6 +1840,31 @@ func gallery():
 		print("PASS mine view and panels")
 		get_tree().quit()
 		return
+	if testing and "--catalogue" in args:
+		hud.play()
+		await get_tree().create_timer(1.6).timeout
+		hud.select_entry(3)
+		await photo("guide_bear")
+		assert(hud.get_children().filter(func(node): return node is Button and node.text=="Niedźwiedź").size()==1)
+		hud.select_entry(8,"style",9)
+		await photo("guide_miner")
+		assert(hud.get_children().filter(func(node): return node is Button and node.text=="Górnik").size()==1)
+		await pointer_press(hud.catalogue_button)
+		await photo("guide_catalogue")
+		assert(hud.book_tab==UI.CATALOGUE)
+		var next=hud.get_children().filter(func(node): return node is Button and node.text=="›")
+		await pointer_press(next[0])
+		await get_tree().create_timer(.25).timeout
+		assert(hud.book_index==UI.BOOK_PAGE)
+		var miner=hud.get_children().filter(func(node): return node is Button and node.text=="Goblin górnik")
+		await pointer_press(miner[0])
+		await photo("guide_goblin")
+		assert(hud.book_index==Realm.Book.MINING_GOBLIN)
+		hud.select_entry(4,UI.CATALOGUE)
+		await photo("guide_silver")
+		print("PASS unique family and style, catalogue pages and variant")
+		get_tree().quit()
+		return
 	if testing and "--watch-book" in args:
 		enter.rpc_id(1,str(multiplayer.get_unique_id()),"Świadek")
 		while visuals.size()<2: await get_tree().process_frame
@@ -1844,11 +1881,14 @@ func gallery():
 		await get_tree().create_timer(1.6).timeout
 		view.yaw=0.
 		hud.trigger("bestiary")
-		assert(hud.stats.species.count(0)==Realm.FOES.size() and not hud.stats.imprints)
-		assert(hud.get_children().filter(func(node): return node is Button and node.text=="???").size()==Realm.FOES.size())
+		assert(hud.stats.species.count(0)==Realm.Book.VARIANTS.size() and not hud.stats.imprints)
+		assert(hud.get_children().filter(func(node): return node is Button and node.text=="???").size()==5)
 		await photo("bestiary")
-		hud.select_entry(Realm.Book.STYLE_START,true)
+		hud.select_entry(-1,"style")
 		await photo("book_styles")
+		await pointer_press(hud.catalogue_button)
+		await photo("guide_empty")
+		assert(hud.book_tab==UI.CATALOGUE and hud.book_index==-1)
 		hud.show_page("hud")
 		await get_tree().create_timer(.25).timeout
 		send("skill")
@@ -1856,21 +1896,15 @@ func gallery():
 		assert(hud.stats.species[0]==1 and not hud.stats.imprints)
 		hud.select_entry(0)
 		await photo("known")
-		hud.show_page("bag")
+		await pointer_press(hud.catalogue_button)
+		await photo("guide_hidden")
+		assert(hud.book_index==0 and hud.book_tab==UI.CATALOGUE)
 		var egg=Realm.C.imprint(0,false)
-		var click=InputEventMouseButton.new()
-		click.button_index=MOUSE_BUTTON_RIGHT
-		click.pressed=true
-		click.position=hud.slot(hud.stats.bag.find(egg))+Vector2(25,25)
-		hud._input(click)
-		assert(hud.smelting)
-		await photo("book_smelt")
-		await pointer_press(hud.sale_buttons[0])
-		await get_tree().create_timer(.4).timeout
+		assert(egg not in hud.stats.bag and not hud.stats.imprints)
+		send("pickup",0)
+		await photo("book_trait")
 		assert(hud.stats.imprints==1 and egg in hud.stats.bag)
 		assert(hud.messages.any(func(msg): return msg[0].begins_with("Nowa cecha")))
-		hud.select_entry(0)
-		await photo("book_trait")
 		print("PASS bestiary")
 		get_tree().quit()
 		return
@@ -1922,7 +1956,7 @@ func gallery():
 		await photo("casting")
 		await get_tree().create_timer(1.7).timeout
 		assert(hud.stats.fervor>28 and hud.stats.cd[1]>71)
-		hud.select_entry(4)
+		hud.select_entry(3)
 		await photo("bear_split")
 		print("PASS special selection, buff and bear page")
 		get_tree().quit()

@@ -90,7 +90,11 @@ Przez 2 sekundy przygotowania Zapału bojowego stój w miejscu. Ruch, skok, unik
 
 ### Odkrywanie bestiariusza
 
-Na początku każda postać widzi 0/9 typów i 0/18 cech. Pierwsze zwycięstwo zaliczone przez serwer odsłania dany gatunek. Uczestnicy walki zachowują indywidualne zaliczenie według zasad nagród. Samo przebywanie w pobliżu nie daje odkrycia. Wspólne mistrzostwo rodziny nie odsłania pozostałych gatunków. Na liście stylów ukryte są także portrety nieznanych przeciwników.
+Otwórz bestiariusz klawiszem **B**. Nowa postać zaczyna z 0/5 rodzajów, 0/4 stylów, pustym katalogiem 0/10 i 0/18 odkrytych cech. Licznik „Odkryto” dotyczy bieżącej zakładki. Pierwsze zwycięstwo zaliczone przez serwer odsłania odmianę i przypisane jej atrybuty. Osoba tylko obserwująca walkę niczego nie odkrywa.
+
+- **Rodzaj stworzenia** pokazuje wspólne mistrzostwo, premię do obrażeń, taktykę oraz strefy ataków. Oba niedźwiedzie rozwijają jeden wpis „Niedźwiedź”. Strzałki przy nazwie przełączają poznane odmiany.
+- **Styl walki** łączy przeciwników o tej samej specjalizacji. Sztygar Pustej Zmiany i goblin górnik rozwijają styl „Górnik”. Pokonanie jednego nie ujawnia drugiego.
+- **Katalog przeciwników** pod ikoną książki zawiera wyłącznie odkryte odmiany. Karta pokazuje portret, nazwę, poziom, HP bez skalowania, liczbę pokonanych przeciwników tej odmiany, jej atrybuty i odkryte efekty jaj. Goblin tarniny i goblin górnik mają osobne liczniki. Korzystają z tego samego zestawu efektów jaj.
 
 W bestiariuszu ataki stworzeń są nadal odkrywane przez poziomy mistrzostwa. Umiejętności stylów mają po 1% szansy na odkrycie za pokonanie wroga, który wykorzystał daną zdolność. Najpóźniej przy 175. takim zwycięstwie poznasz ją na stałe.
 
@@ -100,7 +104,7 @@ W ekwipunku (I) wybierz ikonę kategorii. Pierwsza pokazuje całą torbę. Przew
 
 Dwa uchwyty przy pasie mieszczą różne jaja echa. Dwuklik zakłada lub zdejmuje jajo. Przeciągnij nowe jajo na wybrany uchwyt, aby je wymienić. Zmiana pasa nie zwalnia uchwytów.
 
-Aby poznać efekt, w torbie kliknij jajo prawym przyciskiem myszy i wybierz „Wytop”. Serwer sprawdza jajo, miejsce w torbie i aktualność operacji. Po udanym zapisie odsłania jeden efekt i pozostawia jajo w torbie. Każdy z dziewięciu gatunków ma osobną cechę warunkową i bonus pasywny. Zdobycie lub założenie jaja nie odkrywa efektu. Starsze jaja 79–87 mają własne działanie i nie podlegają wytopowi.
+**Zdobądź jajo z tą cechą jako łup z przeciwnika**. Serwer odkrywa jeden efekt po podniesieniu jaja do torby, zarówno pojedynczo, jak i przez zebranie wszystkich łupów. Wystarczy ten jeden krok. Jeśli zabraknie miejsca, jajo czeka na ziemi do wygaśnięcia łupu. Pokonanie wroga bez podniesienia jaja, odbiór jaja od Miry i założenie jaja na pas nie ujawniają cechy. Raz odkryta cecha pozostaje w bestiariuszu po sprzedaży jaja i ponownym zalogowaniu. Wcześniejsze odkrycia pozostają ważne.
 
 Jaja różnych gatunków uruchamiają efekty sytuacyjne. Pełny katalog i bieżące wartości sprawdzaj w catalog.gd. Księga Miry w leśnym archiwum stoi 16 m na wschód od Dzwonu Powrotu. Po pokonaniu nieumarłego wróć do księgi po jajo. Załóż je i ponownie przeczytaj list, by odebrać 18 zł.
 
@@ -122,7 +126,7 @@ Serwer dodaje do maksymalnego HP potwora 10% bazowego HP za każdy poziom przewa
 
 Przed walką zdrowy potwór skaluje się do najbliższego żywego gracza w promieniu 19 m. Pierwsze obranie celu przez potwora lub pierwsze trafienie gracza ustala jedną pulę HP na serwerze. Zmiana celu, awans i dołączenie innych graczy nie zmieniają jej do pełnej regeneracji poza walką lub odrodzenia. Kolor poziomu zależy od obserwatora. Przy przewadze 1–2 poziomów jest żółty, 3–4 pomarańczowy, od 5 czerwony. Równy lub niższy poziom zachowuje zwykły kolor.
 
-Obok umiejętności aktywnych bestiariusz pokazuje odkryte efekty jaj. Potwór korzysta z obu. Nowe jajo dziedziczy jeden efekt z równą szansą przy powstaniu, także w zadaniu Miry. Na pasie można łączyć oba warianty jednego gatunku. Zachować kolejność gatunków w katalogu ze względu na zapis ID 88–105. Starsze jaja 79–87 zachowują własne efekty i skalowanie przy mistrzostwie 6.
+Karta odmiany pokazuje osobno cechę warunkową i bonus pasywny. Potwór korzysta z obu. Nowe jajo dziedziczy jeden efekt z równą szansą przy powstaniu, także w zadaniu Miry. Na pasie można łączyć oba warianty jednego gatunku. Zachować kolejność gatunków w katalogu ze względu na zapis ID 88–105. Starsze jaja 79–87 zachowują własne efekty i skalowanie przy mistrzostwie 6.
 
 | Stworzenie | Cecha | Stały bonus |
 |---|---|---|

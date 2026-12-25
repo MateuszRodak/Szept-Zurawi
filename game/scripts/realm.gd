@@ -2,7 +2,7 @@ extends "res://scripts/trades.gd"
 const NPC = ["Elder","Smith","Trader","Scout","Healer","SnowKeeper"]
 const POS = [Vector3(1,0,1),Vector3(-5,0,-8),Vector3(5,0,-1),Vector3(2,0,-12),Vector3(-5,0,2),Vector3(19,1,121)]
 const FOES = Book.SPECIES
-const NAMES = ["Wilk mgielny","Goblin tarniny","Strażnik ruin","Sztygar Pustej Zmiany","Niedźwiedź srebrnogrzywy","Bałwan Śnieżny","Niedźwiedź śnieżny","Szkielet tarczownik","Szkielet włócznik"]
+const NAMES = Book.NAMES
 const BASE_HP=[145,210,320,350,285,265,365,335,285]
 const HP_PER_LEVEL_PERCENT=10
 static func level_hp_bonus(base,monster_level,player_level):
@@ -367,7 +367,7 @@ func action(id,body,op,a,b,from_queue=false):
 	if op in ["sell","buy"]:
 		var shop=2 if op=="sell" else a
 		if shop in [1,2,4] and service(u,["","smith","trade","","kitchen"][shop]) and body.position.distance_to(POS[shop])<3: trade(id,op,a,b)
-	if op in ["swap","use","discard","smelt_egg"]: inventory(id,op,a,b)
+	if op in ["swap","use","discard"]: inventory(id,op,a,b)
 	if op=="pickup" and a>=0: collect(id,body.position,a)
 	if op!="skill" or a<0 or a>2 or u.cd[a]>0 or u.broken>0: return
 	if not from_queue and u.focus>=0 and a==1 and u.level>=2:
@@ -504,7 +504,7 @@ func strike(id,body):
 		else:
 			dmg=maxi(1,dmg/4)
 			note(id,"Garda • obejdź cel lub użyj ciężkiego ciosu")
-	dmg=Book.damage(dmg,u.bestiary,m.kind,m.has("miner"))
+	dmg=Book.damage(dmg,u.bestiary,Book.identify(m))
 	u.peace=5.
 	dmg=defend_traits(m,dmg,C.INNATE[m.kind][2])
 	m.hp=maxi(0,m.hp-dmg)
@@ -589,7 +589,10 @@ static func hunt_target(m):
 	return Hex.region(m.home)==HUNT_REGIONS.get(m.kind,-1)
 
 static func echo_target(m):
-	return Hex.region(m.home)==3 and Book.FAMILY[m.kind]==2 and m.kind<C.ECHOES.size()
+	return Hex.region(m.home)==3 and Book.family(m.kind)==Book.Attribute.UNDEAD and m.kind<C.ECHOES.size()
+
+func roll_loot(kind):
+	return C.roll(kind)
 
 func defeat(i):
 	var m=mobs[i]
@@ -628,16 +631,16 @@ func defeat(i):
 		gain(id,xp,gold)
 		note(id,"+%d PD"%xp+("   •   +%d zł"%gold if gold else ""))
 		if k in C.SKIN and users[id].kit[3] and (skinner==0 or assists[i][id]>assists[i][skinner]): skinner=id
-		var drops=C.roll(k)
-		spawn_loot(id,m.p,drops)
+		var drops=roll_loot(k)
+		spawn_loot(id,m.p,drops,k)
 		var messages=[]
 		if echo_target(m): messages=campaign_event(participant,"ruins",3)
 		elif hunt_target(m): messages=campaign_event(participant,"hunt",k)
-		participant.species[k]+=1
-		if participant.species[k]==1: events.append([id,"bestiary","Nowy wpis w bestiariuszu • "+NAMES[k]])
+		var variant=Book.identify(m)
+		participant.species[variant]+=1
 		var counts=users[id].bestiary
-		for message in Book.award(counts,k,m.has("miner")).split("\n"): note(id,message)
-		var style=Book.style(k,m.has("miner"))
+		for message in Book.award(counts,variant).split("\n"): note(id,message)
+		var style=Book.attribute(variant,"style")
 		if style>=0:
 			for ability in Threat.SPECIALS.get(style,[]):
 				if ai.get("demonstrated",{}).has(ability[4]) and Threat.study(users[id],ability):
@@ -650,6 +653,8 @@ func defeat(i):
 		if sector not in book[habitat]: book[habitat].append(sector)
 		var discovery=discover(users[id],C.DROPS[k].keys(),"mob:"+str(k),m.home)
 		if save_user(id):
+			if participant.species[variant]==1:
+				events.append([id,"bestiary","Nowy wpis w bestiariuszu • "+Book.title(variant)])
 			announce(id,discovery)
 			for message in messages: note(id,message)
 	if skinner:

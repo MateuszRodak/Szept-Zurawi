@@ -29,7 +29,7 @@ func add(id,key,title):
 	u.orb_xp=0
 	u.imprints=0
 	u.species=[]
-	u.species.resize(Book.SPECIES.size())
+	u.species.resize(Book.VARIANTS.size())
 	u.species.fill(0)
 	u.knowledge={}
 	u.mastered=[]
@@ -143,11 +143,20 @@ func add(id,key,title):
 			if u.species[0]+u.species[4]==total:
 				u.bestiary[0]=u.species[0]
 				u.bestiary[3]=u.species[4]
-		# Only unique family/style counters can reconstruct missing species.
-		# Bears, undead and miners share counters across different enemies.
+		# Older saves combined regular and mining goblins in slot 1. The miner
+		# style also counts foremen. Split only when both counters are available.
 		var recorded=saved.get("species",[]).size()
 		for kind in [0,1,5,2,7,8]:
-			if kind>=recorded: u.species[kind]=u.bestiary[Book.STYLE.get(kind,Book.FAMILY[kind])]
+			if kind>=recorded:
+				# Without a species history we cannot attribute mixed goblin wins.
+				if kind==1 and u.bestiary[Book.Attribute.MINER]>0: continue
+				var style=Book.style(kind)
+				u.species[kind]=u.bestiary[style if style>=0 else Book.family(kind)]
+		if recorded<=Book.MINING_GOBLIN and recorded>3 and saved.get("bestiary",[]).size()>Book.Attribute.MINER:
+			var miners=u.bestiary[Book.Attribute.MINER]-u.species[3]
+			if miners>0 and miners<=u.species[1]:
+				u.species[Book.MINING_GOBLIN]=miners
+				u.species[1]-=miners
 		if not saved.has("style_lore"):
 			# Only the three historically rank-gated abilities are grandfathered.
 			for legacy in [[5,3,"guard"],[6,11,"riposte"],[7,6,"trip"]]:
@@ -429,47 +438,44 @@ func discover(u,items,source,point):
 func announce(id,discovery):
 	if discovery: events.append([id,"discovery",discovery])
 
-func spawn_loot(id,p,items):
+func spawn_loot(id,p,items,source_kind=-1):
 	var u=users[id]
 	for entry in items:
 		next_drop+=1
-		u.loot.append([p,entry[0],entry[1],next_drop,now+120.,C.roll_quality() if entry[0] in C.WEAPONS else 0])
-
+		var item=entry[0]
+		var quality=C.roll_quality() if item in C.WEAPONS else 0
+		u.loot.append([p,item,entry[1],next_drop,now+120.,quality,source_kind])
 
 func collect(id,p,token):
 	var u=users[id]
-	var found=false
+	var draft=u.duplicate(true)
+	var messages=[]
+	var effects=[]
 	var full=false
-	for d in u.loot.duplicate():
+	for d in u.loot:
 		if token!=0 and d[3]!=token: continue
 		if d[4]<=now or p.distance_to(d[0])>2.5: continue
-		found=true
-		if not give(u,d[1],d[2],d[5]):
+		var item=d[1]
+		if not give(draft,item,d[2],d[5]):
 			full=true
 			continue
-		u.loot.erase(d)
-		note(id,"+ "+C.visible_title(u.imprints,d[1])+C.quantity(d[2]))
+		draft.loot.erase(d)
+		if C.sealed(draft.imprints,item) and d[6]==C.EGGS[item][0]:
+			draft.imprints|=1<<(item-C.FIRST_IMPRINT)
+			var effect=C.EGGS[item]
+			effects.append(C.INNATE[effect[0]][0] if effect[1] else C.TRAITS[effect[0]][0])
+		messages.append("+ "+C.visible_title(draft.imprints,item)+C.quantity(d[2]))
+	if messages:
+		if not save_user(id,draft): return
+		u.merge(draft,true)
+		for message in messages: note(id,message)
+		for label in effects: events.append([id,"bestiary","Nowa cecha • "+label])
+	elif not full: note(id,"Łup wygasł lub jest za daleko")
 	if full: note(id,"Brak miejsca • reszta pozostaje na ziemi")
-	if not found: note(id,"Łup wygasł lub jest za daleko")
-	if found: save_user(id)
 
 func inventory(id,op,a,b):
 	var u=users[id]
 	var n=u.bag.size()
-	if op=="smelt_egg":
-		if a<0 or b!=u.smith_seq or u.lock>0 or u.task: return
-		var slot=a&63
-		var item=a>>6
-		if slot>=n or u.bag[slot]!=item or u.qty[slot]!=1 or not C.sealed(u.imprints,item): return
-		var draft=u.duplicate(true)
-		draft.imprints|=1<<(item-C.FIRST_IMPRINT)
-		draft.smith_seq+=1
-		if save_user(id,draft):
-			u.merge(draft,true)
-			var effect=C.EGGS[item]
-			var label=C.INNATE[effect[0]][0] if effect[1] else C.TRAITS[effect[0]][0]
-			events.append([id,"bestiary","Nowa cecha • "+label])
-		return
 	if op=="discard":
 		# Bind confirmation to the original slot, item, stack size and equipment revision.
 		if a<0 or b!=u.smith_seq or u.lock>0 or u.task: return

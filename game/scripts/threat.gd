@@ -47,16 +47,17 @@ static func workings():
 static func deep(p):
 	return Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),workings())
 
+const Book=preload("res://scripts/bestiary.gd")
 const BY_FAMILY=[[0,1,6],[3,2,7],[4,8,5]]
 const LABELS=["Ugryzienie","Skok","Wypad","Cięcie","Zamach","Obrót","Rozszarpanie","Rozłupanie","Pchnięcie","Szpon","Przebicie","Tąpnięcie","Zamach łapą","Szarża","Przygniecenie","Lodowa gałąź","Sopel","Pęknięcie szadzi","Rąbanie","Kontra","Sztych","Łuk włóczni","Przeszycie","Wypad zza tarczy","Obrót tarczą","Przebicie","Odprysk"]
 const TIER=[0,1,1,0,0,2,2,2,1,0,1,2,0,1,2,0,1,2,0,2,0,1,2,1,2,1,1]
 const LINE=[1,2,8,10,13,16,20,22,23,25]
-const VARIANTS={7:[18,23,24],8:[20,25,22]}
+const VARIANTS={3:MINE_MOVES,4:BEAR_MOVES,5:SNOW_MOVES,6:BEAR_MOVES,7:[18,23,24],8:[20,25,22]}
 const SPECIALS={
-	5:[["Garda",-1,3,"Chroni przód przez 1,15 s. Ciężki cios przełamuje gardę.","guard"]],
-	6:[["Blok i kontratak",19,11,"Blok przez 1,72 s. Trafienie wyzwala kontrę po 1,4 s.","riposte"]],
-	7:[["Podcięcie",21,6,"Trafienie spowalnia ruch o 35% na 2,5 s.","trip"]],
-	8:[["Odprysk",26,0,"Wachlarz odłamków odbiera 15 pkt wytrzymałości.","shatter"]]}
+	Book.Attribute.WARRIOR:[["Garda",-1,3,"Chroni przód przez 1,15 s. Ciężki cios przełamuje gardę.","guard"]],
+	Book.Attribute.SHIELD:[["Blok i kontratak",19,11,"Blok przez 1,72 s. Trafienie wyzwala kontrę po 1,4 s.","riposte"]],
+	Book.Attribute.SPEAR:[["Podcięcie",21,6,"Trafienie spowalnia ruch o 35% na 2,5 s.","trip"]],
+	Book.Attribute.MINER:[["Odprysk",26,0,"Wachlarz odłamków odbiera 15 pkt wytrzymałości.","shatter"]]}
 const SHATTER=26
 const PITY=175
 static func learned(u,entry):
@@ -73,20 +74,17 @@ static func study(u,entry):
 const SLOW_TIME=2.5
 const SLOW_FACTOR=.65
 static func special(kind,move):
-	const Book=preload("res://scripts/bestiary.gd")
 	for entry in SPECIALS.get(Book.style(kind,move==SHATTER),[]):
 		if entry[1]==move: return entry
 	return []
 static func known(u,kind,move):
-	const Book=preload("res://scripts/bestiary.gd")
 	var entry=special(kind,move)
 	if entry: return learned(u,entry)
-	return Book.level(u.bestiary[Book.FAMILY[kind]])>=Book.UNLOCK[TIER[move]]
+	return Book.level(u.bestiary[Book.family(kind)])>=Book.UNLOCK[TIER[move]]
 
 static func knowledge(kind,move):
-	const Book=preload("res://scripts/bestiary.gd")
 	if special(kind,move): return Book.style(kind,move==SHATTER)
-	return Book.FAMILY[kind]
+	return Book.family(kind)
 
 static func choose(kind,distance,previous,serial=0,miner=false):
 	if (kind==3 or miner) and serial%4==1: return SHATTER
@@ -110,7 +108,7 @@ static func choose(kind,distance,previous,serial=0,miner=false):
 	if kind==3:
 		if serial%3==2 and distance<2.5: return 11
 		return 10 if distance>2.2 or (serial%3==1 and previous!=10) else 9
-	var moves=BY_FAMILY[preload("res://scripts/bestiary.gd").FAMILY[kind]]
+	var moves=BY_FAMILY[Book.family(kind)]
 	if serial%4==3 and distance<ENGAGE[moves[2]]-.14: return moves[2]
 	match kind:
 		0: return 1 if distance>2.05 and previous!=1 else 0

@@ -24,7 +24,7 @@ func _initialize():
 	server.tick(.11,{1:body})
 	assert(u.fervor==30 and not u.slow)
 	for kind in [2,7,8]:
-		var style=R.Book.STYLE[kind]
+		var style=R.Book.style(kind)
 		var special=R.Threat.SPECIALS[style][0][1]
 		assert(R.Threat.knowledge(kind,special)==style)
 		for move in R.Threat.VARIANTS.get(kind,[4,8,5]): assert(R.Threat.knowledge(kind,move)==2)

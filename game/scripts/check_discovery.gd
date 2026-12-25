@@ -14,7 +14,7 @@ func _initialize():
 	file.close()
 	assert(server.add(1,key,"Mewa"))
 	var u=server.users[1]
-	assert(u.species==[137,4,0,0,0,0,0,0,0] and u.bestiary==[137,4,10,0,0,0,0,0,0])
+	assert(u.species==[137,4,0,0,0,0,0,0,0,0] and u.bestiary==[137,4,10,0,0,0,0,0,0])
 	var original=u.bag.duplicate()
 	for index in 4:
 		var result=server.discover(u,R.C.DROPS[0].keys(),"mob:0",Vector3(0,0,-25))
