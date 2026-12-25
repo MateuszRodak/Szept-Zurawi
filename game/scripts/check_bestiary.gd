@@ -86,8 +86,46 @@ func check_old_goblins(server,key,path):
 	assert(unknown.bestiary[1]==7 and B.members(unknown.species,B.Attribute.GOBLIN).is_empty())
 	print("PASS old combined goblin counter, ambiguous history, existing effect and second login")
 
+func check_family_effects(server):
+	for mob in server.mobs:
+		assert(mob.effect_profile in C.FAMILY_PROFILES[B.family(mob.kind)])
+		assert(mob.max==R.monster_hp(mob))
+	assert(server.add(10,"family","Test"))
+	assert(server.add(11,"other_family","Test"))
+	var bear=B.Attribute.BEAR
+	var u=server.users[10]
+	var trait_egg=C.imprint(6,false)
+	var passive=C.imprint(4,true)
+	for kind in [4,6]:
+		var index=server.mobs.find_custom(func(m): return m.kind==kind)
+		var point=server.mobs[index].p
+		server.drops=[[trait_egg,1],[passive,1]]
+		defeat(server,10,index)
+		if kind==4:
+			assert(u.imprints==0 and u.species[6]==0)
+		server.collect(10,point,0)
+		assert(C.imprint_known(u.imprints,trait_egg) and C.imprint_known(u.imprints,passive))
+		assert(not C.imprint_known(u.imprints,C.imprint(6,true)))
+	assert(notices(server,10)==4 and not server.users[11].imprints)
+	assert(B.members(u.species,bear)==[4,6])
+	assert(u.imprints==(1<<12 | 1<<9))
+	assert(C.family_effects_known(u.imprints,bear))
+	assert(not C.family_effects_known(u.imprints,B.Attribute.UNDEAD))
+	assert(not C.imprint_matches_family(trait_egg,B.Attribute.UNDEAD))
+	# A legacy mask can include an effect even when the kill history is absent.
+	var ui=preload("res://scripts/interface.gd").new()
+	ui.stats=server.users[11]
+	ui.stats.imprints=u.imprints
+	assert(ui.book_entry_known(bear) and not ui.book_entry_known(B.Attribute.UNDEAD))
+	ui.music.free()
+	ui.free()
+	print("PASS two bear variants teach the same family effects once")
+
 func _initialize():
 	check_variants()
+	var family_trial=Trial.new()
+	family_trial.persistent=false
+	check_family_effects(family_trial)
 	var server=Trial.new()
 	var key=Crypto.new().generate_random_bytes(24).hex_encode()
 	var path="user://hero-"+key.sha256_text()+".json"
@@ -178,7 +216,7 @@ func _initialize():
 		for passive_slot in [false,true]:
 			var item=C.imprint(kind,passive_slot)
 			if C.imprint_known(u.imprints,item): continue
-			again.spawn_loot(1,point,[[item,1]],kind)
+			again.spawn_loot(1,point,[[item,1]],B.family(kind))
 			var previous=u.imprints
 			again.collect(1,point,0)
 			assert((u.imprints^previous)==1<<(item-C.FIRST_IMPRINT))

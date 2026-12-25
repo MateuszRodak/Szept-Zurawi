@@ -108,13 +108,15 @@ func _initialize():
 	# Legacy eggs keep their original effects. New imprints survive inventory and save swaps.
 	for kind in Realm.FOES.size():
 		var seen={}
+		var family=Realm.Book.family(kind)
 		for j in 128:
 			var egg=C.roll_egg(kind)
-			assert(egg in C.EGGS and C.EGGS[egg][0]==kind)
+			assert(C.imprint_matches_family(egg,family))
 			assert(ResourceLoader.exists(C.file(egg,"png")))
 			seen[egg]=true
-		assert(seen.size()==2)
-		for actor in [{"kind":kind,"hp":35,"max":100},{"eggs":[C.imprint(kind,false),0],"hp":35,"maxhp":100}]:
+		assert(seen.size()==2*C.FAMILY_PROFILES[family].size())
+	for kind in C.TRAITS.size():
+		for actor in [{"kind":0,"effect_profile":kind,"hp":35,"max":100},{"eggs":[C.imprint(kind,false),0],"hp":35,"maxhp":100}]:
 			var target={"hp":30,"maxhp":100}
 			var received=server.defend_traits(actor,20,0)
 			var hit=server.strike_traits(actor,target,true,3.)

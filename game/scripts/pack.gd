@@ -438,13 +438,13 @@ func discover(u,items,source,point):
 func announce(id,discovery):
 	if discovery: events.append([id,"discovery",discovery])
 
-func spawn_loot(id,p,items,source_kind=-1):
+func spawn_loot(id,p,items,source_family=-1):
 	var u=users[id]
 	for entry in items:
 		next_drop+=1
 		var item=entry[0]
 		var quality=C.roll_quality() if item in C.WEAPONS else 0
-		u.loot.append([p,item,entry[1],next_drop,now+120.,quality,source_kind])
+		u.loot.append([p,item,entry[1],next_drop,now+120.,quality,source_family])
 
 func collect(id,p,token):
 	var u=users[id]
@@ -460,10 +460,9 @@ func collect(id,p,token):
 			full=true
 			continue
 		draft.loot.erase(d)
-		if C.sealed(draft.imprints,item) and d[6]==C.EGGS[item][0]:
+		if C.sealed(draft.imprints,item) and C.imprint_matches_family(item,d[6]):
 			draft.imprints|=1<<(item-C.FIRST_IMPRINT)
-			var effect=C.EGGS[item]
-			effects.append(C.INNATE[effect[0]][0] if effect[1] else C.TRAITS[effect[0]][0])
+			effects.append(C.imprint_name(item))
 		messages.append("+ "+C.visible_title(draft.imprints,item)+C.quantity(d[2]))
 	if messages:
 		if not save_user(id,draft): return

@@ -56,7 +56,9 @@ Zadania sprawdzają `check_interactions.gd` oraz `tools/shared_hp.sh --quest-tar
 
 Zapis v7 zachowuje tablice o rozszerzalnej długości. `species` liczy zwycięstwa osobno dla odmian, `bestiary` dla wspólnych atrybutów. Pierwszych dziewięć pozycji odmian zachowuje dawne indeksy. Przy wczytaniu krótszej tablicy serwer wyodrębnia gobliny górników do pozycji 9 według różnicy między licznikiem stylu Górnik a liczbą sztygarów. Wymaga wiarygodnych liczników. Gdy brakuje historii odmian i wynik nie jest jednoznaczny, pozostaje samo mistrzostwo. Nowa długość tablicy zapobiega powtórzeniu podziału.
 
-`realm.gd::defeat` wywołuje `roll_loot` i oznacza prywatny łup rodzajem źródłowym. W `pack.gd::collect` serwer weryfikuje zasięg, ważność łupu, miejsce i zgodność jaja ze źródłem. Zapisuje torbę i maskę `imprints` razem, po czym usuwa podniesiony łup i wysyła prywatne powiadomienie. Każdy efekt ma własny bit od `C.FIRST_IMPRINT`. Zachowujemy istniejące bity. Samo posiadanie jaja w starszym zapisie nie dowodzi jego pochodzenia.
+`catalog.gd::FAMILY_PROFILES` przypisuje rodzajowi wspólną pulę profili. Każdy profil wskazuje dotychczasową cechę i bonus pasywny z zachowaniem ID. Serwer przydziela potworowi jeden profil z puli rodzaju według kolejności stanowiska odrodzenia, a `roll_egg` losuje jeden efekt z całej puli. Zakładka rodzaju odczytuje tę samą definicję. Nie ma osobnej maski efektów w katalogu odmian.
+
+`realm.gd::defeat` oznacza prywatny łup ID rodzaju źródłowego. `pack.gd::collect` sprawdza zasięg, ważność łupu, miejsce i przynależność efektu jaja do puli rodzaju. Serwer zapisuje torbę i maskę `imprints` razem, po czym usuwa podniesiony łup i wysyła prywatne powiadomienie. Maskę nadal indeksuje ID jaja od `C.FIRST_IMPRINT`, więc wcześniejsze odkrycia od razu trafiają na odpowiednią kartę rodzaju. Samo posiadanie jaja w starszym zapisie nie dowodzi jego pochodzenia.
 
 `check_bestiary.gd` sprawdza odmiany, odbiór łupu, migrację i odmowę zapisu. `tools/reaction.sh --catalogue` sprawdza obie strony katalogu, a `tools/shared_hp.sh --book` przeprowadza walkę z kontrolowanym łupem i obserwatorem na drugim kliencie.
 

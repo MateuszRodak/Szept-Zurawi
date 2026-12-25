@@ -90,11 +90,11 @@ Przez 2 sekundy przygotowania Zapału bojowego stój w miejscu. Ruch, skok, unik
 
 ### Odkrywanie bestiariusza
 
-Otwórz bestiariusz klawiszem **B**. Nowa postać zaczyna z 0/5 rodzajów, 0/4 stylów, pustym katalogiem 0/10 i 0/18 odkrytych cech. Licznik „Odkryto” dotyczy bieżącej zakładki. Pierwsze zwycięstwo zaliczone przez serwer odsłania odmianę i przypisane jej atrybuty. Osoba tylko obserwująca walkę niczego nie odkrywa.
+Otwórz bestiariusz klawiszem **B**. Nowa postać zaczyna z 0/5 rodzajów, 0/4 stylów, pustym katalogiem 0/10 i 0/18 odkrytych efektów jaj. Licznik „Odkryto” dotyczy bieżącej zakładki. Pierwsze zwycięstwo zaliczone przez serwer odsłania odmianę i przypisane jej atrybuty. Osoba tylko obserwująca walkę niczego nie odkrywa.
 
-- **Rodzaj stworzenia** pokazuje wspólne mistrzostwo, premię do obrażeń, taktykę oraz strefy ataków. Oba niedźwiedzie rozwijają jeden wpis „Niedźwiedź”. Strzałki przy nazwie przełączają poznane odmiany.
+- **Rodzaj stworzenia** pokazuje wspólne mistrzostwo, premię do obrażeń i taktykę. We wpisie rodzaju wybierz „Ataki”, „Cechy” lub „Bonusy pasywne”. Strzałki w widoku ataków przełączają poznane odmiany. Oba niedźwiedzie rozwijają jeden wpis „Niedźwiedź” z tym samym postępem odkrywania efektów.
 - **Styl walki** łączy przeciwników o tej samej specjalizacji. Sztygar Pustej Zmiany i goblin górnik rozwijają styl „Górnik”. Pokonanie jednego nie ujawnia drugiego.
-- **Katalog przeciwników** pod ikoną książki zawiera wyłącznie odkryte odmiany. Karta pokazuje portret, nazwę, poziom, HP bez skalowania, liczbę pokonanych przeciwników tej odmiany, jej atrybuty i odkryte efekty jaj. Goblin tarniny i goblin górnik mają osobne liczniki. Korzystają z tego samego zestawu efektów jaj.
+- **Katalog przeciwników** pod ikoną książki zawiera wyłącznie odkryte odmiany. Karta pokazuje portret, nazwę, poziom, bazowe HP, liczbę pokonanych przeciwników tej odmiany i kombinację jej atrybutów. Goblin tarniny i goblin górnik mają osobne liczniki.
 
 W bestiariuszu ataki stworzeń są nadal odkrywane przez poziomy mistrzostwa. Umiejętności stylów mają po 1% szansy na odkrycie za pokonanie wroga, który wykorzystał daną zdolność. Najpóźniej przy 175. takim zwycięstwie poznasz ją na stałe.
 
@@ -104,7 +104,7 @@ W ekwipunku (I) wybierz ikonę kategorii. Pierwsza pokazuje całą torbę. Przew
 
 Dwa uchwyty przy pasie mieszczą różne jaja echa. Dwuklik zakłada lub zdejmuje jajo. Przeciągnij nowe jajo na wybrany uchwyt, aby je wymienić. Zmiana pasa nie zwalnia uchwytów.
 
-**Zdobądź jajo z tą cechą jako łup z przeciwnika**. Serwer odkrywa jeden efekt po podniesieniu jaja do torby, zarówno pojedynczo, jak i przez zebranie wszystkich łupów. Wystarczy ten jeden krok. Jeśli zabraknie miejsca, jajo czeka na ziemi do wygaśnięcia łupu. Pokonanie wroga bez podniesienia jaja, odbiór jaja od Miry i założenie jaja na pas nie ujawniają cechy. Raz odkryta cecha pozostaje w bestiariuszu po sprzedaży jaja i ponownym zalogowaniu. Wcześniejsze odkrycia pozostają ważne.
+**Zdobądź jajo z tą cechą jako łup z przeciwnika**. Serwer odsłania dany efekt w karcie rodzaju po podniesieniu jaja do torby, zarówno pojedynczo, jak i przez zebranie wszystkich łupów. Wystarczy ten jeden krok. Jeśli zabraknie miejsca, jajo czeka na ziemi do wygaśnięcia łupu. Pokonanie wroga bez podniesienia jaja, odbiór jaja od Miry i założenie jaja na pas nie ujawniają cechy. Raz odkryta cecha pozostaje w bestiariuszu po sprzedaży jaja i ponownym zalogowaniu. Wcześniejsze odkrycia pozostają ważne.
 
 Jaja różnych gatunków uruchamiają efekty sytuacyjne. Pełny katalog i bieżące wartości sprawdzaj w catalog.gd. Księga Miry w leśnym archiwum stoi 16 m na wschód od Dzwonu Powrotu. Po pokonaniu nieumarłego wróć do księgi po jajo. Załóż je i ponownie przeczytaj list, by odebrać 18 zł.
 
@@ -122,11 +122,11 @@ Forge.FINISH ma wiersz dla każdego slotu i sześć kolumn od +4. Przykład bron
 
 ### Właściwości stworzeń
 
-Serwer dodaje do maksymalnego HP potwora 10% bazowego HP za każdy poziom przewagi. Wartość ustawia `HP_PER_LEVEL_PERCENT` w `realm.gd`. Premię obliczaj z `BASE_HP` i zaokrąglaj raz do pełnego punktu. Stały bonus gatunku dodawaj osobno. Bestiariusz podaje wartość gatunkową bez skalowania.
+Serwer dodaje do maksymalnego HP potwora 10% bazowego HP za każdy poziom przewagi. Wartość ustawia `HP_PER_LEVEL_PERCENT` w `realm.gd`. Premię obliczaj z `BASE_HP` i zaokrąglaj raz do pełnego punktu. Stały bonus gatunku dodawaj osobno. Katalog podaje bazowe HP przeciwnika.
 
 Przed walką zdrowy potwór skaluje się do najbliższego żywego gracza w promieniu 19 m. Pierwsze obranie celu przez potwora lub pierwsze trafienie gracza ustala jedną pulę HP na serwerze. Zmiana celu, awans i dołączenie innych graczy nie zmieniają jej do pełnej regeneracji poza walką lub odrodzenia. Kolor poziomu zależy od obserwatora. Przy przewadze 1–2 poziomów jest żółty, 3–4 pomarańczowy, od 5 czerwony. Równy lub niższy poziom zachowuje zwykły kolor.
 
-Karta odmiany pokazuje osobno cechę warunkową i bonus pasywny. Potwór korzysta z obu. Nowe jajo dziedziczy jeden efekt z równą szansą przy powstaniu, także w zadaniu Miry. Na pasie można łączyć oba warianty jednego gatunku. Zachować kolejność gatunków w katalogu ze względu na zapis ID 88–105. Starsze jaja 79–87 zachowują własne efekty i skalowanie przy mistrzostwie 6.
+Każdy rodzaj stworzenia ma wspólną pulę cech i bonusów. Potwór otrzymuje jedną parę efektów z tej puli zgodnie z kolejnością stanowisk odrodzenia danej odmiany. Ten sam rodzaj może zatem mieć osobniki o różnych parach efektów. Jajo losuje jeden efekt z całej puli rodzaju, także w zadaniu Miry. Wartości i identyfikatory efektów 88–105 pozostają takie jak w dotychczasowych zapisach. Starsze jaja 79–87 zachowują własne efekty i skalowanie przy mistrzostwie 6.
 
 | Stworzenie | Cecha | Stały bonus |
 |---|---|---|

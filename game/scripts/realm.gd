@@ -8,8 +8,8 @@ const HP_PER_LEVEL_PERCENT=10
 static func level_hp_bonus(base,monster_level,player_level):
 	return roundi(base*maxi(0,monster_level-player_level)*HP_PER_LEVEL_PERCENT/100.0)
 
-static func monster_hp(kind):
-	return BASE_HP[kind]+C.INNATE[kind][4]
+static func monster_hp(mob):
+	return BASE_HP[mob.kind]+C.INNATE[mob.effect_profile][4]
 const Threat=preload("res://scripts/threat.gd")
 const PERIOD=[2.1,2.4,2.8,2.65,2.85,2.65,2.7,2.85,2.95]
 const CHASE=[4.8,3.8,3.1,3.35,4.05,3.2,4.25,2.86,3.32]
@@ -43,13 +43,20 @@ func _init():
 		[2,-99,-19],[1,-83,-17],[7,-78,-20],
 		[1,-145,-34],[1,-150,-37],[8,-146,-39],[3,-130,-65]]
 	for post in courts: homes.append(Vector2(post[1],post[2]))
+	var kind_slots={}
 	for i in homes.size():
 		var k=courts[i-old_count][0] if i>=old_count else 6 if i==old_count-1 else (i/5 if i<12 else mini(5,i-9))
 		var point=homes[i]
 		var p=Vector3(point.x,0,point.y)
 		if k==3 and i<old_count: p+=Hex.SHIFT
 		if i>=old_count: p.y=preload("res://scripts/terrain.gd").elevation(p.x,p.z)
-		mobs.append({"kind":k,"p":p,"home":p,"hp":monster_hp(k),"max":monster_hp(k),"yaw":0.,"walk":false,"wind":0.,"recover":0.,"move_id":-1,"serial":0,"zone":[],"guard":false,"hit":0.,"fade":0.})
+		# Cycle the same family profiles through the spawn slots of every combat kind.
+		var profiles=C.FAMILY_PROFILES[Book.family(k)]
+		var slot=kind_slots.get(k,0)
+		kind_slots[k]=slot+1
+		var effect_profile=profiles[slot%profiles.size()]
+		var hp=BASE_HP[k]+C.INNATE[effect_profile][4]
+		mobs.append({"kind":k,"effect_profile":effect_profile,"p":p,"home":p,"hp":hp,"max":hp,"yaw":0.,"walk":false,"wind":0.,"recover":0.,"move_id":-1,"serial":0,"zone":[],"guard":false,"hit":0.,"fade":0.})
 		if k==3 and i>=old_count: mobs.back().west=true
 		if k==1 and Hex.region(p)==2:
 			mobs.back().miner=true
@@ -439,7 +446,7 @@ func scale_health(i,id,engaged):
 	var ai=senses[i]
 	if ai.has("hp_locked") or m.hp!=m.max: return
 	var k=m.kind
-	m.max=monster_hp(k)
+	m.max=monster_hp(m)
 	if id: m.max+=level_hp_bonus(BASE_HP[k],LEVEL[k],users[id].level)
 	m.hp=m.max
 	if engaged: ai.hp_locked=true
@@ -491,7 +498,7 @@ func strike(id,body):
 		m.guard=false
 		var ai=senses[target]
 		ai.holds=0.
-		ai.timer=PERIOD[7]*100./(100+C.INNATE[7][3])
+		ai.timer=PERIOD[7]*100./(100+C.INNATE[m.effect_profile][3])
 		m.move_id=19
 		m.serial+=1
 		m.zone=Threat.area(19,m.p,m.yaw,routes)
@@ -506,7 +513,7 @@ func strike(id,body):
 			note(id,"Garda • obejdź cel lub użyj ciężkiego ciosu")
 	dmg=Book.damage(dmg,u.bestiary,Book.identify(m))
 	u.peace=5.
-	dmg=defend_traits(m,dmg,C.INNATE[m.kind][2])
+	dmg=defend_traits(m,dmg,C.INNATE[m.effect_profile][2])
 	m.hp=maxi(0,m.hp-dmg)
 	m.hit=.16
 	if swing.get("arm_series",false) and u.auto_enabled and m.hp>0:
@@ -520,9 +527,9 @@ func strike(id,body):
 	if m.hp==0: defeat(target)
 
 # Enemies own their full kit. Players only inherit the imprints currently on the belt.
-func has_trait(actor,kind):
-	if actor.has("kind"): return actor.kind==kind
-	return C.imprint(kind,false) in actor.eggs
+func has_trait(actor,profile):
+	if actor.has("effect_profile"): return actor.effect_profile==profile
+	return C.imprint(profile,false) in actor.eggs
 
 func strike_traits(actor,target,heavy,distance):
 	var state=actor.get("instinct",{})
@@ -632,7 +639,7 @@ func defeat(i):
 		note(id,"+%d PD"%xp+("   •   +%d zł"%gold if gold else ""))
 		if k in C.SKIN and users[id].kit[3] and (skinner==0 or assists[i][id]>assists[i][skinner]): skinner=id
 		var drops=roll_loot(k)
-		spawn_loot(id,m.p,drops,k)
+		spawn_loot(id,m.p,drops,Book.family(k))
 		var messages=[]
 		if echo_target(m): messages=campaign_event(participant,"ruins",3)
 		elif hunt_target(m): messages=campaign_event(participant,"hunt",k)
@@ -758,7 +765,7 @@ func hurt(m,victim,body):
 			victim.cd[2]=maxf(0,victim.cd[2]-echo_power(victim,85)*.1)
 			victim.evaded=true
 		return
-	var damage=POWER[m.kind]+C.INNATE[m.kind][1]
+	var damage=POWER[m.kind]+C.INNATE[m.effect_profile][1]
 	var strong=m.move_id>=0 and Threat.TIER[m.move_id]==2
 	if strong: damage=roundi(damage*1.35)
 	var bonus=strike_traits(m,victim,strong,v.length())
@@ -818,7 +825,7 @@ func brain(i,dt,actors):
 		if ai.respawn<=0:
 			m.p=m.home
 			ai.erase("hp_locked")
-			m.max=monster_hp(k)
+			m.max=monster_hp(m)
 			m.hp=m.max
 			m.erase("instinct")
 			ai.used=false
@@ -968,7 +975,7 @@ func brain(i,dt,actors):
 				m.zone=Threat.area(m.move_id,m.p,m.yaw,routes,m.get("west",false))
 				m.serial+=1
 				m.wind=Threat.duration(m.move_id)
-				ai.timer=PERIOD[k]*100./(100+C.INNATE[k][3])
+				ai.timer=PERIOD[k]*100./(100+C.INNATE[m.effect_profile][3])
 			elif k==1 and ai.timer>.6:
 				goal=m.p+Vector3(v.z,0,-v.x).normalized()
 				speed=1.4

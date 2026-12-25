@@ -82,7 +82,7 @@ func run():
 	server.assists[enemy][1]=server.now
 	server.defeat(enemy)
 	var imprint=u.echo_job
-	assert(imprint in [R.C.imprint(2,false),R.C.imprint(2,true)])
+	assert(R.C.imprint_matches_family(imprint,R.Book.Attribute.UNDEAD))
 	server.action(1,body,"ledger",3,0)
 	server.action(1,body,"ledger",3,0)
 	assert(u.echo_job==3 and u.bag.count(imprint)==1 and not u.imprints)

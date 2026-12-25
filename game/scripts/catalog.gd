@@ -111,7 +111,17 @@ static func echo_description(k):
 
 # Stable enemy kind -> relic. Used by the loot table and the courier's imprint.
 const ECHOES=[79,82,83,84,80,81,85,86,87]
-# Append-only species order. Old eggs (79–87) keep their original mastery effects.
+const Book=preload("res://scripts/bestiary.gd")
+# Preserve effect IDs such as Furia (4) and Nagonka (6), and their saved egg IDs.
+# Each profile pairs a triggered trait with a passive from the same family.
+const FAMILY_PROFILES={
+	Book.Attribute.WOLF:[0],
+	Book.Attribute.GOBLIN:[1],
+	Book.Attribute.UNDEAD:[2,3,7,8],
+	Book.Attribute.BEAR:[4,6],
+	Book.Attribute.SNOWMAN:[5]
+}
+# Old eggs (79–87) keep their original mastery effects.
 const FIRST_IMPRINT=88
 const TRAITS=[
 	["Zasadzka","Pierwsze trafienie po 5 s bez trafień • +20% obrażeń"],
@@ -129,8 +139,8 @@ const INNATE=[
 	["Siła kilofa",3,0,0,0],["Gruba skóra",0,2,0,0],["Zmarzlina",0,0,0,24],
 	["Polarny łowca",2,0,3,0],["Bastion",0,1,7,0],["Wyszkolenie",1,0,0,12]]
 
-static func passive_text(kind):
-	var row=INNATE[kind]
+static func passive_text(profile):
+	var row=INNATE[profile]
 	var parts=[]
 	if row[1]: parts.append("+%d obrażeń"%row[1])
 	if row[2]: parts.append("+%d pancerza"%row[2])
@@ -138,8 +148,25 @@ static func passive_text(kind):
 	if row[4]: parts.append("+%d maks. HP"%row[4])
 	return " • ".join(parts)
 
-static func imprint(kind,passive):
-	return FIRST_IMPRINT+kind*2+int(passive)
+static func imprint(profile,passive):
+	return FIRST_IMPRINT+profile*2+int(passive)
+
+static func imprint_matches_family(item,family):
+	return item>=FIRST_IMPRINT and EGGS.has(item) and EGGS[item][0] in FAMILY_PROFILES.get(family,[])
+
+static func family_effects_known(mask,family):
+	for profile in FAMILY_PROFILES.get(family,[]):
+		var bits=3<<(2*profile)
+		if mask & bits: return true
+	return false
+
+static func imprint_name(item):
+	var effect=EGGS[item]
+	return INNATE[effect[0]][0] if effect[1] else TRAITS[effect[0]][0]
+
+static func imprint_text(item):
+	var effect=EGGS[item]
+	return passive_text(effect[0]) if effect[1] else TRAITS[effect[0]][1]
 
 static func imprint_known(mask,item):
 	return item>=FIRST_IMPRINT and item in EGGS and (mask & (1<<(item-FIRST_IMPRINT)))!=0
@@ -148,24 +175,29 @@ static func sealed(mask,item):
 	return item>=FIRST_IMPRINT and item in EGGS and not imprint_known(mask,item)
 
 static func visible_title(mask,item,rank=0):
-	return D[egg_icon(item)][0]+" · ???" if sealed(mask,item) else title(item,rank)
+	return D[item][0].get_slice(" · ",0)+" · ???" if sealed(mask,item) else title(item,rank)
 
 static func roll_egg(kind):
-	return imprint(kind,randi_range(0,1))
+	return imprint(FAMILY_PROFILES[Book.family(kind)].pick_random(),randi_range(0,1))
 
 static func egg_icon(k):
 	return ECHOES[(k-FIRST_IMPRINT)/2] if k>=FIRST_IMPRINT else k
 
 static func _static_init():
-	for kind in ECHOES.size():
-		var base=D[ECHOES[kind]]
+	var families={}
+	for family in FAMILY_PROFILES:
+		for profile in FAMILY_PROFILES[family]:
+			assert(not families.has(profile))
+			families[profile]=family
+	for profile in ECHOES.size():
+		var base=D[ECHOES[profile]]
 		for passive in [false,true]:
-			var id=imprint(kind,passive)
+			var id=imprint(profile,passive)
 			assert(id==D.size())
-			var ability=INNATE[kind] if passive else TRAITS[kind]
-			var text=passive_text(kind) if passive else ability[1]
-			D.append([base[0]+" · "+ability[0],-6,1,base[3],base[4],text,base[6]])
-			EGGS[id]=[kind,passive]
+			EGGS[id]=[profile,passive]
+			var family=Book.ATTRIBUTES[families[profile]]
+			var name="Jajo echa • "+family.name+" · "+imprint_name(id)
+			D.append([name,-6,1,base[3],base[4],imprint_text(id),family.plural])
 
 static func belt_stat(eggs,column):
 	var result=0

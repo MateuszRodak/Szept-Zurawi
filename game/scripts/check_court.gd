@@ -12,7 +12,7 @@ func _initialize():
 	u.special=1
 	server.action(1,body,"skill",1,0)
 	assert(u.pose==4 and not u.fervor and u.cd[1]==75 and u.sp==70)
-	var attack={"kind":8,"move_id":21,"p":body.position+Vector3.FORWARD,"zone":[R.Threat.outline(21,Vector2(26,-25),0.)]}
+	var attack={"kind":8,"effect_profile":2,"move_id":21,"p":body.position+Vector3.FORWARD,"zone":[R.Threat.outline(21,Vector2(26,-25),0.)]}
 	server.hurt(attack,u,body)
 	assert(u.slow==2.5 and u.pose==0 and not u.fervor and u.cd[1]==75)
 	server.tick(2.1,{1:body})

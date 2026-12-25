@@ -341,7 +341,7 @@ func join(id):
 			var count=15+index
 			u.species[index]=count
 			for key in Realm.Book.VARIANTS[index].attributes: u.bestiary[key]+=count
-		u.imprints=1<<8
+		u.imprints=(1<<8) | (1<<12) | (1<<5) | (1<<15) | (1<<17)
 	elif testing and "--book" in args and slot>0:
 		body.position=realm.mobs[0].home+Vector3.RIGHT*10
 	elif testing and "--book" in args:
@@ -1029,7 +1029,7 @@ func gallery():
 			send("skill")
 		while hud.mobs[10].hp==hud.mobs[10].max: await get_tree().process_frame
 		var m=hud.mobs[10]
-		assert(m.max==Realm.monster_hp(2)+Realm.level_hp_bonus(Realm.BASE_HP[2],5,1))
+		assert(m.max==Realm.monster_hp(m)+Realm.level_hp_bonus(Realm.BASE_HP[2],5,1))
 		assert(beasts[10].get_meta("tag").modulate==UI.level_color(5-hud.stats.level,Color("ffe5a7")))
 		await photo("shared_hp_"+str(hud.stats.level))
 		if hud.stats.level>1: await get_tree().create_timer(1.).timeout
@@ -1846,6 +1846,17 @@ func gallery():
 		hud.select_entry(3)
 		await photo("guide_bear")
 		assert(hud.get_children().filter(func(node): return node is Button and node.text=="Niedźwiedź").size()==1)
+		var traits=hud.get_children().filter(func(node): return node is Button and node.text=="Cechy")
+		assert(traits.size()==1)
+		await pointer_press(traits[0])
+		assert(hud.family_page==1)
+		await photo("family_bear_traits")
+		hud.select_entry(2)
+		var passives=hud.get_children().filter(func(node): return node is Button and node.text=="Bonusy pasywne")
+		assert(passives.size()==1)
+		await pointer_press(passives[0])
+		assert(hud.family_page==2)
+		await photo("family_undead_passives")
 		hud.select_entry(8,"style",9)
 		await photo("guide_miner")
 		assert(hud.get_children().filter(func(node): return node is Button and node.text=="Górnik").size()==1)
@@ -1861,8 +1872,9 @@ func gallery():
 		await photo("guide_goblin")
 		assert(hud.book_index==Realm.Book.MINING_GOBLIN)
 		hud.select_entry(4,UI.CATALOGUE)
-		await photo("guide_silver")
-		print("PASS unique family and style, catalogue pages and variant")
+		await photo("family_catalogue")
+		assert(hud.get_children().filter(func(node): return node is Button and node.text in UI.FAMILY_PAGES).is_empty())
+		print("PASS family effects and attack controls, catalogue pages and variant")
 		get_tree().quit()
 		return
 	if testing and "--watch-book" in args:
@@ -1895,14 +1907,12 @@ func gallery():
 		await get_tree().create_timer(.8).timeout
 		assert(hud.stats.species[0]==1 and not hud.stats.imprints)
 		hud.select_entry(0)
-		await photo("known")
-		await pointer_press(hud.catalogue_button)
-		await photo("guide_hidden")
-		assert(hud.book_index==0 and hud.book_tab==UI.CATALOGUE)
+		hud.select_family_page(1)
+		await photo("family_wolf_locked")
 		var egg=Realm.C.imprint(0,false)
 		assert(egg not in hud.stats.bag and not hud.stats.imprints)
 		send("pickup",0)
-		await photo("book_trait")
+		await photo("family_wolf_trait")
 		assert(hud.stats.imprints==1 and egg in hud.stats.bag)
 		assert(hud.messages.any(func(msg): return msg[0].begins_with("Nowa cecha")))
 		print("PASS bestiary")

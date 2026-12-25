@@ -2946,6 +2946,8 @@ const B=R.Book
 const EGG_HINT="Zdobądź jajo z tą cechą jako łup z przeciwnika"
 const CATALOGUE="catalogue"
 const BOOK_PAGE=7
+const FAMILY_PAGES=["Ataki","Cechy","Bonusy pasywne"]
+var family_page=0
 var book_index=-1
 var book_tab="family"
 var book_variant=-1
@@ -2957,6 +2959,13 @@ func select_entry(index,tab="family",variant=-1):
 	book_tab=tab
 	book_variant=variant
 	show_page("bestiary")
+
+func select_family_page(page):
+	family_page=page
+	show_page("bestiary")
+
+func book_entry_known(key):
+	return B.discovered(stats,key) or (book_tab=="family" and C.family_effects_known(stats.imprints,key))
 
 func book_controls():
 	book_snapshot=[stats.species,stats.bestiary,stats.imprints].duplicate(true)
@@ -2980,13 +2989,13 @@ func book_controls():
 	if book_index not in ids:
 		book_index=ids[0]
 		for key in ids:
-			if catalogue or B.discovered(stats,key):
+			if catalogue or book_entry_known(key):
 				book_index=key
 				break
 	var start=ids.find(book_index)/BOOK_PAGE*BOOK_PAGE
 	for i in range(start,mini(start+BOOK_PAGE,ids.size())):
 		var key=ids[i]
-		var known=catalogue or B.discovered(stats,key)
+		var known=catalogue or book_entry_known(key)
 		var title=B.title(key) if catalogue else B.ATTRIBUTES[key].name if known else "???"
 		var pick=button(title,268,219+43*(i-start),250,select_entry.bind(key,book_tab),book_index==key,39)
 		var portraits=[key] if catalogue else B.members(stats.species,key)
@@ -3002,23 +3011,28 @@ func book_controls():
 		prev.disabled=start==0
 		next.disabled=start+BOOK_PAGE>=ids.size()
 	if catalogue: return
+	if book_tab=="family" and book_entry_known(book_index):
+		for page in FAMILY_PAGES.size():
+			var btn=button(FAMILY_PAGES[page],530+162*page,392,158,select_family_page.bind(page),family_page==page,32)
+			btn.add_theme_font_size_override("font_size",15)
 	var members=B.members(stats.species,book_index)
 	if book_variant not in members: book_variant=members[0] if members else -1
-	if members.size()>1:
+	if members.size()>1 and (book_tab!="family" or family_page==0):
 		var i=members.find(book_variant)
-		button("‹",540,395,40,select_entry.bind(book_index,book_tab,members[i-1]),false,34)
-		button("›",965,395,40,select_entry.bind(book_index,book_tab,members[(i+1)%members.size()]),false,34)
+		var y=428 if book_tab=="family" else 395
+		button("‹",540,y,40,select_entry.bind(book_index,book_tab,members[i-1]),false,28)
+		button("›",965,y,40,select_entry.bind(book_index,book_tab,members[(i+1)%members.size()]),false,28)
 
 func draw_bestiary():
 	var catalogue=book_tab==CATALOGUE
 	var ids=B.members(stats.species) if catalogue else B.attributes(book_tab)
-	var found=ids.size() if catalogue else ids.filter(func(key): return B.discovered(stats,key)).size()
+	var found=ids.size() if catalogue else ids.filter(func(key): return book_entry_known(key)).size()
 	var total=B.VARIANTS.size() if catalogue else ids.size()
 	var traits=0
 	for bit in C.TRAITS.size()*2:
 		if stats.imprints & (1<<bit): traits+=1
 	txt("Odkryto  %d / %d"%[found,total],268,132,16,GOLD,180)
-	txt("Cechy  %d / %d"%[traits,C.TRAITS.size()*2],823,132,16,GOLD,180)
+	if book_tab=="family": txt("Efekty jaj  %d / %d"%[traits,C.TRAITS.size()*2],823,132,16,GOLD,180)
 	if ids.size()>BOOK_PAGE:
 		txt("%d / %d"%[ids.find(book_index)/BOOK_PAGE+1,ceili(float(ids.size())/BOOK_PAGE)],324,545,16,GOLD,138)
 	if book_index<0:
@@ -3027,7 +3041,7 @@ func draw_bestiary():
 		txt("Pusty katalog",268,399,27,GOLD,744,true)
 		txt("Pokonaj pierwszego przeciwnika, by dodać wpis.",268,435,16,DIM,744)
 		return
-	if not catalogue and not B.discovered(stats,book_index):
+	if not catalogue and not book_entry_known(book_index):
 		panel(530,219,482,338,Color("102732"))
 		draw_texture_rect(LOCKED,Rect2(747,288,48,48),false,GOLD)
 		txt("???",530,387,27,GOLD,482,true)
@@ -3053,9 +3067,16 @@ func draw_bestiary():
 		txt("Obrażenia  +%.2f%%"%B.percent(book_index,rank),670,330,16,Color("92e1b5"))
 		if not capped: txt("Dalej  +%.2f%%"%B.percent(book_index,rank+1),865,330,15,DIM)
 	draw_multiline_string(ui,Vector2(537,366),data.tip,HORIZONTAL_ALIGNMENT_CENTER,466,14)
-	if book_variant>=0: txt(B.title(book_variant),581,418,16,GOLD,382,true)
-	else: txt("Pokonaj kolejną odmianę, aby poznać jej ataki.",530,418,14,DIM,482)
-	if book_tab=="style":
+	if book_tab=="family":
+		if family_page>0:
+			draw_family_effects(book_index,family_page==2)
+		elif book_variant>=0:
+			txt(B.title(book_variant),581,449,16,GOLD,382,true)
+			draw_attacks(B.VARIANTS[book_variant].kind,book_index)
+		else:
+			txt("Pokonaj odmianę, aby poznać jej ataki.",530,480,14,DIM,482)
+	elif book_tab=="style":
+		if book_variant>=0: txt(B.title(book_variant),581,418,16,GOLD,382,true)
 		for j in R.Threat.SPECIALS.get(book_index,[]).size():
 			var entry=R.Threat.SPECIALS[book_index][j]
 			var y=439+j*100
@@ -3072,8 +3093,6 @@ func draw_bestiary():
 			for n in shape.size(): shape[n]=Vector2(565,y+46)+shape[n]*5.
 			draw_colored_polygon(shape,Color("70bafa") if entry[1]<0 else Color("ef9973"))
 			txt(entry[3],608,y+62,13,WHITE)
-	elif book_tab=="family" and book_variant>=0:
-		draw_attacks(B.VARIANTS[book_variant].kind,book_index)
 
 func draw_variant(id):
 	var kind=B.VARIANTS[id].kind
@@ -3081,34 +3100,39 @@ func draw_variant(id):
 	portrait(Vector2(608,305),60,R.FOES[kind])
 	if B.VARIANTS[id].has("icon"): icon(B.VARIANTS[id].icon,Vector2(637,327),38)
 	txt(B.title(id),680,250,18,GOLD,322,true)
-	txt("Poz. %d    •    %d HP    •    Pokonano %d"%[R.LEVEL[kind],R.monster_hp(kind),stats.species[id]],680,278,14,WHITE,322)
+	txt("Poz. %d    •    Bazowe HP %d    •    Pokonano %d"%[R.LEVEL[kind],R.BASE_HP[kind],stats.species[id]],680,278,14,WHITE,322)
 	var labels=[]
 	for category in B.CATEGORIES:
 		var key=B.attribute(id,category)
 		if key>=0 or category=="style":
 			labels.append(B.CATEGORIES[category]+"   ·   "+(B.ATTRIBUTES[key].name if key>=0 else "Brak"))
 	draw_multiline_string(ui,Vector2(680,307),"\n".join(labels),HORIZONTAL_ALIGNMENT_CENTER,322,15)
-	for row in 2:
-		var y=409+row*77
-		var known=C.imprint_known(stats.imprints,C.imprint(kind,row==1))
-		panel(530,y,482,71,Color("153b3a") if known else Color("102330"))
-		txt("Cecha" if not row else "Bonus pasywny",546,y+27,15,GOLD)
-		if not known:
-			txt("???",736,y+27,15,WHITE)
-			txt(EGG_HINT,546,y+53,14,DIM)
-			continue
-		txt(C.TRAITS[kind][0] if not row else C.INNATE[kind][0],736,y+27,15,WHITE)
-		txt(C.TRAITS[kind][1] if not row else C.passive_text(kind),546,y+53,14,WHITE)
+
+func draw_family_effects(family,passive):
+	var profiles=C.FAMILY_PROFILES[family]
+	for row in profiles.size():
+		var y=431+row*32
+		var egg=C.imprint(profiles[row],passive)
+		var known=C.imprint_known(stats.imprints,egg)
+		panel(530,y,482,30,Color("153b3a") if known else Color("102330"))
+		if known:
+			txt(C.imprint_name(egg),541,y+20,14,GOLD)
+			var detail=C.imprint_text(egg)
+			var baseline=12 if ui.get_string_size(detail,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x>327 else 20
+			draw_multiline_string(ui,Vector2(671,y+baseline),detail,HORIZONTAL_ALIGNMENT_LEFT,327,13)
+		else:
+			txt("???",541,y+20,14,DIM)
+			txt(EGG_HINT,615,y+20,13,DIM)
 
 func draw_attacks(kind,family):
 	for tier in 3:
-		var y=445+tier*38
+		var y=460+tier*32
 		var required=B.UNLOCK[tier]
 		var move=R.Threat.VARIANTS[kind][tier] if R.Threat.VARIANTS.has(kind) else R.Threat.BY_FAMILY[family][tier]
 		var key=R.Threat.knowledge(kind,move)
 		var known=B.level(stats.bestiary[key])>=required
 		var accent=Color("89e3bc") if known else DIM
-		panel(530,y,482,36,Color("153b3a") if known else Color("102330"))
+		panel(530,y,482,31,Color("153b3a") if known else Color("102330"))
 		if not known:
 			draw_texture(LOCKED,Vector2(544,y+6),GOLD)
 			txt(B.ZONES[tier].capitalize(),588,y+24,16,WHITE)
@@ -3116,12 +3140,12 @@ func draw_attacks(kind,family):
 			continue
 		var shape=R.Threat.outline(move,Vector2.ZERO,PI)
 		for j in shape.size():
-			shape[j]=Vector2(556,y+(33 if move in R.Threat.LINE else 18))+shape[j]*(2.8 if move in R.Threat.LINE else 2.7)
+			shape[j]=Vector2(556,y+(29 if move in R.Threat.LINE else 15))+shape[j]*(2.8 if move in R.Threat.LINE else 2.7)
 		draw_colored_polygon(shape,Color(accent,.48))
 		shape.append(shape[0])
 		draw_polyline(shape,accent,1.4,true)
 		txt(R.Threat.LABELS[move],588,y+16,15,WHITE)
-		txt(B.ZONES[tier].capitalize(),588,y+32,12,DIM)
+		txt(B.ZONES[tier].capitalize(),588,y+28,12,DIM)
 		draw_texture(OPEN_LOCK,Vector2(826,y+6),accent)
 		txt(B.ATTRIBUTES[key].plural,857,y+24,14,accent)
 
