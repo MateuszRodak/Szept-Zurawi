@@ -73,7 +73,7 @@ func add(id,key,title):
 			if field=="imprints":
 				var mask=saved.imprints
 				if typeof(mask) not in [TYPE_INT,TYPE_FLOAT] or mask<0 or mask>=(1<<(2*C.TRAITS.size())) or mask!=int(mask): return false
-			if field=="eggs" and (not saved.eggs is Array or saved.eggs.size()!=2): return false
+			if field=="eggs" and (not saved.eggs is Array or saved.eggs.size()!=C.MAX_EGG_SLOTS): return false
 			if field=="style_lore":
 				if not saved.style_lore is Dictionary: return false
 				for key_id in saved.style_lore:
@@ -196,6 +196,13 @@ func add(id,key,title):
 	if u.passive<0 or u.passive>=C.PASSIVES.size() or (u.passive and C.level(u.xp)<C.PASSIVE_LEVEL): return false
 	for egg in u.eggs:
 		if egg and (egg not in C.EGGS or u.eggs.count(egg)>1): return false
+	# Recover legacy eggs placed in unavailable pockets. With a full bag the
+	# original item stays in a locked pocket and can be retrieved later.
+	var moved_eggs=false
+	var restored=u.duplicate(true)
+	if return_inactive_eggs(restored) and restored.eggs!=u.eggs:
+		u=restored
+		moved_eggs=true
 	users[id]=u
 	recalc(u)
 	if not resumed: u.hp=u.maxhp
@@ -209,7 +216,7 @@ func add(id,key,title):
 	u.cd[3]=maxf(0,u.ready_at-Time.get_unix_time_from_system())
 	u.satiety=clampf(u.satiety,0.,100.)
 	var issued=issue_offer(u)
-	if persistent and (not resumed or issued or migrate or old_errands) and not save_user(id):
+	if persistent and (not resumed or issued or migrate or old_errands or moved_eggs) and not save_user(id):
 		users.erase(id)
 		return false
 	return true
@@ -226,6 +233,14 @@ func recalc(u):
 	u.crit=bonuses.crit
 	u.reduction=bonuses.block
 	u.sprint_cost=11-bonuses.sprint
+
+func return_inactive_eggs(draft):
+	for pocket in range(C.egg_slots(draft.gear),draft.eggs.size()):
+		var egg=draft.eggs[pocket]
+		if not egg: continue
+		if not give(draft,egg): return false
+		draft.eggs[pocket]=0
+	return true
 
 func capacity(u):
 	return 30+(C.attributes(78,u.ranks.back()).capacity if u.gear.back()==78 else 0)
@@ -515,6 +530,9 @@ func inventory(id,op,a,b):
 		var slot=mini(a,b)
 		if pocket>=u.eggs.size() or slot<0 or slot>=n or u.lock>0 or u.block: return
 		var item=u.bag[slot]
+		if item and pocket>=C.egg_slots(u.gear):
+			note(id,"Załóż pas z wolną kieszenią na jajo")
+			return
 		if item and (item not in C.EGGS or item in u.eggs or u.qty[slot]!=1): return
 		if not item and not u.eggs[pocket]: return
 		var draft=u.duplicate(true)
@@ -585,6 +603,7 @@ func inventory(id,op,a,b):
 			qty[free]=1
 			all[other]=0
 			qty[other]=0
+		var old_gear=u.gear
 		u=u.duplicate(true)
 		if a<n and b<n:
 			var charge=u.charges[a]
@@ -602,6 +621,12 @@ func inventory(id,op,a,b):
 		if not resize_pack(u,capacity(u)):
 			note(id,"Za mało miejsca w mniejszej torbie")
 			return
+		if u.gear[C.BELT_SLOT]!=old_gear[C.BELT_SLOT]:
+			if not return_inactive_eggs(u):
+				note(id,"Zwolnij miejsce w torbie na jaja z pasa")
+				return
+			u.instinct={"opening":u.get("instinct",{}).get("opening",0.)}
+			if 86 not in C.active_eggs(u.gear,u.eggs): u.riposte=0.
 		recalc(u)
 		if save_user(id,u): users[id].merge(u,true)
 		return

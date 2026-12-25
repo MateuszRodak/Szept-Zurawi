@@ -6,7 +6,11 @@ class FailedWrite extends "res://scripts/realm.gd":
 
 func _initialize():
 	var server=Realm.new()
-	var probe={"eggs":[86,87],"riposte":3.,"claw":0.}
+	var gear=[]
+	gear.resize(C.SLOTS.size())
+	gear.fill(0)
+	gear[C.BELT_SLOT]=14
+	var probe={"gear":gear,"eggs":[86,87],"riposte":3.,"claw":0.}
 	assert(server.echo_strike(probe,false,false,false,2.1)==26)
 	assert(server.echo_strike(probe,false,false,false,2.)==0)
 	probe.eggs=[82,84]
@@ -53,8 +57,12 @@ func _initialize():
 	u.peace=0.
 	server.action(id,body,"assign_support",0,0)
 	assert(u.support==0)
-	for k in [79,79,80,81,78]: assert(server.give(u,k))
+	for k in [79,79,80,81,78,14]: assert(server.give(u,k))
 	var n=u.bag.size()
+	server.inventory(id,"swap",u.bag.find(79),n+13)
+	assert(u.eggs==[0,0] and u.bag.count(79)==2)
+	server.inventory(id,"swap",u.bag.find(14),n+C.BELT_SLOT)
+	assert(u.gear[C.BELT_SLOT]==14 and C.egg_slots(u.gear)==2)
 	var failed=FailedWrite.new()
 	failed.users[id]=u
 	var original=u.duplicate(true)
@@ -116,7 +124,7 @@ func _initialize():
 			seen[egg]=true
 		assert(seen.size()==2*C.FAMILY_PROFILES[family].size())
 	for kind in C.TRAITS.size():
-		for actor in [{"kind":0,"effect_profile":kind,"hp":35,"max":100},{"eggs":[C.imprint(kind,false),0],"hp":35,"maxhp":100}]:
+		for actor in [{"kind":0,"effect_profiles":[kind],"hp":35,"max":100},{"gear":gear,"eggs":[C.imprint(kind,false),0],"hp":35,"maxhp":100}]:
 			var target={"hp":30,"maxhp":100}
 			var received=server.defend_traits(actor,20,0)
 			var hit=server.strike_traits(actor,target,true,3.)
@@ -138,6 +146,36 @@ func _initialize():
 	assert(not server.has_trait(u,0))
 	server.inventory(id,"swap",u.bag.find(0),u.ranks.size()+2)
 	assert(u.maxhp==old_hp and u.speed_bonus==10)
+	# Belt removal needs room for the belt and each displaced egg.
+	var empty_slots=u.bag.count(0)
+	assert(server.give(u,1,empty_slots-1))
+	var bag_before=u.bag.duplicate()
+	var eggs_before=u.eggs.duplicate()
+	n=u.bag.size()
+	server.inventory(id,"swap",u.bag.find(0),n+C.BELT_SLOT)
+	assert(u.gear[C.BELT_SLOT]==14 and u.eggs==eggs_before and u.bag==bag_before)
+	server.take(u,u.bag.find(1))
+	failed.users[id]=u
+	bag_before=u.bag.duplicate()
+	failed.inventory(id,"swap",u.bag.find(0),n+C.BELT_SLOT)
+	assert(u.gear[C.BELT_SLOT]==14 and u.eggs==eggs_before and u.bag==bag_before)
+	server.inventory(id,"swap",u.bag.find(0),n+C.BELT_SLOT)
+	assert(u.gear[C.BELT_SLOT]==0 and u.eggs==[0,0] and u.bag.count(89)==1 and 14 in u.bag)
+	assert(server.add(id,key,"Lena") and server.users[id].eggs==[0,0])
+
+	# Earlier saves can have equipped eggs without a belt and no spare slot.
+	u=server.users[id]
+	server.take(u,u.bag.find(89))
+	assert(server.give(u,1))
+	u.eggs[0]=89
+	assert(server.save_user(id) and server.add(id,key,"Lena"))
+	u=server.users[id]
+	assert(u.eggs==[89,0] and not u.speed_bonus and 89 not in u.bag)
+	server.take(u,u.bag.find(1))
+	assert(server.save_user(id) and server.add(id,key,"Lena"))
+	u=server.users[id]
+	assert(u.eggs==[0,0] and u.bag.count(89)==1 and not u.speed_bonus)
+	print("PASS belt requirement, full bag, failed write and legacy egg recovery")
 	print("PASS all species and belt triggers, inheritance, stats, persistence")
 	body.free()
 	DirAccess.remove_absolute(path)

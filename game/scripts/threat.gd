@@ -48,11 +48,11 @@ static func deep(p):
 	return Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),workings())
 
 const Book=preload("res://scripts/bestiary.gd")
-const BY_FAMILY=[[0,1,6],[3,2,7],[4,8,5]]
+const BY_FAMILY=[[0,1,6],[3,2,7],[4,8,5],BEAR_MOVES,SNOW_MOVES]
 const LABELS=["Ugryzienie","Skok","Wypad","Cięcie","Zamach","Obrót","Rozszarpanie","Rozłupanie","Pchnięcie","Szpon","Przebicie","Tąpnięcie","Zamach łapą","Szarża","Przygniecenie","Lodowa gałąź","Sopel","Pęknięcie szadzi","Rąbanie","Kontra","Sztych","Łuk włóczni","Przeszycie","Wypad zza tarczy","Obrót tarczą","Przebicie","Odprysk"]
 const TIER=[0,1,1,0,0,2,2,2,1,0,1,2,0,1,2,0,1,2,0,2,0,1,2,1,2,1,1]
 const LINE=[1,2,8,10,13,16,20,22,23,25]
-const VARIANTS={3:MINE_MOVES,4:BEAR_MOVES,5:SNOW_MOVES,6:BEAR_MOVES,7:[18,23,24],8:[20,25,22]}
+const STYLE_MOVES={Book.Attribute.SHIELD:[18,23,24],Book.Attribute.SPEAR:[20,25,22]}
 const SPECIALS={
 	Book.Attribute.WARRIOR:[["Garda",-1,3,"Chroni przód przez 1,15 s. Ciężki cios przełamuje gardę.","guard"]],
 	Book.Attribute.SHIELD:[["Blok i kontratak",19,11,"Blok przez 1,72 s. Trafienie wyzwala kontrę po 1,4 s.","riposte"]],
@@ -87,33 +87,35 @@ static func knowledge(kind,move):
 	return Book.family(kind)
 
 static func choose(kind,distance,previous,serial=0,miner=false):
-	if (kind==3 or miner) and serial%4==1: return SHATTER
-	if kind==7:
-		if serial%4==3 and distance<2.56: return 24
-		if serial%3==1: return 4
-		return 23 if distance>2.36 or serial%4==3 else 18
-	if kind==8:
-		if serial%4==3: return 22
+	var style=Book.style(kind,miner)
+	var family=Book.family(kind)
+	if style==Book.Attribute.MINER and serial%4==1: return SHATTER
+	if style==Book.Attribute.SHIELD:
+		var moves=STYLE_MOVES[style]
+		if serial%4==3 and distance<2.56: return moves[2]
+		if serial%3==1: return BY_FAMILY[family][0]
+		return moves[1] if distance>2.36 or serial%4==3 else moves[0]
+	if style==Book.Attribute.SPEAR:
+		var moves=STYLE_MOVES[style]
+		if serial%4==3: return moves[2]
 		if distance<3.3 and previous!=21: return 21
-		return 25 if serial%3==1 else 20
-	if kind==5:
-		if serial%3==2 and distance<3.2: return 17
-		return 16 if distance>2.7 or serial%4==1 else 15
-	if kind==6:
-		if distance>2.65 and previous!=13: return 13
-		return 14 if serial%3==1 and distance<2.9 else 12
-	if kind==4:
-		if serial%3==2 and distance<2.9: return 14
-		return 13 if distance>2.45 and previous!=13 else 12
-	if kind==3:
-		if serial%3==2 and distance<2.5: return 11
-		return 10 if distance>2.2 or (serial%3==1 and previous!=10) else 9
-	var moves=BY_FAMILY[Book.family(kind)]
+		return moves[1] if serial%3==1 else moves[0]
+	if family==Book.Attribute.SNOWMAN:
+		if serial%3==2 and distance<3.2: return SNOW_MOVES[2]
+		return SNOW_MOVES[1] if distance>2.7 or serial%4==1 else SNOW_MOVES[0]
+	if family==Book.Attribute.BEAR:
+		if serial%3==2 and distance<2.9: return BEAR_MOVES[2]
+		return BEAR_MOVES[1] if distance>2.45 and previous!=BEAR_MOVES[1] else BEAR_MOVES[0]
+	# The pickaxe attack animations require the undead miner rig.
+	if family==Book.Attribute.UNDEAD and style==Book.Attribute.MINER:
+		if serial%3==2 and distance<2.5: return MINE_MOVES[2]
+		return MINE_MOVES[1] if distance>2.2 or (serial%3==1 and previous!=MINE_MOVES[1]) else MINE_MOVES[0]
+	var moves=BY_FAMILY[family]
 	if serial%4==3 and distance<ENGAGE[moves[2]]-.14: return moves[2]
-	match kind:
-		0: return 1 if distance>2.05 and previous!=1 else 0
-		1: return 3 if distance<1.8 and serial%4!=1 else 2
-		_: return 8 if distance>2.58 and previous!=8 else 4
+	match family:
+		Book.Attribute.WOLF: return moves[1] if distance>2.05 and previous!=moves[1] else moves[0]
+		Book.Attribute.GOBLIN: return moves[0] if distance<1.8 and serial%4!=1 else moves[1]
+		_: return moves[1] if distance>2.58 and previous!=moves[1] else moves[0]
 
 static func duration(id):
 	return MOVES[id][1]+MOVES[id][2]

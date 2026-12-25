@@ -167,3 +167,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 25.12.2026 • Bestiariusz grupuje wiedzę według rodzaju i stylu. Katalog pod ikoną książki pokazuje wyłącznie odkryte odmiany i ich zwycięstwa. Podniesienie jaja z łupu odkrywa przypisany efekt. Zachowano wcześniejsze odkrycia i wydzielono licznik goblinów górników.
 
 25.12.2026 • Cechy i bonusy pasywne należą do rodzaju stworzenia. Odmiany korzystają ze wspólnych pul efektów w walce i łupach. Karta rodzaju pokazuje odkrycia według dotychczasowych ID i wartości. Katalog służy do przeglądania odkrytych odmian.
+
+25.12.2026 • Wyposażony pas określa liczbę dostępnych kieszeni na jaja. Zmiana pasa przenosi jaja do torby lub jest blokowana przy braku miejsca. Obie odmiany niedźwiedzia współdzielą ataki i komplet efektów. Przeglądanie odmian odbywa się w katalogu.

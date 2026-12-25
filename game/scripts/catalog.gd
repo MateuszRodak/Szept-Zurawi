@@ -1,6 +1,16 @@
 extends RefCounted
 
 const SLOTS=["Broń","Kaftan","Tarcza","Głowa","Dłonie","Stopy","Nogi","Pas","Pierścień","Naszyjnik","Peleryna","Sakwa"]
+const BELT_SLOT=7
+const MAX_EGG_SLOTS=2
+const BELT_POCKETS={14:2}
+
+static func egg_slots(gear):
+	return BELT_POCKETS.get(gear[BELT_SLOT],0)
+
+static func active_eggs(gear,eggs):
+	return eggs.slice(0,egg_slots(gear))
+
 const TIER=["Zwykły","Niezwykły","Rzadki","Epicki","Legendarny"]
 # name, slot, level, grade, price, effect, source
 static var D=[
@@ -18,7 +28,7 @@ static var D=[
 ["Rękawice poczty",4,2,0,16,"Atak +1","Ruta / goblin"],
 ["Buty tropiciela",5,2,0,19,"Sprint tańszy o 4 WYT/s","Iwo"],
 ["Spodnie szlaku",6,2,0,20,"Pancerz +1","Iwo"],
-["Pas wędrowca",7,1,0,16,"+12 HP","Iwo, Ruta lub goblin"],
+["Pas wędrowca",7,1,0,16,"+12 HP • 2 kieszenie na jaja","Iwo, Ruta lub goblin"],
 ["Sygnet z fosy",8,3,1,38,"Krytyk +2 pp.","Iwo / ruiny"],
 ["Serce doliny",9,5,2,72,"+24 HP","Iwo / ruiny"],
 ["Zestaw opatrunkowy",-1,1,0,0,"30% HP • 2,5 s bez obrażeń • odnowienie 90 s","Żelis lub Malwa • wielorazowy"],
@@ -198,6 +208,20 @@ static func _static_init():
 			var family=Book.ATTRIBUTES[families[profile]]
 			var name="Jajo echa • "+family.name+" · "+imprint_name(id)
 			D.append([name,-6,1,base[3],base[4],imprint_text(id),family.plural])
+
+# Both bear appearances use all of the family's existing effects together.
+const COMBINED_FAMILY_EFFECTS=[Book.Attribute.BEAR]
+
+static func combat_profiles(family,spawn_slot):
+	var profiles=FAMILY_PROFILES[family]
+	if family in COMBINED_FAMILY_EFFECTS: return profiles
+	return [profiles[spawn_slot%profiles.size()]]
+
+static func innate_stat(profiles,column):
+	var result=0
+	for profile in profiles:
+		result+=INNATE[profile][column]
+	return result
 
 static func belt_stat(eggs,column):
 	var result=0
@@ -435,6 +459,7 @@ static func special_description(index):
 # Resolve once from base values, including hypothetical loadouts for comparisons.
 static func build_stats(gear,ranks,level_value,orb,passive,charge=0,eggs=[]):
 	var result=totals(gear,ranks)
+	eggs=active_eggs(gear,eggs)
 	result.damage+=belt_stat(eggs,1)
 	result.armor+=belt_stat(eggs,2)
 	result.speed=belt_stat(eggs,3)

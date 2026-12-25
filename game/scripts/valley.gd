@@ -1244,6 +1244,11 @@ func gallery():
 		event.button_index=1
 		event.pressed=true
 		event.double_click=true
+		await photo("echo_belt_locked")
+		assert(hud.egg_locked(hud.stats.ranks.size()+1))
+		send("swap",hud.stats.bag.find(14),hud.stats.bag.size()+Realm.C.BELT_SLOT)
+		await get_tree().create_timer(.3).timeout
+		assert(not hud.egg_locked(hud.stats.ranks.size()+1))
 		for k in [79,80]:
 			event.position=hud.slot(hud.stats.bag.find(k))+Vector2.ONE*30.
 			hud._input(event)
@@ -1479,7 +1484,7 @@ func gallery():
 		view.pitch=-.22
 		while hud.hero.x>0: await get_tree().process_frame
 		await photo("frost_bear")
-		hud.select_entry(3,"family",6)
+		hud.select_entry(3)
 		await photo("snow_record")
 		print("PASS workshop tree, batch, storage, winter")
 		get_tree().quit()
@@ -1625,7 +1630,7 @@ func gallery():
 		assert(not hud.mobs[12].zone.is_empty())
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../logs/mine_wind.png"))
-		hud.select_entry(2,"family",3)
+		hud.select_entry(2)
 		await photo("mine_book")
 		print("PASS mine client")
 		get_tree().quit()
@@ -1845,6 +1850,7 @@ func gallery():
 		await get_tree().create_timer(1.6).timeout
 		hud.select_entry(3)
 		await photo("guide_bear")
+		assert(hud.get_children().filter(func(node): return node is Button and node.text in ["‹","›"]).is_empty())
 		assert(hud.get_children().filter(func(node): return node is Button and node.text=="Niedźwiedź").size()==1)
 		var traits=hud.get_children().filter(func(node): return node is Button and node.text=="Cechy")
 		assert(traits.size()==1)
@@ -1857,7 +1863,7 @@ func gallery():
 		await pointer_press(passives[0])
 		assert(hud.family_page==2)
 		await photo("family_undead_passives")
-		hud.select_entry(8,"style",9)
+		hud.select_entry(8,"style")
 		await photo("guide_miner")
 		assert(hud.get_children().filter(func(node): return node is Button and node.text=="Górnik").size()==1)
 		await pointer_press(hud.catalogue_button)

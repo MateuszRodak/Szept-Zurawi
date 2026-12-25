@@ -88,7 +88,10 @@ func check_old_goblins(server,key,path):
 
 func check_family_effects(server):
 	for mob in server.mobs:
-		assert(mob.effect_profile in C.FAMILY_PROFILES[B.family(mob.kind)])
+		for profile in mob.effect_profiles:
+			assert(profile in C.FAMILY_PROFILES[B.family(mob.kind)])
+		if B.family(mob.kind)==B.Attribute.BEAR:
+			assert(mob.effect_profiles==C.FAMILY_PROFILES[B.Attribute.BEAR])
 		assert(mob.max==R.monster_hp(mob))
 	assert(server.add(10,"family","Test"))
 	assert(server.add(11,"other_family","Test"))
@@ -119,6 +122,10 @@ func check_family_effects(server):
 	assert(ui.book_entry_known(bear) and not ui.book_entry_known(B.Attribute.UNDEAD))
 	ui.music.free()
 	ui.free()
+	for distance in [2.,2.55,2.7,3.8]:
+		for serial in 12:
+			for previous in [-1,12,13,14]:
+				assert(R.Threat.choose(4,distance,previous,serial)==R.Threat.choose(6,distance,previous,serial))
 	print("PASS two bear variants teach the same family effects once")
 
 func _initialize():

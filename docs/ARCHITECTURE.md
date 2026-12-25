@@ -56,9 +56,13 @@ Zadania sprawdzają `check_interactions.gd` oraz `tools/shared_hp.sh --quest-tar
 
 Zapis v7 zachowuje tablice o rozszerzalnej długości. `species` liczy zwycięstwa osobno dla odmian, `bestiary` dla wspólnych atrybutów. Pierwszych dziewięć pozycji odmian zachowuje dawne indeksy. Przy wczytaniu krótszej tablicy serwer wyodrębnia gobliny górników do pozycji 9 według różnicy między licznikiem stylu Górnik a liczbą sztygarów. Wymaga wiarygodnych liczników. Gdy brakuje historii odmian i wynik nie jest jednoznaczny, pozostaje samo mistrzostwo. Nowa długość tablicy zapobiega powtórzeniu podziału.
 
-`catalog.gd::FAMILY_PROFILES` przypisuje rodzajowi wspólną pulę profili. Każdy profil wskazuje dotychczasową cechę i bonus pasywny z zachowaniem ID. Serwer przydziela potworowi jeden profil z puli rodzaju według kolejności stanowiska odrodzenia, a `roll_egg` losuje jeden efekt z całej puli. Zakładka rodzaju odczytuje tę samą definicję. Nie ma osobnej maski efektów w katalogu odmian.
+`catalog.gd::FAMILY_PROFILES` przypisuje rodzajowi wspólną pulę profili. Każdy profil wskazuje dotychczasową cechę i bonus pasywny z zachowaniem ID. Serwer przydziela profile z puli rodzaju. Rodzaje z `COMBINED_FAMILY_EFFECTS` korzystają z całej puli, obecnie dotyczy to niedźwiedzi. Pozostałe otrzymują jeden profil według kolejności stanowiska odrodzenia. `roll_egg` losuje jeden efekt z całej puli. Zakładka rodzaju odczytuje tę samą definicję. Nie ma osobnej maski efektów w katalogu odmian.
 
 `realm.gd::defeat` oznacza prywatny łup ID rodzaju źródłowego. `pack.gd::collect` sprawdza zasięg, ważność łupu, miejsce i przynależność efektu jaja do puli rodzaju. Serwer zapisuje torbę i maskę `imprints` razem, po czym usuwa podniesiony łup i wysyła prywatne powiadomienie. Maskę nadal indeksuje ID jaja od `C.FIRST_IMPRINT`, więc wcześniejsze odkrycia od razu trafiają na odpowiednią kartę rodzaju. Samo posiadanie jaja w starszym zapisie nie dowodzi jego pochodzenia.
+
+Podstawowe ruchy pochodzą z `Threat.BY_FAMILY`, a specjalizacje z `Threat.SPECIALS`. Oba niedźwiedzie współdzielą reguły wyboru ataku. Odprysk wynika ze stylu Górnik. Pozostałe ruchy kilofem korzystają z animacji kombinacji Nieumarły i Górnik. Zakładki rodzaju i stylu pokazują wiedzę o atrybucie, a katalog portrety oraz dane odmian.
+
+Pojemność kieszeni definiuje `C.BELT_POCKETS`. Serwer zatwierdza zmianę pasa i zwrot jaj do torby jednym zapisem. Liczba kieszeni ogranicza wszystkie premie oraz warunek u Miry. Wczytanie starszego zapisu próbuje odesłać jaja z niedostępnych kieszeni do torby. Przy braku miejsca zachowuje je w nieaktywnych kieszeniach, skąd gracz może je odzyskać po zrobieniu miejsca. Format zapisu i indeksy kieszeni pozostają zgodne.
 
 `check_bestiary.gd` sprawdza odmiany, odbiór łupu, migrację i odmowę zapisu. `tools/reaction.sh --catalogue` sprawdza obie strony katalogu, a `tools/shared_hp.sh --book` przeprowadza walkę z kontrolowanym łupem i obserwatorem na drugim kliencie.
 

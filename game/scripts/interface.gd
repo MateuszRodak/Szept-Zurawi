@@ -1459,8 +1459,11 @@ const GHOST=[1,2,9,10,11,12,13,14,15,16,4,78]
 func shield_locked(i):
 	return i==stats.bag.size()+2 and stats.gear[0] in C.TWO_HANDED
 
+func egg_locked(i):
+	return i>stats.ranks.size() and i-stats.ranks.size()-1>=C.egg_slots(stats.gear)
+
 func fits(k,i):
-	if shield_locked(i): return false
+	if shield_locked(i) or egg_locked(i): return false
 	if i>stats.ranks.size(): return k in C.EGGS and k not in stats.eggs
 	if i==stats.ranks.size(): return stats.orb_open and k in C.ORBS
 	return i<stats.bag.size() or (k>0 and info(k)[1]==i-stats.bag.size() and stats.level>=info(k)[2])
@@ -1579,7 +1582,7 @@ func inventory():
 			icon(k,p+Vector2(3,3),56)
 			if i<stats.ranks.size() and stats.ranks[i]: txt("+%d"%stats.ranks[i],p.x+39,p.y+56,15,GOLD)
 			if i<stats.bag.size() and stats.qty[i]>1: txt(stats.qty[i],p.x+39,p.y+56,15,WHITE)
-		if shield_locked(i):
+		if shield_locked(i) or egg_locked(i):
 			draw_rect(Rect2(p,Vector2(62,62)),Color("161a20cc"))
 			draw_texture_rect(LOCKED,Rect2(p+Vector2(16,16),Vector2(30,30)),false,Color("abb2ba"))
 			continue
@@ -1621,7 +1624,7 @@ func inventory():
 	if drag>=0 and all[drag]: icon(all[drag],p-Vector2(26,26),52)
 	elif i>=0 and all[i]:
 		card=inventory_card.bind(all[i],i,p)
-	elif i>stats.ranks.size(): txt("Pas • dwa różne jaja echa",246,454,15,GOLD,249)
+	elif i>stats.ranks.size(): txt("Kieszeń zablokowana" if egg_locked(i) else "Kieszeń na jajo echa",246,454,15,GOLD,249)
 	elif i==stats.ranks.size():
 		panel(245,471,240,54,Color("051220fc"))
 		txt("Slot Żurawitu" if stats.orb_open else "Pieczęć Białego Kuriera",246,493,15,GOLD,238)
@@ -1739,10 +1742,14 @@ func _input(e):
 						if k in stats.eggs:
 							notify("To echo już działa")
 							return
-						if 0 not in stats.eggs:
+						var pockets=C.active_eggs(stats.gear,stats.eggs)
+						if pockets.is_empty():
+							notify("Załóż pas z kieszenią na jajo")
+							return
+						if 0 not in pockets:
 							notify("Przeciągnij na wybrane jajo")
 							return
-						dest=stats.ranks.size()+1+stats.eggs.find(0)
+						dest=stats.ranks.size()+1+pockets.find(0)
 					if shield_locked(dest): notify("Najpierw zdejmij broń dwuręczną")
 					elif dest<0: notify("Brak miejsca w torbie")
 					else: root.send("swap",i,dest)
@@ -2950,14 +2957,12 @@ const FAMILY_PAGES=["Ataki","Cechy","Bonusy pasywne"]
 var family_page=0
 var book_index=-1
 var book_tab="family"
-var book_variant=-1
 var book_snapshot=[]
 var catalogue_button: Button
 
-func select_entry(index,tab="family",variant=-1):
+func select_entry(index,tab="family"):
 	book_index=index
 	book_tab=tab
-	book_variant=variant
 	show_page("bestiary")
 
 func select_family_page(page):
@@ -2998,9 +3003,7 @@ func book_controls():
 		var known=catalogue or book_entry_known(key)
 		var title=B.title(key) if catalogue else B.ATTRIBUTES[key].name if known else "???"
 		var pick=button(title,268,219+43*(i-start),250,select_entry.bind(key,book_tab),book_index==key,39)
-		var portraits=[key] if catalogue else B.members(stats.species,key)
-		if portraits:
-			pick.icon=load("res://assets/faces/"+R.FOES[B.VARIANTS[portraits[0]].kind]+".png")
+		if catalogue: pick.icon=load("res://assets/faces/"+R.FOES[B.VARIANTS[key].kind]+".png")
 		elif not known: pick.icon=LOCKED
 		pick.expand_icon=true
 		pick.add_theme_constant_override("icon_max_width",31 if known else 21)
@@ -3015,13 +3018,6 @@ func book_controls():
 		for page in FAMILY_PAGES.size():
 			var btn=button(FAMILY_PAGES[page],530+162*page,392,158,select_family_page.bind(page),family_page==page,32)
 			btn.add_theme_font_size_override("font_size",15)
-	var members=B.members(stats.species,book_index)
-	if book_variant not in members: book_variant=members[0] if members else -1
-	if members.size()>1 and (book_tab!="family" or family_page==0):
-		var i=members.find(book_variant)
-		var y=428 if book_tab=="family" else 395
-		button("‹",540,y,40,select_entry.bind(book_index,book_tab,members[i-1]),false,28)
-		button("›",965,y,40,select_entry.bind(book_index,book_tab,members[(i+1)%members.size()]),false,28)
 
 func draw_bestiary():
 	var catalogue=book_tab==CATALOGUE
@@ -3058,25 +3054,20 @@ func draw_bestiary():
 	var next=B.threshold(rank+1)
 	var capped=rank==B.CAP
 	panel(530,219,482,128,Color("122c36"))
-	if book_variant>=0: portrait(Vector2(598,282),48,R.FOES[B.VARIANTS[book_variant].kind])
-	txt(data.specialty,670,247,20,GOLD,-1,true)
-	txt("Poz. %d    •    Zwycięstwa %d"%[rank,kills],670,271,15,WHITE)
+	txt(data.specialty,550,247,20,GOLD,-1,true)
+	txt("Poz. %d    •    Zwycięstwa %d"%[rank,kills],550,271,15,WHITE)
 	var xp_label="Mistrzostwo" if capped else "%d / %d PD"%[kills*B.XP-current,next-current]
-	meter(670,282,315,18,100. if capped else 100.*(kills*B.XP-current)/(next-current),"28746b",xp_label)
+	meter(550,282,440,18,100. if capped else 100.*(kills*B.XP-current)/(next-current),"28746b",xp_label)
 	if book_tab in ["family","style"]:
-		txt("Obrażenia  +%.2f%%"%B.percent(book_index,rank),670,330,16,Color("92e1b5"))
+		txt("Obrażenia  +%.2f%%"%B.percent(book_index,rank),550,330,16,Color("92e1b5"))
 		if not capped: txt("Dalej  +%.2f%%"%B.percent(book_index,rank+1),865,330,15,DIM)
 	draw_multiline_string(ui,Vector2(537,366),data.tip,HORIZONTAL_ALIGNMENT_CENTER,466,14)
 	if book_tab=="family":
 		if family_page>0:
 			draw_family_effects(book_index,family_page==2)
-		elif book_variant>=0:
-			txt(B.title(book_variant),581,449,16,GOLD,382,true)
-			draw_attacks(B.VARIANTS[book_variant].kind,book_index)
 		else:
-			txt("Pokonaj odmianę, aby poznać jej ataki.",530,480,14,DIM,482)
+			draw_attacks(book_index)
 	elif book_tab=="style":
-		if book_variant>=0: txt(B.title(book_variant),581,418,16,GOLD,382,true)
 		for j in R.Threat.SPECIALS.get(book_index,[]).size():
 			var entry=R.Threat.SPECIALS[book_index][j]
 			var y=439+j*100
@@ -3124,15 +3115,15 @@ func draw_family_effects(family,passive):
 			txt("???",541,y+20,14,DIM)
 			txt(EGG_HINT,615,y+20,13,DIM)
 
-func draw_attacks(kind,family):
+func draw_attacks(family):
 	for tier in 3:
-		var y=460+tier*32
+		var y=431+tier*40
 		var required=B.UNLOCK[tier]
-		var move=R.Threat.VARIANTS[kind][tier] if R.Threat.VARIANTS.has(kind) else R.Threat.BY_FAMILY[family][tier]
-		var key=R.Threat.knowledge(kind,move)
+		var move=R.Threat.BY_FAMILY[family][tier]
+		var key=family
 		var known=B.level(stats.bestiary[key])>=required
 		var accent=Color("89e3bc") if known else DIM
-		panel(530,y,482,31,Color("153b3a") if known else Color("102330"))
+		panel(530,y,482,36,Color("153b3a") if known else Color("102330"))
 		if not known:
 			draw_texture(LOCKED,Vector2(544,y+6),GOLD)
 			txt(B.ZONES[tier].capitalize(),588,y+24,16,WHITE)
@@ -3153,7 +3144,7 @@ func echo_progress(egg):
 	if C.sealed(stats.imprints,egg):
 		return EGG_HINT
 	if egg>=C.FIRST_IMPRINT:
-		return "Aktywne na pasie" if egg in stats.eggs else "Załóż na pas, by aktywować"
+		return "Aktywne na pasie" if egg in C.active_eggs(stats.gear,stats.eggs) else "Załóż na pas, by aktywować"
 	var spec=C.EGGS[egg]
 	var known=R.Book.level(stats.bestiary[spec[0]])>=6
 	var amounts="0,3 → 0,5" if egg==85 else "%d → %d"%[spec[1],spec[2]]
@@ -3631,7 +3622,7 @@ func draw_journal():
 			if step:
 				var goal=R.READY+" • Odbierz jajo w archiwum Miry."
 				if step==1: goal="Pokonaj nieumarłego w Krainie Ruin."
-				if step==3: goal=R.READY+" • Wróć do księgi Miry." if stats.eggs.any(func(k): return k!=0) else "Przeciągnij jajo do kieszeni pasa lub kliknij je dwukrotnie."
+				if step==3: goal=R.READY+" • Wróć do księgi Miry." if C.active_eggs(stats.gear,stats.eggs).any(func(k): return k!=0) else "Przeciągnij jajo do kieszeni pasa lub kliknij je dwukrotnie."
 				journal_card(y,"Echo na pasie",goal,"Jajo echa   ·   18 zł","Mira   /   Kraina Ruin",step if step in C.EGGS else C.ECHOES[2],step==4)
 				y+=115
 			if stats.seal_quest:

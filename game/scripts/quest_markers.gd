@@ -18,7 +18,7 @@ func resolve(hud):
 	var s=hud.stats
 	var preferences=hud.config.get_value("variants",hud.selected,{})
 	var state=[s.chapter,s.quests,s.orders,s.requests,s.goals,s.tallies,s.bag,s.qty,s.stock,
-		s.skills,preferences,s.trust,s.errands,s.kit,s.seal_quest,s.echo_job,s.eggs,s.records]
+		s.skills,preferences,s.trust,s.errands,s.kit,s.seal_quest,s.echo_job,s.eggs,s.gear[C.BELT_SLOT],s.records]
 	if previous==state: return
 	previous=state.duplicate(true)
 	goals.clear()
@@ -47,7 +47,7 @@ func resolve(hud):
 		need(C.SEAL,hud.Task.SIDE)
 		for kind in C.DROPS.size():
 			if C.SEAL in C.DROPS[kind]: need(-1-kind,hud.Task.SIDE)
-	if s.echo_job in C.EGGS or (s.echo_job==3 and s.eggs.any(func(k): return k!=0)):
+	if s.echo_job in C.EGGS or (s.echo_job==3 and C.active_eggs(s.gear,s.eggs).any(func(k): return k!=0)):
 		need("letter",hud.Task.SIDE)
 	if s.records in [1,2,3]:
 		need("record"+str({1:1,2:0,3:2}[s.records]),hud.Task.SIDE)

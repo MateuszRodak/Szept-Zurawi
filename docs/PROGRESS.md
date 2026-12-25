@@ -1,6 +1,6 @@
 # Stan przekazania • 25.12.2026
 
-Bestiariusz • Karta rodzaju pokazuje ataki, cechy i bonusy pasywne. Potwory i jaja korzystają z pul rodzajów. Zapis zachowuje wszystkie 18 efektów i istniejące odkrycia. PASS 14 testów Godota, w tym check_bestiary z łupem obu niedźwiedzi i check_echoes z wartościami efektów. PASS reaction --catalogue oraz shared_hp z --book i bez opcji. Obejrzano karty, katalog i efekt po podniesieniu jaja. Następnie oceń tempo odkrywania efektów w zwykłej grze.
+Pas i bestiariusz • Pas wędrowca udostępnia dwie kieszenie. Serwer odsyła jaja z niedostępnych kieszeni do torby albo odrzuca zmianę wyposażenia. Starszy zapis z pełną torbą zachowuje jaja nieaktywne do odzyskania. Oba niedźwiedzie dzielą ataki i efekty, a karty atrybutów nie pokazują przełącznika odmian. PASS 17 testów Godota, echo-belt, catalogue i shared_hp --book na dwóch klientach. Obejrzano kieszenie przed założeniem pasa i po nim, kartę rodzaju oraz katalog.
 
 Oddawanie zadań i leśne place • Po piątej przysłudze zgłoś się do Mirosta, przyjmij „Trzonek z przecinki” i oddaj Rucie dwie sosnowe kłody za Kilof ucznia. REPORTS w campaign.gd określa odbiorców raportów. Zapis v7 zachowuje narzędzia. Archiwum Miry stoi 16 m na wschód od dzwonu. PASS 28 testów Godot, w tym check_campaign, check_square i check_crosscut, 10 prób interfejsu, journey, shared_hp --quest-targets oraz verify_assets. Obejrzano rozmowy, dziennik, znaczniki i oba widoki w ruinach. Następnie oceń w zwykłej grze tempo powrotów do Żelisa i Mirosta.
 

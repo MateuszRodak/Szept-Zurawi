@@ -92,7 +92,7 @@ Przez 2 sekundy przygotowania Zapału bojowego stój w miejscu. Ruch, skok, unik
 
 Otwórz bestiariusz klawiszem **B**. Nowa postać zaczyna z 0/5 rodzajów, 0/4 stylów, pustym katalogiem 0/10 i 0/18 odkrytych efektów jaj. Licznik „Odkryto” dotyczy bieżącej zakładki. Pierwsze zwycięstwo zaliczone przez serwer odsłania odmianę i przypisane jej atrybuty. Osoba tylko obserwująca walkę niczego nie odkrywa.
 
-- **Rodzaj stworzenia** pokazuje wspólne mistrzostwo, premię do obrażeń i taktykę. We wpisie rodzaju wybierz „Ataki”, „Cechy” lub „Bonusy pasywne”. Strzałki w widoku ataków przełączają poznane odmiany. Oba niedźwiedzie rozwijają jeden wpis „Niedźwiedź” z tym samym postępem odkrywania efektów.
+- **Rodzaj stworzenia** pokazuje wspólne mistrzostwo, premię do obrażeń i taktykę. We wpisie rodzaju wybierz „Ataki”, „Cechy” lub „Bonusy pasywne”. Ataki w tym widoku należą do rodzaju. Oba niedźwiedzie rozwijają jeden wpis „Niedźwiedź”. Mają ten sam zestaw ataków, cech i bonusów. Ilustracje i nazwy poszczególnych odmian pokazuje katalog.
 - **Styl walki** łączy przeciwników o tej samej specjalizacji. Sztygar Pustej Zmiany i goblin górnik rozwijają styl „Górnik”. Pokonanie jednego nie ujawnia drugiego.
 - **Katalog przeciwników** pod ikoną książki zawiera wyłącznie odkryte odmiany. Karta pokazuje portret, nazwę, poziom, bazowe HP, liczbę pokonanych przeciwników tej odmiany i kombinację jej atrybutów. Goblin tarniny i goblin górnik mają osobne liczniki.
 
@@ -102,7 +102,7 @@ W bestiariuszu ataki stworzeń są nadal odkrywane przez poziomy mistrzostwa. Um
 
 W ekwipunku (I) wybierz ikonę kategorii. Pierwsza pokazuje całą torbę. Przewijaj kółkiem lub suwakiem. Licznik uwzględnia wszystkie zajęte miejsca. Narzędzia profesji pozostają w swoim zestawie.
 
-Dwa uchwyty przy pasie mieszczą różne jaja echa. Dwuklik zakłada lub zdejmuje jajo. Przeciągnij nowe jajo na wybrany uchwyt, aby je wymienić. Zmiana pasa nie zwalnia uchwytów.
+Pas wędrowca daje dwie kieszenie na różne jaja echa. Zamek oznacza kieszeń niedostępną przy obecnym wyposażeniu. Dwuklik zakłada lub zdejmuje jajo. Można je wymienić przez przeciągnięcie do dostępnej kieszeni. Zdjęcie lub wymiana pasa na model o mniejszej pojemności przenosi jaja z niedostępnych kieszeni do torby. Przy braku miejsca gra blokuje zmianę pasa. W starszym zapisie z przepełnioną torbą jajo w zablokowanej kieszeni można przenieść po zwolnieniu miejsca. Do tego czasu jego efekt jest nieaktywny.
 
 **Zdobądź jajo z tą cechą jako łup z przeciwnika**. Serwer odsłania dany efekt w karcie rodzaju po podniesieniu jaja do torby, zarówno pojedynczo, jak i przez zebranie wszystkich łupów. Wystarczy ten jeden krok. Jeśli zabraknie miejsca, jajo czeka na ziemi do wygaśnięcia łupu. Pokonanie wroga bez podniesienia jaja, odbiór jaja od Miry i założenie jaja na pas nie ujawniają cechy. Raz odkryta cecha pozostaje w bestiariuszu po sprzedaży jaja i ponownym zalogowaniu. Wcześniejsze odkrycia pozostają ważne.
 
@@ -126,7 +126,7 @@ Serwer dodaje do maksymalnego HP potwora 10% bazowego HP za każdy poziom przewa
 
 Przed walką zdrowy potwór skaluje się do najbliższego żywego gracza w promieniu 19 m. Pierwsze obranie celu przez potwora lub pierwsze trafienie gracza ustala jedną pulę HP na serwerze. Zmiana celu, awans i dołączenie innych graczy nie zmieniają jej do pełnej regeneracji poza walką lub odrodzenia. Kolor poziomu zależy od obserwatora. Przy przewadze 1–2 poziomów jest żółty, 3–4 pomarańczowy, od 5 czerwony. Równy lub niższy poziom zachowuje zwykły kolor.
 
-Każdy rodzaj stworzenia ma wspólną pulę cech i bonusów. Potwór otrzymuje jedną parę efektów z tej puli zgodnie z kolejnością stanowisk odrodzenia danej odmiany. Ten sam rodzaj może zatem mieć osobniki o różnych parach efektów. Jajo losuje jeden efekt z całej puli rodzaju, także w zadaniu Miry. Wartości i identyfikatory efektów 88–105 pozostają takie jak w dotychczasowych zapisach. Starsze jaja 79–87 zachowują własne efekty i skalowanie przy mistrzostwie 6.
+Każdy rodzaj stworzenia ma wspólną pulę cech i bonusów. Obie odmiany niedźwiedzia korzystają ze wszystkich efektów swojej puli. Furia i Nagonka działają w swoich warunkach, a Gruba skóra i Polarny łowca dostarczają stałych premii. Inne rodzaje korzystają z jednej pary efektów z puli zgodnie z kolejnością stanowisk odrodzenia. Jajo losuje jeden efekt z całej puli rodzaju, także w zadaniu Miry. Wartości i identyfikatory efektów 88–105 pozostają takie jak w dotychczasowych zapisach. Starsze jaja 79–87 zachowują własne efekty i skalowanie przy mistrzostwie 6.
 
 | Stworzenie | Cecha | Stały bonus |
 |---|---|---|

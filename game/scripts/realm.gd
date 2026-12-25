@@ -9,7 +9,7 @@ static func level_hp_bonus(base,monster_level,player_level):
 	return roundi(base*maxi(0,monster_level-player_level)*HP_PER_LEVEL_PERCENT/100.0)
 
 static func monster_hp(mob):
-	return BASE_HP[mob.kind]+C.INNATE[mob.effect_profile][4]
+	return BASE_HP[mob.kind]+C.innate_stat(mob.effect_profiles,4)
 const Threat=preload("res://scripts/threat.gd")
 const PERIOD=[2.1,2.4,2.8,2.65,2.85,2.65,2.7,2.85,2.95]
 const CHASE=[4.8,3.8,3.1,3.35,4.05,3.2,4.25,2.86,3.32]
@@ -51,12 +51,11 @@ func _init():
 		if k==3 and i<old_count: p+=Hex.SHIFT
 		if i>=old_count: p.y=preload("res://scripts/terrain.gd").elevation(p.x,p.z)
 		# Cycle the same family profiles through the spawn slots of every combat kind.
-		var profiles=C.FAMILY_PROFILES[Book.family(k)]
 		var slot=kind_slots.get(k,0)
 		kind_slots[k]=slot+1
-		var effect_profile=profiles[slot%profiles.size()]
-		var hp=BASE_HP[k]+C.INNATE[effect_profile][4]
-		mobs.append({"kind":k,"effect_profile":effect_profile,"p":p,"home":p,"hp":hp,"max":hp,"yaw":0.,"walk":false,"wind":0.,"recover":0.,"move_id":-1,"serial":0,"zone":[],"guard":false,"hit":0.,"fade":0.})
+		var effects=C.combat_profiles(Book.family(k),slot)
+		var hp=BASE_HP[k]+C.innate_stat(effects,4)
+		mobs.append({"kind":k,"effect_profiles":effects,"p":p,"home":p,"hp":hp,"max":hp,"yaw":0.,"walk":false,"wind":0.,"recover":0.,"move_id":-1,"serial":0,"zone":[],"guard":false,"hit":0.,"fade":0.})
 		if k==3 and i>=old_count: mobs.back().west=true
 		if k==1 and Hex.region(p)==2:
 			mobs.back().miner=true
@@ -288,7 +287,7 @@ func action(id,body,op,a,b,from_queue=false):
 				0: copy.echo_job=1
 				1: pass
 				3:
-					if not u.eggs.any(func(k): return k!=0):
+					if not C.active_eggs(u.gear,u.eggs).any(func(k): return k!=0):
 						note(id,"Załóż jajo w jednej z dwóch kieszeni pasa")
 						return
 					copy.echo_job=4
@@ -493,12 +492,12 @@ func strike(id,body):
 	var bonus=echo_strike(u,crit,swing.heavy,m.hp==m.max,body.position.distance_to(m.p))
 	bonus+=strike_traits(u,m,swing.heavy,body.position.distance_to(m.p))
 	if bonus: dmg=roundi(dmg*(100+bonus)*.01)
-	if m.guard and m.kind==7:
+	if m.guard and Book.style(m.kind)==Book.Attribute.SHIELD:
 		dmg=maxi(1,roundi(dmg*.2))
 		m.guard=false
 		var ai=senses[target]
 		ai.holds=0.
-		ai.timer=PERIOD[7]*100./(100+C.INNATE[m.effect_profile][3])
+		ai.timer=PERIOD[m.kind]*100./(100+C.innate_stat(m.effect_profiles,3))
 		m.move_id=19
 		m.serial+=1
 		m.zone=Threat.area(19,m.p,m.yaw,routes)
@@ -513,7 +512,7 @@ func strike(id,body):
 			note(id,"Garda • obejdź cel lub użyj ciężkiego ciosu")
 	dmg=Book.damage(dmg,u.bestiary,Book.identify(m))
 	u.peace=5.
-	dmg=defend_traits(m,dmg,C.INNATE[m.effect_profile][2])
+	dmg=defend_traits(m,dmg,C.innate_stat(m.effect_profiles,2))
 	m.hp=maxi(0,m.hp-dmg)
 	m.hit=.16
 	if swing.get("arm_series",false) and u.auto_enabled and m.hp>0:
@@ -528,8 +527,8 @@ func strike(id,body):
 
 # Enemies own their full kit. Players only inherit the imprints currently on the belt.
 func has_trait(actor,profile):
-	if actor.has("effect_profile"): return actor.effect_profile==profile
-	return C.imprint(profile,false) in actor.eggs
+	if actor.has("effect_profiles"): return profile in actor.effect_profiles
+	return C.imprint(profile,false) in equipped_eggs(actor)
 
 func strike_traits(actor,target,heavy,distance):
 	var state=actor.get("instinct",{})
@@ -569,9 +568,12 @@ func defend_traits(actor,damage,armor):
 		damage=maxi(1,roundi(damage*.8))
 	return damage
 
+func equipped_eggs(u):
+	return C.active_eggs(u.gear,u.eggs)
+
 func echo_strike(u,crit,heavy,full_target,distance):
 	var percent=0
-	for egg in u.eggs:
+	for egg in equipped_eggs(u):
 		match egg:
 			80:
 				if u.claw>8.: percent+=C.ECHO_TRAITS[egg][2]
@@ -588,7 +590,7 @@ func echo_strike(u,crit,heavy,full_target,distance):
 	return percent
 
 func echo_power(u,item):
-	if item not in u.eggs: return 0
+	if item not in equipped_eggs(u): return 0
 	var spec=C.EGGS[item]
 	return spec[2] if Book.level(u.bestiary[spec[0]])>=6 else spec[1]
 
@@ -765,7 +767,7 @@ func hurt(m,victim,body):
 			victim.cd[2]=maxf(0,victim.cd[2]-echo_power(victim,85)*.1)
 			victim.evaded=true
 		return
-	var damage=POWER[m.kind]+C.INNATE[m.effect_profile][1]
+	var damage=POWER[m.kind]+C.innate_stat(m.effect_profiles,1)
 	var strong=m.move_id>=0 and Threat.TIER[m.move_id]==2
 	if strong: damage=roundi(damage*1.35)
 	var bonus=strike_traits(m,victim,strong,v.length())
@@ -773,7 +775,7 @@ func hurt(m,victim,body):
 	if victim.gear[2]==9 and victim.block and facing(body.facing,-v,.35):
 		victim.sp=maxf(0,victim.sp-(6 if victim.pathway==1 else 10)+echo_power(victim,86))
 		victim.rest=.65
-		if 86 in victim.eggs and victim.sp>0: victim.riposte=3.
+		if 86 in equipped_eggs(victim) and victim.sp>0: victim.riposte=3.
 		if victim.pathway==1 and 9 in victim.gear:
 			var index=mobs.find(m)
 			senses[index].timer+=.85
@@ -792,7 +794,7 @@ func hurt(m,victim,body):
 	damage=defend_traits(victim,damage,victim.armor)
 	if victim.aura>0 and victim.support==0: damage=maxi(1,roundi(damage*(100-C.SUPPORT[0].bonus)/100.))
 	victim.hp=maxi(0,victim.hp-damage)
-	if victim.hp>0 and victim.hp*2<victim.maxhp and victim.claw<=0 and 80 in victim.eggs:
+	if victim.hp>0 and victim.hp*2<victim.maxhp and victim.claw<=0 and 80 in equipped_eggs(victim):
 		victim.sp=minf(100,victim.sp+echo_power(victim,80))
 		victim.claw=12.
 	victim.flash=.2
@@ -815,6 +817,7 @@ func brain(i,dt,actors):
 	var m=mobs[i]
 	var ai=senses[i]
 	var k=m.kind
+	var style=Book.style(k,m.has("miner"))
 	for field in ["timer","alert","retreat","holds"]: ai[field]=maxf(0,ai[field]-dt)
 	m.hit=maxf(0,m.hit-dt)
 	m.walk=false
@@ -843,11 +846,11 @@ func brain(i,dt,actors):
 				if users.has(id): hurt(m,users[id],actors[id])
 			m.recover=Threat.MOVES[m.move_id][3]
 			m.zone=[]
-			if k==2: ai.holds=1.15+m.recover
+			if style==Book.Attribute.WARRIOR: ai.holds=1.15+m.recover
 		return
-	if k==2 and ai.holds>0 and not m.guard: demonstrate(ai,k,-1)
+	if style==Book.Attribute.WARRIOR and ai.holds>0 and not m.guard: demonstrate(ai,k,-1)
 	m.guard=ai.holds>0
-	if k==7 and m.has("raising"):
+	if style==Book.Attribute.SHIELD and m.has("raising"):
 		m.raising-=dt
 		if m.raising<=0:
 			m.erase("raising")
@@ -855,7 +858,7 @@ func brain(i,dt,actors):
 			ai.holds=1.72
 			m.guard=true
 		return
-	if k==7 and m.guard: return
+	if style==Book.Attribute.SHIELD and m.guard: return
 	var supervised=not ai.has("overseer") or mobs[ai.overseer].hp>0
 	var previous=ai.target
 	ai.target=0
@@ -930,7 +933,7 @@ func brain(i,dt,actors):
 			elif k==5:
 				goal=m.home+Vector3(3.2*sin(now*.34+i),0,2.8*cos(now*.34+i))
 				speed=1.28
-			elif k==8:
+			elif style==Book.Attribute.SPEAR:
 				goal=m.home+Vector3(1.37*sin(now*.32),0,3.8*cos(now*.32))
 				speed=1.36
 			elif k in [4,6]:
@@ -945,7 +948,7 @@ func brain(i,dt,actors):
 		var d=v.length()
 		m.yaw=atan2(v.x,v.z)
 		speed=CHASE[k]
-		if k==7 and d<3.65 and ai.get("ward",0.)<=now and routes.clear(m.p,goal):
+		if style==Book.Attribute.SHIELD and d<3.65 and ai.get("ward",0.)<=now and routes.clear(m.p,goal):
 			ai.ward=now+8.5
 			m.raising=.64
 			return
@@ -956,7 +959,7 @@ func brain(i,dt,actors):
 				if mobs[j].kind==1 and j!=i and mobs[j].p.distance_to(m.p)<13: senses[j].alert=2.
 		if ai.retreat>0:
 			goal=m.p-v.normalized()*2+Vector3(v.z,0,-v.x).normalized()*1.5
-		elif k==8 and d<2.8 and ai.timer>.42:
+		elif style==Book.Attribute.SPEAR and d<2.8 and ai.timer>.42:
 			goal=m.p-v.normalized()*1.7
 			speed=2.1
 		elif k==5 and ai.timer>.42 and d<4.4:
@@ -975,7 +978,7 @@ func brain(i,dt,actors):
 				m.zone=Threat.area(m.move_id,m.p,m.yaw,routes,m.get("west",false))
 				m.serial+=1
 				m.wind=Threat.duration(m.move_id)
-				ai.timer=PERIOD[k]*100./(100+C.INNATE[m.effect_profile][3])
+				ai.timer=PERIOD[k]*100./(100+C.innate_stat(m.effect_profiles,3))
 			elif k==1 and ai.timer>.6:
 				goal=m.p+Vector3(v.z,0,-v.x).normalized()
 				speed=1.4
@@ -1065,7 +1068,7 @@ func observed_mobs(id):
 	var result=mobs.duplicate()
 	for i in mobs.size():
 		var m=mobs[i]
-		if m.kind==2 and m.guard and Threat.known(users[id],m.kind,-1):
+		if Book.style(m.kind)==Book.Attribute.WARRIOR and m.guard and Threat.known(users[id],m.kind,-1):
 			result[i]=m.duplicate()
 			result[i].read_guard=true
 		if m.zone.is_empty() or m.move_id<0: continue
