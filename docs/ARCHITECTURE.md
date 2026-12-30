@@ -7,7 +7,7 @@ Punktem startu jest game/project.godot → scenes/Valley.tscn → scripts/valley
 | Serwer | realm.gd dziedziczy po trades.gd, ten po pack.gd, a pack.gd po campaign.gd. Od interakcji i walki przejdź do profesji, następnie własności przedmiotów i zapisu. |
 | Postać | pack.gd obsługuje wczytanie, migracje, przeliczenie statystyk i save_user. Pliki hero-*.json zależą od skrótu klucza profilu. Zachowaj identyfikatory, domyślne pola starych zapisów i atomowy zapis przez plik tymczasowy. |
 | Przedmioty | catalog.gd definiuje stabilne indeksy i statystyki. forge.gd zawiera ofertę. resources.gd zawiera zasoby i przetwarzanie. production.gd rozlicza drzewo. storage.gd obsługuje widok magazynu. |
-| Walka | motor.gd, realm.gd, threat.gd, bestiary.gd. Oddziel geometrię trafienia od widoczności zależnej od wiedzy danej postaci. |
+| Walka | motor.gd, realm.gd, threat.gd, bestiary.gd. Serwer zamraża wielokąty ostrzeżeń i używa ich do trafień. Wiedza ujawnia dodatkowe ostrzeżenia dla słabszych ruchów. |
 | Obraz i UI | view.gd, avatar.gd, atmosphere.gd, village_fx.gd i interface.gd. Przy zmianach własnoręcznie rysowanych kontrolek sprawdź także obszary kliknięć i warstwy. |
 
 ## Świat
@@ -50,11 +50,19 @@ Dla dostępności zadań uruchom `check_intro.gd`, `check_square.gd` i `check_cr
 
 Zadania sprawdzają `check_interactions.gd` oraz `tools/shared_hp.sh --quest-targets` z dwiema postaciami przy tym samym krzaku. Dla rozmowy, dziennika i dzwonu użyj kolejno `tools/reaction.sh --task-list`, `tools/reaction.sh --orders --journal-review` i `tools/reaction.sh --votive` na osobnych danych.
 
+### Wieloczęściowe ataki
+
+`Threat.pattern` składa prostokąty, wielokąty kołowe i wycinki pierścienia we współrzędnych lokalnych. Przecięcie prostokątów tworzy krzyż lub X. Po przeliczeniu na świat serwer przycina obszar do przeszkód i bezpiecznej wioski w `Threat.area`. Fazy tratowania przesuwają prostokąt, fazy tupnięcia zwiększają promień, a wierzganie zmienia stronę. Każda faza ma własną zapowiedź. Klient trianguluje wielokąty serwera i dzieli trójkąty do projekcji na nierówny grunt. Lokalna wiedza o przeciwniku nie zmienia wyniku trafienia.
+
+`realm.gd` przechowuje pozycję i kierunek rozpoczęcia oraz zbiór postaci, z którymi dany atak miał kontakt. Każdy gracz rozlicza atak najwyżej raz, także przy nakładaniu wielokątów lub kolejnych fazach. Unik zużywa kontakt i pozostaje skuteczny. Doskok i tratowanie zmieniają pozycję stworzenia po sprawdzeniu przejścia. Pozycje, fazy i wielokąty pochodzą z serwera. Jak poprzednio klient i serwer wymagają tej samej wersji.
+
+`check_patterns.gd` sprawdza kształty, przejście na polanę, neutralność, obrażenia, unik, łup i odkrycia. `tools/shared_hp.sh --patterns` porównuje podpisy wielokątów wszystkich trzech faz fali na dwóch klientach.
+
 ### Bestiariusz i łup
 
 `bestiary.gd` przechowuje kategorie w `CATEGORIES`, stabilne ID w `Attribute`, a opisy i porady w `ATTRIBUTES`. Wiersz `VARIANTS` wskazuje model i zestaw statystyk przez `kind` oraz istniejące ID atrybutów przez `attributes`. Pozycja wiersza jest trwałym ID odmiany. Dodawaj wiersze i ID na końcu. Ten sam model może mieć odmianę z osobnym znacznikiem `tag`, nazwą i ikoną. `identify` rozpoznaje ją z danych potwora. Każda odmiana wymaga rodzaju, ma najwyżej jeden atrybut każdej kategorii i może nie mieć stylu. Nową kategorię dodaj do słownika, zadeklaruj atrybuty i odwołaj się do nich w odmianach. Interfejs buduje zakładki, listy i karty z tych danych. Premię obrażeń dają tylko rodzaj i styl.
 
-Zapis v7 zachowuje tablice o rozszerzalnej długości. `species` liczy zwycięstwa osobno dla odmian, `bestiary` dla wspólnych atrybutów. Pierwszych dziewięć pozycji odmian zachowuje dawne indeksy. Przy wczytaniu krótszej tablicy serwer wyodrębnia gobliny górników do pozycji 9 według różnicy między licznikiem stylu Górnik a liczbą sztygarów. Wymaga wiarygodnych liczników. Gdy brakuje historii odmian i wynik nie jest jednoznaczny, pozostaje samo mistrzostwo. Nowa długość tablicy zapobiega powtórzeniu podziału.
+Zapis v7 zachowuje tablice o rozszerzalnej długości. `species` liczy zwycięstwa osobno dla odmian, `bestiary` dla wspólnych atrybutów. Istniejące indeksy odmian, atrybutów oraz jaj pozostają stałe. Jednorożec, Pazury i Kopyta mają dopisane ID. W starszych zapisach pokonane niedźwiedzie zaliczają już zdobytą wiedzę o Pazurach. Przy wczytaniu krótszej tablicy serwer wyodrębnia gobliny górników do pozycji 9 według różnicy między licznikiem stylu Górnik a liczbą sztygarów. Wymaga wiarygodnych liczników. Gdy brakuje historii odmian i wynik nie jest jednoznaczny, pozostaje samo mistrzostwo. Nowa długość tablicy zapobiega powtórzeniu podziału.
 
 `catalog.gd::FAMILY_PROFILES` przypisuje rodzajowi wspólną pulę profili. Każdy profil wskazuje dotychczasową cechę i bonus pasywny z zachowaniem ID. Serwer przydziela profile z puli rodzaju. Rodzaje z `COMBINED_FAMILY_EFFECTS` korzystają z całej puli, obecnie dotyczy to niedźwiedzi. Pozostałe otrzymują jeden profil według kolejności stanowiska odrodzenia. `roll_egg` losuje jeden efekt z całej puli. Zakładka rodzaju odczytuje tę samą definicję. Nie ma osobnej maski efektów w katalogu odmian.
 

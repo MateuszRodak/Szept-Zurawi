@@ -120,7 +120,7 @@ static func echo_description(k):
 	return trait_data[1]%trait_data[2] if trait_data.size()>2 else trait_data[1]
 
 # Stable enemy kind -> relic. Used by the loot table and the courier's imprint.
-const ECHOES=[79,82,83,84,80,81,85,86,87]
+const ECHOES=[79,82,83,84,80,81,85,86,87,79]
 const Book=preload("res://scripts/bestiary.gd")
 # Preserve effect IDs such as Furia (4) and Nagonka (6), and their saved egg IDs.
 # Each profile pairs a triggered trait with a passive from the same family.
@@ -129,7 +129,8 @@ const FAMILY_PROFILES={
 	Book.Attribute.GOBLIN:[1],
 	Book.Attribute.UNDEAD:[2,3,7,8],
 	Book.Attribute.BEAR:[4,6],
-	Book.Attribute.SNOWMAN:[5]
+	Book.Attribute.SNOWMAN:[5],
+	Book.Attribute.UNICORN:[9]
 }
 # Old eggs (79–87) keep their original mastery effects.
 const FIRST_IMPRINT=88
@@ -142,12 +143,13 @@ const TRAITS=[
 	["Lodowa skorupa","Powyżej 75% HP • o 20% mniej obrażeń"],
 	["Nagonka","Cel poniżej 40% HP • +20% obrażeń"],
 	["Odpłata","Po otrzymaniu ciosu • +15% do kolejnego trafienia w 3 s"],
-	["Długi grot","Trafienie z ponad 2 m • +12% obrażeń"]]
+	["Długi grot","Trafienie z ponad 2 m • +12% obrażeń"],
+	["Zryw polany","Ciężki atak • +15% obrażeń"]]
 # Flat attack, armor, attack rate (%), max HP. Shared by monsters and passive imprints.
 const INNATE=[
 	["Łowca",0,0,10,0],["Zwinność",1,0,5,0],["Żelazna warta",1,1,0,0],
 	["Siła kilofa",3,0,0,0],["Gruba skóra",0,2,0,0],["Zmarzlina",0,0,0,24],
-	["Polarny łowca",2,0,3,0],["Bastion",0,1,7,0],["Wyszkolenie",1,0,0,12]]
+	["Polarny łowca",2,0,3,0],["Bastion",0,1,7,0],["Wyszkolenie",1,0,0,12],["Leśna żywotność",0,1,0,18]]
 
 static func passive_text(profile):
 	var row=INNATE[profile]
@@ -381,7 +383,7 @@ static func file(k,ext):
 	return "res://assets/items/i%02d."%(83 if k==LONG_AXE else k)+ext
 const SKIN={0:19,4:22,6:22}
 const HEAL_COST=10.
-const DROPS=[{ECHOES[0]:.018,20:.14,21:.35,33:.09,34:.09},{ECHOES[1]:.022,35:.12,23:.2,29:.14,14:.03,77:.009},{ECHOES[2]:.03,24:.25,35:.08,36:.11,37:.08,25:.15,23:.05,76:.014},{ECHOES[3]:.065,23:1.,43:1.,76:.03},{ECHOES[4]:.026,21:.68,20:.25,75:.019},{ECHOES[5]:.028,73:.72,41:.32,25:.12,SEAL:.005,75:.012},{ECHOES[6]:.045,21:.85,20:.42,25:.15,75:.025},{ECHOES[7]:.035,24:.26,35:.17,36:.14,37:.08,76:.02},{ECHOES[8]:.035,24:.24,35:.1,36:.13,23:.11,77:.02}]
+const DROPS=[{ECHOES[0]:.018,20:.14,21:.35,33:.09,34:.09},{ECHOES[1]:.022,35:.12,23:.2,29:.14,14:.03,77:.009},{ECHOES[2]:.03,24:.25,35:.08,36:.11,37:.08,25:.15,23:.05,76:.014},{ECHOES[3]:.065,23:1.,43:1.,76:.03},{ECHOES[4]:.026,21:.68,20:.25,75:.019},{ECHOES[5]:.028,73:.72,41:.32,25:.12,SEAL:.005,75:.012},{ECHOES[6]:.045,21:.85,20:.42,25:.15,75:.025},{ECHOES[7]:.035,24:.26,35:.17,36:.14,37:.08,76:.02},{ECHOES[8]:.035,24:.24,35:.1,36:.13,23:.11,77:.02},{ECHOES[9]:.12,28:.45,21:.45}]
 static func roll(kind):
 	var items=[]
 	var odds=DROPS[kind]

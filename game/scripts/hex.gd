@@ -6,7 +6,7 @@ const R=68.
 const H=R*sqrt(3.)*.5
 # Append only: stable indices are used by gates, actor homes and local maps.
 const CELLS=[
-	{"axial":Vector2i.ZERO,"title":"Dolina Mgieł","color":Color("315947"),"assets":["Wings","SealGate","Rootstock","MailChest","Arch","AnvilBlock","ArmourersTable","RutaHearth","FruitExchange","Apothecary","items/i38","items/i46","items/i47","items/i48","items/i72","items/i73","items/i74","items/i75","items/i76","items/i77","items/i80","items/i81","items/i82","DriftFrame","Fir","Alder","Birch","Sunleaf","Lodge","Fern","Shrine","Schist","Stone"]},
+	{"axial":Vector2i.ZERO,"title":"Dolina Mgieł","color":Color("315947"),"assets":["Wings","SealGate","Rootstock","MailChest","Arch","AnvilBlock","ArmourersTable","RutaHearth","FruitExchange","Apothecary","items/i38","items/i46","items/i47","items/i48","items/i72","items/i73","items/i74","items/i75","items/i76","items/i77","items/i80","items/i81","items/i82","DriftFrame","Fir","Alder","Birch","Sunleaf","Lodge","Fern","Shrine","Schist","Stone","Unicorn"]},
 	{"axial":Vector2i(0,1),"title":"Zimowa kraina","color":Color("406686"),"assets":["RimeCrag0","RimeCrag1","RimeFir0","RimeFir1","Watchspire","RimeBear","SnowKeeper","FrostNursery","WoodBay","Windbreak","WinterStore","Lapidary","SnowSupplies"]},
 	{"axial":Vector2i(-1,0),"title":"Nawiedzona kopalnia","color":Color("524657"),"assets":["DriftFrame","SlateBeds","Crosscut","OreCart","Choir0","Choir1","GaugePier","items/i50","CinderBasket","GoblinShoring","PitchStake","ShiftHearth","LogStage","HaulGate","PierApproach","PitBellows","ScrapBin","SlagFloor","AnvilBlock","Bloomery","ChainWinch","PitRails","BlueDruse","Ledger","items/i79","items/i75","Schist","Stone"]},
 	{"axial":Vector2i(0,-1),"title":"Kraina Ruin","color":Color("786b47"),"assets":["Ledger","ArchiveArch","PilgrimSeat","CourtLamp","ReturnBell","Remnant","Pillar","Procession","AshSnag","Fern","BrokenRampart","Stone","HighPassage","Bulwark","Pikeman"]},
@@ -15,6 +15,7 @@ const CELLS=[
 # Endpoints, shared gate in XZ, setback for peaks, traversable half-width.
 const LINKS=[[0,1,Vector2(0,H),14.5,8.],[0,2,Vector2(-49,-2.*H+49.*sqrt(3.)),10.,7.2],[0,3,Vector2(0,-H),8.,3.],[3,4,Vector2(0,-3*H),8.,2.8]]
 const SPIRE=Vector2(19,128)
+const UNICORN_GROVE=Vector2(29,-30)
 const SNOW_CLEARINGS=[Vector2(-19,97),Vector2(25,106),Vector2(3,151),Vector2(-23,134)]
 const WINDING=[Vector2(-113,-65),Vector2(-132,-65),Vector2(-132,-42),Vector2(-105,-42)]
 const MEMORIAL=Vector3(-49.,4.1,-121.4)

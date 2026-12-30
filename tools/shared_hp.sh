@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 scenario=${1:---shared-hp}
-[[ "$scenario" == --book || "$scenario" == --shared-hp || "$scenario" == --quest-targets ]] || exit 2
+[[ "$scenario" == --book || "$scenario" == --shared-hp || "$scenario" == --quest-targets || "$scenario" == --patterns ]] || exit 2
 ./run_server.sh --probe --gallery "$scenario" >logs/shared-server 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
@@ -17,6 +17,8 @@ for client in a b; do
     options=("$scenario")
     if [[ "$scenario" == --book ]]; then
         if [[ "$client" == a ]]; then options+=(--pair); else options=(--watch-book); fi
+    elif [[ "$scenario" == --patterns && "$client" == b ]]; then
+        options=(--watch-patterns)
     elif [[ "$scenario" == --quest-targets ]]; then
         if [[ "$client" == a ]]; then options+=(--pair); else options+=(--observer); fi
     fi
@@ -25,6 +27,13 @@ for client in a b; do
 done
 for client in "${clients[@]}"; do wait "$client"; done
 if grep -E 'ERROR|WARNING' logs/shared-{server,a,b}; then exit 1; fi
+if [[ "$scenario" == --patterns ]]; then
+    first=$(grep '^PASS pattern polygon signature ' logs/shared-a)
+    second=$(grep '^PASS pattern polygon signature ' logs/shared-b)
+    [[ "$first" == "$second" ]]
+    printf '%s\n' "$first"
+    exit 0
+fi
 if [[ "$scenario" == --quest-targets ]]; then
     grep 'PASS local icons' logs/shared-a
     grep 'PASS observer' logs/shared-b

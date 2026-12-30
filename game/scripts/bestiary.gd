@@ -2,10 +2,10 @@ extends RefCounted
 
 # Array positions are append-only IDs in character saves. A variant references
 # a combat kind (model, stats, egg pool) and any number of shared attributes.
-const SPECIES=["Wolf","Goblin","Bones","Foreman","Bear","Snowman","RimeBear","Bulwark","Pikeman"]
-const NAMES=["Wilk mgielny","Goblin tarniny","Strażnik ruin","Sztygar Pustej Zmiany","Niedźwiedź srebrnogrzywy","Bałwan Śnieżny","Niedźwiedź śnieżny","Szkielet tarczownik","Szkielet włócznik"]
+const SPECIES=["Wolf","Goblin","Bones","Foreman","Bear","Snowman","RimeBear","Bulwark","Pikeman","Unicorn"]
+const NAMES=["Wilk mgielny","Goblin tarniny","Strażnik ruin","Sztygar Pustej Zmiany","Niedźwiedź srebrnogrzywy","Bałwan Śnieżny","Niedźwiedź śnieżny","Szkielet tarczownik","Szkielet włócznik","Mały jednorożec"]
 const CATEGORIES={"family":"Rodzaj stworzenia","style":"Styl walki"}
-enum Attribute { WOLF, GOBLIN, UNDEAD, BEAR, SNOWMAN, WARRIOR, SHIELD, SPEAR, MINER }
+enum Attribute { WOLF, GOBLIN, UNDEAD, BEAR, SNOWMAN, WARRIOR, SHIELD, SPEAR, MINER, UNICORN, CLAWS, HOOVES }
 const ATTRIBUTES={
 	Attribute.WOLF:{"category":"family","name":"Wilk","plural":"Wilki","specialty":"Silny na wilki","tip":"Gdy wilk szykuje skok, zejdź z linii ataku. Z bliska uważaj na ugryzienie."},
 	Attribute.GOBLIN:{"category":"family","name":"Goblin","plural":"Gobliny","specialty":"Silny na gobliny","tip":"Przy wypadzie uskocz w bok. Gdy goblin skraca dystans, zostaw sobie miejsce na odskok."},
@@ -15,19 +15,23 @@ const ATTRIBUTES={
 	Attribute.WARRIOR:{"category":"style","name":"Wojownik","plural":"Wojownicy","specialty":"Silny na wojowników","tip":"Obserwuj ustawienie broni. Po szerokim zamachu masz chwilę na odpowiedź."},
 	Attribute.SHIELD:{"category":"style","name":"Tarczownik","plural":"Tarczownicy","specialty":"Silny na tarczowników","tip":"Przy podniesionej tarczy wstrzymaj serię i przygotuj unik."},
 	Attribute.SPEAR:{"category":"style","name":"Włócznik","plural":"Włócznicy","specialty":"Silny na włóczników","tip":"Zachowaj wytrzymałość na unik w poprzek linii pchnięcia."},
-	Attribute.MINER:{"category":"style","name":"Górnik","plural":"Górnicy","specialty":"Silny na górników","tip":"Przy szerokim zamachu kilofem odejdź od ściany. Zostaw sobie drogę ucieczki."}
+	Attribute.MINER:{"category":"style","name":"Górnik","plural":"Górnicy","specialty":"Silny na górników","tip":"Przy szerokim zamachu kilofem odejdź od ściany. Zostaw sobie drogę ucieczki."},
+	Attribute.UNICORN:{"category":"family","name":"Jednorożec","plural":"Jednorożce","guide_style":Attribute.HOOVES,"specialty":"Silny na jednorożce","tip":"Nie szuka walki. Sprowokowany broni się zarówno przed sobą, jak i z tyłu."},
+	Attribute.CLAWS:{"category":"style","name":"Pazury","plural":"Pazury","specialty":"Silny przeciw pazurom","tip":"Szukaj przerw między śladami pazurów. Przy skoku opuść miejsce lądowania."},
+	Attribute.HOOVES:{"category":"style","name":"Kopyta","plural":"Kopyta","specialty":"Silny przeciw kopytom","tip":"Unikaj stref za zadem i bokiem. Przed falą tupnięcia możesz schronić się w jej środku."}
 }
 const VARIANTS=[
 	{"kind":0,"attributes":[Attribute.WOLF]},
 	{"kind":1,"attributes":[Attribute.GOBLIN]},
 	{"kind":2,"attributes":[Attribute.UNDEAD,Attribute.WARRIOR]},
 	{"kind":3,"attributes":[Attribute.UNDEAD,Attribute.MINER]},
-	{"kind":4,"attributes":[Attribute.BEAR]},
+	{"kind":4,"attributes":[Attribute.BEAR,Attribute.CLAWS]},
 	{"kind":5,"attributes":[Attribute.SNOWMAN]},
-	{"kind":6,"attributes":[Attribute.BEAR]},
+	{"kind":6,"attributes":[Attribute.BEAR,Attribute.CLAWS]},
 	{"kind":7,"attributes":[Attribute.UNDEAD,Attribute.SHIELD]},
 	{"kind":8,"attributes":[Attribute.UNDEAD,Attribute.SPEAR]},
-	{"kind":1,"attributes":[Attribute.GOBLIN,Attribute.MINER],"name":"Goblin górnik","tag":"miner","icon":61}
+	{"kind":1,"attributes":[Attribute.GOBLIN,Attribute.MINER],"name":"Goblin górnik","tag":"miner","icon":61},
+	{"kind":9,"attributes":[Attribute.UNICORN,Attribute.HOOVES]}
 ]
 const MINING_GOBLIN=9
 

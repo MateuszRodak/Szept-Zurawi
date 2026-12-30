@@ -169,3 +169,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 25.12.2026 • Cechy i bonusy pasywne należą do rodzaju stworzenia. Odmiany korzystają ze wspólnych pul efektów w walce i łupach. Karta rodzaju pokazuje odkrycia według dotychczasowych ID i wartości. Katalog służy do przeglądania odkrytych odmian.
 
 25.12.2026 • Wyposażony pas określa liczbę dostępnych kieszeni na jaja. Zmiana pasa przenosi jaja do torby lub jest blokowana przy braku miejsca. Obie odmiany niedźwiedzia współdzielą ataki i komplet efektów. Przeglądanie odmian odbywa się w katalogu.
+
+30.12.2026 • Mały jednorożec z leśnej polany broni się po sprowokowaniu. Niedźwiedzie otrzymały Pazury, a jednorożec Kopyta. Serwer sygnalizuje trafienia wieloczęściowe oraz kolejne fazy szarży, fali i wierzgania. Bestiariusz zachowuje poprzednie odkrycia i wyświetla oba style.

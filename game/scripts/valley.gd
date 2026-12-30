@@ -335,6 +335,13 @@ func join(id):
 		test.offer=[11,8,14]
 		realm.discover(test,[55],"bench",Realm.T.BENCH)
 		realm.discover(test,[42],"job:0",Vector3(-49,0,-18))
+	elif testing and "--patterns" in args:
+		var index=realm.mobs.find_custom(func(m): return m.kind==Realm.UNICORN_KIND)
+		var m=realm.mobs[index]
+		realm.senses[index].wander=m.home
+		realm.senses[index].wander_until=45.
+		body.position=m.home+Vector3.BACK*(1.9 if slot==0 else 4.7)
+		if slot>0: body.position.x+=2.8
 	elif testing and "--catalogue" in args:
 		var u=realm.users[id]
 		for index in Realm.Book.VARIANTS.size():
@@ -740,7 +747,7 @@ func report(event):
 		hud.notify(event[1])
 	else:
 		if hud.target<0: hud.target=event[2]
-		hud.sound("hit",[.82,1.,1.32,.68,.65,.92,.59,.78,1.08][hud.mobs[event[2]].kind if event[2]<hud.mobs.size() else 1])
+		hud.sound("hit",[.82,1.,1.32,.68,.65,.92,.59,.78,1.08,1.02][hud.mobs[event[2]].kind if event[2]<hud.mobs.size() else 1])
 		if not is_instance_valid(beasts[event[2]]): return
 		burst(beasts[event[2]].position+Vector3.UP,Color("ffd982") if event[4] else Color("fff5d5"))
 		var tag=label3(beasts[event[2]],str(event[3])+(" !" if event[4] else ""),2.5)
@@ -787,7 +794,7 @@ func creature(m,chunk):
 	var model=load("res://assets/"+Realm.FOES[m.kind]+".glb").instantiate()
 	chunk.add_child(model)
 	model.position=m.home
-	model.set_meta("tag",label3(model,"",2.8))
+	model.set_meta("tag",label3(model,"",2.24 if m.kind==Realm.UNICORN_KIND else 2.8))
 	if m.kind==5:
 		model.scale*=.86
 		var lance=load("res://assets/RimeSilver.glb").instantiate()
@@ -806,14 +813,14 @@ func creature(m,chunk):
 		weapon.position.y=.221
 		weapon.rotation.x=.37
 		weapon.scale*=.78
-	var bar=label3(model,"━━━━━━",2.51)
+	var bar=label3(model,"━━━━━━",1.98 if m.kind==Realm.UNICORN_KIND else 2.51)
 	bar.modulate=Color("f86d62")
 	bar.font_size=29
 	model.set_meta("bar",bar)
 	var player=model.find_child("AnimationPlayer",true,false)
 	model.set_meta("anim",player)
 	for anim in ["Walk","Idle","Guard"]:
-		player.get_animation(anim).loop_mode=Animation.LOOP_LINEAR
+		if player.has_animation(anim): player.get_animation(anim).loop_mode=Animation.LOOP_LINEAR
 	var area=Realm.Threat.new()
 	chunk.add_child(area)
 	model.set_meta("area",area)
@@ -926,12 +933,12 @@ func update_realm(s,mobs):
 			if m.wind>0 and n.get_meta("warning",-1)!=m.serial:
 				n.set_meta("warning",m.serial)
 				if me.position.distance_to(m.p)<8.:
-					hud.sound("ore" if m.move_id==Realm.Threat.SHATTER else ["growl","slash","ore","ore","growl","ore","growl","ore","slash"][m.kind],[1.,1.24,.71][Realm.Threat.TIER[m.move_id]])
+					hud.sound("ore" if m.move_id==Realm.Threat.SHATTER else ["growl","slash","ore","ore","growl","ore","growl","ore","slash","slash"][m.kind],[1.,1.24,.71][Realm.Threat.TIER[m.move_id]])
 			var release=clampf(1.-m.wind/move[2],0.,1.)
 			var extension=release if m.wind>0 else m.recover/move[3]
-			var travel=[.48,2.46,1.21,.38,.54,0.,.62,.76,1.34,.26,.69,0.,.54,2.65,.72,.44,.05,0.,.42,0.,1.72,.38,2.52,1.3,.28,1.3,.28][m.move_id]
+			var travel=[.48,2.46,1.21,.38,.54,0.,.62,.76,1.34,.26,.69,0.,.54,2.65,.72,.44,.05,0.,.42,0.,1.72,.38,2.52,1.3,.28,1.3,.28,0.,0.,0.,0.,0.,0.,0.,0.,0.][m.move_id]
 			n.position+=Vector3(sin(m.yaw),0,cos(m.yaw))*travel*smoothstep(0.,1.,extension)
-			if m.move_id==1: n.position.y+=.37*sin(PI*release)
+			if m.move_id in [1,Realm.Threat.CLAW_LEAP] and m.wind>0: n.position.y+=.37*sin(PI*release)
 		var tag=n.get_meta("tag")
 		var selected=i==hud.target
 		tag.visible=m.hp>0 and (selected or me.position.distance_to(m.p)<8.)
@@ -964,7 +971,10 @@ func update_realm(s,mobs):
 		elif m.move_id>=0 and m.hp>0 and (m.wind>0 or m.recover>0):
 			var move=Realm.Threat.MOVES[m.move_id]
 			action=move[0]
-			if was!=action:
+			var attack_key=Vector2i(m.serial,m.get("phase",0))
+			var changed=n.get_meta("attack_key",Vector2i(-1,-1))!=attack_key
+			if was!=action or changed:
+				n.set_meta("attack_key",attack_key)
 				n.set_meta("clip",action)
 				player.play(action,.055)
 			var frame=1.-.25*m.recover/move[3]
@@ -973,7 +983,7 @@ func update_realm(s,mobs):
 			var speed=.25/move[3]
 			if m.wind>0: speed=.5/move[1] if m.wind>move[2] else .25/move[2]
 			player.speed_scale=speed
-			if was!=action or absf(player.current_animation_position-frame*player.current_animation_length)>.045:
+			if was!=action or changed or absf(player.current_animation_position-frame*player.current_animation_length)>.045:
 				player.seek(frame*player.current_animation_length,true)
 		elif was!=action or (m.get("working",false) and not player.is_playing()):
 			player.speed_scale=1.
@@ -1845,6 +1855,36 @@ func gallery():
 		print("PASS mine view and panels")
 		get_tree().quit()
 		return
+	if testing and ("--patterns" in args or "--watch-patterns" in args):
+		var observer="--watch-patterns" in args
+		if observer: enter.rpc_id(1,str(multiplayer.get_unique_id()),"Świadek")
+		else: hud.play()
+		while visuals.size()<2: await get_tree().process_frame
+		await get_tree().create_timer(1.25).timeout
+		var index=hud.mobs.find_custom(func(m): return m.kind==Realm.UNICORN_KIND)
+		assert(index>=0 and hud.mobs[index].wind==0.)
+		view.yaw=0.
+		view.pitch=-.37
+		hud.target=index
+		if not observer:
+			view.yaw=-.38
+			await photo("unicorn_forest")
+			view.yaw=0.
+			send("skill")
+		while hud.mobs[index].wind<.59: await get_tree().process_frame
+		var signatures=[]
+		for phase in 3:
+			while hud.mobs[index].get("phase",0)<phase: await get_tree().process_frame
+			var m=hud.mobs[index]
+			assert(m.move_id==Realm.Threat.HOOF_WAVE and m.phase==phase)
+			assert(not m.zone.is_empty() and not Realm.Threat.inside(m.zone,m.p))
+			signatures.append(str(hash(var_to_bytes(m.zone))))
+			if phase==0 and not observer: await photo("unicorn_wave")
+		assert(signatures[0]!=signatures[1] and signatures[1]!=signatures[2])
+		print("PASS pattern polygon signature "," / ".join(signatures))
+		await get_tree().create_timer(.3).timeout
+		get_tree().quit()
+		return
 	if testing and "--catalogue" in args:
 		hud.play()
 		await get_tree().create_timer(1.6).timeout
@@ -1866,6 +1906,10 @@ func gallery():
 		hud.select_entry(8,"style")
 		await photo("guide_miner")
 		assert(hud.get_children().filter(func(node): return node is Button and node.text=="Górnik").size()==1)
+		hud.select_entry(Realm.Book.Attribute.CLAWS,"style")
+		await photo("unicorn_claws_book")
+		hud.select_entry(Realm.Book.Attribute.HOOVES,"style")
+		await photo("unicorn_hooves_book")
 		await pointer_press(hud.catalogue_button)
 		await photo("guide_catalogue")
 		assert(hud.book_tab==UI.CATALOGUE)
@@ -1900,7 +1944,7 @@ func gallery():
 		view.yaw=0.
 		hud.trigger("bestiary")
 		assert(hud.stats.species.count(0)==Realm.Book.VARIANTS.size() and not hud.stats.imprints)
-		assert(hud.get_children().filter(func(node): return node is Button and node.text=="???").size()==5)
+		assert(hud.get_children().filter(func(node): return node is Button and node.text=="???").size()==6)
 		await photo("bestiary")
 		hud.select_entry(-1,"style")
 		await photo("book_styles")

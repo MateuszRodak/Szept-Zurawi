@@ -38,7 +38,7 @@ func check_variants():
 			assert(key in B.ATTRIBUTES and B.ATTRIBUTES[key].category not in categories)
 			categories.append(B.ATTRIBUTES[key].category)
 		assert("family" in categories)
-	assert(B.attributes("family").size()==5 and B.attributes("style").size()==4)
+	assert(B.attributes("family").size()==6 and B.attributes("style").size()==6)
 	for kind in [6,4,4]:
 		defeat(server,1,server.mobs.find_custom(func(m): return m.kind==kind))
 		if kind==6:
@@ -164,10 +164,10 @@ func _initialize():
 			mob.zone=R.Threat.area(mob.move_id,mob.p,0.,server.routes)
 			var n=B.threshold(B.UNLOCK[t])/B.XP
 			u.bestiary[R.Threat.knowledge(k,mob.move_id)]=n-1
-			assert(server.observed_mobs(1)[j].zone.is_empty())
+			assert(server.observed_mobs(1)[j].zone.is_empty()==(t<2))
 			u.bestiary[R.Threat.knowledge(k,mob.move_id)]+=1
 			assert(not server.observed_mobs(1)[j].zone.is_empty())
-			assert(server.observed_mobs(2)[j].zone.is_empty())
+			assert(server.observed_mobs(2)[j].zone.is_empty()==(t<2))
 			assert(not mob.zone.is_empty())
 	u.bestiary=B.empty()
 	u.bestiary[0]=7
@@ -227,8 +227,8 @@ func _initialize():
 			var previous=u.imprints
 			again.collect(1,point,0)
 			assert((u.imprints^previous)==1<<(item-C.FIRST_IMPRINT))
-	assert(u.imprints==(1<<(2*C.TRAITS.size()))-1 and notices(again,1)==17)
-	print("PASS loot-only discovery, all 18 effects, full bag, failed save, replay and reload")
+	assert(u.imprints==(1<<(2*C.TRAITS.size()))-1 and notices(again,1)==2*C.TRAITS.size()-1)
+	print("PASS loot-only discovery, all effects, full bag, failed save, replay and reload")
 	check_old_goblins(server,key,path)
 	DirAccess.remove_absolute(path)
 	for kills in [0,10,100,500,1000,1800,9999]: print(kills," -> ",B.level(kills))

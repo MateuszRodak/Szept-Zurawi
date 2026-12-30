@@ -128,8 +128,8 @@ func _initialize():
 			var target={"hp":30,"maxhp":100}
 			var received=server.defend_traits(actor,20,0)
 			var hit=server.strike_traits(actor,target,true,3.)
-			assert(hit==[20,0,0,20,18,0,20,15,12][kind])
-			assert(server.strike_traits(actor,target,true,3.)==[0,4,0,20,18,0,20,0,12][kind])
+			assert(hit==[20,0,0,20,18,0,20,15,12,15][kind])
+			assert(server.strike_traits(actor,target,true,3.)==[0,4,0,20,18,0,20,0,12,15][kind])
 			actor.hp=100
 			assert(received==20 and server.defend_traits(actor,20,0)==(19 if kind==2 else 16 if kind==5 else 20))
 	u.lock=0.

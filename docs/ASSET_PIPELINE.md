@@ -4,6 +4,9 @@
 ## Leśne place w ruinach
 `.local/blender -b --factory-startup --python-exit-code 1 -P blender/scripts/forest_court.py` odtwarza tylko ArchiveArch, CourtLamp i PilgrimSeat w formatach BLEND i GLB. Korzysta z funkcji w galleries.py. Przed regeneracją sprawdź ręczne poprawki, po eksporcie wykonaj `./import.sh`. Za rozmieszczenie i kolizje odpowiada `terrain.gd::forest_court`, a oba środki placów wyznaczają `Hex.MEMORIAL` i `Hex.LETTER`.
 
+## Mały jednorożec
+`.local/blender -b --factory-startup --python-exit-code 1 -P blender/scripts/unicorn.py` odtwarza źródło BLEND, model GLB, podgląd i portret Unicorn. Siatka ma segmenty ważone do stawów, a kontakt kopyt jest kluczowany przy 75% animacji ataku. Ruchy oparte na kopytach mają osobne klipy kopnięcia, tratowania, tupnięcia oraz obu stron wierzgania. Po eksporcie uruchom `./import.sh`.
+
 ## Dolina Mgieł
 ./chapter_assets.sh generuje 10 dodatkowych kompletów w Blenderze, korzystając z funkcji forge.py i rig.py. Po nim wykonaj ./import.sh. Dla samych potworów użyj .local/blender -b --factory-startup --python-exit-code 1 -P blender/scripts/chapter.py -- --foes. Zachowaj nazwy animacji Idle, Strike, Walk i węzeł AnimationPlayer. Wszystkie potwory mają sztywną wagę 1 na segment. Model miecza Dawn zawiera klatki ruchu, runtime steruje ruchem ręki kuriera niezależnie. python3 tools/sound.py regeneruje WAV 22,05 kHz. Logo w game/assets/crest.svg, portrety i ikony rysuje interface.gd.
 

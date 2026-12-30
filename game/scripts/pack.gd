@@ -157,6 +157,8 @@ func add(id,key,title):
 			if miners>0 and miners<=u.species[1]:
 				u.species[Book.MINING_GOBLIN]=miners
 				u.species[1]-=miners
+		if saved.get("bestiary",[]).size()<=Book.Attribute.MINER+1:
+			u.bestiary[Book.Attribute.CLAWS]=maxi(u.bestiary[Book.Attribute.BEAR],u.species[4]+u.species[6])
 		if not saved.has("style_lore"):
 			# Only the three historically rank-gated abilities are grandfathered.
 			for legacy in [[5,3,"guard"],[6,11,"riposte"],[7,6,"trip"]]:

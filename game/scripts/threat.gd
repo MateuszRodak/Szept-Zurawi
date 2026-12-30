@@ -28,9 +28,19 @@ const MOVES=[
 	["Strike",1.07,.2,.61,6.45,1.44],
 	["Riposte",1.33,.26,.81,4.85,180.],
 	["Thrust",1.12,.24,.63,8.65,1.4],
-	["Strike",1.24,.22,.85,5.6,2.7]]
+	["Strike",1.24,.22,.85,5.6,2.7],
+	["Strike",.65,.23,.55,4.2,0.],
+	["Crush",.82,.22,.73,3.8,0.],
+	["Strike",.55,.22,.45,3.,0.],
+	["Rush",.85,.30,1.05,6.6,0.],
+	["Kick",.53,.24,.68,2.4,0.],
+	["Trample",.67,.28,.88,6.9,0.],
+	["Stomp",.78,.26,1.08,5.5,0.],
+	["BuckLeft",.50,.24,.77,2.9,0.],
+	["BuckRight",.29,.24,.77,2.9,0.]]
+
 # Keep melee engagement distance independent from the footprint.
-const ENGAGE=[2.24,3.55,3.32,2.17,2.92,2.55,2.65,2.83,3.75,2.4,3.65,2.65,2.65,4.1,3.05,2.9,6.6,3.35,2.52,3.6,5.6,3.45,7.,3.8,2.7,5.9,4.7]
+const ENGAGE=[2.24,3.55,3.32,2.17,2.92,2.55,2.65,2.83,3.75,2.4,3.65,2.65,2.65,4.1,3.05,2.9,6.6,3.35,2.52,3.6,5.6,3.45,7.,3.8,2.7,5.9,4.7,3.5,3.1,2.65,5.3,2.45,5.7,4.5,2.6,2.6]
 const SNOW_MOVES=[15,16,17]
 const BEAR_MOVES=[12,13,14]
 const MINE_MOVES=[9,10,11]
@@ -48,10 +58,36 @@ static func deep(p):
 	return Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),workings())
 
 const Book=preload("res://scripts/bestiary.gd")
-const BY_FAMILY=[[0,1,6],[3,2,7],[4,8,5],BEAR_MOVES,SNOW_MOVES]
-const LABELS=["Ugryzienie","Skok","Wypad","Cięcie","Zamach","Obrót","Rozszarpanie","Rozłupanie","Pchnięcie","Szpon","Przebicie","Tąpnięcie","Zamach łapą","Szarża","Przygniecenie","Lodowa gałąź","Sopel","Pęknięcie szadzi","Rąbanie","Kontra","Sztych","Łuk włóczni","Przeszycie","Wypad zza tarczy","Obrót tarczą","Przebicie","Odprysk"]
-const TIER=[0,1,1,0,0,2,2,2,1,0,1,2,0,1,2,0,1,2,0,2,0,1,2,1,2,1,1]
+const BY_FAMILY={
+	Book.Attribute.WOLF:[0,1,6],
+	Book.Attribute.GOBLIN:[3,2,7],
+	Book.Attribute.UNDEAD:[4,8,5],
+	Book.Attribute.BEAR:BEAR_MOVES,
+	Book.Attribute.SNOWMAN:SNOW_MOVES}
+const LABELS=["Ugryzienie","Skok","Wypad","Cięcie","Zamach","Obrót","Rozszarpanie","Rozłupanie","Pchnięcie","Szpon","Przebicie","Tąpnięcie","Zamach łapą","Szarża","Przygniecenie","Lodowa gałąź","Sopel","Pęknięcie szadzi","Rąbanie","Kontra","Sztych","Łuk włóczni","Przeszycie","Wypad zza tarczy","Obrót tarczą","Przebicie","Odprysk","Rozszarpanie pazurami","Krzyżowe cięcie","Zamach półksiężycem","Skok drapieżnika","Kopnięcie","Tratowanie","Tupnięcie","Wierzganie","Wierzganie"]
+const TIER=[0,1,1,0,0,2,2,2,1,0,1,2,0,1,2,0,1,2,0,2,0,1,2,1,2,1,1,1,2,0,2,0,2,2,1,1]
 const LINE=[1,2,8,10,13,16,20,22,23,25]
+const CLAW_RAKE=27
+const CLAW_CROSS=28
+const CLAW_SWEEP=29
+const CLAW_LEAP=30
+const HOOF_KICK=31
+const HOOF_CHARGE=32
+const HOOF_WAVE=33
+const HOOF_BUCK=34
+const HOOF_BUCK_RIGHT=35
+const STYLE_PATTERNS={
+	Book.Attribute.CLAWS:[CLAW_RAKE,CLAW_CROSS,CLAW_SWEEP,CLAW_LEAP],
+	Book.Attribute.HOOVES:[HOOF_KICK,HOOF_CHARGE,HOOF_WAVE,HOOF_BUCK]}
+const DAMAGE_SCALE={CLAW_RAKE:1.04,CLAW_CROSS:1.25,CLAW_SWEEP:.94,CLAW_LEAP:1.38,
+	HOOF_KICK:.95,HOOF_CHARGE:1.32,HOOF_WAVE:1.16,HOOF_BUCK:1.08,HOOF_BUCK_RIGHT:1.08}
+const COOLDOWN={CLAW_RAKE:2.45,CLAW_CROSS:3.05,CLAW_SWEEP:1.90,CLAW_LEAP:3.75,
+	HOOF_KICK:2.05,HOOF_CHARGE:3.10,HOOF_WAVE:3.45,HOOF_BUCK:2.6}
+const PHASES={HOOF_CHARGE:3,HOOF_WAVE:3,HOOF_BUCK:2}
+const PHASE_DELAY=.43
+const LEAP_DISTANCE=3.35
+const CHARGE_STEP=2.05
+
 const STYLE_MOVES={Book.Attribute.SHIELD:[18,23,24],Book.Attribute.SPEAR:[20,25,22]}
 const SPECIALS={
 	Book.Attribute.WARRIOR:[["Garda",-1,3,"Chroni przód przez 1,15 s. Ciężki cios przełamuje gardę.","guard"]],
@@ -78,17 +114,30 @@ static func special(kind,move):
 		if entry[1]==move: return entry
 	return []
 static func known(u,kind,move):
+	if DAMAGE_SCALE.has(move): return true
 	var entry=special(kind,move)
 	if entry: return learned(u,entry)
 	return Book.level(u.bestiary[Book.family(kind)])>=Book.UNLOCK[TIER[move]]
 
+static func telegraphed(u,kind,move):
+	return TIER[move]==2 or not special(kind,move).is_empty() or known(u,kind,move)
+
 static func knowledge(kind,move):
+	if DAMAGE_SCALE.has(move): return Book.style(kind)
 	if special(kind,move): return Book.style(kind,move==SHATTER)
 	return Book.family(kind)
 
-static func choose(kind,distance,previous,serial=0,miner=false):
+static func choose(kind,distance,previous,serial=0,miner=false,rear=false):
 	var style=Book.style(kind,miner)
 	var family=Book.family(kind)
+	if style==Book.Attribute.HOOVES:
+		if rear and distance<2.35: return HOOF_KICK
+		if distance>2.65: return HOOF_CHARGE
+		return HOOF_WAVE if serial%2==0 else HOOF_BUCK
+	if style==Book.Attribute.CLAWS:
+		if distance>3.4:
+			return BEAR_MOVES[1] if distance<4. and previous==CLAW_LEAP else CLAW_LEAP
+		return [CLAW_SWEEP,CLAW_RAKE,CLAW_CROSS,BEAR_MOVES[0],BEAR_MOVES[2]][serial%5]
 	if style==Book.Attribute.MINER and serial%4==1: return SHATTER
 	if style==Book.Attribute.SHIELD:
 		var moves=STYLE_MOVES[style]
@@ -136,6 +185,49 @@ static func outline(id,origin,yaw):
 	for j in points.size(): points[j]=origin+points[j].rotated(-yaw)
 	return points
 
+# Shape coordinates are local X/Z with positive Z pointing along the attack.
+static func rectangle(center,width,length,angle=0.):
+	var corners=PackedVector2Array()
+	for sign_pair in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1)]:
+		var corner=sign_pair*Vector2(width,length)*.5
+		corners.append(center+corner.rotated(angle))
+	return corners
+
+static func cross(center,width,length,angle=0.):
+	return [rectangle(center,width,length,angle),rectangle(center,width,length,angle+PI*.5)]
+
+static func disc(center,radius):
+	var points=PackedVector2Array()
+	for i in 16: points.append(center+Vector2.from_angle(i*TAU/16.)*radius)
+	return points
+
+static func band(center,inner,outer,start,extent,steps):
+	var points=PackedVector2Array()
+	for i in steps+1: points.append(center+Vector2.from_angle(start+extent*i/steps)*outer)
+	for i in range(steps,-1,-1): points.append(center+Vector2.from_angle(start+extent*i/steps)*inner)
+	return points
+
+static func pattern(id,phase=0):
+	match id:
+		CLAW_RAKE:
+			var slashes=[]
+			for x in [-.91,0.,.91]: slashes.append(rectangle(Vector2(x,2.),.38,3.6))
+			return slashes
+		CLAW_CROSS: return cross(Vector2(0,1.85),.58,3.85,PI*.25)
+		CLAW_SWEEP: return [band(Vector2.ZERO,1.27,2.93,.16,PI-.32,12)]
+		CLAW_LEAP: return [disc(Vector2(0,LEAP_DISTANCE),1.65)]
+		HOOF_KICK: return [disc(Vector2(-.52,-1.48),.46),disc(Vector2(.52,-1.48),.46)]
+		HOOF_CHARGE: return [rectangle(Vector2(0,CHARGE_STEP*(phase+.5)),1.54,CHARGE_STEP+.18)]
+		HOOF_WAVE:
+			var parts=[]
+			var inner=1.05+phase*1.17
+			for i in 4: parts.append(band(Vector2.ZERO,inner,inner+1.17,i*PI*.5,PI*.5,5))
+			return parts
+		HOOF_BUCK,HOOF_BUCK_RIGHT:
+			var side=-1. if id==HOOF_BUCK else 1.
+			return [disc(Vector2(side*1.36,-.52),.76),disc(Vector2(side*.54,.90),.74)]
+	return [outline(id,Vector2.ZERO,0.)]
+
 static func subtract(parts,mask):
 	var result=[]
 	for part in parts:
@@ -144,11 +236,20 @@ static func subtract(parts,mask):
 
 # Freeze visibility as well as aim. The server sends these exact polygons to clients.
 const WEST=Rect2(-141,-74,36,24)
-static func area(id,p,yaw,routes,west=false):
+static func area(id,p,yaw,routes,west=false,phase=0):
 	var center=Vector2(p.x,p.z)
-	var parts=[outline(id,center,yaw)]
+	var parts=[]
+	if DAMAGE_SCALE.has(id):
+		for local in pattern(id,phase):
+			var part=PackedVector2Array()
+			for q in local: part.append(center+q.rotated(-yaw))
+			parts.append(part)
+	else: parts.append(outline(id,center,yaw))
 	if west:
-		parts=Geometry2D.intersect_polygons(parts[0],PackedVector2Array([WEST.position,Vector2(WEST.end.x,WEST.position.y),WEST.end,Vector2(WEST.position.x,WEST.end.y)]))
+		var clipped=[]
+		var boundary=PackedVector2Array([WEST.position,Vector2(WEST.end.x,WEST.position.y),WEST.end,Vector2(WEST.position.x,WEST.end.y)])
+		for part in parts: clipped.append_array(Geometry2D.intersect_polygons(part,boundary))
+		parts=clipped
 	elif id in MINE_MOVES or (id==SHATTER and deep(p)):
 		parts=Geometry2D.intersect_polygons(parts[0],workings())
 	var size=MOVES[id][4]+1.
@@ -161,7 +262,7 @@ static func area(id,p,yaw,routes,west=false):
 		var hull=Geometry2D.convex_hull(shadow)
 		hull.resize(hull.size()-1)
 		parts=subtract(parts,hull)
-	if absf(p.x)<18 and absf(p.z)<20: parts=subtract(parts,routes.village)
+	if absf(p.x)<12+size and absf(p.z)<14+size: parts=subtract(parts,routes.village)
 	return parts
 
 static func inside(parts,p):
@@ -223,8 +324,9 @@ func show_attack(m,terrain):
 	visible=m.hp>0 and m.wind>0 and not m.zone.is_empty()
 	if not visible: return
 	tint.albedo_color=Color(1.,1.,1.,.68+.32*(1.-m.wind/duration(m.move_id)))
-	if stamp==m.serial: return
-	stamp=m.serial
+	var phase_stamp=m.serial*4+int(m.get("phase",0))
+	if stamp==phase_stamp: return
+	stamp=phase_stamp
 	var st=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for poly in m.zone:

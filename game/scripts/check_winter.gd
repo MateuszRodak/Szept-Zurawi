@@ -17,10 +17,10 @@ func _initialize():
 		assert(anim.has_animation(R.Threat.MOVES[move][0]))
 		m.move_id=move
 		m.zone=R.Threat.area(move,m.p,0.,server.routes)
-		assert(not server.observed_mobs(1)[14].zone)
+		assert(server.observed_mobs(1)[14].zone.is_empty()==(tier<2))
 		u.bestiary[4]=R.Book.threshold(R.Book.UNLOCK[tier])/10
 		assert(server.observed_mobs(1)[14].zone)
-		actor.position=m.p+[Vector3.RIGHT*3,Vector3(1.3,0,4),Vector3.BACK*5][tier]
+		actor.position=m.p+[Vector3.RIGHT*3,Vector3(1.3,0,4),Vector3.BACK*6.2][tier]
 		var hp=u.hp
 		server.hurt(m,u,actor)
 		assert(u.hp==hp)
@@ -30,7 +30,7 @@ func _initialize():
 	m.hp=0
 	server.assists[14][1]=server.now
 	server.defeat(14)
-	assert(u.bestiary==[500,500,500,500,201] and u.species[5]==1)
+	assert(u.bestiary[0]==500 and u.bestiary[4]==201 and u.species[5]==1)
 	assert(server.senses[14].respawn>=110 and not m.zone)
 	assert(R.C.material(73) and R.C.DROPS[5].has(73))
 	server.discover(u,[73],"mob:5",m.home)

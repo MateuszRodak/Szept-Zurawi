@@ -3065,9 +3065,13 @@ func draw_bestiary():
 	if book_tab=="family":
 		if family_page>0:
 			draw_family_effects(book_index,family_page==2)
-		else:
+		elif R.Threat.BY_FAMILY.has(book_index):
 			draw_attacks(book_index)
+		elif data.has("guide_style"):
+			txt("Wiedza o atakach • "+B.ATTRIBUTES[data.guide_style].name,530,470,16,GOLD,482)
 	elif book_tab=="style":
+		if R.Threat.STYLE_PATTERNS.has(book_index):
+			draw_style_patterns(book_index)
 		for j in R.Threat.SPECIALS.get(book_index,[]).size():
 			var entry=R.Threat.SPECIALS[book_index][j]
 			var y=439+j*100
@@ -3114,6 +3118,28 @@ func draw_family_effects(family,passive):
 		else:
 			txt("???",541,y+20,14,DIM)
 			txt(EGG_HINT,615,y+20,13,DIM)
+
+func draw_style_patterns(style):
+	var moves=R.Threat.STYLE_PATTERNS[style]
+	for j in moves.size():
+		var move=moves[j]
+		var y=427+j*33
+		panel(530,y,482,31,Color("153b3a"))
+		var shapes=R.Threat.pattern(move)
+		var bounds=Rect2(shapes[0][0],Vector2.ZERO)
+		for shape in shapes:
+			for point in shape: bounds=bounds.expand(point)
+		var scale_px=minf(42./bounds.size.x,21./bounds.size.y)
+		for shape in shapes:
+			for index in shape.size():
+				var point=shape[index]-bounds.get_center()
+				shape[index]=Vector2(572,y+16)+Vector2(point.x,-point.y)*scale_px
+			draw_colored_polygon(shape,Color("dd9468"))
+		txt(R.Threat.LABELS[move],614,y+21,15,GOLD)
+		var phases=R.Threat.PHASES.get(move,1)
+		var timing="%.2f s"%R.Threat.duration(move)
+		if phases>1: timing+="   •   %d fazy"%phases
+		txt(timing,861,y+21,13,DIM)
 
 func draw_attacks(family):
 	for tier in 3:

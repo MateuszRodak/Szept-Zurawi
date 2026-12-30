@@ -163,6 +163,8 @@ func build(render: bool,id=0):
 		if p.z< -33 and abs(p.x)<10 and i<420: continue
 		if Vector2(p.x-19,p.z-3).length()<6.1 or abs(p.x)<2.9 or (abs(p.x)<12 and abs(p.z)<13):
 			continue
+		# Leave room between the boughs for the unicorn's clearing and its attack warnings.
+		if i<420 and Vector2(p.x,p.z).distance_squared_to(Hex.UNICORN_GROVE)<7.4*7.4: continue
 		var kind := "Fir" if i<335 else ("Stone" if i<420 else "Sunleaf")
 		p.y=elevation(p.x,p.z)
 		var species=["Birch","Alder","Fir","Fir","Fir"][i%5] if kind=="Fir" else ("Fern" if kind=="Sunleaf" and i%3==0 else kind)

@@ -1,4 +1,6 @@
-# Stan przekazania • 25.12.2026
+# Stan przekazania • 30.12.2026
+
+Jednorożec, Pazury i Kopyta • Mały jednorożec poziomu 14 wędruje po polanie i walczy po sprowokowaniu. Niedźwiedzie mają cztery nowe ataki Pazurów. Serwer pokazuje te same wielokąty, które rozlicza. PASS 20 testów Godota, shared_hp --patterns z identycznymi trzema fazami u obu klientów, catalogue i import modelu. Obejrzano jednorożca, pierścień na zboczu oraz karty stylów. Następnie oceń czasy ataków i częstotliwość jaj w zwykłej grze.
 
 Pas i bestiariusz • Pas wędrowca udostępnia dwie kieszenie. Serwer odsyła jaja z niedostępnych kieszeni do torby albo odrzuca zmianę wyposażenia. Starszy zapis z pełną torbą zachowuje jaja nieaktywne do odzyskania. Oba niedźwiedzie dzielą ataki i efekty, a karty atrybutów nie pokazują przełącznika odmian. PASS 17 testów Godota, echo-belt, catalogue i shared_hp --book na dwóch klientach. Obejrzano kieszenie przed założeniem pasa i po nim, kartę rodzaju oraz katalog.
 
