@@ -7,6 +7,7 @@ func _initialize():
 	var path=server.users[1].path
 	var old=JSON.parse_string(FileAccess.get_file_as_string(path))
 	old.erase("style_lore")
+	old.erase("egg_lore")
 	old.bestiary=[0,0,500,0,0,8,200,49]
 	old.orb_open=1
 	old.orb=75
@@ -25,9 +26,10 @@ func _initialize():
 	server.assists[mob][1]=server.now
 	server.defeat(mob)
 	assert(u.style_lore.trip==174)
-	for i in 3: server.demonstrate(server.senses[mob],21)
-	server.assists[mob][1]=server.now
-	server.defeat(mob)
+	assert(not R.Threat.known(u,21))
+	var point=server.mobs[mob].p
+	server.spawn_loot(1,point,[[R.Threat.STYLE_EGGS[21],1]],R.Book.identify(server.mobs[mob]))
+	server.collect(1,point,0)
 	assert(server.add(1,key,"Próba") and R.Threat.known(server.users[1],21))
 	DirAccess.remove_absolute(path)
 	server.persistent=false

@@ -72,7 +72,7 @@ func add(id,key,title):
 			if field in ["trust","skills","kit"] and (not saved[field] is Array or saved[field].size()!=5): return false
 			if field=="imprints":
 				var mask=saved.imprints
-				if typeof(mask) not in [TYPE_INT,TYPE_FLOAT] or mask<0 or mask>=(1<<(2*C.TRAITS.size())) or mask!=int(mask): return false
+				if typeof(mask) not in [TYPE_INT,TYPE_FLOAT] or mask<0 or (int(mask) & ~C.imprint_mask)!=0 or mask!=int(mask): return false
 			if field=="eggs" and (not saved.eggs is Array or saved.eggs.size()!=C.MAX_EGG_SLOTS): return false
 			if field=="style_lore":
 				if not saved.style_lore is Dictionary: return false
@@ -159,10 +159,11 @@ func add(id,key,title):
 				u.species[1]-=miners
 		if saved.get("bestiary",[]).size()<=Book.Attribute.MINER+1:
 			u.bestiary[Book.Attribute.CLAWS]=maxi(u.bestiary[Book.Attribute.BEAR],u.species[4]+u.species[6])
-		if not saved.has("style_lore"):
+		if not saved.has("egg_lore") and not saved.has("style_lore"):
 			# Only the three historically rank-gated abilities are grandfathered.
 			for legacy in [[5,3,"guard"],[6,11,"riposte"],[7,6,"trip"]]:
 				if Book.level(u.bestiary[legacy[0]])>=legacy[1]: u.style_lore[legacy[2]]=-1
+		if not saved.has("egg_lore"): C.migrate_style_lore(u)
 		migrate=not saved.has("mastered")
 		var equipment=u.bag+u.gear
 		for i in equipment.size():
@@ -299,7 +300,7 @@ func issue_offer(u):
 func save_user(id,draft=null):
 	if not persistent: return true
 	var u=users[id] if draft==null else draft
-	var data={"version":7,"hex_map":1}
+	var data={"version":7,"hex_map":1,"egg_lore":1}
 	for field in SAVE_FIELDS: data[field]=u[field]
 	var file=FileAccess.open(u.path+".tmp",FileAccess.WRITE)
 	if not file:
@@ -478,14 +479,16 @@ func collect(id,p,token):
 			continue
 		draft.loot.erase(d)
 		if C.sealed(draft.imprints,item) and C.imprint_matches_variant(item,d[6]):
-			draft.imprints|=1<<(item-C.FIRST_IMPRINT)
-			effects.append(C.imprint_name(item))
+			draft.imprints|=Book.egg_bit(item)
+			var effect=C.imprint_type(item)
+			var label="Nowa cecha" if effect=="Cecha" else "Nowy "+effect.to_lower()
+			effects.append(label+" • "+C.imprint_name(item))
 		messages.append("+ "+C.visible_title(draft.imprints,item)+C.quantity(d[2]))
 	if messages:
 		if not save_user(id,draft): return
 		u.merge(draft,true)
 		for message in messages: note(id,message)
-		for label in effects: events.append([id,"bestiary","Nowa cecha • "+label])
+		for label in effects: events.append([id,"bestiary",label])
 	elif not full: note(id,"Łup wygasł lub jest za daleko")
 	if full: note(id,"Brak miejsca • reszta pozostaje na ziemi")
 

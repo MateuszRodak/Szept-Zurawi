@@ -90,13 +90,19 @@ Przez 2 sekundy przygotowania Zapału bojowego stój w miejscu. Ruch, skok, unik
 
 ### Odkrywanie bestiariusza
 
-Otwórz bestiariusz klawiszem **B**. Nowa postać zaczyna z 0/6 rodzajów, 0/6 stylów, pustym katalogiem 0/11 i 0/20 odkrytych efektów jaj. Licznik „Odkryto” dotyczy bieżącej zakładki. Pierwsze zwycięstwo zaliczone przez serwer odsłania odmianę i przypisane jej atrybuty. Osoba tylko obserwująca walkę niczego nie odkrywa.
+Otwórz bestiariusz klawiszem **B**. Nowa postać zaczyna z 0/6 rodzajów, 0/6 stylów, pustym katalogiem 0/11 i 0/38 odkrytych efektów jaj. Licznik „Odkryto” dotyczy bieżącej zakładki. Pierwsze zwycięstwo zaliczone przez serwer odsłania odmianę i przypisane jej atrybuty. Osoba tylko obserwująca walkę niczego nie odkrywa.
 
-- **Rodzaj stworzenia** pokazuje portret gatunku, opis, wspólne mistrzostwo, premię do obrażeń i taktykę. We wpisie rodzaju wybierz „Ataki”, „Cechy” lub „Bonusy pasywne”. Ataki w tym widoku należą do rodzaju. Oba niedźwiedzie rozwijają jeden wpis „Niedźwiedź”. Mają ten sam zestaw ataków, cech i bonusów. Ilustracje i nazwy poszczególnych odmian pokazuje katalog.
-- **Styl walki** pokazuje ikonę specjalizacji, opis i jej własne zdolności. Jeśli styl dodaje efekty jaj, ma również zakładki cech i bonusów. Sztygar Pustej Zmiany i goblin górnik rozwijają styl „Górnik”. Pokonanie jednego nie ujawnia drugiego.
+- **Rodzaj stworzenia** ma nazwę, ilustrację, opis i trzy podstrony. „Ataki” zawierają dokładnie trzy ruchy. „Cechy” i „Bonusy pasywne” zawierają po jednym efekcie. Odmiany tego samego rodzaju współdzielą kartę, mistrzostwo i odkrycia.
+- **Styl walki** ma jedną przewijaną listę umiejętności i efektów, bez podziału na siłę ataku, cechy lub bonusy. Poznane wpisy pojawiają się na początku listy. Zwycięstwo odsłania kartę stylu. Każdy wpis, w tym Garda Wojownika, wymaga podniesienia z łupu jaja z odpowiednim efektem. Mistrzostwo stylu nadal daje premię do obrażeń.
 - **Katalog przeciwników** pod ikoną książki zawiera wyłącznie odkryte odmiany. Karta pokazuje portret, nazwę, poziom, bazowe HP, liczbę pokonanych przeciwników tej odmiany i kombinację jej atrybutów. Goblin tarniny i goblin górnik mają osobne liczniki.
 
-Zwykłe ataki odkrywasz na poziomach 3, 6 i 11 mistrzostwa danego rodzaju lub stylu. Ataki złożone zwierząt poznajesz z chwilą odkrycia właściwego wpisu. Garda, kontratak, podcięcie i odprysk mają po 1% szansy na odkrycie za pokonanie wroga, który wykorzystał daną zdolność. Najpóźniej przy 175. takim zwycięstwie poznasz ją na stałe.
+Ataki rodzaju odkrywasz wyłącznie na podstawie parametru „Silny na” ten rodzaj. Poziom postaci nie ma wpływu na odkrycia. Obowiązują te same progi również dla ataków wielofazowych.
+
+| Atak rodzaju | Poziom „Silny na” | Niedźwiedź | Jednorożec |
+|---|---|---|---|
+| Podstawowy | 3 | Zamach łapą | Wierzganie |
+| Średni | 6 | Szarża | Szarża jednorożca |
+| Mocny | 11 | Przygniecenie | Fala polany |
 
 ### Ekwipunek i jaja echa
 
@@ -104,7 +110,7 @@ W ekwipunku (I) wybierz ikonę kategorii. Pierwsza pokazuje całą torbę. Przew
 
 Pas wędrowca daje dwie kieszenie na różne jaja echa. Zamek oznacza kieszeń niedostępną przy obecnym wyposażeniu. Dwuklik zakłada lub zdejmuje jajo. Można je wymienić przez przeciągnięcie do dostępnej kieszeni. Zdjęcie lub wymiana pasa na model o mniejszej pojemności przenosi jaja z niedostępnych kieszeni do torby. Przy braku miejsca gra blokuje zmianę pasa. W starszym zapisie z przepełnioną torbą jajo w zablokowanej kieszeni można przenieść po zwolnieniu miejsca. Do tego czasu jego efekt jest nieaktywny.
 
-**Zdobądź jajo z tą cechą jako łup z przeciwnika**. Serwer odsłania dany efekt na karcie rodzaju lub stylu po podniesieniu jaja do torby, zarówno pojedynczo, jak i przez zebranie wszystkich łupów. Wystarczy ten jeden krok. Jeśli zabraknie miejsca, jajo czeka na ziemi do wygaśnięcia łupu. Pokonanie wroga bez podniesienia jaja, odbiór jaja od Miry i założenie jaja na pas nie ujawniają cechy. Raz odkryta cecha pozostaje w bestiariuszu po sprzedaży jaja i ponownym zalogowaniu. Wcześniejsze odkrycia pozostają ważne.
+**Zdobądź jajo z tą cechą jako łup z przeciwnika**. Jajo echa odkrywa jeden efekt i można je nosić na pasie. Jajo wiedzy odkrywa jedną umiejętność stylu i działa już po podniesieniu. Można je sprzedać. Serwer przyznaje odkrycie tylko postaci, która zebrała łup do torby, pojedynczo lub razem z innymi przedmiotami. Gdy brakuje miejsca, jajo czeka na ziemi do wygaśnięcia łupu. Samo zwycięstwo, nagroda od Miry i założenie jaja na pas nie wystarczą. Ponowne zdobycie tego samego efektu nie powiela wpisu. Wiedza pozostaje po utracie jaja i ponownym logowaniu. Wcześniejsze odkrycia zachowują ważność.
 
 Jaja różnych gatunków uruchamiają efekty sytuacyjne. Pełny katalog i bieżące wartości sprawdzaj w catalog.gd. Księga Miry w leśnym archiwum stoi 16 m na wschód od Dzwonu Powrotu. Po pokonaniu nieumarłego wróć do księgi po jajo. Załóż je i ponownie przeczytaj list, by odebrać 18 zł.
 
@@ -129,7 +135,7 @@ Mały jednorożec ma poziom 14. Jedno stanowisko znajduje się na polanie w pó�
 | Pazury | Rozszarpanie pazurami | Trzy równoległe ślady z bezpiecznymi przerwami |
 | Pazury | Krzyżowe cięcie | Dwie przekątne tworzą X |
 | Pazury | Zamach półksiężycem | Zakrzywiony pas przed niedźwiedziem |
-| Niedźwiedź | Skok niedźwiedzia | Krąg miejsca lądowania |
+| Pazury | Skok drapieżnika | Krąg miejsca lądowania |
 | Kopyta | Kopnięcie | Dwa obszary za zadem |
 | Jednorożec | Szarża jednorożca | Trzy kolejne fragmenty prostokątnego toru |
 | Jednorożec | Fala polany | Trzy pasy fali od środka na zewnątrz |
@@ -143,20 +149,29 @@ Serwer dodaje do maksymalnego HP potwora 10% bazowego HP za każdy poziom przewa
 
 Przed walką zdrowy potwór skaluje się do najbliższego żywego gracza w promieniu 19 m. Pierwsze obranie celu przez potwora lub pierwsze trafienie gracza ustala jedną pulę HP na serwerze. Zmiana celu, awans i dołączenie innych graczy nie zmieniają jej do pełnej regeneracji poza walką lub odrodzenia. Kolor poziomu zależy od obserwatora. Przy przewadze 1–2 poziomów jest żółty, 3–4 pomarańczowy, od 5 czerwony. Równy lub niższy poziom zachowuje zwykły kolor.
 
-Przeciwnik korzysta równocześnie ze wszystkich właściwości rodzaju i stylu. Oba niedźwiedzie mają dwie cechy i dwa stałe bonusy. Sztygar i goblin górnik współdzielą właściwości Górnika, każdy zachowuje też własności swojego gatunku. Jajo zawiera jeden wylosowany efekt spośród właściwości przeciwnika, również w zadaniu Miry. Wartości i ID 88–107 pozostają stałe. Starsze jaja 79–87 zachowują własne efekty i skalowanie przy mistrzostwie 6.
+Przeciwnik korzysta równocześnie z właściwości rodzaju i stylu. Obie odmiany niedźwiedzia łączą Furię i Grubą skórę z efektami Pazurów. Sztygar i goblin górnik współdzielą styl Górnik. Starsze jaja 79–87 zachowują własne efekty i skalowanie przy mistrzostwie 6.
 
-| Źródło | Cecha | Stały bonus |
+| Rodzaj | Cecha | Stały bonus |
 |---|---|---|
 | Wilk | Zasadzka • +20% obrażeń na otwarcie i po 5 s bez trafienia | Łowca • +10% szybkości ataku |
 | Goblin | Rozpęd • +4% obrażeń po trafieniu na 4 s, do 4 kumulacji | Zwinność • +1 obrażeń, +5% szybkości ataku |
 | Nieumarły | Kamienna skóra • +1 pancerza po otrzymaniu ciosu na 5 s, do 3 kumulacji | Żelazna warta • +1 obrażeń i pancerza |
 | Niedźwiedź | Furia • +18% obrażeń poniżej połowy własnego HP | Gruba skóra • +2 pancerza |
-| Niedźwiedź | Nagonka • +20% obrażeń przeciw celowi poniżej 40% HP | Polarny łowca • +2 obrażeń, +3% szybkości ataku |
 | Bałwan | Lodowa skorupa • −20% otrzymywanych obrażeń powyżej 75% HP | Zmarzlina • +24 maks. HP |
 | Jednorożec | Zryw polany • ciężki atak zadaje o 15% więcej obrażeń | Leśna żywotność • +1 pancerza i +18 maks. HP |
-| Górnik | Rozłupanie • +20% obrażeń mocnego ataku | Siła kilofa • +3 obrażeń |
-| Tarczownik | Odpłata • +15% obrażeń kolejnego trafienia w ciągu 3 s od otrzymania ciosu | Bastion • +1 pancerza, +7% szybkości ataku |
-| Włócznik | Długi grot • +12% obrażeń z ponad 2 m | Wyszkolenie • +1 obrażeń, +12 maks. HP |
+
+Dodatkowe efekty jaj echa znajdują się na wspólnej liście obok umiejętności danego stylu.
+
+| Styl | Wpis | Działanie |
+|---|---|---|
+| Pazury | Nagonka | +20% obrażeń przeciw celowi poniżej 40% HP |
+| Pazury | Polarny łowca | +2 obrażeń, +3% szybkości ataku |
+| Górnik | Rozłupanie | +20% obrażeń mocnego ataku |
+| Górnik | Siła kilofa | +3 obrażeń |
+| Tarczownik | Odpłata | +15% obrażeń kolejnego trafienia w ciągu 3 s od otrzymania ciosu |
+| Tarczownik | Bastion | +1 pancerza, +7% szybkości ataku |
+| Włócznik | Długi grot | +12% obrażeń z ponad 2 m |
+| Włócznik | Wyszkolenie | +1 obrażeń, +12 maks. HP |
 
 ### Huta goblinów
 

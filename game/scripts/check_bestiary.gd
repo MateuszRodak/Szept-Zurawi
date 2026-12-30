@@ -95,7 +95,7 @@ func check_family_effects(server):
 	for mob in server.mobs:
 		assert(mob.effect_profiles==C.combat_profiles(B.identify(mob)))
 		if B.family(mob.kind)==B.Attribute.BEAR:
-			assert(mob.effect_profiles==C.PROFILES[B.Attribute.BEAR])
+			assert(mob.effect_profiles==[4,6])
 		assert(mob.max==R.monster_hp(mob))
 	assert(server.add(10,"family","Test"))
 	assert(server.add(11,"other_family","Test"))
@@ -174,9 +174,9 @@ func check_ownership():
 	for move in range(T.GUARD,T.MOVES.size()):
 		assert(move in moves or T.FOLLOW_UP.get(move) in moves)
 	# Design contracts, independent of the order of the cards and roster.
-	assert(T.ATTACKS[A.UNICORN]==[T.UNICORN_CHARGE,T.UNICORN_WAVE,T.UNICORN_BUCK])
+	assert(T.ATTACKS[A.UNICORN]==[T.UNICORN_BUCK,T.UNICORN_CHARGE,T.UNICORN_WAVE])
 	assert(T.owner(T.UNICORN_BUCK_RIGHT)==A.UNICORN and T.ATTACKS[A.HOOVES]==[T.HOOF_KICK])
-	assert(T.owner(T.BEAR_LEAP)==A.BEAR and T.ATTACKS[A.CLAWS]==[T.CLAW_RAKE,T.CLAW_CROSS,T.CLAW_SWEEP])
+	assert(T.ATTACKS[A.CLAWS]==[T.CLAW_RAKE,T.CLAW_CROSS,T.CLAW_SWEEP,T.CLAW_LEAP])
 	assert(T.owner(T.GUARD)==A.WARRIOR and T.owner(T.SHATTER)==A.MINER)
 	assert(C.PROFILES[A.MINER]==[3] and C.PROFILES[A.SHIELD]==[7] and C.PROFILES[A.SPEAR]==[8])
 	assert(C.PROFILES[A.UNICORN]==[9] and C.PROFILES[A.UNDEAD]==[2])
@@ -246,11 +246,143 @@ func check_style_loot():
 	u.bestiary[A.MINER]=0
 	assert(T.known(u,4) and not T.known(u,9))
 	u.bestiary[A.MINER]=1800
-	assert(T.known(u,9) and not T.known(u,T.SHATTER))
+	assert(not T.known(u,9) and not T.known(u,T.SHATTER))
 	print("PASS invalid move and wrong loot source rejected, shared miner effect, independent mastery")
 	return true
 
+func check_family_ranks():
+	assert(B.UNLOCK==[3,6,11])
+	var u={"bestiary":B.empty(),"level":1,"imprints":C.imprint_mask}
+	for key in B.attributes("family"):
+		var moves=T.ATTACKS[key]
+		assert(moves.size()==3 and C.PROFILES[key].size()==1)
+		for tier in 3:
+			var move=moves[tier]
+			var rank=B.UNLOCK[tier]
+			assert(T.owner(move)==key and T.mastery_rank(move)==rank)
+			u.bestiary.fill(1800)
+			u.bestiary[key]=B.threshold(rank)/B.XP-1
+			u.level=99
+			assert(not T.known(u,move))
+			u.bestiary[key]+=1
+			u.level=1
+			for i in 3: assert(T.known(u,moves[i])==(i<=tier))
+			for phase in T.FOLLOW_UP:
+				if T.FOLLOW_UP[phase]==move: assert(T.known(u,phase))
+	assert(T.ATTACKS[A.BEAR]==[12,13,14])
+	assert(T.ATTACKS[A.UNICORN]==[T.UNICORN_BUCK,T.UNICORN_CHARGE,T.UNICORN_WAVE])
+	print("PASS six families, exactly three attacks each, all 18 mastery boundaries independent of character level")
+	return true
+
+func check_style_entries():
+	var server=Trial.new()
+	server.persistent=false
+	assert(server.add(1,"a","Test") and server.add(2,"b","Gość"))
+	var u=server.users[1]
+	var seen=[]
+	var names=[]
+	var expected=T.STYLE_EGGS.size()
+	for style in B.attributes("style"):
+		expected+=2*C.PROFILES.get(style,[]).size()
+		var index=server.mobs.find_custom(func(m): return B.style(m)==style)
+		assert(index>=0)
+		var m=server.mobs[index]
+		var variant=B.identify(m)
+		var pool=C.egg_pool(variant)
+		var rolled={}
+		for i in 512:
+			var egg=C.roll_egg(variant)
+			assert(egg in pool)
+			rolled[egg]=true
+			if rolled.size()==pool.size(): break
+		assert(rolled.size()==pool.size())
+		var items=C.effect_items[style]
+		assert(items.size()==T.ATTACKS[style].size()+2*C.PROFILES.get(style,[]).size())
+		u.bestiary[style]=1800
+		server.drops=[]
+		defeat(server,1,index)
+		assert(B.discovered(u,style) and not C.effects_known(u.imprints,style))
+		for move in T.ATTACKS[style]:
+			assert(T.mastery_rank(move)==0 and not T.known(u,move))
+			assert(T.STYLE_EGGS[move] in items)
+		for item in items:
+			assert(item not in seen and C.imprint_name(item) not in names)
+			assert(C.imprint_type(item)=="Wpis stylu" and C.effect_owner[item]==style)
+			assert(pool.count(item)==1 and C.imprint_matches_variant(item,variant))
+			seen.append(item)
+			names.append(C.imprint_name(item))
+			for id in B.VARIANTS.size():
+				assert(C.imprint_matches_variant(item,id)==(style in B.VARIANTS[id].attributes))
+			var before=u.imprints
+			var messages=notices(server,1)
+			server.drops=[[item,1]]
+			defeat(server,1,index)
+			assert(u.imprints==before)
+			server.collect(1,m.p,0)
+			assert((before^u.imprints)==B.egg_bit(item))
+			for move in T.ATTACKS[style]:
+				assert(T.known(u,move)==(T.STYLE_EGGS[move] in seen))
+			server.take(u,u.bag.find(item))
+			defeat(server,1,index)
+			server.collect(1,m.p,0)
+			assert(notices(server,1)==messages+1 and u.imprints==(before|B.egg_bit(item)))
+			server.take(u,u.bag.find(item))
+	assert(not server.users[2].imprints and seen.size()==expected)
+	assert(C.effect_owner.size()==2*B.attributes("family").size()+expected)
+	print("PASS ",seen.size()," unique style entries, correct sources, kills alone, one egg per effect, repeats and observer")
+	return true
+
+func check_saved_entries():
+	var server=Trial.new()
+	var key=Crypto.new().generate_random_bytes(20).hex_encode()
+	assert(server.add(1,key,"Test"))
+	var u=server.users[1]
+	var path=u.path
+	var index=server.mobs.find_custom(func(m): return B.style(m)==A.HOOVES)
+	var item=T.STYLE_EGGS[T.HOOF_KICK]
+	var point=server.mobs[index].p
+	server.drops=[[item,1]]
+	defeat(server,1,index)
+	assert(not T.known(u,T.HOOF_KICK))
+	assert(server.add(1,key,"Test") and not T.known(server.users[1],T.HOOF_KICK))
+	defeat(server,1,index)
+	server.deny=true
+	server.collect(1,point,0)
+	assert(not server.users[1].imprints)
+	server.deny=false
+	server.collect(1,point,0)
+	server.trade(1,"sell",server.users[1].bag.find(item),item)
+	assert(server.add(1,key,"Test"))
+	u=server.users[1]
+	assert(item not in u.bag and u.imprints==B.egg_bit(item) and T.known(u,T.HOOF_KICK))
+	var old=JSON.parse_string(FileAccess.get_file_as_string(path))
+	old.erase("egg_lore")
+	old.imprints=B.egg_bit(C.imprint(6,false))
+	old.style_lore={"guard":-1,"trip":174}
+	old.bestiary[A.MINER]=B.threshold(3)/B.XP
+	old.bestiary[A.WARRIOR]=1
+	var file=FileAccess.open(path,FileAccess.WRITE)
+	file.store_string(JSON.stringify(old))
+	file.close()
+	assert(server.add(1,key,"Test"))
+	u=server.users[1]
+	assert(T.known(u,T.GUARD) and T.known(u,T.HOOF_KICK) and T.known(u,9))
+	assert(not T.known(u,10) and not T.known(u,21) and C.imprint_known(u.imprints,C.imprint(6,false)))
+	u.bestiary[A.MINER]=1800
+	var mask=u.imprints
+	assert(server.save_user(1) and server.add(1,key,"Test"))
+	assert(server.users[1].imprints==mask and not T.known(server.users[1],10))
+	DirAccess.remove_absolute(path)
+	print("PASS sale, failed pickup, private persistence, one-time migration and no new rank unlock for styles")
+	return true
+
 func _initialize():
+	assert(check_family_ranks())
+	assert(check_style_entries())
+	assert(check_saved_entries())
+	if "--book-rules" in OS.get_cmdline_user_args():
+		quit()
+		return
 	assert(check_ownership())
 	assert(check_combinations())
 	assert(check_style_loot())
@@ -285,7 +417,7 @@ func _initialize():
 			var j=k*5
 			var mob=server.mobs[j]
 			mob.move_id=R.Threat.ATTACKS[k][t]
-			assert(R.Threat.TIER[mob.move_id]==t)
+			assert(R.Threat.mastery_rank(mob.move_id)==B.UNLOCK[t])
 			mob.zone=R.Threat.area(mob.move_id,mob.p,0.,server.routes)
 			var n=B.threshold(B.UNLOCK[t])/B.XP
 			u.bestiary[R.Threat.owner(mob.move_id)]=n-1

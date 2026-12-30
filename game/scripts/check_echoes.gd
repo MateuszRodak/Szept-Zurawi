@@ -121,7 +121,7 @@ func _initialize():
 			assert(C.imprint_matches_variant(egg,variant))
 			assert(ResourceLoader.exists(C.file(egg,"png")))
 			seen[egg]=true
-		assert(seen.size()==2*C.combat_profiles(variant).size())
+		assert(seen.size()==C.egg_pool(variant).size())
 	for kind in C.TRAITS.size():
 		for actor in [{"kind":0,"effect_profiles":[kind],"hp":35,"max":100},{"gear":gear,"eggs":[C.imprint(kind,false),0],"hp":35,"maxhp":100}]:
 			var target={"hp":30,"maxhp":100}

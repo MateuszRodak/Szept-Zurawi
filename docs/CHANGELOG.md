@@ -173,3 +173,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 30.12.2026 • Mały jednorożec z leśnej polany broni się po sprowokowaniu. Niedźwiedzie otrzymały Pazury, a jednorożec Kopyta. Serwer sygnalizuje trafienia wieloczęściowe oraz kolejne fazy szarży, fali i wierzgania. Bestiariusz zachowuje poprzednie odkrycia i wyświetla oba style.
 
 30.12.2026 • Bestiariusz rozdziela ataki i efekty rodzaju od stylu. Jednorożec ma trzy własne ruchy, Kopyta zachowują kopnięcie, a skok należy do Niedźwiedzia. Serwer łączy właściwości atrybutów także przy losowaniu jaj. Karty otrzymały portrety gatunków i ikony stylów. Zachowano ID odkryć.
+
+30.12.2026 • Każdy rodzaj ma trzy ataki odkrywane przez „Silny na” na poziomach 3, 6 i 11, jedną cechę i jeden bonus. Style mają wspólną listę wpisów odkrywanych pojedynczo po zebraniu właściwego jaja. Zachowano wcześniejsze odkrycia i przeniesiono skok drapieżnika, Nagonkę i Polarnego łowcę do Pazurów.

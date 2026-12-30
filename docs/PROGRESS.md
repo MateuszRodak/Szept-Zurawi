@@ -1,6 +1,6 @@
 # Stan przekazania • 30.12.2026
 
-Stworzenia i bestiariusz • Zasady w ARCHITECTURE.md, sekcja „Bestiariusz i łup”. Threat.ATTACKS oraz C.PROFILES określają źródła ruchów i efektów 11 odmian. PASS 38/39 testów Godota, --catalogue oraz shared_hp --book i --patterns. Obejrzano karty rodzajów, stylów i cech. check_motion kończy przy x=5,124 zamiast 6,36 także na bf998a2. Następnie oceń w grze balans górników i uzbrojonych szkieletów z łącznymi premiami.
+Bestiariusz • Zasady w AGENTS.md, ARCHITECTURE.md i GAME_DESIGN.md. Sześć rodzajów po trzy ataki odkrywane na poziomach 3, 6 i 11 parametru „Silny na”. Style mają 26 wpisów z jaj, zapis zachowuje poznane ruchy. PASS check_bestiary.gd -- --book-rules oraz tools/reaction.sh --book-rules. Obejrzano karty Jednorożca, Górnika i Wojownika. Przy kolejnych zmianach sprawdź reguły tymi samymi próbami.
 
 Pas i bestiariusz • Pas wędrowca udostępnia dwie kieszenie. Serwer odsyła jaja z niedostępnych kieszeni do torby albo odrzuca zmianę wyposażenia. Starszy zapis z pełną torbą zachowuje jaja nieaktywne do odzyskania. Oba niedźwiedzie dzielą ataki i efekty, a karty atrybutów nie pokazują przełącznika odmian. PASS 17 testów Godota, echo-belt, catalogue i shared_hp --book na dwóch klientach. Obejrzano kieszenie przed założeniem pasa i po nim, kartę rodzaju oraz katalog.
 

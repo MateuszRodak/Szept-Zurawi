@@ -634,7 +634,7 @@ func defeat(i):
 		var gold=[0,randi_range(2,6) if randf()<.65 else 0,randi_range(4,9),randi_range(6,10),0,0,0,randi_range(4,9),randi_range(4,9),randi_range(12,21)][k]
 		var participant=users[id]
 		if participant.echo_job==1 and echo_target(m):
-			participant.echo_job=C.roll_egg(variant)
+			participant.echo_job=C.roll_echo(variant)
 			note(id,"Schwytano echo • Wróć do księgi Miry w leśnym archiwum")
 		participant.sp=minf(100,participant.sp+echo_power(participant,83))
 		var refund=echo_power(participant,81)
@@ -652,10 +652,7 @@ func defeat(i):
 		elif hunt_target(m): messages=campaign_event(participant,"hunt",k)
 		participant.species[variant]+=1
 		var counts=users[id].bestiary
-		for message in Book.award(counts,variant,Threat.unlocks).split("\n"): note(id,message)
-		for move in ai.get("demonstrated",{}):
-			if Threat.owner(move) in Book.VARIANTS[variant].attributes and Threat.study(participant,move):
-				note(id,"Poznano • "+Threat.label(move))
+		for message in Book.award(counts,variant).split("\n"): note(id,message)
 		# A hunt records habitat even when the roll produced no item.
 		var habitat="habitat:"+str(k)
 		var sector=survey_sector(m.home)
@@ -672,7 +669,6 @@ func defeat(i):
 		var ground=m.p
 		if k==6: ground.y=preload("res://scripts/terrain.gd").elevation(ground.x,ground.z)
 		carcasses[1000+i]=[ground,skinner,now+52.,k]
-	ai.erase("demonstrated")
 	assists[i].clear()
 
 func tick(dt,actors):
@@ -773,7 +769,7 @@ func hurt(m,victim,body):
 			victim.evaded=true
 		return
 	var damage=POWER[m.kind]+C.innate_stat(m.effect_profiles,1)
-	var strong=m.move_id>=0 and Threat.TIER[m.move_id]==2
+	var strong=m.move_id>=0 and Threat.IMPACT[m.move_id]==2
 	if Threat.DAMAGE_SCALE.has(m.move_id):
 		damage=roundi(damage*Threat.DAMAGE_SCALE[m.move_id])
 	elif strong: damage=roundi(damage*1.35)
@@ -814,11 +810,6 @@ func hurt(m,victim,body):
 		victim.pose=0
 		victim.block=false
 
-func demonstrate(ai,move):
-	if move in Threat.SPECIALS:
-		if not ai.has("demonstrated"): ai.demonstrated={}
-		ai.demonstrated[move]=true
-
 func begin_enemy_attack(i,move):
 	var m=mobs[i]
 	if move<0 or move not in Threat.owners or Threat.owner(move) not in Book.VARIANTS[Book.identify(m)].attributes:
@@ -836,7 +827,7 @@ func begin_enemy_attack(i,move):
 
 func move_attacker(m,plan):
 	var stride=0.
-	if plan.move==Threat.BEAR_LEAP:
+	if plan.move==Threat.CLAW_LEAP:
 		stride=Threat.LEAP_DISTANCE*clampf(1.-m.wind/Threat.MOVES[plan.move][2],0.,1.)
 	elif plan.move==Threat.UNICORN_CHARGE:
 		var release=Threat.MOVES[plan.move][2] if m.phase==0 else Threat.PHASE_DELAY
@@ -851,7 +842,6 @@ func resolve_enemy_attack(i,actors):
 	var m=mobs[i]
 	var ai=senses[i]
 	var plan=ai.get("strike_plan",{})
-	demonstrate(ai,m.move_id)
 	for id in actors:
 		if not users.has(id): continue
 		if plan:
@@ -900,13 +890,11 @@ func brain(i,dt,actors):
 		if ai.has("strike_plan"): move_attacker(m,ai.strike_plan)
 		if m.wind<=0 and m.move_id>=0: resolve_enemy_attack(i,actors)
 		return
-	if style==Book.Attribute.WARRIOR and ai.holds>0 and not m.guard: demonstrate(ai,Threat.GUARD)
 	m.guard=ai.holds>0
 	if style==Book.Attribute.SHIELD and m.has("raising"):
 		m.raising-=dt
 		if m.raising<=0:
 			m.erase("raising")
-			demonstrate(ai,19)
 			ai.holds=1.72
 			m.guard=true
 		return
@@ -959,7 +947,6 @@ func brain(i,dt,actors):
 				ai.used=false
 				ai.idle=0.
 				ai.heal=0.
-				ai.erase("demonstrated")
 				assists[i].clear()
 		else:
 			ai.idle+=dt

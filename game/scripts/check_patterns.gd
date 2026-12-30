@@ -13,7 +13,7 @@ func area(move,phase=0,yaw=0.):
 	return T.area(move,FIELD,yaw,preload("res://scripts/routes.gd").new(),false,phase)
 
 func test_shapes():
-	assert(T.MOVES.size()==T.LABELS.size() and T.MOVES.size()==T.TIER.size())
+	assert(T.MOVES.size()==T.LABELS.size() and T.MOVES.size()==T.IMPACT.size())
 	assert(T.MOVES.size()==T.ENGAGE.size())
 	for move in T.DAMAGE_SCALE:
 		for phase in T.PHASES.get(move,1):
@@ -30,7 +30,7 @@ func test_shapes():
 	var crescent=area(T.CLAW_SWEEP)
 	assert(T.inside(crescent,point(0,2)) and not T.inside(crescent,point(0,1)))
 	assert(not T.inside(crescent,point(0,-2)))
-	assert(T.inside(area(T.BEAR_LEAP),point(0,3.8)) and not T.inside(area(T.BEAR_LEAP),FIELD))
+	assert(T.inside(area(T.CLAW_LEAP),point(0,3.8)) and not T.inside(area(T.CLAW_LEAP),FIELD))
 	var kicks=area(T.HOOF_KICK)
 	assert(T.inside(kicks,point(.55,-1.69)) and not T.inside(kicks,point(0,-.8)))
 	assert(not T.inside(kicks,point(.52,1.48)) and not T.inside(kicks,point(0,-1.48)))

@@ -56,7 +56,7 @@ func run():
 	assert(R.Threat.choose(3,2.,9,1)==26 and R.Threat.choose(R.Book.MINING_GOBLIN,2.,3,1)==26)
 	assert(R.Threat.choose(1,2.,3,1)!=26)
 	assert(not R.Threat.known(u,26))
-	u.style_lore.shatter=-1
+	u.imprints|=R.Book.egg_bit(R.Threat.STYLE_EGGS[26])
 	assert(R.Threat.known(u,26))
 	body.position=Vector3(-120,-1.1,-44.7)
 	for tick in 90:

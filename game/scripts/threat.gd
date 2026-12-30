@@ -55,13 +55,14 @@ static func deep(p):
 	return Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),workings())
 
 const Book=preload("res://scripts/bestiary.gd")
-const LABELS=["Ugryzienie","Skok","Wypad","Cięcie","Zamach","Obrót","Rozszarpanie","Ciężkie cięcie","Pchnięcie","Cios kilofem","Wiercenie","Tąpnięcie","Zamach łapą","Szarża","Przygniecenie","Lodowa gałąź","Sopel","Pęknięcie szadzi","Rąbanie","Blok i kontratak","Sztych","Podcięcie","Przeszycie","Wypad zza tarczy","Obrót tarczą","Przebicie","Odprysk","Rozszarpanie pazurami","Krzyżowe cięcie","Zamach półksiężycem","Skok niedźwiedzia","Kopnięcie","Szarża jednorożca","Fala polany","Wierzganie",""]
-const TIER=[0,1,1,0,0,2,2,2,1,0,1,2,0,1,2,0,1,2,0,2,0,1,2,1,2,1,1,1,2,0,2,0,2,2,1,1]
+const LABELS=["Ugryzienie","Skok","Wypad","Cięcie","Zamach","Obrót","Rozszarpanie","Ciężkie cięcie","Pchnięcie","Cios kilofem","Wiercenie","Tąpnięcie","Zamach łapą","Szarża","Przygniecenie","Lodowa gałąź","Sopel","Pęknięcie szadzi","Rąbanie","Blok i kontratak","Sztych","Podcięcie","Przeszycie","Wypad zza tarczy","Obrót tarczą","Przebicie","Odprysk","Rozszarpanie pazurami","Krzyżowe cięcie","Zamach półksiężycem","Skok drapieżnika","Kopnięcie","Szarża jednorożca","Fala polany","Wierzganie",""]
+# Combat intensity controls damage, sound and warnings independently of book slots.
+const IMPACT=[0,1,1,0,0,2,2,2,1,0,1,2,0,1,2,0,1,2,0,2,0,1,2,1,2,1,1,1,2,0,2,0,2,2,1,1]
 const LINE=[1,2,8,10,13,16,20,22,23,25]
 const CLAW_RAKE=27
 const CLAW_CROSS=28
 const CLAW_SWEEP=29
-const BEAR_LEAP=30
+const CLAW_LEAP=30
 const HOOF_KICK=31
 const UNICORN_CHARGE=32
 const UNICORN_WAVE=33
@@ -74,14 +75,14 @@ const ATTACKS={
 	Book.Attribute.WOLF:[0,1,6],
 	Book.Attribute.GOBLIN:[3,2,7],
 	Book.Attribute.UNDEAD:[4,8,5],
-	Book.Attribute.BEAR:[12,13,14,BEAR_LEAP],
+	Book.Attribute.BEAR:[12,13,14],
 	Book.Attribute.SNOWMAN:[15,16,17],
-	Book.Attribute.UNICORN:[UNICORN_CHARGE,UNICORN_WAVE,UNICORN_BUCK],
+	Book.Attribute.UNICORN:[UNICORN_BUCK,UNICORN_CHARGE,UNICORN_WAVE],
 	Book.Attribute.WARRIOR:[GUARD],
 	Book.Attribute.SHIELD:[18,23,24,19],
 	Book.Attribute.SPEAR:[20,25,22,21],
 	Book.Attribute.MINER:[9,10,11,SHATTER],
-	Book.Attribute.CLAWS:[CLAW_RAKE,CLAW_CROSS,CLAW_SWEEP],
+	Book.Attribute.CLAWS:[CLAW_RAKE,CLAW_CROSS,CLAW_SWEEP,CLAW_LEAP],
 	Book.Attribute.HOOVES:[HOOF_KICK]}
 const FOLLOW_UP={UNICORN_BUCK_RIGHT:UNICORN_BUCK}
 static func owner(move):
@@ -94,9 +95,9 @@ static func clip(variant,move):
 	var action=MOVES[move][0]
 	return Book.VARIANTS[variant].get("clips",{}).get(action,action)
 
-const DAMAGE_SCALE={CLAW_RAKE:1.04,CLAW_CROSS:1.25,CLAW_SWEEP:.94,BEAR_LEAP:1.38,
+const DAMAGE_SCALE={CLAW_RAKE:1.04,CLAW_CROSS:1.25,CLAW_SWEEP:.94,CLAW_LEAP:1.38,
 	HOOF_KICK:.95,UNICORN_CHARGE:1.32,UNICORN_WAVE:1.16,UNICORN_BUCK:1.08,UNICORN_BUCK_RIGHT:1.08}
-const COOLDOWN={CLAW_RAKE:2.45,CLAW_CROSS:3.05,CLAW_SWEEP:1.90,BEAR_LEAP:3.75,
+const COOLDOWN={CLAW_RAKE:2.45,CLAW_CROSS:3.05,CLAW_SWEEP:1.90,CLAW_LEAP:3.75,
 	HOOF_KICK:2.05,UNICORN_CHARGE:3.10,UNICORN_WAVE:3.45,UNICORN_BUCK:2.6}
 const PHASES={UNICORN_CHARGE:3,UNICORN_WAVE:3,UNICORN_BUCK:2}
 const PHASE_DELAY=.43
@@ -108,38 +109,36 @@ const SPECIALS={
 	19:{"key":"riposte","tip":"Blok przez 1,72 s. Trafienie wyzwala kontrę po 1,4 s."},
 	21:{"key":"trip","tip":"Trafienie spowalnia ruch o 35% na 2,5 s."},
 	SHATTER:{"key":"shatter","tip":"Wachlarz odłamków odbiera 15 pkt wytrzymałości."}}
-const PITY=175
-static func study(u,move):
-	if known(u,move): return false
-	var key=SPECIALS[move].key
-	var count=int(u.style_lore.get(key,0))+1
-	var unlocked=count>=PITY or randi_range(1,100)==1
-	u.style_lore[key]=-1 if unlocked else count
-	return unlocked
-
+# Permanent item IDs. Never derive them from a card's display order.
+const STYLE_EGGS={
+	GUARD:108,18:109,23:110,24:111,19:112,20:113,25:114,22:115,21:116,
+	9:117,10:118,11:119,SHATTER:120,CLAW_RAKE:121,CLAW_CROSS:122,
+	CLAW_SWEEP:123,CLAW_LEAP:124,HOOF_KICK:125}
 const SLOW_TIME=2.5
 const SLOW_FACTOR=.65
-static func mastery_rank(move):
-	if move in SPECIALS or move in DAMAGE_SCALE: return 0
-	return Book.UNLOCK[TIER[move]]
-
 static var owners={}
-static var unlocks={}
 static func _static_init():
 	for key in ATTACKS:
-		unlocks[key]=[]
+		var category=Book.ATTRIBUTES[key].category
+		if category=="family": assert(ATTACKS[key].size()==Book.UNLOCK.size())
 		for move in ATTACKS[key]:
-			assert(not owners.has(move))
+			assert(not owners.has(move) and move not in FOLLOW_UP)
+			assert((category=="style")==STYLE_EGGS.has(move))
 			owners[move]=key
-			var rank=mastery_rank(move)
-			if rank>0: unlocks[key].append(rank)
+
+static func mastery_rank(move):
+	var attack=FOLLOW_UP.get(move,move)
+	var key=owner(attack)
+	if Book.ATTRIBUTES[key].category!="family": return 0
+	return Book.UNLOCK[ATTACKS[key].find(attack)]
 
 static func known(u,move):
-	if move in SPECIALS: return u.style_lore.get(SPECIALS[move].key,0)==-1
+	var attack=FOLLOW_UP.get(move,move)
+	if attack in STYLE_EGGS: return (u.imprints & Book.egg_bit(STYLE_EGGS[attack]))!=0
 	return Book.level(u.bestiary[owner(move)])>=mastery_rank(move)
 
 static func telegraphed(u,move):
-	return TIER[move]==2 or move in SPECIALS or known(u,move)
+	return move in DAMAGE_SCALE or IMPACT[move]==2 or move in SPECIALS or known(u,move)
 
 # A style can propose a move or yield to the family rotation.
 static func style_move(style,distance,previous,serial,rear):
@@ -148,6 +147,7 @@ static func style_move(style,distance,previous,serial,rear):
 		Book.Attribute.HOOVES:
 			if rear and distance<2.35: return HOOF_KICK
 		Book.Attribute.CLAWS:
+			if distance>3.4 and (distance>=4. or previous!=CLAW_LEAP): return CLAW_LEAP
 			if distance<=3.4 and serial%5<3: return [CLAW_SWEEP,CLAW_RAKE,CLAW_CROSS][serial%5]
 		Book.Attribute.MINER:
 			if serial%4==1: return SHATTER
@@ -174,7 +174,7 @@ static func choose(variant,distance,previous,serial=0,rear=false):
 		if distance>2.65: return UNICORN_CHARGE
 		return UNICORN_WAVE if serial%2==0 else UNICORN_BUCK
 	if family==Book.Attribute.BEAR:
-		if distance>3.4: return moves[1] if distance<4. and previous==BEAR_LEAP else BEAR_LEAP
+		if distance>3.4: return moves[1]
 		return moves[2] if serial%5==4 else moves[0]
 	if family==Book.Attribute.SNOWMAN:
 		if serial%3==2 and distance<3.2: return moves[2]
@@ -234,7 +234,7 @@ static func pattern(id,phase=0):
 			return slashes
 		CLAW_CROSS: return cross(Vector2(0,1.85),.58,3.85,PI*.25)
 		CLAW_SWEEP: return [band(Vector2.ZERO,1.27,2.93,.16,PI-.32,12)]
-		BEAR_LEAP: return [disc(Vector2(0,LEAP_DISTANCE),1.65)]
+		CLAW_LEAP: return [disc(Vector2(0,LEAP_DISTANCE),1.65)]
 		HOOF_KICK: return [disc(Vector2(-.52,-1.48),.46),disc(Vector2(.52,-1.48),.46)]
 		UNICORN_CHARGE: return [rectangle(Vector2(0,CHARGE_STEP*(phase+.5)),1.54,CHARGE_STEP+.18)]
 		UNICORN_WAVE:

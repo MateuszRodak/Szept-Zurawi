@@ -122,6 +122,7 @@ static func echo_description(k):
 # Legacy relics supply art and item quality, indexed by effect profile.
 const ECHOES=[79,82,83,84,80,81,85,86,87,79]
 const Book=preload("res://scripts/bestiary.gd")
+const Threat=preload("res://scripts/threat.gd")
 # Preserve effect IDs such as Furia (4) and Nagonka (6), and their saved egg IDs.
 # Each profile pairs a triggered trait with a passive from one attribute.
 const PROFILES={
@@ -131,12 +132,22 @@ const PROFILES={
 	Book.Attribute.MINER:[3],
 	Book.Attribute.SHIELD:[7],
 	Book.Attribute.SPEAR:[8],
-	Book.Attribute.BEAR:[4,6],
+	Book.Attribute.BEAR:[4],
+	Book.Attribute.CLAWS:[6],
 	Book.Attribute.SNOWMAN:[5],
 	Book.Attribute.UNICORN:[9]
 }
 # Old eggs (79–87) keep their original mastery effects.
-const FIRST_IMPRINT=88
+const FIRST_IMPRINT=Book.FIRST_IMPRINT
+# First of each pair of permanent item IDs. Style lore items are interleaved
+# with future pairs, so a profile index must not determine a new item's ID.
+const PROFILE_EGGS=[88,90,92,94,96,98,100,102,104,106]
+const STYLE_ART={Book.Attribute.WARRIOR:83,Book.Attribute.SHIELD:86,Book.Attribute.SPEAR:87,
+	Book.Attribute.MINER:84,Book.Attribute.CLAWS:80,Book.Attribute.HOOVES:79}
+static var lore_eggs={}
+static var effect_items={}
+static var effect_owner={}
+static var imprint_mask=0
 const TRAITS=[
 	["Zasadzka","Pierwsze trafienie po 5 s bez trafień • +20% obrażeń"],
 	["Rozpęd","Każdy cios daje +4% obrażeń na 4 s, do 4 ładunków"],
@@ -164,7 +175,7 @@ static func passive_text(profile):
 	return " • ".join(parts)
 
 static func imprint(profile,passive):
-	return FIRST_IMPRINT+profile*2+int(passive)
+	return PROFILE_EGGS[profile]+int(passive)
 
 static func combat_profiles(variant):
 	var profiles=[]
@@ -172,53 +183,102 @@ static func combat_profiles(variant):
 		profiles.append_array(PROFILES.get(key,[]))
 	return profiles
 
+static func egg_pool(variant):
+	var items=[]
+	for key in Book.VARIANTS[variant].attributes:
+		items.append_array(effect_items.get(key,[]))
+	return items
+
 static func imprint_matches_variant(item,variant):
-	return variant>=0 and variant<Book.VARIANTS.size() and item>=FIRST_IMPRINT and EGGS.has(item) and EGGS[item][0] in combat_profiles(variant)
+	return variant>=0 and variant<Book.VARIANTS.size() and effect_owner.get(item,-1) in Book.VARIANTS[variant].attributes
 
 static func effects_known(mask,key):
-	for profile in PROFILES.get(key,[]):
-		var bits=3<<(2*profile)
-		if mask & bits: return true
+	for item in effect_items.get(key,[]):
+		if imprint_known(mask,item): return true
 	return false
 
+static func imprint_type(item):
+	if Book.ATTRIBUTES[effect_owner[item]].category=="style": return "Wpis stylu"
+	return "Bonus pasywny" if EGGS[item][1] else "Cecha"
+
 static func imprint_name(item):
+	if item in lore_eggs: return Threat.label(lore_eggs[item])
 	var effect=EGGS[item]
 	return INNATE[effect[0]][0] if effect[1] else TRAITS[effect[0]][0]
 
 static func imprint_text(item):
+	if item in lore_eggs:
+		var move=lore_eggs[item]
+		if move in Threat.SPECIALS: return Threat.SPECIALS[move].tip
+		return "Przygotowanie %.2f s  •  Zasięg %.1f m"%[Threat.duration(move),Threat.MOVES[move][4]]
 	var effect=EGGS[item]
 	return passive_text(effect[0]) if effect[1] else TRAITS[effect[0]][1]
 
 static func imprint_known(mask,item):
-	return item>=FIRST_IMPRINT and item in EGGS and (mask & (1<<(item-FIRST_IMPRINT)))!=0
+	return item in effect_owner and (mask & Book.egg_bit(item))!=0
 
 static func sealed(mask,item):
-	return item>=FIRST_IMPRINT and item in EGGS and not imprint_known(mask,item)
+	return item in effect_owner and not imprint_known(mask,item)
 
 static func visible_title(mask,item,rank=0):
 	return D[item][0].get_slice(" · ",0)+" · ???" if sealed(mask,item) else title(item,rank)
 
-static func roll_egg(variant):
+# Mira gives a wearable echo only. Her gift never teaches a bestiary entry.
+static func roll_echo(variant):
 	return imprint(combat_profiles(variant).pick_random(),randi_range(0,1))
 
+static func roll_egg(variant):
+	return egg_pool(variant).pick_random()
+
 static func egg_icon(k):
-	return ECHOES[(k-FIRST_IMPRINT)/2] if k>=FIRST_IMPRINT else k
+	if k in lore_eggs: return STYLE_ART[Threat.owner(lore_eggs[k])]
+	return ECHOES[EGGS[k][0]] if k>=FIRST_IMPRINT else k
+
+static func register_egg(key,item):
+	assert(item>=FIRST_IMPRINT and item-FIRST_IMPRINT<53)
+	if item>=D.size(): D.resize(item+1)
+	assert(D[item]==null)
+	var base=D[egg_icon(item)]
+	var owner=Book.ATTRIBUTES[key]
+	var lore=item in lore_eggs
+	var name=("Jajo wiedzy • " if lore else "Jajo echa • ")+owner.name+" · "+imprint_name(item)
+	var text="Odkrywa wpis w bestiariuszu po zebraniu łupu" if lore else imprint_text(item)
+	D[item]=[name,-6,1,base[3],base[4],text,owner.plural]
+	effect_items[key].append(item)
+	effect_owner[item]=key
+	imprint_mask|=Book.egg_bit(item)
 
 static func _static_init():
-	var owners={}
-	for owner in PROFILES:
-		for profile in PROFILES[owner]:
-			assert(not owners.has(profile))
-			owners[profile]=owner
-	for profile in TRAITS.size():
-		var base=D[ECHOES[profile]]
-		for passive in [false,true]:
-			var id=imprint(profile,passive)
-			assert(id==D.size())
-			EGGS[id]=[profile,passive]
-			var owner=Book.ATTRIBUTES[owners[profile]]
-			var name="Jajo echa • "+owner.name+" · "+imprint_name(id)
-			D.append([name,-6,1,base[3],base[4],imprint_text(id),owner.plural])
+	for key in Book.ATTRIBUTES:
+		effect_items[key]=[]
+		if Book.ATTRIBUTES[key].category=="style":
+			for move in Threat.ATTACKS[key]:
+				var item=Threat.STYLE_EGGS[move]
+				lore_eggs[item]=move
+				register_egg(key,item)
+		if Book.ATTRIBUTES[key].category=="family": assert(PROFILES[key].size()==1)
+		for profile in PROFILES.get(key,[]):
+			for passive in [false,true]:
+				var item=imprint(profile,passive)
+				EGGS[item]=[profile,passive]
+				register_egg(key,item)
+	assert(not D.has(null))
+
+# Only saves written before egg-based discovery can inherit previously
+# visible moves from rank or combat lore. Never infer new wins or variants.
+const LEGACY_STYLE_RANKS={18:3,23:6,24:11,20:3,25:6,22:11,9:3,10:6,11:11}
+const LEGACY_VISIBLE=[Threat.CLAW_RAKE,Threat.CLAW_CROSS,Threat.CLAW_SWEEP,Threat.CLAW_LEAP,Threat.HOOF_KICK]
+static func migrate_style_lore(u):
+	for move in Threat.STYLE_EGGS:
+		var key=Threat.owner(move)
+		var learned=false
+		if move in Threat.SPECIALS:
+			learned=u.style_lore.get(Threat.SPECIALS[move].key,0)==-1
+		elif move in LEGACY_VISIBLE:
+			learned=Book.discovered(u,key)
+		elif move in LEGACY_STYLE_RANKS:
+			learned=Book.level(u.bestiary[key])>=LEGACY_STYLE_RANKS[move]
+		if learned: u.imprints|=Book.egg_bit(Threat.STYLE_EGGS[move])
 
 static func innate_stat(profiles,column):
 	var result=0
@@ -378,7 +438,7 @@ static func price(k):
 static func stack(k):
 	return 20 if k not in [17,SEAL] and D[k][1] in [-1,-2] else 1
 static func file(k,ext):
-	if k in EGGS: return "res://assets/"+("items/" if ext=="png" else "")+"Echo%d."%egg_icon(k)+ext
+	if k in EGGS or k in lore_eggs: return "res://assets/"+("items/" if ext=="png" else "")+"Echo%d."%egg_icon(k)+ext
 	if k==78 or k in ORBS or k==SEAL: return "res://assets/items/i%d."%(k+11)+ext
 	if k==73: return "res://assets/RimeSilver.glb" if ext=="glb" else "res://assets/items/i84.png"
 	return "res://assets/items/i%02d."%(83 if k==LONG_AXE else k)+ext

@@ -10,7 +10,7 @@ const ATTRIBUTES={
 	Attribute.WOLF:{"category":"family","name":"Wilk","plural":"Wilki","specialty":"Silny na wilki","portrait":"Wolf","tip":"Wilk poluje z zasadzki. Zejdź z linii skoku, a z bliska uważaj na ugryzienie."},
 	Attribute.GOBLIN:{"category":"family","name":"Goblin","plural":"Gobliny","specialty":"Silny na gobliny","portrait":"Goblin","tip":"Goblin nabiera rozpędu z każdym trafieniem. Uskocz w bok i przerwij jego serię."},
 	Attribute.UNDEAD:{"category":"family","name":"Nieumarły","plural":"Nieumarli","specialty":"Silny na nieumarłych","portrait":"Bones","tip":"Nieumarłego chronią twardniejące kości. Po jego zamachu uważaj na pełny obrót."},
-	Attribute.BEAR:{"category":"family","name":"Niedźwiedź","plural":"Niedźwiedzie","specialty":"Silny na niedźwiedzie","portrait":"Bear","tip":"Ciężar niedźwiedzia czyni jego skok groźnym. Opuść miejsce lądowania i unikaj szarży."},
+	Attribute.BEAR:{"category":"family","name":"Niedźwiedź","plural":"Niedźwiedzie","specialty":"Silny na niedźwiedzie","portrait":"Bear","tip":"Niedźwiedź szarżuje na wprost. Gdy unosi obie łapy, wycofaj się poza zasięg przygniecenia."},
 	Attribute.SNOWMAN:{"category":"family","name":"Bałwan","plural":"Bałwany","specialty":"Silny na bałwany","portrait":"Snowman","tip":"Bałwana osłania lodowa skorupa. Przed soplem uskocz w bok, nawet z daleka."},
 	Attribute.WARRIOR:{"category":"style","name":"Wojownik","plural":"Wojownicy","specialty":"Silny na wojowników","icon":0,"tip":"Wojownik osłania się bronią po uderzeniu. Obejdź go lub przełam gardę ciężkim ciosem."},
 	Attribute.SHIELD:{"category":"style","name":"Tarczownik","plural":"Tarczownicy","specialty":"Silny na tarczowników","icon":1,"tip":"Tarczownik czeka na błąd przeciwnika. Przy podniesionej tarczy wstrzymaj serię."},
@@ -80,10 +80,14 @@ static func attributes(category):
 static func discovered(u,key):
 	return u.bestiary[key]>0 or not members(u.species,key).is_empty()
 
+const FIRST_IMPRINT=88
+static func egg_bit(item):
+	return 1<<(item-FIRST_IMPRINT)
+
 const XP=10
 const CAP=31
 const UNLOCK=[3,6,11]
-const ZONES=["podstawowe","średnie","mocne"]
+const ATTACK_NAMES=["Atak podstawowy","Atak średni","Atak mocny"]
 
 static func empty():
 	var counts=[]
@@ -101,10 +105,10 @@ static func level(kills):
 static func bonus(rank):
 	return mini(rank,CAP)-1
 
-static func award(counts,id,unlocks={}):
+static func award(counts,id):
 	var messages=[]
 	for key in VARIANTS[id].attributes:
-		messages.append(award_group(counts,key,unlocks.get(key,[])))
+		messages.append(award_group(counts,key))
 	return "\n".join(messages)
 
 static func percent(key,rank):
@@ -113,14 +117,14 @@ static func percent(key,rank):
 		"style": return bonus(rank)/3.
 	return 0.
 
-static func award_group(counts,f,unlocks):
+static func award_group(counts,f):
 	var before=level(counts[f])
 	counts[f]+=1
 	var rank=level(counts[f])
 	if rank==before:
 		return ATTRIBUTES[f].plural+("  +%d PD"%XP if rank<CAP else "  •  %d zwycięstw"%counts[f])
 	var msg="%s  •  poz. %d  •  +%.2f%% obrażeń"%[ATTRIBUTES[f].plural,rank,percent(f,rank)]
-	if rank in unlocks: msg+="  •  Strefy "+ZONES[UNLOCK.find(rank)]
+	if ATTRIBUTES[f].category=="family" and rank in UNLOCK: msg+="  •  "+ATTACK_NAMES[UNLOCK.find(rank)]
 	return msg
 
 static func damage(base,counts,id):

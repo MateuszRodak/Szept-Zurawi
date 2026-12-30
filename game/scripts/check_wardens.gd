@@ -28,7 +28,7 @@ func _initialize():
 	assert(not server.observed_mobs(1)[i].zone.is_empty() and not R.Threat.known(u,19))
 	u.bestiary[6]=200
 	assert(not server.observed_mobs(1)[i].zone.is_empty() and not R.Threat.known(u,19))
-	u.style_lore.riposte=-1
+	u.imprints|=R.Book.egg_bit(R.Threat.STYLE_EGGS[19])
 	assert(not server.observed_mobs(1)[i].zone.is_empty())
 	actor.position.x+=6
 	var hp=u.hp

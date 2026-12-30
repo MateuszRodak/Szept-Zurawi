@@ -16,7 +16,11 @@ Przy dłuższym zadaniu aktualizuj docs/PROGRESS.md po każdym istotnym etapie, 
 
 ## Stworzenia, style walki i bestiariusz
 
-Przed dodaniem lub zmianą przeciwnika przeczytaj [Bestiariusz i łup](docs/ARCHITECTURE.md#bestiariusz-i-łup) oraz [Odkrywanie bestiariusza](docs/GAME_DESIGN.md#odkrywanie-bestiariusza). Dla każdego ataku, cechy i bonusu wskaż jedno źródło. Rodzaj opisuje gatunek, styl rozszerza go o współdzielone mechaniki walki, a pozostałe atrybuty mogą dodawać własne właściwości. Odmiana w katalogu łączy ich ID. Sprawdź w `check_bestiary.gd` połączenie atrybutów, wybór ruchów serwera, animacje i odkrycia z jaj.
+Przed dodaniem lub zmianą przeciwnika przeczytaj [Bestiariusz i łup](docs/ARCHITECTURE.md#bestiariusz-i-łup) oraz [Odkrywanie bestiariusza](docs/GAME_DESIGN.md#odkrywanie-bestiariusza).
+
+- Każdy rodzaj ma nazwę, ilustrację, opis, dokładnie trzy ataki (podstawowy, średni, mocny), jedną cechę i jeden bonus pasywny. Ataki odkrywaj wyłącznie przez „Silny na” ten rodzaj, kolejno na poziomach 3, 6 i 11.
+- Każdy styl ma jedną listę unikatowych wpisów według wzoru Gardy. Bez podziału na siłę ataku, cechy i bonusy. Każdy wpis wymaga zebrania z łupu jaja z jego efektem. Zwycięstwo odkrywa kartę stylu, a mistrzostwo stylu zwiększa obrażenia.
+- Przed dodaniem przeciwnika wskaż jedno źródło każdej mechaniki. Odmiana w katalogu łączy ID rodzaju, stylu i pozostałych atrybutów. Zachowaj ID i indywidualne odkrycia. Sprawdź reguły galerią i testem `--book-rules` opisanymi w ARCHITECTURE.md.
 
 ## Gdzie szukać
 

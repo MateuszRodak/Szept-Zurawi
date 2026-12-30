@@ -31,7 +31,7 @@ func _initialize():
 		assert(anim.has_animation(R.Threat.MOVES[m.move_id][0]))
 		clip.free()
 		m.zone=R.Threat.area(m.move_id,m.p,0.,server.routes)
-		assert(R.Threat.TIER[m.move_id]==i and m.zone)
+		assert(R.Threat.mastery_rank(m.move_id)==R.Book.UNLOCK[i] and m.zone)
 		assert(server.observed_mobs(2)[13].zone.is_empty()==(i<2))
 		assert(server.observed_mobs(1)[13].zone.is_empty()==(i<2))
 	server.assists[13][1]=server.now
