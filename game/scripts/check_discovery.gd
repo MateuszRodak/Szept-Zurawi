@@ -25,7 +25,7 @@ func _initialize():
 	assert(server.add(2,"other","Brzoza"))
 	var m=server.mobs[13]
 	for i in 3:
-		m.move_id=R.Threat.BEAR_MOVES[i]
+		m.move_id=R.Threat.ATTACKS[R.Book.Attribute.BEAR][i]
 		var clip=load("res://assets/Bear.glb").instantiate()
 		var anim=clip.find_child("AnimationPlayer",true,false)
 		assert(anim.has_animation(R.Threat.MOVES[m.move_id][0]))

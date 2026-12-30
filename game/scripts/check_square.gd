@@ -56,7 +56,7 @@ func run():
 	assert(u.task and u.task.job==4)
 	server.stop_work(1)
 	for k in R.FOES.size():
-		assert(R.C.DROPS[k].has(R.C.ECHOES[k]))
+		assert(R.C.EGG_ODDS[k]>0. and R.C.EGG_ODDS[k]<=1.)
 	for i in range(1,H.DRIFT.size()):
 		var p=H.DRIFT[i-1]
 		var q=H.DRIFT[i]
@@ -82,7 +82,7 @@ func run():
 	server.assists[enemy][1]=server.now
 	server.defeat(enemy)
 	var imprint=u.echo_job
-	assert(R.C.imprint_matches_family(imprint,R.Book.Attribute.UNDEAD))
+	assert(R.C.imprint_matches_variant(imprint,R.Book.identify(server.mobs[enemy])))
 	server.action(1,body,"ledger",3,0)
 	server.action(1,body,"ledger",3,0)
 	assert(u.echo_job==3 and u.bag.count(imprint)==1 and not u.imprints)

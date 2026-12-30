@@ -2953,8 +2953,9 @@ const B=R.Book
 const EGG_HINT="Zdobądź jajo z tą cechą jako łup z przeciwnika"
 const CATALOGUE="catalogue"
 const BOOK_PAGE=7
-const FAMILY_PAGES=["Ataki","Cechy","Bonusy pasywne"]
-var family_page=0
+const STYLE_ICONS=preload("res://assets/hud/styles.svg")
+const ATTRIBUTE_PAGES=["Ataki","Cechy","Bonusy pasywne"]
+var attribute_page=0
 var book_index=-1
 var book_tab="family"
 var book_snapshot=[]
@@ -2962,15 +2963,24 @@ var catalogue_button: Button
 
 func select_entry(index,tab="family"):
 	book_index=index
+	if book_tab!=tab or index not in C.PROFILES: attribute_page=0
 	book_tab=tab
 	show_page("bestiary")
 
-func select_family_page(page):
-	family_page=page
+func select_attribute_page(page):
+	attribute_page=page
 	show_page("bestiary")
 
 func book_entry_known(key):
-	return B.discovered(stats,key) or (book_tab=="family" and C.family_effects_known(stats.imprints,key))
+	return B.discovered(stats,key) or C.effects_known(stats.imprints,key)
+
+func book_icon(key):
+	var data=B.ATTRIBUTES[key]
+	if data.has("portrait"): return load("res://assets/faces/"+data.portrait+".png")
+	var texture=AtlasTexture.new()
+	texture.atlas=STYLE_ICONS
+	texture.region=Rect2(data.icon*96,0,96,96)
+	return texture
 
 func book_controls():
 	book_snapshot=[stats.species,stats.bestiary,stats.imprints].duplicate(true)
@@ -3004,7 +3014,7 @@ func book_controls():
 		var title=B.title(key) if catalogue else B.ATTRIBUTES[key].name if known else "???"
 		var pick=button(title,268,219+43*(i-start),250,select_entry.bind(key,book_tab),book_index==key,39)
 		if catalogue: pick.icon=load("res://assets/faces/"+R.FOES[B.VARIANTS[key].kind]+".png")
-		elif not known: pick.icon=LOCKED
+		else: pick.icon=book_icon(key) if known else LOCKED
 		pick.expand_icon=true
 		pick.add_theme_constant_override("icon_max_width",31 if known else 21)
 		pick.add_theme_font_size_override("font_size",13 if title.length()>21 else 15)
@@ -3014,9 +3024,9 @@ func book_controls():
 		prev.disabled=start==0
 		next.disabled=start+BOOK_PAGE>=ids.size()
 	if catalogue: return
-	if book_tab=="family" and book_entry_known(book_index):
-		for page in FAMILY_PAGES.size():
-			var btn=button(FAMILY_PAGES[page],530+162*page,392,158,select_family_page.bind(page),family_page==page,32)
+	if book_index in C.PROFILES and book_entry_known(book_index):
+		for page in ATTRIBUTE_PAGES.size():
+			var btn=button(ATTRIBUTE_PAGES[page],530+162*page,392,158,select_attribute_page.bind(page),attribute_page==page,32)
 			btn.add_theme_font_size_override("font_size",15)
 
 func draw_bestiary():
@@ -3028,7 +3038,7 @@ func draw_bestiary():
 	for bit in C.TRAITS.size()*2:
 		if stats.imprints & (1<<bit): traits+=1
 	txt("Odkryto  %d / %d"%[found,total],268,132,16,GOLD,180)
-	if book_tab=="family": txt("Efekty jaj  %d / %d"%[traits,C.TRAITS.size()*2],823,132,16,GOLD,180)
+	if not catalogue: txt("Efekty jaj  %d / %d"%[traits,C.TRAITS.size()*2],823,132,16,GOLD,180)
 	if ids.size()>BOOK_PAGE:
 		txt("%d / %d"%[ids.find(book_index)/BOOK_PAGE+1,ceili(float(ids.size())/BOOK_PAGE)],324,545,16,GOLD,138)
 	if book_index<0:
@@ -3057,37 +3067,17 @@ func draw_bestiary():
 	txt(data.specialty,550,247,20,GOLD,-1,true)
 	txt("Poz. %d    •    Zwycięstwa %d"%[rank,kills],550,271,15,WHITE)
 	var xp_label="Mistrzostwo" if capped else "%d / %d PD"%[kills*B.XP-current,next-current]
-	meter(550,282,440,18,100. if capped else 100.*(kills*B.XP-current)/(next-current),"28746b",xp_label)
+	meter(550,282,338,18,100. if capped else 100.*(kills*B.XP-current)/(next-current),"28746b",xp_label)
+	if data.has("portrait"): portrait(Vector2(951,269),39,data.portrait)
+	else: draw_texture_rect(book_icon(book_index),Rect2(912,230,78,78),false)
 	if book_tab in ["family","style"]:
 		txt("Obrażenia  +%.2f%%"%B.percent(book_index,rank),550,330,16,Color("92e1b5"))
 		if not capped: txt("Dalej  +%.2f%%"%B.percent(book_index,rank+1),865,330,15,DIM)
 	draw_multiline_string(ui,Vector2(537,366),data.tip,HORIZONTAL_ALIGNMENT_CENTER,466,14)
-	if book_tab=="family":
-		if family_page>0:
-			draw_family_effects(book_index,family_page==2)
-		elif R.Threat.BY_FAMILY.has(book_index):
-			draw_attacks(book_index)
-		elif data.has("guide_style"):
-			txt("Wiedza o atakach • "+B.ATTRIBUTES[data.guide_style].name,530,470,16,GOLD,482)
-	elif book_tab=="style":
-		if R.Threat.STYLE_PATTERNS.has(book_index):
-			draw_style_patterns(book_index)
-		for j in R.Threat.SPECIALS.get(book_index,[]).size():
-			var entry=R.Threat.SPECIALS[book_index][j]
-			var y=439+j*100
-			var known=R.Threat.learned(stats,entry)
-			panel(530,y,482,91,Color("153b3a") if known else Color("102330"))
-			txt(entry[0],608,y+33,18,GOLD)
-			if not known:
-				draw_texture(LOCKED,Vector2(552,y+30),GOLD)
-				txt("Po użyciu przez wroga • 1%% po walce • %d / %d"%[stats.style_lore.get(entry[4],0),R.Threat.PITY],608,y+62,13,DIM)
-				continue
-			var shape=R.Threat.outline(entry[1],Vector2.ZERO,PI) if entry[1]>=0 else PackedVector2Array([Vector2.ZERO])
-			if entry[1]<0:
-				for n in 25: shape.append(Vector2.UP.rotated(acos(.1)*(n/12.-1.))*5.)
-			for n in shape.size(): shape[n]=Vector2(565,y+46)+shape[n]*5.
-			draw_colored_polygon(shape,Color("70bafa") if entry[1]<0 else Color("ef9973"))
-			txt(entry[3],608,y+62,13,WHITE)
+	if book_index in C.PROFILES and attribute_page>0:
+		draw_effects(book_index,attribute_page==2)
+	else:
+		draw_attacks(book_index)
 
 func draw_variant(id):
 	var kind=B.VARIANTS[id].kind
@@ -3103,8 +3093,8 @@ func draw_variant(id):
 			labels.append(B.CATEGORIES[category]+"   ·   "+(B.ATTRIBUTES[key].name if key>=0 else "Brak"))
 	draw_multiline_string(ui,Vector2(680,307),"\n".join(labels),HORIZONTAL_ALIGNMENT_CENTER,322,15)
 
-func draw_family_effects(family,passive):
-	var profiles=C.FAMILY_PROFILES[family]
+func draw_effects(key,passive):
+	var profiles=C.PROFILES[key]
 	for row in profiles.size():
 		var y=431+row*32
 		var egg=C.imprint(profiles[row],passive)
@@ -3119,52 +3109,52 @@ func draw_family_effects(family,passive):
 			txt("???",541,y+20,14,DIM)
 			txt(EGG_HINT,615,y+20,13,DIM)
 
-func draw_style_patterns(style):
-	var moves=R.Threat.STYLE_PATTERNS[style]
+func draw_footprint(move,center):
+	var shapes=[]
+	if move==R.Threat.GUARD:
+		var arc=PackedVector2Array([Vector2.ZERO])
+		for n in 25: arc.append(Vector2.DOWN.rotated(acos(.1)*(n/12.-1.)))
+		shapes.append(arc)
+	else:
+		shapes=R.Threat.pattern(move)
+	var bounds=Rect2(shapes[0][0],Vector2.ZERO)
+	for shape in shapes:
+		for point in shape: bounds=bounds.expand(point)
+	var scale_px=minf(42./bounds.size.x,21./bounds.size.y)
+	for shape in shapes:
+		for index in shape.size():
+			var point=shape[index]-bounds.get_center()
+			shape[index]=center+Vector2(point.x,-point.y)*scale_px
+		draw_colored_polygon(shape,Color("70bafa") if move==R.Threat.GUARD else Color("dd9468"))
+
+func draw_attacks(key):
+	var moves=R.Threat.ATTACKS.get(key,[])
+	var top=431 if key in C.PROFILES else 397
+	var height=mini(48,(560-top)/maxi(1,moves.size()))
 	for j in moves.size():
 		var move=moves[j]
-		var y=427+j*33
-		panel(530,y,482,31,Color("153b3a"))
-		var shapes=R.Threat.pattern(move)
-		var bounds=Rect2(shapes[0][0],Vector2.ZERO)
-		for shape in shapes:
-			for point in shape: bounds=bounds.expand(point)
-		var scale_px=minf(42./bounds.size.x,21./bounds.size.y)
-		for shape in shapes:
-			for index in shape.size():
-				var point=shape[index]-bounds.get_center()
-				shape[index]=Vector2(572,y+16)+Vector2(point.x,-point.y)*scale_px
-			draw_colored_polygon(shape,Color("dd9468"))
-		txt(R.Threat.LABELS[move],614,y+21,15,GOLD)
-		var phases=R.Threat.PHASES.get(move,1)
-		var timing="%.2f s"%R.Threat.duration(move)
-		if phases>1: timing+="   •   %d fazy"%phases
-		txt(timing,861,y+21,13,DIM)
-
-func draw_attacks(family):
-	for tier in 3:
-		var y=431+tier*40
-		var required=B.UNLOCK[tier]
-		var move=R.Threat.BY_FAMILY[family][tier]
-		var key=family
-		var known=B.level(stats.bestiary[key])>=required
-		var accent=Color("89e3bc") if known else DIM
-		panel(530,y,482,36,Color("153b3a") if known else Color("102330"))
-		if not known:
-			draw_texture(LOCKED,Vector2(544,y+6),GOLD)
-			txt(B.ZONES[tier].capitalize(),588,y+24,16,WHITE)
-			txt("%s · poz. %d"%[B.ATTRIBUTES[key].plural,required],761,y+24,14,DIM)
-			continue
-		var shape=R.Threat.outline(move,Vector2.ZERO,PI)
-		for j in shape.size():
-			shape[j]=Vector2(556,y+(29 if move in R.Threat.LINE else 15))+shape[j]*(2.8 if move in R.Threat.LINE else 2.7)
-		draw_colored_polygon(shape,Color(accent,.48))
-		shape.append(shape[0])
-		draw_polyline(shape,accent,1.4,true)
-		txt(R.Threat.LABELS[move],588,y+16,15,WHITE)
-		txt(B.ZONES[tier].capitalize(),588,y+28,12,DIM)
-		draw_texture(OPEN_LOCK,Vector2(826,y+6),accent)
-		txt(B.ATTRIBUTES[key].plural,857,y+24,14,accent)
+		var y=top+j*height
+		var middle=y+height/2-1
+		var known=R.Threat.known(stats,move)
+		panel(530,y,482,height-2,Color("153b3a") if known else Color("102330"))
+		if known: draw_footprint(move,Vector2(565,middle))
+		else: draw_texture(LOCKED,Vector2(554,middle-11),GOLD)
+		if move in R.Threat.SPECIALS:
+			var entry=R.Threat.SPECIALS[move]
+			txt(R.Threat.label(move),598,middle-1,14,GOLD)
+			var progress=stats.style_lore.get(entry.key,0)
+			var hint="Po użyciu przez wroga • 1%% po walce • %d / %d"%[progress,R.Threat.PITY]
+			txt(entry.tip if known else hint,598,middle+12,12,WHITE if known else DIM)
+		elif known:
+			txt(R.Threat.label(move),598,middle+5,15,GOLD)
+			var phases=R.Threat.PHASES.get(move,1)
+			var timing="%.2f s"%R.Threat.duration(move)
+			if phases>1: timing+="   •   %d fazy"%phases
+			txt(timing,861,middle+5,13,DIM)
+		else:
+			var tier=R.Threat.TIER[move]
+			txt(B.ZONES[tier].capitalize(),598,middle+5,15,WHITE)
+			txt("Mistrzostwo · poz. %d"%R.Threat.mastery_rank(move),830,middle+5,14,DIM)
 
 func echo_progress(egg):
 	if C.sealed(stats.imprints,egg):

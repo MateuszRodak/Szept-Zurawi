@@ -52,26 +52,46 @@ Zadania sprawdzają `check_interactions.gd` oraz `tools/shared_hp.sh --quest-tar
 
 ### Wieloczęściowe ataki
 
-`Threat.pattern` składa prostokąty, wielokąty kołowe i wycinki pierścienia we współrzędnych lokalnych. Przecięcie prostokątów tworzy krzyż lub X. Po przeliczeniu na świat serwer przycina obszar do przeszkód i bezpiecznej wioski w `Threat.area`. Fazy tratowania przesuwają prostokąt, fazy tupnięcia zwiększają promień, a wierzganie zmienia stronę. Każda faza ma własną zapowiedź. Klient trianguluje wielokąty serwera i dzieli trójkąty do projekcji na nierówny grunt. Lokalna wiedza o przeciwniku nie zmienia wyniku trafienia.
+`Threat.pattern` składa prostokąty, wielokąty kołowe i wycinki pierścienia we współrzędnych lokalnych. Przecięcie prostokątów tworzy krzyż lub X. Po przeliczeniu na świat serwer przycina obszar do przeszkód i bezpiecznej wioski w `Threat.area`. Szarża jednorożca przesuwa prostokąt, Fala polany zwiększa promień, a Wierzganie zmienia stronę. Każda faza ma własną zapowiedź. Klient trianguluje wielokąty serwera i dzieli trójkąty do projekcji na nierówny grunt. Lokalna wiedza o przeciwniku nie zmienia wyniku trafienia.
 
-`realm.gd` przechowuje pozycję i kierunek rozpoczęcia oraz zbiór postaci, z którymi dany atak miał kontakt. Każdy gracz rozlicza atak najwyżej raz, także przy nakładaniu wielokątów lub kolejnych fazach. Unik zużywa kontakt i pozostaje skuteczny. Doskok i tratowanie zmieniają pozycję stworzenia po sprawdzeniu przejścia. Pozycje, fazy i wielokąty pochodzą z serwera. Jak poprzednio klient i serwer wymagają tej samej wersji.
+`realm.gd` przechowuje pozycję i kierunek rozpoczęcia oraz zbiór postaci, z którymi dany atak miał kontakt. Każdy gracz rozlicza atak najwyżej raz, także przy nakładaniu wielokątów lub kolejnych fazach. Unik zużywa kontakt i pozostaje skuteczny. Doskok i szarża zmieniają pozycję stworzenia po sprawdzeniu przejścia. Pozycje, fazy i wielokąty pochodzą z serwera. Jak poprzednio klient i serwer wymagają tej samej wersji.
 
 `check_patterns.gd` sprawdza kształty, przejście na polanę, neutralność, obrażenia, unik, łup i odkrycia. `tools/shared_hp.sh --patterns` porównuje podpisy wielokątów wszystkich trzech faz fali na dwóch klientach.
 
 ### Bestiariusz i łup
 
-`bestiary.gd` przechowuje kategorie w `CATEGORIES`, stabilne ID w `Attribute`, a opisy i porady w `ATTRIBUTES`. Wiersz `VARIANTS` wskazuje model i zestaw statystyk przez `kind` oraz istniejące ID atrybutów przez `attributes`. Pozycja wiersza jest trwałym ID odmiany. Dodawaj wiersze i ID na końcu. Ten sam model może mieć odmianę z osobnym znacznikiem `tag`, nazwą i ikoną. `identify` rozpoznaje ją z danych potwora. Każda odmiana wymaga rodzaju, ma najwyżej jeden atrybut każdej kategorii i może nie mieć stylu. Nową kategorię dodaj do słownika, zadeklaruj atrybuty i odwołaj się do nich w odmianach. Interfejs buduje zakładki, listy i karty z tych danych. Premię obrażeń dają tylko rodzaj i styl.
+#### Projekt przeciwnika
+
+Przed implementacją rozpisz źródła jego mechanik. Zastanów się, co zachowa stworzenie po zmianie broni, profesji lub sposobu walki, a co powinno przejść na inny gatunek korzystający z tego samego stylu.
+
+- **Rodzaj** ma nazwę, portret gatunku, opis z poradą, własne ataki, cechę wyzwalaną warunkiem i stały bonus. Wszystkie odmiany dziedziczą komplet. Skok z uderzeniem ciężkiego ciała jest umiejętnością Niedźwiedzia.
+- **Styl** ma osobną nazwę, ikonę i opis. Może wnosić ataki, obronę, cechy i bonusy. Cięcia pazurami, kopnięcie za siebie i garda działają niezależnie od gatunku. Każdy ruch i każdy efekt ma dokładnie jednego właściciela.
+- **Odmiana** wskazuje dokładnie jeden rodzaj oraz co najwyżej jeden atrybut z każdej innej kategorii. Styl jest opcjonalny. Nazwa, wygląd i bazowe parametry mogą się różnić. Katalog przedstawia odkryte kombinacje. Podział kart i warunki odkrywania opisuje [GAME_DESIGN.md](GAME_DESIGN.md#odkrywanie-bestiariusza).
+
+| Odmiana | Rodzaj | Styl |
+|---|---|---|
+| Mały jednorożec | Jednorożec | Kopyta |
+| Strażnik ruin | Nieumarły | Wojownik |
+| Sztygar Pustej Zmiany | Nieumarły | Górnik |
+| Goblin górnik | Goblin | Górnik |
+| Niedźwiedź srebrnogrzywy i śnieżny | Niedźwiedź | Pazury |
+
+#### Dodawanie odmiany lub kategorii
+
+1. W `bestiary.gd` użyj istniejących ID. Nowy atrybut dopisz na końcu `Attribute`, a metadane do `ATTRIBUTES`. Pole `portrait` wskazuje portret w `assets/faces`, `icon` wskazuje pole atlasu `assets/hud/styles.svg`. Opis trafia do `tip`.
+2. Dopisz wiersz do `VARIANTS`. Pozycja jest trwałym ID odmiany. `attributes` zawiera wyłącznie odwołania. `kind` wybiera model i bazowe statystyki. Przy nowym modelu uzupełnij także listy modeli, parametry i stanowiska w `realm.gd`, łup i szanse jaja w `catalog.gd` oraz prezentację w `valley.gd`. Przy ponownym użyciu modelu nadaj odrębny `tag` i ustaw go na serwerze przed `Book.identify`. Nie utożsamiaj indeksów modeli, odmian, atrybutów ani profili.
+3. Zarejestruj ruch raz w `threat.gd::ATTACKS` pod ID atrybutu. `owner` wskazuje źródło mistrzostwa. `SPECIALS` opisuje dodatkowy warunek poznania ruchu. Kolejny klip jednej umiejętności przypisz w `FOLLOW_UP`. W `choose` zapewnij dostęp do ruchów rodzaju również po dodaniu stylu. Obrona może reagować na działania gracza w `realm.gd`. Różnice nazw animacji obsługuj przez `clips` odmiany. Nie zmieniaj przez nie geometrii ani obrażeń.
+4. W `catalog.gd::PROFILES` przypisz ID profilu do jednego atrybutu. Każdy indeks łączy cechę z `TRAITS`, bonus z `INNATE` i grafikę z `ECHOES`. Dopisuj indeksy na końcu. `combat_profiles(variant)` łączy wszystkie profile odmiany. Serwer stosuje ich efekty w walce i z tej samej puli losuje jeden efekt jaja. Nie twórz kopii profilu dla nowej kombinacji.
+5. Kolejną niezależną kategorię dopisz w `CATEGORIES` i powiąż jej atrybuty jak wyżej. Interfejs iteruje po kategoriach i atrybutach. Sprawdź szerokość zakładek, kartę, liczniki, przejście ze starszego zapisu i ewentualny wybór nowych ruchów w AI. Premia do obrażeń z mistrzostwa obejmuje obecnie rodzaj i styl. Zmiana tej reguły wymaga jawnego przeliczenia w `Book.damage` i `Book.percent`.
+
+#### Postęp postaci i łup
 
 Zapis v7 zachowuje tablice o rozszerzalnej długości. `species` liczy zwycięstwa osobno dla odmian, `bestiary` dla wspólnych atrybutów. Istniejące indeksy odmian, atrybutów oraz jaj pozostają stałe. Jednorożec, Pazury i Kopyta mają dopisane ID. W starszych zapisach pokonane niedźwiedzie zaliczają już zdobytą wiedzę o Pazurach. Przy wczytaniu krótszej tablicy serwer wyodrębnia gobliny górników do pozycji 9 według różnicy między licznikiem stylu Górnik a liczbą sztygarów. Wymaga wiarygodnych liczników. Gdy brakuje historii odmian i wynik nie jest jednoznaczny, pozostaje samo mistrzostwo. Nowa długość tablicy zapobiega powtórzeniu podziału.
 
-`catalog.gd::FAMILY_PROFILES` przypisuje rodzajowi wspólną pulę profili. Każdy profil wskazuje dotychczasową cechę i bonus pasywny z zachowaniem ID. Serwer przydziela profile z puli rodzaju. Rodzaje z `COMBINED_FAMILY_EFFECTS` korzystają z całej puli, obecnie dotyczy to niedźwiedzi. Pozostałe otrzymują jeden profil według kolejności stanowiska odrodzenia. `roll_egg` losuje jeden efekt z całej puli. Zakładka rodzaju odczytuje tę samą definicję. Nie ma osobnej maski efektów w katalogu odmian.
-
-`realm.gd::defeat` oznacza prywatny łup ID rodzaju źródłowego. `pack.gd::collect` sprawdza zasięg, ważność łupu, miejsce i przynależność efektu jaja do puli rodzaju. Serwer zapisuje torbę i maskę `imprints` razem, po czym usuwa podniesiony łup i wysyła prywatne powiadomienie. Maskę nadal indeksuje ID jaja od `C.FIRST_IMPRINT`, więc wcześniejsze odkrycia od razu trafiają na odpowiednią kartę rodzaju. Samo posiadanie jaja w starszym zapisie nie dowodzi jego pochodzenia.
-
-Podstawowe ruchy pochodzą z `Threat.BY_FAMILY`, a specjalizacje z `Threat.SPECIALS`. Oba niedźwiedzie współdzielą reguły wyboru ataku. Odprysk wynika ze stylu Górnik. Pozostałe ruchy kilofem korzystają z animacji kombinacji Nieumarły i Górnik. Zakładki rodzaju i stylu pokazują wiedzę o atrybucie, a katalog portrety oraz dane odmian.
+`realm.gd::defeat` przekazuje ID rozpoznanej odmiany do losowania i prywatnego łupu. `pack.gd::collect` sprawdza zasięg, ważność, miejsce oraz przynależność efektu do atrybutów źródła. Serwer zapisuje torbę i maskę `imprints` razem, po czym usuwa łup i wysyła prywatne powiadomienie. Bit odpowiada ID jaja od `C.FIRST_IMPRINT`. Wcześniej poznane efekty widać na karcie aktualnego właściciela także przy braku historii zwycięstw. Samo posiadanie jaja w zapisie nie dowodzi pochodzenia. Przeniesienie profilu do stylu zachowuje maskę, liczniki i klucze `style_lore`.
 
 Pojemność kieszeni definiuje `C.BELT_POCKETS`. Serwer zatwierdza zmianę pasa i zwrot jaj do torby jednym zapisem. Liczba kieszeni ogranicza wszystkie premie oraz warunek u Miry. Wczytanie starszego zapisu próbuje odesłać jaja z niedostępnych kieszeni do torby. Przy braku miejsca zachowuje je w nieaktywnych kieszeniach, skąd gracz może je odzyskać po zrobieniu miejsca. Format zapisu i indeksy kieszeni pozostają zgodne.
 
-`check_bestiary.gd` sprawdza odmiany, odbiór łupu, migrację i odmowę zapisu. `tools/reaction.sh --catalogue` sprawdza obie strony katalogu, a `tools/shared_hp.sh --book` przeprowadza walkę z kontrolowanym łupem i obserwatorem na drugim kliencie.
+Przy każdej zmianie uzupełnij oczekiwane kombinacje w `check_bestiary.gd`. Test sprawdza unikalność źródeł, skład odmian, osiągalność ataków, klipy modeli, odbiór łupu, migrację i odmowę zapisu. Sprawdź też `check_patterns.gd` i `check_echoes.gd`. `tools/reaction.sh --catalogue` sprawdza obie strony katalogu, a `tools/shared_hp.sh --book` przeprowadza walkę z kontrolowanym łupem i obserwatorem na drugim kliencie.
 
 Po imporcie uruchamiaj wybraną próbę z katalogu głównego, np. `.local/godot --headless --path game -s res://scripts/check_regions.gd`. Sprawdź PASS, błędy i logi. Dla sterowania sprawdź check_focus.gd i tools/focus.sh. Dla widoków użyj odpowiedniej próby tools/reaction.sh (np. --votive dla pomnika) i obejrzyj kadr. Testy graficzne wymagają sesji graficznej. Przy zmianach zapisu użyj osobnego XDG_DATA_HOME dla wszystkich procesów testu. Sprawdź ponowne wczytanie, odmowę niedozwolonej operacji i brak duplikacji. Nie testuj na prywatnych zapisach.

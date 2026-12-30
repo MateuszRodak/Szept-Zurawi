@@ -119,15 +119,18 @@ static func echo_description(k):
 	var trait_data=ECHO_TRAITS[k]
 	return trait_data[1]%trait_data[2] if trait_data.size()>2 else trait_data[1]
 
-# Stable enemy kind -> relic. Used by the loot table and the courier's imprint.
+# Legacy relics supply art and item quality, indexed by effect profile.
 const ECHOES=[79,82,83,84,80,81,85,86,87,79]
 const Book=preload("res://scripts/bestiary.gd")
 # Preserve effect IDs such as Furia (4) and Nagonka (6), and their saved egg IDs.
-# Each profile pairs a triggered trait with a passive from the same family.
-const FAMILY_PROFILES={
+# Each profile pairs a triggered trait with a passive from one attribute.
+const PROFILES={
 	Book.Attribute.WOLF:[0],
 	Book.Attribute.GOBLIN:[1],
-	Book.Attribute.UNDEAD:[2,3,7,8],
+	Book.Attribute.UNDEAD:[2],
+	Book.Attribute.MINER:[3],
+	Book.Attribute.SHIELD:[7],
+	Book.Attribute.SPEAR:[8],
 	Book.Attribute.BEAR:[4,6],
 	Book.Attribute.SNOWMAN:[5],
 	Book.Attribute.UNICORN:[9]
@@ -163,11 +166,17 @@ static func passive_text(profile):
 static func imprint(profile,passive):
 	return FIRST_IMPRINT+profile*2+int(passive)
 
-static func imprint_matches_family(item,family):
-	return item>=FIRST_IMPRINT and EGGS.has(item) and EGGS[item][0] in FAMILY_PROFILES.get(family,[])
+static func combat_profiles(variant):
+	var profiles=[]
+	for key in Book.VARIANTS[variant].attributes:
+		profiles.append_array(PROFILES.get(key,[]))
+	return profiles
 
-static func family_effects_known(mask,family):
-	for profile in FAMILY_PROFILES.get(family,[]):
+static func imprint_matches_variant(item,variant):
+	return variant>=0 and variant<Book.VARIANTS.size() and item>=FIRST_IMPRINT and EGGS.has(item) and EGGS[item][0] in combat_profiles(variant)
+
+static func effects_known(mask,key):
+	for profile in PROFILES.get(key,[]):
 		var bits=3<<(2*profile)
 		if mask & bits: return true
 	return false
@@ -189,35 +198,27 @@ static func sealed(mask,item):
 static func visible_title(mask,item,rank=0):
 	return D[item][0].get_slice(" · ",0)+" · ???" if sealed(mask,item) else title(item,rank)
 
-static func roll_egg(kind):
-	return imprint(FAMILY_PROFILES[Book.family(kind)].pick_random(),randi_range(0,1))
+static func roll_egg(variant):
+	return imprint(combat_profiles(variant).pick_random(),randi_range(0,1))
 
 static func egg_icon(k):
 	return ECHOES[(k-FIRST_IMPRINT)/2] if k>=FIRST_IMPRINT else k
 
 static func _static_init():
-	var families={}
-	for family in FAMILY_PROFILES:
-		for profile in FAMILY_PROFILES[family]:
-			assert(not families.has(profile))
-			families[profile]=family
-	for profile in ECHOES.size():
+	var owners={}
+	for owner in PROFILES:
+		for profile in PROFILES[owner]:
+			assert(not owners.has(profile))
+			owners[profile]=owner
+	for profile in TRAITS.size():
 		var base=D[ECHOES[profile]]
 		for passive in [false,true]:
 			var id=imprint(profile,passive)
 			assert(id==D.size())
 			EGGS[id]=[profile,passive]
-			var family=Book.ATTRIBUTES[families[profile]]
-			var name="Jajo echa • "+family.name+" · "+imprint_name(id)
-			D.append([name,-6,1,base[3],base[4],imprint_text(id),family.plural])
-
-# Both bear appearances use all of the family's existing effects together.
-const COMBINED_FAMILY_EFFECTS=[Book.Attribute.BEAR]
-
-static func combat_profiles(family,spawn_slot):
-	var profiles=FAMILY_PROFILES[family]
-	if family in COMBINED_FAMILY_EFFECTS: return profiles
-	return [profiles[spawn_slot%profiles.size()]]
+			var owner=Book.ATTRIBUTES[owners[profile]]
+			var name="Jajo echa • "+owner.name+" · "+imprint_name(id)
+			D.append([name,-6,1,base[3],base[4],imprint_text(id),owner.plural])
 
 static func innate_stat(profiles,column):
 	var result=0
@@ -383,12 +384,15 @@ static func file(k,ext):
 	return "res://assets/items/i%02d."%(83 if k==LONG_AXE else k)+ext
 const SKIN={0:19,4:22,6:22}
 const HEAL_COST=10.
-const DROPS=[{ECHOES[0]:.018,20:.14,21:.35,33:.09,34:.09},{ECHOES[1]:.022,35:.12,23:.2,29:.14,14:.03,77:.009},{ECHOES[2]:.03,24:.25,35:.08,36:.11,37:.08,25:.15,23:.05,76:.014},{ECHOES[3]:.065,23:1.,43:1.,76:.03},{ECHOES[4]:.026,21:.68,20:.25,75:.019},{ECHOES[5]:.028,73:.72,41:.32,25:.12,SEAL:.005,75:.012},{ECHOES[6]:.045,21:.85,20:.42,25:.15,75:.025},{ECHOES[7]:.035,24:.26,35:.17,36:.14,37:.08,76:.02},{ECHOES[8]:.035,24:.24,35:.1,36:.13,23:.11,77:.02},{ECHOES[9]:.12,28:.45,21:.45}]
-static func roll(kind):
+const EGG_ODDS=[.018,.022,.03,.065,.026,.028,.045,.035,.035,.12]
+const DROPS=[{20:.14,21:.35,33:.09,34:.09},{35:.12,23:.2,29:.14,14:.03,77:.009},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05,76:.014},{23:1.,43:1.,76:.03},{21:.68,20:.25,75:.019},{73:.72,41:.32,25:.12,SEAL:.005,75:.012},{21:.85,20:.42,25:.15,75:.025},{24:.26,35:.17,36:.14,37:.08,76:.02},{24:.24,35:.1,36:.13,23:.11,77:.02},{28:.45,21:.45}]
+static func roll(variant):
+	var kind=Book.VARIANTS[variant].kind
 	var items=[]
+	if randf()<EGG_ODDS[kind]: items.append([roll_egg(variant),1])
 	var odds=DROPS[kind]
 	for k in odds:
-		if randf()<odds[k]: items.append([roll_egg(kind) if k==ECHOES[kind] else k,2 if k==23 and (kind==3 or randf()<.3) else 1])
+		if randf()<odds[k]: items.append([k,2 if k==23 and (kind==3 or randf()<.3) else 1])
 	var die=randf()
 	if kind==1:
 		if die<.002: items.append([3,1])

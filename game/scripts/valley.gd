@@ -11,8 +11,8 @@ var visuals := {}
 const Realm = preload("res://scripts/realm.gd")
 const UI = preload("res://scripts/interface.gd")
 class BookTrial extends "res://scripts/realm.gd":
-	func roll_loot(kind):
-		return [[C.imprint(kind,false),1]]
+	func roll_loot(variant):
+		return [[C.imprint(C.combat_profiles(variant)[0],false),1]]
 
 var realm=BookTrial.new() if "--probe" in args and "--book" in args else Realm.new()
 # Both peers construct the same roster before navigation snaps homes.
@@ -348,7 +348,7 @@ func join(id):
 			var count=15+index
 			u.species[index]=count
 			for key in Realm.Book.VARIANTS[index].attributes: u.bestiary[key]+=count
-		u.imprints=(1<<8) | (1<<12) | (1<<5) | (1<<15) | (1<<17)
+		u.imprints=(1<<6) | (1<<8) | (1<<12) | (1<<5) | (1<<15) | (1<<17)
 	elif testing and "--book" in args and slot>0:
 		body.position=realm.mobs[0].home+Vector3.RIGHT*10
 	elif testing and "--book" in args:
@@ -938,7 +938,7 @@ func update_realm(s,mobs):
 			var extension=release if m.wind>0 else m.recover/move[3]
 			var travel=[.48,2.46,1.21,.38,.54,0.,.62,.76,1.34,.26,.69,0.,.54,2.65,.72,.44,.05,0.,.42,0.,1.72,.38,2.52,1.3,.28,1.3,.28,0.,0.,0.,0.,0.,0.,0.,0.,0.][m.move_id]
 			n.position+=Vector3(sin(m.yaw),0,cos(m.yaw))*travel*smoothstep(0.,1.,extension)
-			if m.move_id in [1,Realm.Threat.CLAW_LEAP] and m.wind>0: n.position.y+=.37*sin(PI*release)
+			if m.move_id in [1,Realm.Threat.BEAR_LEAP] and m.wind>0: n.position.y+=.37*sin(PI*release)
 		var tag=n.get_meta("tag")
 		var selected=i==hud.target
 		tag.visible=m.hp>0 and (selected or me.position.distance_to(m.p)<8.)
@@ -970,7 +970,7 @@ func update_realm(s,mobs):
 			player.seek(minf(1.,(1.-m.fade)*1.24)*player.current_animation_length,true)
 		elif m.move_id>=0 and m.hp>0 and (m.wind>0 or m.recover>0):
 			var move=Realm.Threat.MOVES[m.move_id]
-			action=move[0]
+			action=Realm.Threat.clip(Realm.Book.identify(m),m.move_id)
 			var attack_key=Vector2i(m.serial,m.get("phase",0))
 			var changed=n.get_meta("attack_key",Vector2i(-1,-1))!=attack_key
 			if was!=action or changed:
@@ -1876,7 +1876,7 @@ func gallery():
 		for phase in 3:
 			while hud.mobs[index].get("phase",0)<phase: await get_tree().process_frame
 			var m=hud.mobs[index]
-			assert(m.move_id==Realm.Threat.HOOF_WAVE and m.phase==phase)
+			assert(m.move_id==Realm.Threat.UNICORN_WAVE and m.phase==phase)
 			assert(not m.zone.is_empty() and not Realm.Threat.inside(m.zone,m.p))
 			signatures.append(str(hash(var_to_bytes(m.zone))))
 			if phase==0 and not observer: await photo("unicorn_wave")
@@ -1895,16 +1895,24 @@ func gallery():
 		var traits=hud.get_children().filter(func(node): return node is Button and node.text=="Cechy")
 		assert(traits.size()==1)
 		await pointer_press(traits[0])
-		assert(hud.family_page==1)
+		assert(hud.attribute_page==1)
 		await photo("family_bear_traits")
 		hud.select_entry(2)
 		var passives=hud.get_children().filter(func(node): return node is Button and node.text=="Bonusy pasywne")
 		assert(passives.size()==1)
 		await pointer_press(passives[0])
-		assert(hud.family_page==2)
+		assert(hud.attribute_page==2)
 		await photo("family_undead_passives")
-		hud.select_entry(8,"style")
+		hud.select_attribute_page(0)
+		hud.select_entry(Realm.Book.Attribute.UNICORN)
+		await photo("unicorn_family_book")
+		hud.select_entry(Realm.Book.Attribute.MINER,"style")
 		await photo("guide_miner")
+		var miner_traits=hud.get_children().filter(func(node): return node is Button and node.text=="Cechy")
+		assert(miner_traits.size()==1)
+		await pointer_press(miner_traits[0])
+		await photo("guide_miner_trait")
+		assert(hud.attribute_page==1 and Realm.C.effects_known(hud.stats.imprints,Realm.Book.Attribute.MINER))
 		assert(hud.get_children().filter(func(node): return node is Button and node.text=="Górnik").size()==1)
 		hud.select_entry(Realm.Book.Attribute.CLAWS,"style")
 		await photo("unicorn_claws_book")
@@ -1923,8 +1931,8 @@ func gallery():
 		assert(hud.book_index==Realm.Book.MINING_GOBLIN)
 		hud.select_entry(4,UI.CATALOGUE)
 		await photo("family_catalogue")
-		assert(hud.get_children().filter(func(node): return node is Button and node.text in UI.FAMILY_PAGES).is_empty())
-		print("PASS family effects and attack controls, catalogue pages and variant")
+		assert(hud.get_children().filter(func(node): return node is Button and node.text in UI.ATTRIBUTE_PAGES).is_empty())
+		print("PASS family and style cards, effect controls, catalogue pages and variant")
 		get_tree().quit()
 		return
 	if testing and "--watch-book" in args:
@@ -1957,7 +1965,7 @@ func gallery():
 		await get_tree().create_timer(.8).timeout
 		assert(hud.stats.species[0]==1 and not hud.stats.imprints)
 		hud.select_entry(0)
-		hud.select_family_page(1)
+		hud.select_attribute_page(1)
 		await photo("family_wolf_locked")
 		var egg=Realm.C.imprint(0,false)
 		assert(egg not in hud.stats.bag and not hud.stats.imprints)

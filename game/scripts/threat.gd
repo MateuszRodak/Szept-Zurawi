@@ -41,9 +41,6 @@ const MOVES=[
 
 # Keep melee engagement distance independent from the footprint.
 const ENGAGE=[2.24,3.55,3.32,2.17,2.92,2.55,2.65,2.83,3.75,2.4,3.65,2.65,2.65,4.1,3.05,2.9,6.6,3.35,2.52,3.6,5.6,3.45,7.,3.8,2.7,5.9,4.7,3.5,3.1,2.65,5.3,2.45,5.7,4.5,2.6,2.6]
-const SNOW_MOVES=[15,16,17]
-const BEAR_MOVES=[12,13,14]
-const MINE_MOVES=[9,10,11]
 const Hex=preload("res://scripts/hex.gd")
 const THRESHOLD=-10.55
 static func workings():
@@ -58,50 +55,63 @@ static func deep(p):
 	return Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),workings())
 
 const Book=preload("res://scripts/bestiary.gd")
-const BY_FAMILY={
-	Book.Attribute.WOLF:[0,1,6],
-	Book.Attribute.GOBLIN:[3,2,7],
-	Book.Attribute.UNDEAD:[4,8,5],
-	Book.Attribute.BEAR:BEAR_MOVES,
-	Book.Attribute.SNOWMAN:SNOW_MOVES}
-const LABELS=["Ugryzienie","Skok","Wypad","Cięcie","Zamach","Obrót","Rozszarpanie","Rozłupanie","Pchnięcie","Szpon","Przebicie","Tąpnięcie","Zamach łapą","Szarża","Przygniecenie","Lodowa gałąź","Sopel","Pęknięcie szadzi","Rąbanie","Kontra","Sztych","Łuk włóczni","Przeszycie","Wypad zza tarczy","Obrót tarczą","Przebicie","Odprysk","Rozszarpanie pazurami","Krzyżowe cięcie","Zamach półksiężycem","Skok drapieżnika","Kopnięcie","Tratowanie","Tupnięcie","Wierzganie","Wierzganie"]
+const LABELS=["Ugryzienie","Skok","Wypad","Cięcie","Zamach","Obrót","Rozszarpanie","Ciężkie cięcie","Pchnięcie","Cios kilofem","Wiercenie","Tąpnięcie","Zamach łapą","Szarża","Przygniecenie","Lodowa gałąź","Sopel","Pęknięcie szadzi","Rąbanie","Blok i kontratak","Sztych","Podcięcie","Przeszycie","Wypad zza tarczy","Obrót tarczą","Przebicie","Odprysk","Rozszarpanie pazurami","Krzyżowe cięcie","Zamach półksiężycem","Skok niedźwiedzia","Kopnięcie","Szarża jednorożca","Fala polany","Wierzganie",""]
 const TIER=[0,1,1,0,0,2,2,2,1,0,1,2,0,1,2,0,1,2,0,2,0,1,2,1,2,1,1,1,2,0,2,0,2,2,1,1]
 const LINE=[1,2,8,10,13,16,20,22,23,25]
 const CLAW_RAKE=27
 const CLAW_CROSS=28
 const CLAW_SWEEP=29
-const CLAW_LEAP=30
+const BEAR_LEAP=30
 const HOOF_KICK=31
-const HOOF_CHARGE=32
-const HOOF_WAVE=33
-const HOOF_BUCK=34
-const HOOF_BUCK_RIGHT=35
-const STYLE_PATTERNS={
-	Book.Attribute.CLAWS:[CLAW_RAKE,CLAW_CROSS,CLAW_SWEEP,CLAW_LEAP],
-	Book.Attribute.HOOVES:[HOOF_KICK,HOOF_CHARGE,HOOF_WAVE,HOOF_BUCK]}
-const DAMAGE_SCALE={CLAW_RAKE:1.04,CLAW_CROSS:1.25,CLAW_SWEEP:.94,CLAW_LEAP:1.38,
-	HOOF_KICK:.95,HOOF_CHARGE:1.32,HOOF_WAVE:1.16,HOOF_BUCK:1.08,HOOF_BUCK_RIGHT:1.08}
-const COOLDOWN={CLAW_RAKE:2.45,CLAW_CROSS:3.05,CLAW_SWEEP:1.90,CLAW_LEAP:3.75,
-	HOOF_KICK:2.05,HOOF_CHARGE:3.10,HOOF_WAVE:3.45,HOOF_BUCK:2.6}
-const PHASES={HOOF_CHARGE:3,HOOF_WAVE:3,HOOF_BUCK:2}
+const UNICORN_CHARGE=32
+const UNICORN_WAVE=33
+const UNICORN_BUCK=34
+const UNICORN_BUCK_RIGHT=35
+# Every attack has one owner. A follow-up phase is never a separate skill.
+const GUARD=-1
+const SHATTER=26
+const ATTACKS={
+	Book.Attribute.WOLF:[0,1,6],
+	Book.Attribute.GOBLIN:[3,2,7],
+	Book.Attribute.UNDEAD:[4,8,5],
+	Book.Attribute.BEAR:[12,13,14,BEAR_LEAP],
+	Book.Attribute.SNOWMAN:[15,16,17],
+	Book.Attribute.UNICORN:[UNICORN_CHARGE,UNICORN_WAVE,UNICORN_BUCK],
+	Book.Attribute.WARRIOR:[GUARD],
+	Book.Attribute.SHIELD:[18,23,24,19],
+	Book.Attribute.SPEAR:[20,25,22,21],
+	Book.Attribute.MINER:[9,10,11,SHATTER],
+	Book.Attribute.CLAWS:[CLAW_RAKE,CLAW_CROSS,CLAW_SWEEP],
+	Book.Attribute.HOOVES:[HOOF_KICK]}
+const FOLLOW_UP={UNICORN_BUCK_RIGHT:UNICORN_BUCK}
+static func owner(move):
+	return owners[FOLLOW_UP.get(move,move)]
+
+static func label(move):
+	return "Garda" if move==GUARD else LABELS[FOLLOW_UP.get(move,move)]
+
+static func clip(variant,move):
+	var action=MOVES[move][0]
+	return Book.VARIANTS[variant].get("clips",{}).get(action,action)
+
+const DAMAGE_SCALE={CLAW_RAKE:1.04,CLAW_CROSS:1.25,CLAW_SWEEP:.94,BEAR_LEAP:1.38,
+	HOOF_KICK:.95,UNICORN_CHARGE:1.32,UNICORN_WAVE:1.16,UNICORN_BUCK:1.08,UNICORN_BUCK_RIGHT:1.08}
+const COOLDOWN={CLAW_RAKE:2.45,CLAW_CROSS:3.05,CLAW_SWEEP:1.90,BEAR_LEAP:3.75,
+	HOOF_KICK:2.05,UNICORN_CHARGE:3.10,UNICORN_WAVE:3.45,UNICORN_BUCK:2.6}
+const PHASES={UNICORN_CHARGE:3,UNICORN_WAVE:3,UNICORN_BUCK:2}
 const PHASE_DELAY=.43
 const LEAP_DISTANCE=3.35
 const CHARGE_STEP=2.05
 
-const STYLE_MOVES={Book.Attribute.SHIELD:[18,23,24],Book.Attribute.SPEAR:[20,25,22]}
 const SPECIALS={
-	Book.Attribute.WARRIOR:[["Garda",-1,3,"Chroni przód przez 1,15 s. Ciężki cios przełamuje gardę.","guard"]],
-	Book.Attribute.SHIELD:[["Blok i kontratak",19,11,"Blok przez 1,72 s. Trafienie wyzwala kontrę po 1,4 s.","riposte"]],
-	Book.Attribute.SPEAR:[["Podcięcie",21,6,"Trafienie spowalnia ruch o 35% na 2,5 s.","trip"]],
-	Book.Attribute.MINER:[["Odprysk",26,0,"Wachlarz odłamków odbiera 15 pkt wytrzymałości.","shatter"]]}
-const SHATTER=26
+	GUARD:{"key":"guard","tip":"Chroni przód przez 1,15 s. Ciężki cios przełamuje gardę."},
+	19:{"key":"riposte","tip":"Blok przez 1,72 s. Trafienie wyzwala kontrę po 1,4 s."},
+	21:{"key":"trip","tip":"Trafienie spowalnia ruch o 35% na 2,5 s."},
+	SHATTER:{"key":"shatter","tip":"Wachlarz odłamków odbiera 15 pkt wytrzymałości."}}
 const PITY=175
-static func learned(u,entry):
-	return u.style_lore.get(entry[4],0)==-1
-
-static func study(u,entry):
-	if learned(u,entry): return false
-	var key=entry[4]
+static func study(u,move):
+	if known(u,move): return false
+	var key=SPECIALS[move].key
 	var count=int(u.style_lore.get(key,0))+1
 	var unlocked=count>=PITY or randi_range(1,100)==1
 	u.style_lore[key]=-1 if unlocked else count
@@ -109,57 +119,66 @@ static func study(u,entry):
 
 const SLOW_TIME=2.5
 const SLOW_FACTOR=.65
-static func special(kind,move):
-	for entry in SPECIALS.get(Book.style(kind,move==SHATTER),[]):
-		if entry[1]==move: return entry
-	return []
-static func known(u,kind,move):
-	if DAMAGE_SCALE.has(move): return true
-	var entry=special(kind,move)
-	if entry: return learned(u,entry)
-	return Book.level(u.bestiary[Book.family(kind)])>=Book.UNLOCK[TIER[move]]
+static func mastery_rank(move):
+	if move in SPECIALS or move in DAMAGE_SCALE: return 0
+	return Book.UNLOCK[TIER[move]]
 
-static func telegraphed(u,kind,move):
-	return TIER[move]==2 or not special(kind,move).is_empty() or known(u,kind,move)
+static var owners={}
+static var unlocks={}
+static func _static_init():
+	for key in ATTACKS:
+		unlocks[key]=[]
+		for move in ATTACKS[key]:
+			assert(not owners.has(move))
+			owners[move]=key
+			var rank=mastery_rank(move)
+			if rank>0: unlocks[key].append(rank)
 
-static func knowledge(kind,move):
-	if DAMAGE_SCALE.has(move): return Book.style(kind)
-	if special(kind,move): return Book.style(kind,move==SHATTER)
-	return Book.family(kind)
+static func known(u,move):
+	if move in SPECIALS: return u.style_lore.get(SPECIALS[move].key,0)==-1
+	return Book.level(u.bestiary[owner(move)])>=mastery_rank(move)
 
-static func choose(kind,distance,previous,serial=0,miner=false,rear=false):
-	var style=Book.style(kind,miner)
-	var family=Book.family(kind)
-	if style==Book.Attribute.HOOVES:
-		if rear and distance<2.35: return HOOF_KICK
-		if distance>2.65: return HOOF_CHARGE
-		return HOOF_WAVE if serial%2==0 else HOOF_BUCK
-	if style==Book.Attribute.CLAWS:
-		if distance>3.4:
-			return BEAR_MOVES[1] if distance<4. and previous==CLAW_LEAP else CLAW_LEAP
-		return [CLAW_SWEEP,CLAW_RAKE,CLAW_CROSS,BEAR_MOVES[0],BEAR_MOVES[2]][serial%5]
-	if style==Book.Attribute.MINER and serial%4==1: return SHATTER
-	if style==Book.Attribute.SHIELD:
-		var moves=STYLE_MOVES[style]
-		if serial%4==3 and distance<2.56: return moves[2]
-		if serial%3==1: return BY_FAMILY[family][0]
-		return moves[1] if distance>2.36 or serial%4==3 else moves[0]
-	if style==Book.Attribute.SPEAR:
-		var moves=STYLE_MOVES[style]
-		if serial%4==3: return moves[2]
-		if distance<3.3 and previous!=21: return 21
-		return moves[1] if serial%3==1 else moves[0]
-	if family==Book.Attribute.SNOWMAN:
-		if serial%3==2 and distance<3.2: return SNOW_MOVES[2]
-		return SNOW_MOVES[1] if distance>2.7 or serial%4==1 else SNOW_MOVES[0]
+static func telegraphed(u,move):
+	return TIER[move]==2 or move in SPECIALS or known(u,move)
+
+# A style can propose a move or yield to the family rotation.
+static func style_move(style,distance,previous,serial,rear):
+	var moves=ATTACKS.get(style,[])
+	match style:
+		Book.Attribute.HOOVES:
+			if rear and distance<2.35: return HOOF_KICK
+		Book.Attribute.CLAWS:
+			if distance<=3.4 and serial%5<3: return [CLAW_SWEEP,CLAW_RAKE,CLAW_CROSS][serial%5]
+		Book.Attribute.MINER:
+			if serial%4==1: return SHATTER
+			if serial%8==0: return moves[1] if distance>2.2 else moves[0]
+			if serial%4==2 and distance<2.5: return moves[2]
+		Book.Attribute.SHIELD:
+			if serial%3==1: return null
+			if serial%4==3 and distance<2.56: return moves[2]
+			return moves[1] if distance>2.36 or serial%4==3 else moves[0]
+		Book.Attribute.SPEAR:
+			if serial%3==2: return null
+			if serial%4==3: return moves[2]
+			if distance<3.3 and previous!=21: return 21
+			return moves[1] if serial%3==1 else moves[0]
+	return null
+
+static func choose(variant,distance,previous,serial=0,rear=false):
+	var style=Book.attribute(variant,"style")
+	var move=style_move(style,distance,previous,serial,rear)
+	if move!=null: return move
+	var family=Book.attribute(variant,"family")
+	var moves=ATTACKS[family]
+	if family==Book.Attribute.UNICORN:
+		if distance>2.65: return UNICORN_CHARGE
+		return UNICORN_WAVE if serial%2==0 else UNICORN_BUCK
 	if family==Book.Attribute.BEAR:
-		if serial%3==2 and distance<2.9: return BEAR_MOVES[2]
-		return BEAR_MOVES[1] if distance>2.45 and previous!=BEAR_MOVES[1] else BEAR_MOVES[0]
-	# The pickaxe attack animations require the undead miner rig.
-	if family==Book.Attribute.UNDEAD and style==Book.Attribute.MINER:
-		if serial%3==2 and distance<2.5: return MINE_MOVES[2]
-		return MINE_MOVES[1] if distance>2.2 or (serial%3==1 and previous!=MINE_MOVES[1]) else MINE_MOVES[0]
-	var moves=BY_FAMILY[family]
+		if distance>3.4: return moves[1] if distance<4. and previous==BEAR_LEAP else BEAR_LEAP
+		return moves[2] if serial%5==4 else moves[0]
+	if family==Book.Attribute.SNOWMAN:
+		if serial%3==2 and distance<3.2: return moves[2]
+		return moves[1] if distance>2.7 or serial%4==1 else moves[0]
 	if serial%4==3 and distance<ENGAGE[moves[2]]-.14: return moves[2]
 	match family:
 		Book.Attribute.WOLF: return moves[1] if distance>2.05 and previous!=moves[1] else moves[0]
@@ -215,16 +234,16 @@ static func pattern(id,phase=0):
 			return slashes
 		CLAW_CROSS: return cross(Vector2(0,1.85),.58,3.85,PI*.25)
 		CLAW_SWEEP: return [band(Vector2.ZERO,1.27,2.93,.16,PI-.32,12)]
-		CLAW_LEAP: return [disc(Vector2(0,LEAP_DISTANCE),1.65)]
+		BEAR_LEAP: return [disc(Vector2(0,LEAP_DISTANCE),1.65)]
 		HOOF_KICK: return [disc(Vector2(-.52,-1.48),.46),disc(Vector2(.52,-1.48),.46)]
-		HOOF_CHARGE: return [rectangle(Vector2(0,CHARGE_STEP*(phase+.5)),1.54,CHARGE_STEP+.18)]
-		HOOF_WAVE:
+		UNICORN_CHARGE: return [rectangle(Vector2(0,CHARGE_STEP*(phase+.5)),1.54,CHARGE_STEP+.18)]
+		UNICORN_WAVE:
 			var parts=[]
 			var inner=1.05+phase*1.17
 			for i in 4: parts.append(band(Vector2.ZERO,inner,inner+1.17,i*PI*.5,PI*.5,5))
 			return parts
-		HOOF_BUCK,HOOF_BUCK_RIGHT:
-			var side=-1. if id==HOOF_BUCK else 1.
+		UNICORN_BUCK,UNICORN_BUCK_RIGHT:
+			var side=-1. if id==UNICORN_BUCK else 1.
 			return [disc(Vector2(side*1.36,-.52),.76),disc(Vector2(side*.54,.90),.74)]
 	return [outline(id,Vector2.ZERO,0.)]
 
@@ -250,8 +269,11 @@ static func area(id,p,yaw,routes,west=false,phase=0):
 		var boundary=PackedVector2Array([WEST.position,Vector2(WEST.end.x,WEST.position.y),WEST.end,Vector2(WEST.position.x,WEST.end.y)])
 		for part in parts: clipped.append_array(Geometry2D.intersect_polygons(part,boundary))
 		parts=clipped
-	elif id in MINE_MOVES or (id==SHATTER and deep(p)):
-		parts=Geometry2D.intersect_polygons(parts[0],workings())
+	elif deep(p):
+		var clipped=[]
+		var boundary=workings()
+		for part in parts: clipped.append_array(Geometry2D.intersect_polygons(part,boundary))
+		parts=clipped
 	var size=MOVES[id][4]+1.
 	for rect in routes.obstacles:
 		if not rect.grow(size).has_point(center): continue
@@ -302,7 +324,7 @@ func triangle(st,a,b,c,terrain,color):
 	for p in [a,b,c]: vertex(st,p,terrain,color)
 
 func show_attack(m,terrain):
-	if (m.kind==7 or m.get("read_guard",false)) and m.guard and m.hp>0:
+	if (Book.style(m)==Book.Attribute.SHIELD or m.get("read_guard",false)) and m.guard and m.hp>0:
 		show()
 		var key=Vector3(m.p.x,m.yaw,m.p.z)
 		if stamp==-2-m.serial and guard_transform==key: return
@@ -312,7 +334,7 @@ func show_attack(m,terrain):
 		var ring=SurfaceTool.new()
 		ring.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var center=Vector2(m.p.x,m.p.z)
-		var half=acos(.1) if m.kind==2 else PI
+		var half=acos(.1) if Book.style(m)==Book.Attribute.WARRIOR else PI
 		for j in 48:
 			var start=PI*.5-m.yaw-half
 			var a=Vector2.from_angle(start+j*half/24.)

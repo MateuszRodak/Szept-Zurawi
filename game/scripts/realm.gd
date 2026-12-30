@@ -46,23 +46,21 @@ func _init():
 		[2,-99,-19],[1,-83,-17],[7,-78,-20],
 		[1,-145,-34],[1,-150,-37],[8,-146,-39],[3,-130,-65],[UNICORN_KIND,Hex.UNICORN_GROVE.x,Hex.UNICORN_GROVE.y]]
 	for post in courts: homes.append(Vector2(post[1],post[2]))
-	var kind_slots={}
 	for i in homes.size():
 		var k=courts[i-old_count][0] if i>=old_count else 6 if i==old_count-1 else (i/5 if i<12 else mini(5,i-9))
 		var point=homes[i]
 		var p=Vector3(point.x,0,point.y)
 		if k==3 and i<old_count: p+=Hex.SHIFT
 		if i>=old_count: p.y=preload("res://scripts/terrain.gd").elevation(p.x,p.z)
-		# Cycle the same family profiles through the spawn slots of every combat kind.
-		var slot=kind_slots.get(k,0)
-		kind_slots[k]=slot+1
-		var effects=C.combat_profiles(Book.family(k),slot)
-		var hp=BASE_HP[k]+C.innate_stat(effects,4)
-		mobs.append({"kind":k,"effect_profiles":effects,"p":p,"home":p,"hp":hp,"max":hp,"yaw":0.,"walk":false,"wind":0.,"recover":0.,"move_id":-1,"serial":0,"zone":[],"guard":false,"hit":0.,"fade":0.})
-		if k==3 and i>=old_count: mobs.back().west=true
+		var mob={"kind":k}
 		if k==1 and Hex.region(p)==2:
-			mobs.back().miner=true
-			mobs.back().working=false
+			mob.miner=true
+			mob.working=false
+		var effects=C.combat_profiles(Book.identify(mob))
+		var hp=BASE_HP[k]+C.innate_stat(effects,4)
+		mob.merge({"effect_profiles":effects,"p":p,"home":p,"hp":hp,"max":hp,"yaw":0.,"walk":false,"wind":0.,"recover":0.,"move_id":-1,"serial":0,"zone":[],"guard":false,"hit":0.,"fade":0.})
+		if k==3 and i>=old_count: mob.west=true
+		mobs.append(mob)
 		assists.append({})
 		senses.append({"lost":0.,"heal":0.,"timer":0.,"target":0,"return":false,"respawn":0.,"alert":0.,"retreat":0.,"used":false,"holds":0.,"idle":0.})
 
@@ -495,7 +493,7 @@ func strike(id,body):
 	var bonus=echo_strike(u,crit,swing.heavy,m.hp==m.max,body.position.distance_to(m.p))
 	bonus+=strike_traits(u,m,swing.heavy,body.position.distance_to(m.p))
 	if bonus: dmg=roundi(dmg*(100+bonus)*.01)
-	if m.guard and Book.style(m.kind)==Book.Attribute.SHIELD:
+	if m.guard and Book.style(m)==Book.Attribute.SHIELD:
 		dmg=maxi(1,roundi(dmg*.2))
 		m.guard=false
 		var ai=senses[target]
@@ -602,10 +600,10 @@ static func hunt_target(m):
 	return Hex.region(m.home)==HUNT_REGIONS.get(m.kind,-1)
 
 static func echo_target(m):
-	return Hex.region(m.home)==3 and Book.family(m.kind)==Book.Attribute.UNDEAD and m.kind<C.ECHOES.size()
+	return Hex.region(m.home)==3 and Book.family(m.kind)==Book.Attribute.UNDEAD and C.EGG_ODDS[m.kind]>0.
 
-func roll_loot(kind):
-	return C.roll(kind)
+func roll_loot(variant):
+	return C.roll(variant)
 
 func defeat(i):
 	var m=mobs[i]
@@ -628,6 +626,7 @@ func defeat(i):
 	m.wind=0.
 	m.walk=false
 	m.guard=false
+	var variant=Book.identify(m)
 	var skinner=0
 	for id in assists[i]:
 		if not users.has(id) or now-assists[i][id]>12.: continue
@@ -635,7 +634,7 @@ func defeat(i):
 		var gold=[0,randi_range(2,6) if randf()<.65 else 0,randi_range(4,9),randi_range(6,10),0,0,0,randi_range(4,9),randi_range(4,9),randi_range(12,21)][k]
 		var participant=users[id]
 		if participant.echo_job==1 and echo_target(m):
-			participant.echo_job=C.roll_egg(k)
+			participant.echo_job=C.roll_egg(variant)
 			note(id,"Schwytano echo • Wróć do księgi Miry w leśnym archiwum")
 		participant.sp=minf(100,participant.sp+echo_power(participant,83))
 		var refund=echo_power(participant,81)
@@ -646,20 +645,17 @@ func defeat(i):
 		gain(id,xp,gold)
 		note(id,"+%d PD"%xp+("   •   +%d zł"%gold if gold else ""))
 		if k in C.SKIN and users[id].kit[3] and (skinner==0 or assists[i][id]>assists[i][skinner]): skinner=id
-		var drops=roll_loot(k)
-		spawn_loot(id,m.p,drops,Book.family(k))
+		var drops=roll_loot(variant)
+		spawn_loot(id,m.p,drops,variant)
 		var messages=[]
 		if echo_target(m): messages=campaign_event(participant,"ruins",3)
 		elif hunt_target(m): messages=campaign_event(participant,"hunt",k)
-		var variant=Book.identify(m)
 		participant.species[variant]+=1
 		var counts=users[id].bestiary
-		for message in Book.award(counts,variant).split("\n"): note(id,message)
-		var style=Book.attribute(variant,"style")
-		if style>=0:
-			for ability in Threat.SPECIALS.get(style,[]):
-				if ai.get("demonstrated",{}).has(ability[4]) and Threat.study(users[id],ability):
-					note(id,"Poznano • "+ability[0])
+		for message in Book.award(counts,variant,Threat.unlocks).split("\n"): note(id,message)
+		for move in ai.get("demonstrated",{}):
+			if Threat.owner(move) in Book.VARIANTS[variant].attributes and Threat.study(participant,move):
+				note(id,"Poznano • "+Threat.label(move))
 		# A hunt records habitat even when the roll produced no item.
 		var habitat="habitat:"+str(k)
 		var sector=survey_sector(m.home)
@@ -765,7 +761,10 @@ func tick(dt,actors):
 func hurt(m,victim,body):
 	if m.kind==3 and not foreman_range(m,body.position): return
 	var v=body.position-m.p
-	var zone=m.zone if m.move_id>=0 else [Threat.outline([0,2,4,9,12,15,12,18,20,0][m.kind],Vector2(m.p.x,m.p.z),m.yaw)]
+	var zone=m.get("zone",[])
+	if m.move_id<0:
+		var basic=Threat.ATTACKS[Book.family(m.kind)][0]
+		zone=Threat.area(basic,m.p,m.yaw,routes,m.get("west",false))
 	if victim.hp<=0 or routes.safe(body.position) or not Threat.inside(zone,body.position) or (not Threat.DAMAGE_SCALE.has(m.move_id) and not routes.clear(m.p,body.position)): return
 	if victim.roll>.075:
 		if not victim.evaded:
@@ -815,14 +814,15 @@ func hurt(m,victim,body):
 		victim.pose=0
 		victim.block=false
 
-func demonstrate(ai,kind,move):
-	var entry=Threat.special(kind,move)
-	if entry:
+func demonstrate(ai,move):
+	if move in Threat.SPECIALS:
 		if not ai.has("demonstrated"): ai.demonstrated={}
-		ai.demonstrated[entry[4]]=true
+		ai.demonstrated[move]=true
 
 func begin_enemy_attack(i,move):
 	var m=mobs[i]
+	if move<0 or move not in Threat.owners or Threat.owner(move) not in Book.VARIANTS[Book.identify(m)].attributes:
+		return
 	var ai=senses[i]
 	m.phase=0
 	m.move_id=move
@@ -836,9 +836,9 @@ func begin_enemy_attack(i,move):
 
 func move_attacker(m,plan):
 	var stride=0.
-	if plan.move==Threat.CLAW_LEAP:
+	if plan.move==Threat.BEAR_LEAP:
 		stride=Threat.LEAP_DISTANCE*clampf(1.-m.wind/Threat.MOVES[plan.move][2],0.,1.)
-	elif plan.move==Threat.HOOF_CHARGE:
+	elif plan.move==Threat.UNICORN_CHARGE:
 		var release=Threat.MOVES[plan.move][2] if m.phase==0 else Threat.PHASE_DELAY
 		stride=Threat.CHARGE_STEP*(m.phase+clampf(1.-m.wind/release,0.,1.))
 	if stride<=0.: return
@@ -851,7 +851,7 @@ func resolve_enemy_attack(i,actors):
 	var m=mobs[i]
 	var ai=senses[i]
 	var plan=ai.get("strike_plan",{})
-	demonstrate(ai,m.kind,m.move_id)
+	demonstrate(ai,m.move_id)
 	for id in actors:
 		if not users.has(id): continue
 		if plan:
@@ -861,20 +861,20 @@ func resolve_enemy_attack(i,actors):
 		hurt(m,users[id],actors[id])
 	if plan and m.phase+1<Threat.PHASES.get(plan.move,1):
 		m.phase+=1
-		if plan.move==Threat.HOOF_BUCK: m.move_id=Threat.HOOF_BUCK_RIGHT
+		if plan.move==Threat.UNICORN_BUCK: m.move_id=Threat.UNICORN_BUCK_RIGHT
 		m.zone=Threat.area(m.move_id,plan.origin,plan.yaw,routes,false,m.phase)
 		m.wind=Threat.PHASE_DELAY
 		return
 	ai.erase("strike_plan")
 	m.recover=Threat.MOVES[m.move_id][3]
 	m.zone=[]
-	if Book.style(m.kind)==Book.Attribute.WARRIOR: ai.holds=1.15+m.recover
+	if Book.style(m)==Book.Attribute.WARRIOR: ai.holds=1.15+m.recover
 
 func brain(i,dt,actors):
 	var m=mobs[i]
 	var ai=senses[i]
 	var k=m.kind
-	var style=Book.style(k,m.has("miner"))
+	var style=Book.style(m)
 	for field in ["timer","alert","retreat","holds"]: ai[field]=maxf(0,ai[field]-dt)
 	m.hit=maxf(0,m.hit-dt)
 	m.walk=false
@@ -900,13 +900,13 @@ func brain(i,dt,actors):
 		if ai.has("strike_plan"): move_attacker(m,ai.strike_plan)
 		if m.wind<=0 and m.move_id>=0: resolve_enemy_attack(i,actors)
 		return
-	if style==Book.Attribute.WARRIOR and ai.holds>0 and not m.guard: demonstrate(ai,k,-1)
+	if style==Book.Attribute.WARRIOR and ai.holds>0 and not m.guard: demonstrate(ai,Threat.GUARD)
 	m.guard=ai.holds>0
 	if style==Book.Attribute.SHIELD and m.has("raising"):
 		m.raising-=dt
 		if m.raising<=0:
 			m.erase("raising")
-			demonstrate(ai,k,19)
+			demonstrate(ai,19)
 			ai.holds=1.72
 			m.guard=true
 		return
@@ -1011,7 +1011,7 @@ func brain(i,dt,actors):
 		var d=v.length()
 		var at_rear=style==Book.Attribute.HOOVES and d<2.34 and facing(m.yaw,-v,.78)
 		if not at_rear: m.yaw=atan2(v.x,v.z)
-		var move=Threat.choose(k,d,m.move_id,m.serial,m.has("miner"),at_rear)
+		var move=Threat.choose(Book.identify(m),d,m.move_id,m.serial,at_rear)
 		speed=CHASE[k]
 		if style==Book.Attribute.SHIELD and d<3.65 and ai.get("ward",0.)<=now and routes.clear(m.p,goal):
 			ai.ward=now+8.5
@@ -1129,11 +1129,11 @@ func observed_mobs(id):
 	var result=mobs.duplicate()
 	for i in mobs.size():
 		var m=mobs[i]
-		if Book.style(m.kind)==Book.Attribute.WARRIOR and m.guard and Threat.known(users[id],m.kind,-1):
+		if Book.style(m)==Book.Attribute.WARRIOR and m.guard and Threat.known(users[id],Threat.GUARD):
 			result[i]=m.duplicate()
 			result[i].read_guard=true
 		if m.zone.is_empty() or m.move_id<0: continue
-		if not Threat.telegraphed(users[id],m.kind,m.move_id):
+		if not Threat.telegraphed(users[id],m.move_id):
 			result[i]=m.duplicate()
 			result[i].zone=[]
 	for i in result.size():

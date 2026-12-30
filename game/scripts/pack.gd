@@ -150,7 +150,7 @@ func add(id,key,title):
 			if kind>=recorded:
 				# Without a species history we cannot attribute mixed goblin wins.
 				if kind==1 and u.bestiary[Book.Attribute.MINER]>0: continue
-				var style=Book.style(kind)
+				var style=Book.attribute(Book.primary[kind],"style")
 				u.species[kind]=u.bestiary[style if style>=0 else Book.family(kind)]
 		if recorded<=Book.MINING_GOBLIN and recorded>3 and saved.get("bestiary",[]).size()>Book.Attribute.MINER:
 			var miners=u.bestiary[Book.Attribute.MINER]-u.species[3]
@@ -455,13 +455,13 @@ func discover(u,items,source,point):
 func announce(id,discovery):
 	if discovery: events.append([id,"discovery",discovery])
 
-func spawn_loot(id,p,items,source_family=-1):
+func spawn_loot(id,p,items,source_variant=-1):
 	var u=users[id]
 	for entry in items:
 		next_drop+=1
 		var item=entry[0]
 		var quality=C.roll_quality() if item in C.WEAPONS else 0
-		u.loot.append([p,item,entry[1],next_drop,now+120.,quality,source_family])
+		u.loot.append([p,item,entry[1],next_drop,now+120.,quality,source_variant])
 
 func collect(id,p,token):
 	var u=users[id]
@@ -477,7 +477,7 @@ func collect(id,p,token):
 			full=true
 			continue
 		draft.loot.erase(d)
-		if C.sealed(draft.imprints,item) and C.imprint_matches_family(item,d[6]):
+		if C.sealed(draft.imprints,item) and C.imprint_matches_variant(item,d[6]):
 			draft.imprints|=1<<(item-C.FIRST_IMPRINT)
 			effects.append(C.imprint_name(item))
 		messages.append("+ "+C.visible_title(draft.imprints,item)+C.quantity(d[2]))

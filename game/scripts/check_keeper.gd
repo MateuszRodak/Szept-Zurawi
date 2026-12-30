@@ -17,7 +17,7 @@ func _initialize():
 	assert(server.add(1,key,"Próba"))
 	var u=server.users[1]
 	assert(u.orb==75 and u.orb_xp==30 and u.style_lore.guard==-1 and u.style_lore.riposte==-1)
-	assert(not R.Threat.known(u,8,21) and R.Threat.known(u,8,20))
+	assert(not R.Threat.known(u,21) and R.Threat.known(u,20))
 	u.style_lore.trip=174
 	u.bestiary[7]=1800
 	var mob=server.mobs.find_custom(func(m): return m.kind==8)
@@ -25,10 +25,10 @@ func _initialize():
 	server.assists[mob][1]=server.now
 	server.defeat(mob)
 	assert(u.style_lore.trip==174)
-	for i in 3: server.demonstrate(server.senses[mob],8,21)
+	for i in 3: server.demonstrate(server.senses[mob],21)
 	server.assists[mob][1]=server.now
 	server.defeat(mob)
-	assert(server.add(1,key,"Próba") and R.Threat.known(server.users[1],8,21))
+	assert(server.add(1,key,"Próba") and R.Threat.known(server.users[1],21))
 	DirAccess.remove_absolute(path)
 	server.persistent=false
 	assert(server.add(1,key,"Próba"))

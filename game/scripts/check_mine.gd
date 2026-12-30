@@ -53,11 +53,11 @@ func run():
 	R.Book.award(counts,R.Book.MINING_GOBLIN)
 	R.Book.award(counts,3)
 	assert(counts[8]==2)
-	assert(R.Threat.choose(3,2.,9,1)==26 and R.Threat.choose(1,2.,3,1,true)==26)
+	assert(R.Threat.choose(3,2.,9,1)==26 and R.Threat.choose(R.Book.MINING_GOBLIN,2.,3,1)==26)
 	assert(R.Threat.choose(1,2.,3,1)!=26)
-	assert(not R.Threat.known(u,1,26))
+	assert(not R.Threat.known(u,26))
 	u.style_lore.shatter=-1
-	assert(R.Threat.known(u,3,26) and R.Threat.known(u,1,26))
+	assert(R.Threat.known(u,26))
 	body.position=Vector3(-120,-1.1,-44.7)
 	for tick in 90:
 		await physics_frame
@@ -116,7 +116,7 @@ func run():
 		r.action(1,body,"gather",n,1)
 		assert(u.task and u.task.node==n,str(point))
 		r.stop_work(1)
-	for move in R.Threat.MINE_MOVES:
+	for move in R.Threat.ATTACKS[R.Book.Attribute.MINER]:
 		m.p=Vector3(-49,0,-12)+R.Hex.SHIFT
 		m.move_id=move
 		m.zone=R.Threat.area(move,m.p,0.,r.routes)

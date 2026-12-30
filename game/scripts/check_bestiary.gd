@@ -2,10 +2,13 @@ extends SceneTree
 const R=preload("res://scripts/realm.gd")
 const B=R.Book
 const C=R.C
+const T=R.Threat
+const A=B.Attribute
+
 class Trial extends "res://scripts/realm.gd":
 	var deny=false
 	var drops=[]
-	func roll_loot(_kind):
+	func roll_loot(_variant):
 		return drops
 	func save_user(id,draft=null):
 		if deny: return false
@@ -66,17 +69,19 @@ func check_old_goblins(server,key,path):
 	old.species=old.species.slice(0,9)
 	old.species[1]=7
 	old.species[3]=3
+	old.species[7]=0
 	old.bestiary[1]=7
 	old.bestiary[8]=10
-	old.imprints=8
+	old.imprints=8 | (1<<14)
 	var file=FileAccess.open(path,FileAccess.WRITE)
 	file.store_string(JSON.stringify(old))
 	file.close()
 	assert(server.add(4,key,"Próba"))
 	var u=server.users[4]
-	assert(u.species[1]==0 and u.species[9]==7 and u.imprints==8 and u.bestiary[8]==10)
+	assert(u.species[1]==0 and u.species[9]==7 and u.imprints==old.imprints and u.bestiary[8]==10)
 	assert(server.save_user(4) and server.add(5,key,"Próba"))
 	assert(u.species==server.users[5].species)
+	assert(C.effects_known(server.users[5].imprints,A.SHIELD) and not u.species[7] and not u.bestiary[A.SHIELD])
 	old.erase("species")
 	file=FileAccess.open(path,FileAccess.WRITE)
 	file.store_string(JSON.stringify(old))
@@ -88,10 +93,9 @@ func check_old_goblins(server,key,path):
 
 func check_family_effects(server):
 	for mob in server.mobs:
-		for profile in mob.effect_profiles:
-			assert(profile in C.FAMILY_PROFILES[B.family(mob.kind)])
+		assert(mob.effect_profiles==C.combat_profiles(B.identify(mob)))
 		if B.family(mob.kind)==B.Attribute.BEAR:
-			assert(mob.effect_profiles==C.FAMILY_PROFILES[B.Attribute.BEAR])
+			assert(mob.effect_profiles==C.PROFILES[B.Attribute.BEAR])
 		assert(mob.max==R.monster_hp(mob))
 	assert(server.add(10,"family","Test"))
 	assert(server.add(11,"other_family","Test"))
@@ -112,9 +116,9 @@ func check_family_effects(server):
 	assert(notices(server,10)==4 and not server.users[11].imprints)
 	assert(B.members(u.species,bear)==[4,6])
 	assert(u.imprints==(1<<12 | 1<<9))
-	assert(C.family_effects_known(u.imprints,bear))
-	assert(not C.family_effects_known(u.imprints,B.Attribute.UNDEAD))
-	assert(not C.imprint_matches_family(trait_egg,B.Attribute.UNDEAD))
+	assert(C.effects_known(u.imprints,bear))
+	assert(not C.effects_known(u.imprints,B.Attribute.UNDEAD))
+	assert(not C.imprint_matches_variant(trait_egg,B.primary[2]))
 	# A legacy mask can include an effect even when the kill history is absent.
 	var ui=preload("res://scripts/interface.gd").new()
 	ui.stats=server.users[11]
@@ -128,7 +132,128 @@ func check_family_effects(server):
 				assert(R.Threat.choose(4,distance,previous,serial)==R.Threat.choose(6,distance,previous,serial))
 	print("PASS two bear variants teach the same family effects once")
 
+func check_ownership():
+	var names=[]
+	var icons=[]
+	var profiles=[]
+	var effects=[]
+	var moves=[]
+	var labels=[]
+	var lore=[]
+	assert(B.ATTRIBUTES.size()==A.size() and C.TRAITS.size()==C.INNATE.size())
+	for key in A.values():
+		var entry=B.ATTRIBUTES[key]
+		assert(entry.name and entry.name not in names and entry.tip)
+		names.append(entry.name)
+		if entry.category=="family":
+			assert(ResourceLoader.exists("res://assets/faces/"+entry.portrait+".png"))
+			assert(C.PROFILES[key] and T.ATTACKS[key])
+		elif entry.category=="style":
+			assert(entry.icon not in icons and entry.icon>=0 and (entry.icon+1)*96<=preload("res://assets/hud/styles.svg").get_width())
+			icons.append(entry.icon)
+	for key in C.PROFILES:
+		assert(key in B.ATTRIBUTES)
+		for profile in C.PROFILES[key]:
+			assert(profile not in profiles and profile in range(C.TRAITS.size()))
+			profiles.append(profile)
+			for passive in [false,true]:
+				var effect=C.imprint_name(C.imprint(profile,passive))
+				assert(effect and effect not in effects)
+				effects.append(effect)
+	assert(profiles.size()==C.TRAITS.size())
+	for key in T.ATTACKS:
+		assert(key in B.ATTRIBUTES)
+		for move in T.ATTACKS[key]:
+			assert(move not in moves and move not in T.FOLLOW_UP and T.owner(move)==key)
+			assert(T.label(move) and T.label(move) not in labels and T.label(move) not in effects)
+			moves.append(move)
+			labels.append(T.label(move))
+	for move in T.SPECIALS:
+		assert(move in moves and T.SPECIALS[move].key not in lore)
+		lore.append(T.SPECIALS[move].key)
+	for move in range(T.GUARD,T.MOVES.size()):
+		assert(move in moves or T.FOLLOW_UP.get(move) in moves)
+	# Design contracts, independent of the order of the cards and roster.
+	assert(T.ATTACKS[A.UNICORN]==[T.UNICORN_CHARGE,T.UNICORN_WAVE,T.UNICORN_BUCK])
+	assert(T.owner(T.UNICORN_BUCK_RIGHT)==A.UNICORN and T.ATTACKS[A.HOOVES]==[T.HOOF_KICK])
+	assert(T.owner(T.BEAR_LEAP)==A.BEAR and T.ATTACKS[A.CLAWS]==[T.CLAW_RAKE,T.CLAW_CROSS,T.CLAW_SWEEP])
+	assert(T.owner(T.GUARD)==A.WARRIOR and T.owner(T.SHATTER)==A.MINER)
+	assert(C.PROFILES[A.MINER]==[3] and C.PROFILES[A.SHIELD]==[7] and C.PROFILES[A.SPEAR]==[8])
+	assert(C.PROFILES[A.UNICORN]==[9] and C.PROFILES[A.UNDEAD]==[2])
+	print("PASS unique attributes, attack owners, phases, lore and effect IDs")
+	return true
+
+func check_combinations():
+	var expected={
+		"Wolf":[A.WOLF],"Goblin":[A.GOBLIN],"Bones":[A.UNDEAD,A.WARRIOR],
+		"Foreman":[A.UNDEAD,A.MINER],"Bear":[A.BEAR,A.CLAWS],"RimeBear":[A.BEAR,A.CLAWS],
+		"Snowman":[A.SNOWMAN],"Bulwark":[A.UNDEAD,A.SHIELD],"Pikeman":[A.UNDEAD,A.SPEAR],
+		"Unicorn":[A.UNICORN,A.HOOVES],"Goblin:miner":[A.GOBLIN,A.MINER]}
+	var roster=[]
+	for id in B.VARIANTS.size():
+		var row=B.VARIANTS[id]
+		var name=B.SPECIES[row.kind]
+		var key=name+(":"+row.tag if row.has("tag") else "")
+		assert(key not in roster and B.title(id) not in roster)
+		roster.append(key)
+		roster.append(B.title(id))
+		assert(key in expected,str(key))
+		assert(row.attributes.size()==expected[key].size() and row.attributes.all(func(a): return a in expected[key]),str(key))
+		expected.erase(key)
+		var model=load("res://assets/"+name+".glb").instantiate()
+		var anim=model.find_child("AnimationPlayer",true,false)
+		var selected=[]
+		for distance in [1.5,2.,2.55,2.85,3.35,3.6,4.7]:
+			for rear in [true,false]:
+				var previous=-1
+				for serial in 24:
+					var move=T.choose(id,distance,previous,serial,rear)
+					assert(T.owner(move) in row.attributes and move not in T.FOLLOW_UP,str(key))
+					if distance<T.ENGAGE[move]-.14 and move not in selected: selected.append(move)
+					previous=move
+		for attr in row.attributes:
+			for move in T.ATTACKS.get(attr,[]):
+				if move in [T.GUARD,19]: assert(anim.has_animation("Guard"))
+				else: assert(move in selected,str([key,T.label(move)]))
+				if move>=0: assert(anim.has_animation(T.clip(id,move)),str([key,T.label(move)]))
+		for phase in T.FOLLOW_UP:
+			if T.owner(phase) in row.attributes: assert(anim.has_animation(T.clip(id,phase)))
+		model.free()
+	assert(expected.is_empty())
+	print("PASS every variant uses both sources where present and has all required clips")
+	return true
+
+func check_style_loot():
+	var server=Trial.new()
+	server.persistent=false
+	assert(server.add(1,"a","Test") and server.add(2,"b","Gość"))
+	var u=server.users[1]
+	var pick=C.imprint(3,false)
+	var miner=server.mobs.find_custom(func(m): return m.has("miner"))
+	server.begin_enemy_attack(miner,T.UNICORN_WAVE)
+	assert(server.mobs[miner].move_id==-1)
+	server.drops=[[pick,1]]
+	for index in [5,miner,12]:
+		defeat(server,1,index)
+		server.collect(1,server.mobs[index].p,0)
+		if index==5: assert(not u.imprints)
+		else: assert(u.imprints==1<<(pick-C.FIRST_IMPRINT))
+		assert(not server.users[2].imprints)
+	assert(C.effects_known(u.imprints,A.MINER) and not C.effects_known(u.imprints,A.UNDEAD))
+	assert(not C.effects_known(u.imprints,A.GOBLIN))
+	assert(notices(server,1)==4)
+	u.bestiary[A.UNDEAD]=1800
+	u.bestiary[A.MINER]=0
+	assert(T.known(u,4) and not T.known(u,9))
+	u.bestiary[A.MINER]=1800
+	assert(T.known(u,9) and not T.known(u,T.SHATTER))
+	print("PASS invalid move and wrong loot source rejected, shared miner effect, independent mastery")
+	return true
+
 func _initialize():
+	assert(check_ownership())
+	assert(check_combinations())
+	assert(check_style_loot())
 	check_variants()
 	var family_trial=Trial.new()
 	family_trial.persistent=false
@@ -159,13 +284,13 @@ func _initialize():
 		for t in 3:
 			var j=k*5
 			var mob=server.mobs[j]
-			mob.move_id=R.Threat.BY_FAMILY[k][t]
+			mob.move_id=R.Threat.ATTACKS[k][t]
 			assert(R.Threat.TIER[mob.move_id]==t)
 			mob.zone=R.Threat.area(mob.move_id,mob.p,0.,server.routes)
 			var n=B.threshold(B.UNLOCK[t])/B.XP
-			u.bestiary[R.Threat.knowledge(k,mob.move_id)]=n-1
+			u.bestiary[R.Threat.owner(mob.move_id)]=n-1
 			assert(server.observed_mobs(1)[j].zone.is_empty()==(t<2))
-			u.bestiary[R.Threat.knowledge(k,mob.move_id)]+=1
+			u.bestiary[R.Threat.owner(mob.move_id)]+=1
 			assert(not server.observed_mobs(1)[j].zone.is_empty())
 			assert(server.observed_mobs(2)[j].zone.is_empty()==(t<2))
 			assert(not mob.zone.is_empty())
@@ -223,7 +348,8 @@ func _initialize():
 		for passive_slot in [false,true]:
 			var item=C.imprint(kind,passive_slot)
 			if C.imprint_known(u.imprints,item): continue
-			again.spawn_loot(1,point,[[item,1]],B.family(kind))
+			var source=B.VARIANTS.find_custom(func(row): return row.attributes.any(func(key): return kind in C.PROFILES.get(key,[])))
+			again.spawn_loot(1,point,[[item,1]],source)
 			var previous=u.imprints
 			again.collect(1,point,0)
 			assert((u.imprints^previous)==1<<(item-C.FIRST_IMPRINT))

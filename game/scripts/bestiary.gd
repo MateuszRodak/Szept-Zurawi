@@ -1,36 +1,36 @@
 extends RefCounted
 
 # Array positions are append-only IDs in character saves. A variant references
-# a combat kind (model, stats, egg pool) and any number of shared attributes.
+# a combat kind (model and base stats) and any number of shared attributes.
 const SPECIES=["Wolf","Goblin","Bones","Foreman","Bear","Snowman","RimeBear","Bulwark","Pikeman","Unicorn"]
 const NAMES=["Wilk mgielny","Goblin tarniny","Strażnik ruin","Sztygar Pustej Zmiany","Niedźwiedź srebrnogrzywy","Bałwan Śnieżny","Niedźwiedź śnieżny","Szkielet tarczownik","Szkielet włócznik","Mały jednorożec"]
 const CATEGORIES={"family":"Rodzaj stworzenia","style":"Styl walki"}
 enum Attribute { WOLF, GOBLIN, UNDEAD, BEAR, SNOWMAN, WARRIOR, SHIELD, SPEAR, MINER, UNICORN, CLAWS, HOOVES }
 const ATTRIBUTES={
-	Attribute.WOLF:{"category":"family","name":"Wilk","plural":"Wilki","specialty":"Silny na wilki","tip":"Gdy wilk szykuje skok, zejdź z linii ataku. Z bliska uważaj na ugryzienie."},
-	Attribute.GOBLIN:{"category":"family","name":"Goblin","plural":"Gobliny","specialty":"Silny na gobliny","tip":"Przy wypadzie uskocz w bok. Gdy goblin skraca dystans, zostaw sobie miejsce na odskok."},
-	Attribute.UNDEAD:{"category":"family","name":"Nieumarły","plural":"Nieumarli","specialty":"Silny na nieumarłych","tip":"Zwróć uwagę na broń. Zasięg i kształt ataków zależą od odmiany nieumarłego."},
-	Attribute.BEAR:{"category":"family","name":"Niedźwiedź","plural":"Niedźwiedzie","specialty":"Silny na niedźwiedzie","tip":"Unikaj szarży w bok. Gdy niedźwiedź unosi łapy, wycofaj się poza zasięg przygniecenia."},
-	Attribute.SNOWMAN:{"category":"family","name":"Bałwan","plural":"Bałwany","specialty":"Silny na bałwany","tip":"Sopel dosięgnie cię z daleka. Zamiast cofać się w linii prostej, rusz w bok."},
-	Attribute.WARRIOR:{"category":"style","name":"Wojownik","plural":"Wojownicy","specialty":"Silny na wojowników","tip":"Obserwuj ustawienie broni. Po szerokim zamachu masz chwilę na odpowiedź."},
-	Attribute.SHIELD:{"category":"style","name":"Tarczownik","plural":"Tarczownicy","specialty":"Silny na tarczowników","tip":"Przy podniesionej tarczy wstrzymaj serię i przygotuj unik."},
-	Attribute.SPEAR:{"category":"style","name":"Włócznik","plural":"Włócznicy","specialty":"Silny na włóczników","tip":"Zachowaj wytrzymałość na unik w poprzek linii pchnięcia."},
-	Attribute.MINER:{"category":"style","name":"Górnik","plural":"Górnicy","specialty":"Silny na górników","tip":"Przy szerokim zamachu kilofem odejdź od ściany. Zostaw sobie drogę ucieczki."},
-	Attribute.UNICORN:{"category":"family","name":"Jednorożec","plural":"Jednorożce","guide_style":Attribute.HOOVES,"specialty":"Silny na jednorożce","tip":"Nie szuka walki. Sprowokowany broni się zarówno przed sobą, jak i z tyłu."},
-	Attribute.CLAWS:{"category":"style","name":"Pazury","plural":"Pazury","specialty":"Silny przeciw pazurom","tip":"Szukaj przerw między śladami pazurów. Przy skoku opuść miejsce lądowania."},
-	Attribute.HOOVES:{"category":"style","name":"Kopyta","plural":"Kopyta","specialty":"Silny przeciw kopytom","tip":"Unikaj stref za zadem i bokiem. Przed falą tupnięcia możesz schronić się w jej środku."}
+	Attribute.WOLF:{"category":"family","name":"Wilk","plural":"Wilki","specialty":"Silny na wilki","portrait":"Wolf","tip":"Wilk poluje z zasadzki. Zejdź z linii skoku, a z bliska uważaj na ugryzienie."},
+	Attribute.GOBLIN:{"category":"family","name":"Goblin","plural":"Gobliny","specialty":"Silny na gobliny","portrait":"Goblin","tip":"Goblin nabiera rozpędu z każdym trafieniem. Uskocz w bok i przerwij jego serię."},
+	Attribute.UNDEAD:{"category":"family","name":"Nieumarły","plural":"Nieumarli","specialty":"Silny na nieumarłych","portrait":"Bones","tip":"Nieumarłego chronią twardniejące kości. Po jego zamachu uważaj na pełny obrót."},
+	Attribute.BEAR:{"category":"family","name":"Niedźwiedź","plural":"Niedźwiedzie","specialty":"Silny na niedźwiedzie","portrait":"Bear","tip":"Ciężar niedźwiedzia czyni jego skok groźnym. Opuść miejsce lądowania i unikaj szarży."},
+	Attribute.SNOWMAN:{"category":"family","name":"Bałwan","plural":"Bałwany","specialty":"Silny na bałwany","portrait":"Snowman","tip":"Bałwana osłania lodowa skorupa. Przed soplem uskocz w bok, nawet z daleka."},
+	Attribute.WARRIOR:{"category":"style","name":"Wojownik","plural":"Wojownicy","specialty":"Silny na wojowników","icon":0,"tip":"Wojownik osłania się bronią po uderzeniu. Obejdź go lub przełam gardę ciężkim ciosem."},
+	Attribute.SHIELD:{"category":"style","name":"Tarczownik","plural":"Tarczownicy","specialty":"Silny na tarczowników","icon":1,"tip":"Tarczownik czeka na błąd przeciwnika. Przy podniesionej tarczy wstrzymaj serię."},
+	Attribute.SPEAR:{"category":"style","name":"Włócznik","plural":"Włócznicy","specialty":"Silny na włóczników","icon":2,"tip":"Włócznik utrzymuje dystans długim grotem. Unikaj pchnięcia ruchem w bok."},
+	Attribute.MINER:{"category":"style","name":"Górnik","plural":"Górnicy","specialty":"Silny na górników","icon":3,"tip":"Górnik kruszy skały kilofem. Przy szerokim zamachu odejdź od ściany, by mieć miejsce na unik."},
+	Attribute.UNICORN:{"category":"family","name":"Jednorożec","plural":"Jednorożce","specialty":"Silny na jednorożce","portrait":"Unicorn","tip":"Płochliwy strażnik polany. Drażniąc go, wywołasz falę, w której środku można się schronić."},
+	Attribute.CLAWS:{"category":"style","name":"Pazury","plural":"Pazury","specialty":"Silny przeciw pazurom","icon":4,"tip":"Ostre pazury tną po łuku i kreślą krzyżujące się ślady. Szukaj przerw między cięciami."},
+	Attribute.HOOVES:{"category":"style","name":"Kopyta","plural":"Kopyta","specialty":"Silny przeciw kopytom","icon":5,"tip":"Kopytne bronią się gwałtownym kopnięciem obu tylnych nóg. Odskocz w bok od zadu."}
 }
 const VARIANTS=[
 	{"kind":0,"attributes":[Attribute.WOLF]},
 	{"kind":1,"attributes":[Attribute.GOBLIN]},
 	{"kind":2,"attributes":[Attribute.UNDEAD,Attribute.WARRIOR]},
-	{"kind":3,"attributes":[Attribute.UNDEAD,Attribute.MINER]},
+	{"kind":3,"clips":{"Pierce":"Bore","Sweep":"Quake"},"attributes":[Attribute.UNDEAD,Attribute.MINER]},
 	{"kind":4,"attributes":[Attribute.BEAR,Attribute.CLAWS]},
 	{"kind":5,"attributes":[Attribute.SNOWMAN]},
 	{"kind":6,"attributes":[Attribute.BEAR,Attribute.CLAWS]},
-	{"kind":7,"attributes":[Attribute.UNDEAD,Attribute.SHIELD]},
-	{"kind":8,"attributes":[Attribute.UNDEAD,Attribute.SPEAR]},
-	{"kind":1,"attributes":[Attribute.GOBLIN,Attribute.MINER],"name":"Goblin górnik","tag":"miner","icon":61},
+	{"kind":7,"clips":{"Pierce":"Strike","Sweep":"Riposte"},"attributes":[Attribute.UNDEAD,Attribute.SHIELD]},
+	{"kind":8,"clips":{"Strike":"Arc","Pierce":"Thrust","Sweep":"Arc"},"attributes":[Attribute.UNDEAD,Attribute.SPEAR]},
+	{"kind":1,"clips":{"Bore":"Lunge","Quake":"Cleave"},"attributes":[Attribute.GOBLIN,Attribute.MINER],"name":"Goblin górnik","tag":"miner","icon":61},
 	{"kind":9,"attributes":[Attribute.UNICORN,Attribute.HOOVES]}
 ]
 const MINING_GOBLIN=9
@@ -65,8 +65,8 @@ static func attribute(id,category):
 static func family(kind):
 	return attribute(primary[kind],"family")
 
-static func style(kind,miner=false):
-	return attribute(identify({"kind":kind,"miner":miner}),"style")
+static func style(mob):
+	return attribute(identify(mob),"style")
 
 static func members(counts,key=-1):
 	var ids=[]
@@ -101,10 +101,10 @@ static func level(kills):
 static func bonus(rank):
 	return mini(rank,CAP)-1
 
-static func award(counts,id):
+static func award(counts,id,unlocks={}):
 	var messages=[]
 	for key in VARIANTS[id].attributes:
-		messages.append(award_group(counts,key))
+		messages.append(award_group(counts,key,unlocks.get(key,[])))
 	return "\n".join(messages)
 
 static func percent(key,rank):
@@ -113,14 +113,14 @@ static func percent(key,rank):
 		"style": return bonus(rank)/3.
 	return 0.
 
-static func award_group(counts,f):
+static func award_group(counts,f,unlocks):
 	var before=level(counts[f])
 	counts[f]+=1
 	var rank=level(counts[f])
 	if rank==before:
 		return ATTRIBUTES[f].plural+("  +%d PD"%XP if rank<CAP else "  •  %d zwycięstw"%counts[f])
 	var msg="%s  •  poz. %d  •  +%.2f%% obrażeń"%[ATTRIBUTES[f].plural,rank,percent(f,rank)]
-	if ATTRIBUTES[f].category=="family" and rank in UNLOCK: msg+="  •  Strefy "+ZONES[UNLOCK.find(rank)]
+	if rank in unlocks: msg+="  •  Strefy "+ZONES[UNLOCK.find(rank)]
 	return msg
 
 static func damage(base,counts,id):

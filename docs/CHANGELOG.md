@@ -171,3 +171,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 25.12.2026 • Wyposażony pas określa liczbę dostępnych kieszeni na jaja. Zmiana pasa przenosi jaja do torby lub jest blokowana przy braku miejsca. Obie odmiany niedźwiedzia współdzielą ataki i komplet efektów. Przeglądanie odmian odbywa się w katalogu.
 
 30.12.2026 • Mały jednorożec z leśnej polany broni się po sprowokowaniu. Niedźwiedzie otrzymały Pazury, a jednorożec Kopyta. Serwer sygnalizuje trafienia wieloczęściowe oraz kolejne fazy szarży, fali i wierzgania. Bestiariusz zachowuje poprzednie odkrycia i wyświetla oba style.
+
+30.12.2026 • Bestiariusz rozdziela ataki i efekty rodzaju od stylu. Jednorożec ma trzy własne ruchy, Kopyta zachowują kopnięcie, a skok należy do Niedźwiedzia. Serwer łączy właściwości atrybutów także przy losowaniu jaj. Karty otrzymały portrety gatunków i ikony stylów. Zachowano ID odkryć.

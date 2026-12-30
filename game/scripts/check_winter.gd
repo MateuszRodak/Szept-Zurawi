@@ -13,7 +13,7 @@ func _initialize():
 	for key in ["Walk","Idle","Hurt","Fall"]: assert(anim.has_animation(key))
 	u.bestiary=[500,500,500,500,0]
 	for tier in 3:
-		var move=R.Threat.SNOW_MOVES[tier]
+		var move=R.Threat.ATTACKS[R.Book.Attribute.SNOWMAN][tier]
 		assert(anim.has_animation(R.Threat.MOVES[move][0]))
 		m.move_id=move
 		m.zone=R.Threat.area(move,m.p,0.,server.routes)

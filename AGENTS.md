@@ -14,6 +14,10 @@ Na nowym komputerze lub po zmianie wersji zacznij od `./bootstrap.sh --check` z 
 
 Przy dłuższym zadaniu aktualizuj docs/PROGRESS.md po każdym istotnym etapie, także przed zakończeniem testów. Wskaż bieżące pliki, ostatni potwierdzony wynik i następny krok. Nie czekaj na ostrzeżenie o limicie.
 
+## Stworzenia, style walki i bestiariusz
+
+Przed dodaniem lub zmianą przeciwnika przeczytaj [Bestiariusz i łup](docs/ARCHITECTURE.md#bestiariusz-i-łup) oraz [Odkrywanie bestiariusza](docs/GAME_DESIGN.md#odkrywanie-bestiariusza). Dla każdego ataku, cechy i bonusu wskaż jedno źródło. Rodzaj opisuje gatunek, styl rozszerza go o współdzielone mechaniki walki, a pozostałe atrybuty mogą dodawać własne właściwości. Odmiana w katalogu łączy ich ID. Sprawdź w `check_bestiary.gd` połączenie atrybutów, wybór ruchów serwera, animacje i odkrycia z jaj.
+
 ## Gdzie szukać
 
 - README.md zawiera instalację, synchronizację, sterowanie i zapisy.

@@ -73,7 +73,7 @@ func _initialize():
 	var v=r.users[2]
 	var origin=Vector3(0,0,20)
 	for id in Move.CLAW_RAKE:
-		var center=Vector3(-49,0,-18)+R.Hex.SHIFT if id in Move.MINE_MOVES else origin
+		var center=Vector3(-49,0,-18)+R.Hex.SHIFT if Move.owner(id)==R.Book.Attribute.MINER else origin
 		var zone=Move.area(id,center,0,r.routes)
 		assert(Move.inside(zone,center+Vector3.BACK))
 		assert(not Move.inside(zone,center+Vector3.BACK*(Move.MOVES[id][4]+.1)))
