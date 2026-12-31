@@ -177,3 +177,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 30.12.2026 • Każdy rodzaj ma trzy ataki odkrywane przez „Silny na” na poziomach 3, 6 i 11, jedną cechę i jeden bonus. Style mają wspólną listę wpisów odkrywanych pojedynczo po zebraniu właściwego jaja. Zachowano wcześniejsze odkrycia i przeniesiono skok drapieżnika, Nagonkę i Polarnego łowcę do Pazurów.
 
 31.12.2026 • Znaczniki w świecie łączą zadania i wiele śledzonych receptur. Miniatury pokazują osobne liczniki przy wspólnym źródle, a skrzyżowane miecze oznaczają polowanie. Mapa pozwala przełączać i wyłączać pojedyncze zakładki postaci.
+
+31.12.2026 • Pole ostrzegawcze każdej fazy ataku widzą tylko postacie znające dany ruch w bestiariuszu. Jedynym wpisem Pazurów jest Rozszarpanie pazurami. Trzy wycofane jaja wiedzy z torby dają po 8 zł przy wczytaniu. Wcześniejsze jaja echa działają na pasie.

@@ -17,7 +17,7 @@ const ATTRIBUTES={
 	Attribute.SPEAR:{"category":"style","name":"Włócznik","plural":"Włócznicy","specialty":"Silny na włóczników","icon":2,"tip":"Włócznik utrzymuje dystans długim grotem. Unikaj pchnięcia ruchem w bok."},
 	Attribute.MINER:{"category":"style","name":"Górnik","plural":"Górnicy","specialty":"Silny na górników","icon":3,"tip":"Górnik kruszy skały kilofem. Przy szerokim zamachu odejdź od ściany, by mieć miejsce na unik."},
 	Attribute.UNICORN:{"category":"family","name":"Jednorożec","plural":"Jednorożce","specialty":"Silny na jednorożce","portrait":"Unicorn","tip":"Płochliwy strażnik polany. Drażniąc go, wywołasz falę, w której środku można się schronić."},
-	Attribute.CLAWS:{"category":"style","name":"Pazury","plural":"Pazury","specialty":"Silny przeciw pazurom","icon":4,"tip":"Ostre pazury tną po łuku i kreślą krzyżujące się ślady. Szukaj przerw między cięciami."},
+	Attribute.CLAWS:{"category":"style","name":"Pazury","plural":"Pazury","specialty":"Silny przeciw pazurom","icon":4,"tip":"Wypatruj ruchu łapy. Między śladami pazurów jest dość miejsca, by uniknąć ciosu."},
 	Attribute.HOOVES:{"category":"style","name":"Kopyta","plural":"Kopyta","specialty":"Silny przeciw kopytom","icon":5,"tip":"Kopytne bronią się gwałtownym kopnięciem obu tylnych nóg. Odskocz w bok od zadu."}
 }
 const VARIANTS=[

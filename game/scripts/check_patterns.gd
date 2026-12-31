@@ -25,12 +25,10 @@ func test_shapes():
 	var plus=T.cross(Vector2.ZERO,.42,4.)
 	assert(T.inside(plus,Vector3(0,0,1.8)) and T.inside(plus,Vector3(1.8,0,0)))
 	assert(not T.inside(plus,Vector3(1.,0,1.)))
-	var cross=area(T.CLAW_CROSS)
-	assert(T.inside(cross,point(0,1.85)) and not T.inside(cross,point(1.39,1.85)))
-	var crescent=area(T.CLAW_SWEEP)
-	assert(T.inside(crescent,point(0,2)) and not T.inside(crescent,point(0,1)))
-	assert(not T.inside(crescent,point(0,-2)))
-	assert(T.inside(area(T.CLAW_LEAP),point(0,3.8)) and not T.inside(area(T.CLAW_LEAP),FIELD))
+	var cross=T.cross(Vector2.ZERO,.42,4.,PI*.25)
+	assert(T.inside(cross,Vector3(1.,0,1.)) and not T.inside(cross,Vector3(1.,0,0)))
+	var crescent=[T.band(Vector2.ZERO,1.,2.,0.,PI,12)]
+	assert(T.inside(crescent,Vector3(0,0,1.5)) and not T.inside(crescent,Vector3(0,0,-1.5)))
 	var kicks=area(T.HOOF_KICK)
 	assert(T.inside(kicks,point(.55,-1.69)) and not T.inside(kicks,point(0,-.8)))
 	assert(not T.inside(kicks,point(.52,1.48)) and not T.inside(kicks,point(0,-1.48)))
@@ -45,7 +43,7 @@ func test_shapes():
 	var routes=preload("res://scripts/routes.gd").new()
 	routes.add_box(point(0,1.),Vector3(1.,2.,.25))
 	assert(not T.inside(T.area(T.UNICORN_CHARGE,FIELD,0.,routes,false,1),point(0,3.)))
-	print("PASS claw lanes, cross, crescent, landing, rear pockets, moving rectangle, ring, alternating sides and wall clipping")
+	print("PASS claw lanes, cross, crescent, rear pockets, moving rectangle, ring, alternating sides and wall clipping")
 	return true
 
 func test_grove():
@@ -94,7 +92,7 @@ func test_creature():
 	m.p=FIELD
 	m.yaw=0.
 	server.begin_enemy_attack(i,T.UNICORN_CHARGE)
-	assert(server.observed_mobs(1)[i].zone==server.observed_mobs(2)[i].zone and not m.zone.is_empty())
+	assert(not server.observed_mobs(1)[i].zone and not server.observed_mobs(2)[i].zone and m.zone)
 	bodies[1].position=point(0,1.96)
 	bodies[2].position=point(0,1.4)
 	observer.roll=.26
@@ -110,13 +108,13 @@ func test_creature():
 	bear.p=FIELD
 	bear.yaw=0.
 	bodies[1].position=point(0,1.85)
-	bodies[2].position=point(1.39,1.85)
+	bodies[2].position=point(.43,1.85)
 	u.hp=u.maxhp
 	observer.roll=0.
-	server.begin_enemy_attack(13,T.CLAW_CROSS)
+	server.begin_enemy_attack(13,T.CLAW_RAKE)
 	var old=u.hp
 	server.brain(13,bear.wind,bodies)
-	assert(old-u.hp==roundi((R.POWER[bear.kind]+C.innate_stat(bear.effect_profiles,1))*T.DAMAGE_SCALE[T.CLAW_CROSS]))
+	assert(old-u.hp==roundi((R.POWER[bear.kind]+C.innate_stat(bear.effect_profiles,1))*T.DAMAGE_SCALE[T.CLAW_RAKE]))
 	assert(observer.hp==observer.maxhp)
 	var variant=B.identify(m)
 	m.hp=0
@@ -129,7 +127,7 @@ func test_creature():
 	server.collect(1,m.p,0)
 	assert(C.imprint_known(u.imprints,egg) and observer.imprints==0)
 	for body in bodies.values(): body.free()
-	print("PASS neutral roaming, provocation, level scaling, shared warnings, dodge, one hit, discoveries and echo")
+	print("PASS neutral roaming, provocation, level scaling, hidden warnings, dodge, one hit, discoveries and echo")
 	return true
 
 func _initialize():

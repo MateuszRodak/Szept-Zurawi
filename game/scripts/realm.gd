@@ -827,9 +827,7 @@ func begin_enemy_attack(i,move):
 
 func move_attacker(m,plan):
 	var stride=0.
-	if plan.move==Threat.CLAW_LEAP:
-		stride=Threat.LEAP_DISTANCE*clampf(1.-m.wind/Threat.MOVES[plan.move][2],0.,1.)
-	elif plan.move==Threat.UNICORN_CHARGE:
+	if plan.move==Threat.UNICORN_CHARGE:
 		var release=Threat.MOVES[plan.move][2] if m.phase==0 else Threat.PHASE_DELAY
 		stride=Threat.CHARGE_STEP*(m.phase+clampf(1.-m.wind/release,0.,1.))
 	if stride<=0.: return
@@ -1120,7 +1118,7 @@ func observed_mobs(id):
 			result[i]=m.duplicate()
 			result[i].read_guard=true
 		if m.zone.is_empty() or m.move_id<0: continue
-		if not Threat.telegraphed(users[id],m.move_id):
+		if not Threat.known(users[id],m.move_id):
 			result[i]=m.duplicate()
 			result[i].zone=[]
 	for i in result.size():

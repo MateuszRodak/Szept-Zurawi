@@ -30,9 +30,7 @@ const MOVES=[
 	["Thrust",1.12,.24,.63,8.65,1.4],
 	["Strike",1.24,.22,.85,5.6,2.7],
 	["Strike",.65,.23,.55,4.2,0.],
-	["Crush",.82,.22,.73,3.8,0.],
-	["Strike",.55,.22,.45,3.,0.],
-	["Rush",.85,.30,1.05,6.6,0.],
+	null,null,null, # Reserved wire IDs. Never reuse retired moves.
 	["Kick",.53,.24,.68,2.4,0.],
 	["Trample",.67,.28,.88,6.9,0.],
 	["Stomp",.78,.26,1.08,5.5,0.],
@@ -40,7 +38,7 @@ const MOVES=[
 	["BuckRight",.29,.24,.77,2.9,0.]]
 
 # Keep melee engagement distance independent from the footprint.
-const ENGAGE=[2.24,3.55,3.32,2.17,2.92,2.55,2.65,2.83,3.75,2.4,3.65,2.65,2.65,4.1,3.05,2.9,6.6,3.35,2.52,3.6,5.6,3.45,7.,3.8,2.7,5.9,4.7,3.5,3.1,2.65,5.3,2.45,5.7,4.5,2.6,2.6]
+const ENGAGE=[2.24,3.55,3.32,2.17,2.92,2.55,2.65,2.83,3.75,2.4,3.65,2.65,2.65,4.1,3.05,2.9,6.6,3.35,2.52,3.6,5.6,3.45,7.,3.8,2.7,5.9,4.7,3.5,0.,0.,0.,2.45,5.7,4.5,2.6,2.6]
 const Hex=preload("res://scripts/hex.gd")
 const THRESHOLD=-10.55
 static func workings():
@@ -55,14 +53,11 @@ static func deep(p):
 	return Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),workings())
 
 const Book=preload("res://scripts/bestiary.gd")
-const LABELS=["Ugryzienie","Skok","Wypad","Cięcie","Zamach","Obrót","Rozszarpanie","Ciężkie cięcie","Pchnięcie","Cios kilofem","Wiercenie","Tąpnięcie","Zamach łapą","Szarża","Przygniecenie","Lodowa gałąź","Sopel","Pęknięcie szadzi","Rąbanie","Blok i kontratak","Sztych","Podcięcie","Przeszycie","Wypad zza tarczy","Obrót tarczą","Przebicie","Odprysk","Rozszarpanie pazurami","Krzyżowe cięcie","Zamach półksiężycem","Skok drapieżnika","Kopnięcie","Szarża jednorożca","Fala polany","Wierzganie",""]
-# Combat intensity controls damage, sound and warnings independently of book slots.
-const IMPACT=[0,1,1,0,0,2,2,2,1,0,1,2,0,1,2,0,1,2,0,2,0,1,2,1,2,1,1,1,2,0,2,0,2,2,1,1]
+const LABELS=["Ugryzienie","Skok","Wypad","Cięcie","Zamach","Obrót","Rozszarpanie","Ciężkie cięcie","Pchnięcie","Cios kilofem","Wiercenie","Tąpnięcie","Zamach łapą","Szarża","Przygniecenie","Lodowa gałąź","Sopel","Pęknięcie szadzi","Rąbanie","Blok i kontratak","Sztych","Podcięcie","Przeszycie","Wypad zza tarczy","Obrót tarczą","Przebicie","Odprysk","Rozszarpanie pazurami","","","","Kopnięcie","Szarża jednorożca","Fala polany","Wierzganie",""]
+# Combat intensity controls damage and sound independently of book slots.
+const IMPACT=[0,1,1,0,0,2,2,2,1,0,1,2,0,1,2,0,1,2,0,2,0,1,2,1,2,1,1,1,0,0,0,0,2,2,1,1]
 const LINE=[1,2,8,10,13,16,20,22,23,25]
 const CLAW_RAKE=27
-const CLAW_CROSS=28
-const CLAW_SWEEP=29
-const CLAW_LEAP=30
 const HOOF_KICK=31
 const UNICORN_CHARGE=32
 const UNICORN_WAVE=33
@@ -82,7 +77,7 @@ const ATTACKS={
 	Book.Attribute.SHIELD:[18,23,24,19],
 	Book.Attribute.SPEAR:[20,25,22,21],
 	Book.Attribute.MINER:[9,10,11,SHATTER],
-	Book.Attribute.CLAWS:[CLAW_RAKE,CLAW_CROSS,CLAW_SWEEP,CLAW_LEAP],
+	Book.Attribute.CLAWS:[CLAW_RAKE],
 	Book.Attribute.HOOVES:[HOOF_KICK]}
 const FOLLOW_UP={UNICORN_BUCK_RIGHT:UNICORN_BUCK}
 static func owner(move):
@@ -95,13 +90,12 @@ static func clip(variant,move):
 	var action=MOVES[move][0]
 	return Book.VARIANTS[variant].get("clips",{}).get(action,action)
 
-const DAMAGE_SCALE={CLAW_RAKE:1.04,CLAW_CROSS:1.25,CLAW_SWEEP:.94,CLAW_LEAP:1.38,
+const DAMAGE_SCALE={CLAW_RAKE:1.04,
 	HOOF_KICK:.95,UNICORN_CHARGE:1.32,UNICORN_WAVE:1.16,UNICORN_BUCK:1.08,UNICORN_BUCK_RIGHT:1.08}
-const COOLDOWN={CLAW_RAKE:2.45,CLAW_CROSS:3.05,CLAW_SWEEP:1.90,CLAW_LEAP:3.75,
+const COOLDOWN={CLAW_RAKE:2.45,
 	HOOF_KICK:2.05,UNICORN_CHARGE:3.10,UNICORN_WAVE:3.45,UNICORN_BUCK:2.6}
 const PHASES={UNICORN_CHARGE:3,UNICORN_WAVE:3,UNICORN_BUCK:2}
 const PHASE_DELAY=.43
-const LEAP_DISTANCE=3.35
 const CHARGE_STEP=2.05
 
 const SPECIALS={
@@ -112,8 +106,7 @@ const SPECIALS={
 # Permanent item IDs. Never derive them from a card's display order.
 const STYLE_EGGS={
 	GUARD:108,18:109,23:110,24:111,19:112,20:113,25:114,22:115,21:116,
-	9:117,10:118,11:119,SHATTER:120,CLAW_RAKE:121,CLAW_CROSS:122,
-	CLAW_SWEEP:123,CLAW_LEAP:124,HOOF_KICK:125}
+	9:117,10:118,11:119,SHATTER:120,CLAW_RAKE:121,HOOF_KICK:125}
 const SLOW_TIME=2.5
 const SLOW_FACTOR=.65
 static var owners={}
@@ -134,11 +127,9 @@ static func mastery_rank(move):
 
 static func known(u,move):
 	var attack=FOLLOW_UP.get(move,move)
+	if attack not in owners: return false
 	if attack in STYLE_EGGS: return (u.imprints & Book.egg_bit(STYLE_EGGS[attack]))!=0
 	return Book.level(u.bestiary[owner(move)])>=mastery_rank(move)
-
-static func telegraphed(u,move):
-	return move in DAMAGE_SCALE or IMPACT[move]==2 or move in SPECIALS or known(u,move)
 
 # A style can propose a move or yield to the family rotation.
 static func style_move(style,distance,previous,serial,rear):
@@ -147,8 +138,7 @@ static func style_move(style,distance,previous,serial,rear):
 		Book.Attribute.HOOVES:
 			if rear and distance<2.35: return HOOF_KICK
 		Book.Attribute.CLAWS:
-			if distance>3.4 and (distance>=4. or previous!=CLAW_LEAP): return CLAW_LEAP
-			if distance<=3.4 and serial%5<3: return [CLAW_SWEEP,CLAW_RAKE,CLAW_CROSS][serial%5]
+			if distance<=3.4 and serial%5==1: return CLAW_RAKE
 		Book.Attribute.MINER:
 			if serial%4==1: return SHATTER
 			if serial%8==0: return moves[1] if distance>2.2 else moves[0]
@@ -232,9 +222,6 @@ static func pattern(id,phase=0):
 			var slashes=[]
 			for x in [-.91,0.,.91]: slashes.append(rectangle(Vector2(x,2.),.38,3.6))
 			return slashes
-		CLAW_CROSS: return cross(Vector2(0,1.85),.58,3.85,PI*.25)
-		CLAW_SWEEP: return [band(Vector2.ZERO,1.27,2.93,.16,PI-.32,12)]
-		CLAW_LEAP: return [disc(Vector2(0,LEAP_DISTANCE),1.65)]
 		HOOF_KICK: return [disc(Vector2(-.52,-1.48),.46),disc(Vector2(.52,-1.48),.46)]
 		UNICORN_CHARGE: return [rectangle(Vector2(0,CHARGE_STEP*(phase+.5)),1.54,CHARGE_STEP+.18)]
 		UNICORN_WAVE:
@@ -253,7 +240,7 @@ static func subtract(parts,mask):
 		result.append_array(Geometry2D.clip_polygons(part,mask))
 	return result
 
-# Freeze visibility as well as aim. The server sends these exact polygons to clients.
+# Freeze the hit area once. Only observers who know the move receive its polygons.
 const WEST=Rect2(-141,-74,36,24)
 static func area(id,p,yaw,routes,west=false,phase=0):
 	var center=Vector2(p.x,p.z)

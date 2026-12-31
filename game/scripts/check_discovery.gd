@@ -32,8 +32,8 @@ func _initialize():
 		clip.free()
 		m.zone=R.Threat.area(m.move_id,m.p,0.,server.routes)
 		assert(R.Threat.mastery_rank(m.move_id)==R.Book.UNLOCK[i] and m.zone)
-		assert(server.observed_mobs(2)[13].zone.is_empty()==(i<2))
-		assert(server.observed_mobs(1)[13].zone.is_empty()==(i<2))
+		assert(server.observed_mobs(2)[13].zone.is_empty())
+		assert(server.observed_mobs(1)[13].zone.is_empty())
 	server.assists[13][1]=server.now
 	m.hp=0
 	server.defeat(13)

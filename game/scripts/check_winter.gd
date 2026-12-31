@@ -17,7 +17,7 @@ func _initialize():
 		assert(anim.has_animation(R.Threat.MOVES[move][0]))
 		m.move_id=move
 		m.zone=R.Threat.area(move,m.p,0.,server.routes)
-		assert(server.observed_mobs(1)[14].zone.is_empty()==(tier<2))
+		assert(server.observed_mobs(1)[14].zone.is_empty())
 		u.bestiary[4]=R.Book.threshold(R.Book.UNLOCK[tier])/10
 		assert(server.observed_mobs(1)[14].zone)
 		actor.position=m.p+[Vector3.RIGHT*3,Vector3(1.3,0,4),Vector3.BACK*6.2][tier]

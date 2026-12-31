@@ -94,13 +94,15 @@ Przez 2 sekundy przygotowania Zapału bojowego stój w miejscu. Ruch, skok, unik
 
 ### Odkrywanie bestiariusza
 
-Otwórz bestiariusz klawiszem **B**. Nowa postać zaczyna z 0/6 rodzajów, 0/6 stylów, pustym katalogiem 0/11 i 0/38 odkrytych efektów jaj. Licznik „Odkryto” dotyczy bieżącej zakładki. Pierwsze zwycięstwo zaliczone przez serwer odsłania odmianę i przypisane jej atrybuty. Osoba tylko obserwująca walkę niczego nie odkrywa.
+Otwórz bestiariusz klawiszem **B**. Nowa postać zaczyna z 0/6 rodzajów, 0/6 stylów, pustym katalogiem 0/11 i 0/33 odkrytych efektów jaj. Licznik „Odkryto” dotyczy bieżącej zakładki. Pierwsze zwycięstwo zaliczone przez serwer odsłania odmianę i przypisane jej atrybuty. Osoba tylko obserwująca walkę niczego nie odkrywa.
 
 - **Rodzaj stworzenia** ma nazwę, ilustrację, opis i trzy podstrony. „Ataki” zawierają dokładnie trzy ruchy. „Cechy” i „Bonusy pasywne” zawierają po jednym efekcie. Odmiany tego samego rodzaju współdzielą kartę, mistrzostwo i odkrycia.
 - **Styl walki** ma jedną przewijaną listę umiejętności i efektów, bez podziału na siłę ataku, cechy lub bonusy. Poznane wpisy pojawiają się na początku listy. Zwycięstwo odsłania kartę stylu. Każdy wpis, w tym Garda Wojownika, wymaga podniesienia z łupu jaja z odpowiednim efektem. Mistrzostwo stylu nadal daje premię do obrażeń.
 - **Katalog przeciwników** pod ikoną książki zawiera wyłącznie odkryte odmiany. Karta pokazuje portret, nazwę, poziom, bazowe HP, liczbę pokonanych przeciwników tej odmiany i kombinację jej atrybutów. Goblin tarniny i goblin górnik mają osobne liczniki.
 
 Ataki rodzaju odkrywasz wyłącznie na podstawie parametru „Silny na” ten rodzaj. Poziom postaci nie ma wpływu na odkrycia. Obowiązują te same progi również dla ataków wielofazowych.
+
+**Przewidywanie ataków.** Czerwone pole na ziemi widzisz dopiero po odblokowaniu konkretnej umiejętności w bestiariuszu. Dla ataku rodzaju liczy się jego własny próg „Silny na”, a dla ruchu stylu zebranie właściwego jaja z łupu. Odkrycie odsłania wszystkie fazy tego ruchu. Pozostałe ruchy mają własne warunki. Dwaj gracze przy tym samym przeciwniku mogą widzieć różne ostrzeżenia. Każdy nadal widzi przygotowanie i wykonanie ataku. Efekty, dźwięki, obszar trafienia i obrażenia pozostają takie same.
 
 | Atak rodzaju | Poziom „Silny na” | Niedźwiedź | Jednorożec |
 |---|---|---|---|
@@ -137,15 +139,12 @@ Mały jednorożec ma poziom 14. Jedno stanowisko znajduje się na polanie w pó�
 | Źródło | Ruch | Ostrzeżenie |
 |---|---|---|
 | Pazury | Rozszarpanie pazurami | Trzy równoległe ślady z bezpiecznymi przerwami |
-| Pazury | Krzyżowe cięcie | Dwie przekątne tworzą X |
-| Pazury | Zamach półksiężycem | Zakrzywiony pas przed niedźwiedziem |
-| Pazury | Skok drapieżnika | Krąg miejsca lądowania |
 | Kopyta | Kopnięcie | Dwa obszary za zadem |
 | Jednorożec | Szarża jednorożca | Trzy kolejne fragmenty prostokątnego toru |
 | Jednorożec | Fala polany | Trzy pasy fali od środka na zewnątrz |
 | Jednorożec | Wierzganie | Kolejno obszary po lewej i prawej stronie |
 
-Oba niedźwiedzie korzystają ze stylu Pazury. Ataki z tabeli, mocne uderzenia i specjalne ataki stylów zawsze pokazują ostrzeżenia na ziemi. Wcześniejsza wiedza w bestiariuszu dodatkowo odsłania podstawowe i średnie ataki. Pierścień pozostawia bezpieczny środek. Każda faza pokazuje obszar przed uderzeniem. Ten sam atak trafia daną postać najwyżej raz.
+Oba niedźwiedzie korzystają z jedynego wpisu Pazurów, Rozszarpania pazurami. Zebranie jego jaja od dowolnej odmiany odsłania trzy ślady przy obu niedźwiedziach. W przypadku Fali polany środek pierścienia pozostaje bezpieczny. Ten sam atak trafia daną postać najwyżej raz.
 
 ### Właściwości stworzeń
 
@@ -153,7 +152,7 @@ Serwer dodaje do maksymalnego HP potwora 10% bazowego HP za każdy poziom przewa
 
 Przed walką zdrowy potwór skaluje się do najbliższego żywego gracza w promieniu 19 m. Pierwsze obranie celu przez potwora lub pierwsze trafienie gracza ustala jedną pulę HP na serwerze. Zmiana celu, awans i dołączenie innych graczy nie zmieniają jej do pełnej regeneracji poza walką lub odrodzenia. Kolor poziomu zależy od obserwatora. Przy przewadze 1–2 poziomów jest żółty, 3–4 pomarańczowy, od 5 czerwony. Równy lub niższy poziom zachowuje zwykły kolor.
 
-Przeciwnik korzysta równocześnie z właściwości rodzaju i stylu. Obie odmiany niedźwiedzia łączą Furię i Grubą skórę z efektami Pazurów. Sztygar i goblin górnik współdzielą styl Górnik. Starsze jaja 79–87 zachowują własne efekty i skalowanie przy mistrzostwie 6.
+Przeciwnik korzysta równocześnie z właściwości rodzaju i stylu. Obie odmiany niedźwiedzia zachowują Furię, Grubą skórę i dotychczasowe premie bojowe. Dawne jaja echa „Nagonka” i „Polarny łowca” wciąż działają na pasie. Nie wypadają już z przeciwników i nie zajmują miejsc na karcie Pazurów. Sztygar i goblin górnik współdzielą styl Górnik. Starsze jaja 79–87 zachowują własne efekty i skalowanie przy mistrzostwie 6.
 
 | Rodzaj | Cecha | Stały bonus |
 |---|---|---|
@@ -168,8 +167,6 @@ Dodatkowe efekty jaj echa znajdują się na wspólnej liście obok umiejętnośc
 
 | Styl | Wpis | Działanie |
 |---|---|---|
-| Pazury | Nagonka | +20% obrażeń przeciw celowi poniżej 40% HP |
-| Pazury | Polarny łowca | +2 obrażeń, +3% szybkości ataku |
 | Górnik | Rozłupanie | +20% obrażeń mocnego ataku |
 | Górnik | Siła kilofa | +3 obrażeń |
 | Tarczownik | Odpłata | +15% obrażeń kolejnego trafienia w ciągu 3 s od otrzymania ciosu |

@@ -28,9 +28,11 @@ done
 for client in "${clients[@]}"; do wait "$client"; done
 if grep -E 'ERROR|WARNING' logs/shared-{server,a,b}; then exit 1; fi
 if [[ "$scenario" == --patterns ]]; then
-    first=$(grep '^PASS pattern polygon signature ' logs/shared-a)
-    second=$(grep '^PASS pattern polygon signature ' logs/shared-b)
+    first=$(grep '^PASS pattern phases ' logs/shared-a)
+    second=$(grep '^PASS pattern phases ' logs/shared-b)
     [[ "$first" == "$second" ]]
+    grep '^PASS visible warning' logs/shared-a
+    grep '^PASS hidden warning' logs/shared-b
     printf '%s\n' "$first"
     exit 0
 fi

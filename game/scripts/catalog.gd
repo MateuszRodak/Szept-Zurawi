@@ -148,6 +148,12 @@ static var lore_eggs={}
 static var effect_items={}
 static var effect_owner={}
 static var imprint_mask=0
+# Preserve combat balance and existing wearable echoes without new loot or entries.
+const LEGACY_PROFILE=6
+# These slots remain reserved so later items and save bits keep their IDs.
+const RETIRED_LORE=[122,123,124]
+const RETIRED_LORE_PRICE=8
+static var retired_mask=0
 const TRAITS=[
 	["Zasadzka","Pierwsze trafienie po 5 s bez trafień • +20% obrażeń"],
 	["Rozpęd","Każdy cios daje +4% obrażeń na 4 s, do 4 ładunków"],
@@ -183,6 +189,9 @@ static func combat_profiles(variant):
 		profiles.append_array(PROFILES.get(key,[]))
 	return profiles
 
+static func discoverable_profiles(key):
+	return PROFILES.get(key,[]).filter(func(profile): return profile!=LEGACY_PROFILE)
+
 static func egg_pool(variant):
 	var items=[]
 	for key in Book.VARIANTS[variant].attributes:
@@ -198,6 +207,8 @@ static func effects_known(mask,key):
 	return false
 
 static func imprint_type(item):
+	if item in ECHO_TRAITS: return ECHO_TRAITS[item][0]
+	if item not in effect_owner: return "Dawne jajo echa"
 	if Book.ATTRIBUTES[effect_owner[item]].category=="style": return "Wpis stylu"
 	return "Bonus pasywny" if EGGS[item][1] else "Cecha"
 
@@ -225,7 +236,7 @@ static func visible_title(mask,item,rank=0):
 
 # Mira gives a wearable echo only. Her gift never teaches a bestiary entry.
 static func roll_echo(variant):
-	return imprint(combat_profiles(variant).pick_random(),randi_range(0,1))
+	return egg_pool(variant).filter(func(item): return item in EGGS).pick_random()
 
 static func roll_egg(variant):
 	return egg_pool(variant).pick_random()
@@ -257,17 +268,28 @@ static func _static_init():
 				lore_eggs[item]=move
 				register_egg(key,item)
 		if Book.ATTRIBUTES[key].category=="family": assert(PROFILES[key].size()==1)
-		for profile in PROFILES.get(key,[]):
+		for profile in discoverable_profiles(key):
 			for passive in [false,true]:
 				var item=imprint(profile,passive)
 				EGGS[item]=[profile,passive]
 				register_egg(key,item)
+	for passive in [false,true]:
+		var item=imprint(LEGACY_PROFILE,passive)
+		assert(D[item]==null)
+		EGGS[item]=[LEGACY_PROFILE,passive]
+		var base=D[egg_icon(item)]
+		D[item]=["Dawne jajo echa · "+imprint_name(item),-6,1,base[3],base[4],imprint_text(item),"Dawne łupy"]
+		imprint_mask|=Book.egg_bit(item)
+	for item in RETIRED_LORE:
+		assert(D[item]==null)
+		D[item]=D[0]
+		retired_mask|=Book.egg_bit(item)
 	assert(not D.has(null))
 
 # Only saves written before egg-based discovery can inherit previously
 # visible moves from rank or combat lore. Never infer new wins or variants.
 const LEGACY_STYLE_RANKS={18:3,23:6,24:11,20:3,25:6,22:11,9:3,10:6,11:11}
-const LEGACY_VISIBLE=[Threat.CLAW_RAKE,Threat.CLAW_CROSS,Threat.CLAW_SWEEP,Threat.CLAW_LEAP,Threat.HOOF_KICK]
+const LEGACY_VISIBLE=[Threat.HOOF_KICK]
 static func migrate_style_lore(u):
 	for move in Threat.STYLE_EGGS:
 		var key=Threat.owner(move)

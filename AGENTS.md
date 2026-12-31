@@ -20,6 +20,7 @@ Przed dodaniem lub zmianą przeciwnika przeczytaj [Bestiariusz i łup](docs/ARCH
 
 - Każdy rodzaj ma nazwę, ilustrację, opis, dokładnie trzy ataki (podstawowy, średni, mocny), jedną cechę i jeden bonus pasywny. Ataki odkrywaj wyłącznie przez „Silny na” ten rodzaj, kolejno na poziomach 3, 6 i 11.
 - Każdy styl ma jedną listę unikatowych wpisów według wzoru Gardy. Bez podziału na siłę ataku, cechy i bonusy. Każdy wpis wymaga zebrania z łupu jaja z jego efektem. Zwycięstwo odkrywa kartę stylu, a mistrzostwo stylu zwiększa obrażenia.
+- Przy każdym nowym ruchu powiąż wszystkie fazy z jednym wpisem bestiariusza. Czerwone pole widzi tylko postać, która zna ten konkretny atak. Serwer sprawdza `Threat.known` dla każdego obserwatora niezależnie od siły i geometrii ruchu. Zachowaj animację, efekty, dźwięk i trafienie. Sprawdź różną widoczność na dwóch klientach przez `tools/shared_hp.sh --patterns`.
 - Przed dodaniem przeciwnika wskaż jedno źródło każdej mechaniki. Odmiana w katalogu łączy ID rodzaju, stylu i pozostałych atrybutów. Zachowaj ID i indywidualne odkrycia. Sprawdź reguły galerią i testem `--book-rules` opisanymi w ARCHITECTURE.md.
 
 ## Gdzie szukać

@@ -72,7 +72,7 @@ func add(id,key,title):
 			if field in ["trust","skills","kit"] and (not saved[field] is Array or saved[field].size()!=5): return false
 			if field=="imprints":
 				var mask=saved.imprints
-				if typeof(mask) not in [TYPE_INT,TYPE_FLOAT] or mask<0 or (int(mask) & ~C.imprint_mask)!=0 or mask!=int(mask): return false
+				if typeof(mask) not in [TYPE_INT,TYPE_FLOAT] or mask<0 or (int(mask) & ~(C.imprint_mask|C.retired_mask))!=0 or mask!=int(mask): return false
 			if field=="eggs" and (not saved.eggs is Array or saved.eggs.size()!=C.MAX_EGG_SLOTS): return false
 			if field=="style_lore":
 				if not saved.style_lore is Dictionary: return false
@@ -165,13 +165,25 @@ func add(id,key,title):
 				if Book.level(u.bestiary[legacy[0]])>=legacy[1]: u.style_lore[legacy[2]]=-1
 		if not saved.has("egg_lore"): C.migrate_style_lore(u)
 		migrate=not saved.has("mastered")
+		# Redeem obsolete knowledge eggs at their former sale price. Do not
+		# grant a different skill, even if the player knew all retired moves.
+		if u.imprints & C.retired_mask:
+			u.imprints&=~C.retired_mask
+			migrate=true
+		for i in u.bag.size():
+			if u.bag[i] not in C.RETIRED_LORE: continue
+			if u.qty[i]!=1 or u.quality[i] or u.ranks[i] or u.charges[i]: return false
+			u.gold+=C.RETIRED_LORE_PRICE
+			u.bag[i]=0
+			u.qty[i]=0
+			migrate=true
 		var equipment=u.bag+u.gear
 		for i in equipment.size():
 			if absi(u.quality[i])>100 or (u.quality[i]!=0 and equipment[i] not in C.WEAPONS): return false
 			if u.ranks[i]<0 or u.ranks[i]>C.CHANCES.size(): return false
 			if u.ranks[i] and C.D[equipment[i]][1]<0: return false
 			# Before direct crafting, only successful merges produced ranked gear.
-			if migrate and u.ranks[i]>0:
+			if not saved.has("mastered") and u.ranks[i]>0:
 				u.mastered[equipment[i]]=maxi(u.mastered[equipment[i]],u.ranks[i])
 		if capacity(u)!=size: return false
 		if not MAIN.has(u.chapter) or u.gold<0 or u.xp<0: return false
@@ -317,6 +329,7 @@ func save_user(id,draft=null):
 	return true
 
 func give(u,k,qty=1,rolled=null):
+	if k in C.RETIRED_LORE: return false
 	var free=0
 	for i in u.bag.size():
 		if u.bag[i] in [0,k]: free+=C.stack(k)-u.qty[i]
@@ -459,6 +472,7 @@ func announce(id,discovery):
 func spawn_loot(id,p,items,source_variant=-1):
 	var u=users[id]
 	for entry in items:
+		if entry[0] in C.RETIRED_LORE: continue
 		next_drop+=1
 		var item=entry[0]
 		var quality=C.roll_quality() if item in C.WEAPONS else 0

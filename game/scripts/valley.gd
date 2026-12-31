@@ -273,6 +273,8 @@ func join(id):
 		body.position=Vector3(-65,.1,-53.6)
 		realm.senses[12].leg=10
 		realm.users[id].bestiary[2]=250
+		for move in Realm.Threat.ATTACKS[Realm.Book.Attribute.MINER]:
+			realm.users[id].imprints|=Realm.Book.egg_bit(Realm.Threat.STYLE_EGGS[move])
 		Fixture.at_step(realm.users[id],4)
 	elif testing and "--provisions" in args:
 		body.position=Realm.POS[4]+Vector3(1.4,.1,0)
@@ -342,6 +344,8 @@ func join(id):
 	elif testing and "--patterns" in args:
 		var index=realm.mobs.find_custom(func(m): return m.kind==Realm.UNICORN_KIND)
 		var m=realm.mobs[index]
+		var rank=11 if slot==0 else 6
+		realm.users[id].bestiary[Realm.Book.Attribute.UNICORN]=Realm.Book.threshold(rank)/Realm.Book.XP
 		realm.senses[index].wander=m.home
 		realm.senses[index].wander_until=45.
 		body.position=m.home+Vector3.BACK*(1.9 if slot==0 else 4.7)
@@ -354,8 +358,8 @@ func join(id):
 				count=Realm.Book.threshold(Realm.Book.UNLOCK.back())/Realm.Book.XP
 			u.species[index]=count
 			for key in Realm.Book.VARIANTS[index].attributes: u.bestiary[key]+=count
-		u.imprints=(1<<6) | (1<<8) | (1<<12) | (1<<5) | (1<<15) | (1<<17)
-		for move in [Realm.Threat.GUARD,Realm.Threat.SHATTER,Realm.Threat.CLAW_CROSS,Realm.Threat.HOOF_KICK]:
+		u.imprints=(1<<6) | (1<<8) | (1<<5) | (1<<15) | (1<<17)
+		for move in [Realm.Threat.GUARD,Realm.Threat.SHATTER,Realm.Threat.CLAW_RAKE,Realm.Threat.HOOF_KICK]:
 			u.imprints|=Realm.Book.egg_bit(Realm.Threat.STYLE_EGGS[move])
 	elif testing and "--book" in args and slot>0:
 		body.position=realm.mobs[0].home+Vector3.RIGHT*10
@@ -957,7 +961,7 @@ func update_realm(s,mobs):
 			var extension=release if m.wind>0 else m.recover/move[3]
 			var travel=[.48,2.46,1.21,.38,.54,0.,.62,.76,1.34,.26,.69,0.,.54,2.65,.72,.44,.05,0.,.42,0.,1.72,.38,2.52,1.3,.28,1.3,.28,0.,0.,0.,0.,0.,0.,0.,0.,0.][m.move_id]
 			n.position+=Vector3(sin(m.yaw),0,cos(m.yaw))*travel*smoothstep(0.,1.,extension)
-			if m.move_id in [1,Realm.Threat.CLAW_LEAP] and m.wind>0: n.position.y+=.37*sin(PI*release)
+			if m.move_id==1 and m.wind>0: n.position.y+=.37*sin(PI*release)
 		var tag=n.get_meta("tag")
 		var selected=i==hud.target
 		tag.visible=m.hp>0 and (selected or me.position.distance_to(m.p)<8.)
@@ -1927,17 +1931,26 @@ func gallery():
 			view.yaw=0.
 			send("skill")
 		while hud.mobs[index].wind<.59: await get_tree().process_frame
-		var signatures=[]
+		var phases=[]
+		var shapes=[]
 		for phase in 3:
 			while hud.mobs[index].get("phase",0)<phase: await get_tree().process_frame
 			var m=hud.mobs[index]
-			assert(m.move_id==Realm.Threat.UNICORN_WAVE and m.phase==phase)
-			assert(not m.zone.is_empty() and not Realm.Threat.inside(m.zone,m.p))
-			signatures.append(str(hash(var_to_bytes(m.zone))))
-			if phase==0 and not observer: await photo("unicorn_wave")
-		assert(signatures[0]!=signatures[1] and signatures[1]!=signatures[2])
-		print("PASS pattern polygon signature "," / ".join(signatures))
-		await get_tree().create_timer(.3).timeout
+			assert(m.move_id==Realm.Threat.UNICORN_WAVE and m.phase==phase and m.wind>0)
+			assert(m.zone.is_empty()==observer)
+			assert(beasts[index].get_meta("area").visible!=observer)
+			phases.append(str(Vector3i(index,m.serial,phase)))
+			if not observer:
+				assert(not Realm.Threat.inside(m.zone,m.p) and m.zone not in shapes)
+				shapes.append(m.zone)
+			if phase==0: await photo("unicorn_hidden" if observer else "unicorn_wave")
+		print("PASS pattern phases "," / ".join(phases))
+		print("PASS hidden warning" if observer else "PASS visible warning")
+		# Let the server process one disconnect before the other client exits.
+		if observer:
+			while visuals.size()>1: await get_tree().process_frame
+		else:
+			await get_tree().create_timer(.3).timeout
 		get_tree().quit()
 		return
 	if testing and ("--catalogue" in args or "--book-rules" in args):
@@ -1975,7 +1988,10 @@ func gallery():
 				hud.list_bar.value=hud.style_items.size()-UI.STYLE_ROWS
 				assert(hud.first_row+UI.STYLE_ROWS==hud.style_items.size())
 				hud.list_bar.value=0
-			if key==Realm.Book.Attribute.CLAWS: await photo("unicorn_claws_book")
+			if key==Realm.Book.Attribute.CLAWS:
+				assert(hud.style_items==[Realm.Threat.STYLE_EGGS[Realm.Threat.CLAW_RAKE]])
+				assert(Realm.Threat.known(hud.stats,Realm.Threat.CLAW_RAKE))
+				await photo("unicorn_claws_book")
 			if key==Realm.Book.Attribute.HOOVES: await photo("unicorn_hooves_book")
 			if key==Realm.Book.Attribute.WARRIOR: await photo("guide_guard")
 		if "--book-rules" in args:

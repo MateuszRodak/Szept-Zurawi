@@ -101,7 +101,7 @@ func check_family_effects(server):
 	assert(server.add(11,"other_family","Test"))
 	var bear=B.Attribute.BEAR
 	var u=server.users[10]
-	var trait_egg=C.imprint(6,false)
+	var trait_egg=C.imprint(4,false)
 	var passive=C.imprint(4,true)
 	for kind in [4,6]:
 		var index=server.mobs.find_custom(func(m): return m.kind==kind)
@@ -115,7 +115,7 @@ func check_family_effects(server):
 		assert(not C.imprint_known(u.imprints,C.imprint(6,true)))
 	assert(notices(server,10)==4 and not server.users[11].imprints)
 	assert(B.members(u.species,bear)==[4,6])
-	assert(u.imprints==(1<<12 | 1<<9))
+	assert(u.imprints==(1<<8 | 1<<9))
 	assert(C.effects_known(u.imprints,bear))
 	assert(not C.effects_known(u.imprints,B.Attribute.UNDEAD))
 	assert(not C.imprint_matches_variant(trait_egg,B.primary[2]))
@@ -172,11 +172,14 @@ func check_ownership():
 		assert(move in moves and T.SPECIALS[move].key not in lore)
 		lore.append(T.SPECIALS[move].key)
 	for move in range(T.GUARD,T.MOVES.size()):
+		if move>=0 and T.MOVES[move]==null:
+			assert(move not in moves and move not in T.FOLLOW_UP)
+			continue
 		assert(move in moves or T.FOLLOW_UP.get(move) in moves)
 	# Design contracts, independent of the order of the cards and roster.
 	assert(T.ATTACKS[A.UNICORN]==[T.UNICORN_BUCK,T.UNICORN_CHARGE,T.UNICORN_WAVE])
 	assert(T.owner(T.UNICORN_BUCK_RIGHT)==A.UNICORN and T.ATTACKS[A.HOOVES]==[T.HOOF_KICK])
-	assert(T.ATTACKS[A.CLAWS]==[T.CLAW_RAKE,T.CLAW_CROSS,T.CLAW_SWEEP,T.CLAW_LEAP])
+	assert(T.ATTACKS[A.CLAWS]==[T.CLAW_RAKE])
 	assert(T.owner(T.GUARD)==A.WARRIOR and T.owner(T.SHATTER)==A.MINER)
 	assert(C.PROFILES[A.MINER]==[3] and C.PROFILES[A.SHIELD]==[7] and C.PROFILES[A.SPEAR]==[8])
 	assert(C.PROFILES[A.UNICORN]==[9] and C.PROFILES[A.UNDEAD]==[2])
@@ -283,7 +286,7 @@ func check_style_entries():
 	var names=[]
 	var expected=T.STYLE_EGGS.size()
 	for style in B.attributes("style"):
-		expected+=2*C.PROFILES.get(style,[]).size()
+		expected+=2*C.discoverable_profiles(style).size()
 		var index=server.mobs.find_custom(func(m): return B.style(m)==style)
 		assert(index>=0)
 		var m=server.mobs[index]
@@ -297,7 +300,7 @@ func check_style_entries():
 			if rolled.size()==pool.size(): break
 		assert(rolled.size()==pool.size())
 		var items=C.effect_items[style]
-		assert(items.size()==T.ATTACKS[style].size()+2*C.PROFILES.get(style,[]).size())
+		assert(items.size()==T.ATTACKS[style].size()+2*C.discoverable_profiles(style).size())
 		u.bestiary[style]=1800
 		server.drops=[]
 		defeat(server,1,index)
@@ -357,7 +360,7 @@ func check_saved_entries():
 	assert(item not in u.bag and u.imprints==B.egg_bit(item) and T.known(u,T.HOOF_KICK))
 	var old=JSON.parse_string(FileAccess.get_file_as_string(path))
 	old.erase("egg_lore")
-	old.imprints=B.egg_bit(C.imprint(6,false))
+	old.imprints=B.egg_bit(C.imprint(4,false))
 	old.style_lore={"guard":-1,"trip":174}
 	old.bestiary[A.MINER]=B.threshold(3)/B.XP
 	old.bestiary[A.WARRIOR]=1
@@ -367,7 +370,7 @@ func check_saved_entries():
 	assert(server.add(1,key,"Test"))
 	u=server.users[1]
 	assert(T.known(u,T.GUARD) and T.known(u,T.HOOF_KICK) and T.known(u,9))
-	assert(not T.known(u,10) and not T.known(u,21) and C.imprint_known(u.imprints,C.imprint(6,false)))
+	assert(not T.known(u,10) and not T.known(u,21) and C.imprint_known(u.imprints,C.imprint(4,false)))
 	u.bestiary[A.MINER]=1800
 	var mask=u.imprints
 	assert(server.save_user(1) and server.add(1,key,"Test"))
@@ -376,7 +379,114 @@ func check_saved_entries():
 	print("PASS sale, failed pickup, private persistence, one-time migration and no new rank unlock for styles")
 	return true
 
+func check_warning_visibility():
+	var server=Trial.new()
+	server.persistent=false
+	assert(server.add(1,"a","Test") and server.add(2,"b","Gość"))
+	var u=server.users[1]
+	var observer=server.users[2]
+	var checked=0
+	for move in T.MOVES.size():
+		if T.MOVES[move]==null:
+			assert(move not in T.owners and move not in T.STYLE_EGGS and not T.known(u,move))
+			continue
+		var attack=T.FOLLOW_UP.get(move,move)
+		var key=T.owner(attack)
+		var index=server.mobs.find_custom(func(m): return key in B.VARIANTS[B.identify(m)].attributes)
+		var mob=server.mobs[index]
+		mob.move_id=move
+		mob.wind=T.duration(move)
+		var egg=T.STYLE_EGGS.get(attack,0)
+		# Hide only this skill, leaving all other sources fully learned.
+		u.bestiary.fill(1800)
+		u.imprints=C.imprint_mask
+		if egg: u.imprints&=~B.egg_bit(egg)
+		else: u.bestiary[key]=B.threshold(T.mastery_rank(move))/B.XP-1
+		mob.zone=T.area(move,Vector3(32,0,-29),0.,server.routes)
+		var original=mob.zone.duplicate(true)
+		assert(original and not T.known(u,move))
+		var hidden=server.observed_mobs(1)[index]
+		assert(not hidden.zone and hidden.move_id==move and hidden.wind==mob.wind)
+		if egg: u.imprints|=B.egg_bit(egg)
+		else: u.bestiary[key]+=1
+		assert(T.known(u,move) and server.observed_mobs(1)[index].zone==original)
+		assert(not server.observed_mobs(2)[index].zone and mob.zone==original)
+		mob.zone=[]
+		checked+=1
+	# A hidden heavy snowman strike still resolves against the authoritative area.
+	var snow=server.mobs[14]
+	snow.move_id=T.ATTACKS[A.SNOWMAN].back()
+	snow.zone=T.area(snow.move_id,snow.p,0.,server.routes)
+	assert(not server.observed_mobs(2)[14].zone)
+	var actor={"position":snow.p+Vector3.BACK*2,"facing":PI}
+	var before=observer.hp
+	server.hurt(snow,observer,actor)
+	assert(before-observer.hp==27)
+	print("PASS ",checked," attack and phase IDs, per-character zones, hidden snowman hit")
+	return true
+
+func check_claws():
+	var item=T.STYLE_EGGS[T.CLAW_RAKE]
+	assert(item==121 and T.ATTACKS[A.CLAWS]==[T.CLAW_RAKE] and C.effect_items[A.CLAWS]==[item])
+	assert(T.pattern(T.CLAW_RAKE).size()==3)
+	for variant in B.VARIANTS.size():
+		var pool=C.egg_pool(variant)
+		assert(pool.count(item)==int(A.CLAWS in B.VARIANTS[variant].attributes))
+		for retired in [100,101,122,123,124]:
+			assert(retired not in pool and retired not in C.effect_owner and retired not in C.lore_eggs)
+		if item not in pool: continue
+		assert(C.combat_profiles(variant)==[4,6])
+		assert(C.roll_echo(variant) in [96,97])
+		var selected=[]
+		for distance in [2.,3.8]:
+			for serial in 10:
+				var move=T.choose(variant,distance,-1,serial)
+				assert(move in T.ATTACKS[A.BEAR] or move==T.CLAW_RAKE)
+				if move not in selected: selected.append(move)
+		assert(selected.size()==4)
+	var server=Trial.new()
+	var key=Crypto.new().generate_random_bytes(20).hex_encode()
+	assert(server.add(1,key,"Test"))
+	var path=server.users[1].path
+	var old=JSON.parse_string(FileAccess.get_file_as_string(path))
+	old.bestiary[A.CLAWS]=1800
+	old.gear[C.BELT_SLOT]=14
+	old.eggs=[100,101]
+	var keep=B.egg_bit(125)|B.egg_bit(100)|B.egg_bit(101)
+	old.imprints=keep
+	for retired in [122,123,124]:
+		old.imprints|=B.egg_bit(retired)
+		var slot=old.bag.find_custom(func(k): return k==0)
+		assert(slot>=0)
+		old.bag[slot]=retired
+		old.qty[slot]=1
+	var file=FileAccess.open(path,FileAccess.WRITE)
+	file.store_string(JSON.stringify(old))
+	file.close()
+	server.deny=true
+	assert(not server.add(1,key,"Test") and 1 not in server.users)
+	server.deny=false
+	for attempt in 2:
+		assert(server.add(1,key,"Test"))
+		var u=server.users[1]
+		assert(u.gold==old.gold+24 and u.eggs==[100,101] and u.imprints==keep,str([u.gold,old.gold,u.eggs,u.imprints,keep]))
+		for egg in u.eggs:
+			assert(C.imprint_type(egg)=="Dawne jajo echa" and C.detail(egg,0))
+		assert(not T.known(u,T.CLAW_RAKE) and T.known(u,T.HOOF_KICK))
+		for retired in [122,123,124]: assert(retired not in u.bag and not server.give(u,retired))
+	var index=server.mobs.find_custom(func(m): return B.style(m)==A.CLAWS)
+	server.drops=[[item,1]]
+	defeat(server,1,index)
+	assert(not T.known(server.users[1],T.CLAW_RAKE))
+	server.collect(1,server.mobs[index].p,0)
+	assert(server.add(1,key,"Test") and T.known(server.users[1],T.CLAW_RAKE))
+	DirAccess.remove_absolute(path)
+	print("PASS single claw entry, both variants, retired IDs, one-time refund and independent egg unlock")
+	return true
+
 func _initialize():
+	assert(check_warning_visibility())
+	assert(check_claws())
 	assert(check_family_ranks())
 	assert(check_style_entries())
 	assert(check_saved_entries())
@@ -421,10 +531,10 @@ func _initialize():
 			mob.zone=R.Threat.area(mob.move_id,mob.p,0.,server.routes)
 			var n=B.threshold(B.UNLOCK[t])/B.XP
 			u.bestiary[R.Threat.owner(mob.move_id)]=n-1
-			assert(server.observed_mobs(1)[j].zone.is_empty()==(t<2))
+			assert(server.observed_mobs(1)[j].zone.is_empty())
 			u.bestiary[R.Threat.owner(mob.move_id)]+=1
 			assert(not server.observed_mobs(1)[j].zone.is_empty())
-			assert(server.observed_mobs(2)[j].zone.is_empty()==(t<2))
+			assert(server.observed_mobs(2)[j].zone.is_empty())
 			assert(not mob.zone.is_empty())
 	u.bestiary=B.empty()
 	u.bestiary[0]=7
@@ -476,16 +586,19 @@ func _initialize():
 	again.collect(1,point,0)
 	assert(u.imprints==1 and not notices(again,1))
 	again.persistent=false
+	var expected_mask=0
 	for kind in C.TRAITS.size():
+		if kind==C.LEGACY_PROFILE: continue
 		for passive_slot in [false,true]:
 			var item=C.imprint(kind,passive_slot)
+			expected_mask|=B.egg_bit(item)
 			if C.imprint_known(u.imprints,item): continue
 			var source=B.VARIANTS.find_custom(func(row): return row.attributes.any(func(key): return kind in C.PROFILES.get(key,[])))
 			again.spawn_loot(1,point,[[item,1]],source)
 			var previous=u.imprints
 			again.collect(1,point,0)
 			assert((u.imprints^previous)==1<<(item-C.FIRST_IMPRINT))
-	assert(u.imprints==(1<<(2*C.TRAITS.size()))-1 and notices(again,1)==2*C.TRAITS.size()-1)
+	assert(u.imprints==expected_mask and notices(again,1)==2*(C.TRAITS.size()-1)-1)
 	print("PASS loot-only discovery, all effects, full bag, failed save, replay and reload")
 	check_old_goblins(server,key,path)
 	DirAccess.remove_absolute(path)

@@ -25,9 +25,9 @@ func _initialize():
 	server.strike(1,actor)
 	assert(m.move_id==19 and m.wind>0 and not m.guard and m.hp<m.max)
 	u.bestiary[2]=1800
-	assert(not server.observed_mobs(1)[i].zone.is_empty() and not R.Threat.known(u,19))
+	assert(server.observed_mobs(1)[i].zone.is_empty() and not R.Threat.known(u,19))
 	u.bestiary[6]=200
-	assert(not server.observed_mobs(1)[i].zone.is_empty() and not R.Threat.known(u,19))
+	assert(server.observed_mobs(1)[i].zone.is_empty() and not R.Threat.known(u,19))
 	u.imprints|=R.Book.egg_bit(R.Threat.STYLE_EGGS[19])
 	assert(not server.observed_mobs(1)[i].zone.is_empty())
 	actor.position.x+=6
