@@ -17,6 +17,7 @@ var pouch: Node3D
 func spawn(id: int, state: Array, local: bool):
 	goal = state
 	position = goal[0]
+	rotation.y = goal[1]
 	model = load("res://assets/Reed.glb").instantiate()
 	add_child(model)
 	rig=model.find_children("*","Skeleton3D",true,false)[0]

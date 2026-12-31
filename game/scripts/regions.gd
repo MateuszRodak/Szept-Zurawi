@@ -194,3 +194,72 @@ func server_presence(actors):
 		elif not needed.has(id) and not asleep.has(id):
 			remove_child(chunks[id])
 			asleep[id]=0
+
+# Only the server records settled movement. Jumping keeps the last foothold.
+func remember_location(u,body):
+	if u.hp<=0 or not body.is_on_floor(): return
+	var p=body.position
+	if not p.is_finite() or not is_finite(body.heading): return
+	var last=u.location
+	if last.get("x")==p.x and last.get("z")==p.z and last.get("heading")==body.heading: return
+	if absf(p.y-elevation(p.x,p.z))>.45: return
+	var region=Hex.region(p)
+	if not Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),Hex.vertices(region)): return
+	u.location={"region":region,"x":p.x,"y":p.y,"z":p.z,"heading":body.heading}
+
+# The navigation grid excludes the village by design. Outside it, require a
+# walkable connection to the region's entrance, not just a gap in the rocks.
+func connected_floor(p,region):
+	if routes.safe(p): return true
+	var cell=routes.free_cell(p)
+	if not routes.grid.is_in_boundsv(cell) or routes.grid.is_point_solid(cell): return false
+	var center=Vector3(cell.x,p.y,cell.y)
+	if p.distance_to(center)>1.65 or not routes.clear(p,center,.29): return false
+	for link in Hex.LINKS:
+		if region not in [link[0],link[1]]: continue
+		var gate=routes.free_cell(Vector3(link[2].x,0,link[2].y))
+		if not routes.grid.get_id_path(cell,gate).is_empty(): return true
+	return false
+
+func landing(body,point,region):
+	if Hex.region(point)!=region or not Geometry2D.is_point_in_polygon(Vector2(point.x,point.z),Hex.vertices(region)): return null
+	if absf(point.z-Hex.SEAL_Z)<.45 and absf(point.x)<9.: return null
+	if not routes.clear(point,point,body.collider.shape.radius): return null
+	point.y=elevation(point.x,point.z)
+	var space=get_world_3d().direct_space_state
+	var ray=PhysicsRayQueryParameters3D.create(point+Vector3.UP*.65,point-Vector3.UP*.65,1,[body.get_rid()])
+	var hit=space.intersect_ray(ray)
+	if not hit or not hit.collider.has_meta("ground") or hit.normal.y<cos(body.floor_max_angle): return null
+	var query=PhysicsShapeQueryParameters3D.new()
+	query.shape=body.collider.shape
+	query.exclude=[body.get_rid()]
+	query.collision_mask=1
+	var height=query.shape.radius*(1./hit.normal.y-1.)+.015
+	var feet=hit.position+Vector3.UP*height
+	query.transform=Transform3D(Basis.IDENTITY,feet+body.collider.position)
+	if space.intersect_shape(query,1) or not connected_floor(feet,region): return null
+	return feet
+
+func restore_location(u,body,realm):
+	var data=u.location
+	if u.hp<=0 or not data: return false
+	for field in ["region","x","y","z","heading"]:
+		var value=data.get(field)
+		if typeof(value) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(value): return false
+	var origin=Vector3(data.x,data.y,data.z)
+	var region=Hex.region(origin)
+	if data.region!=region or not Geometry2D.is_point_in_polygon(Vector2(origin.x,origin.z),Hex.vertices(region)): return false
+	# Physics for distant regions can be asleep until the first player returns.
+	for id in Hex.nearby(origin,20.): activate(id)
+	for ring in range(13):
+		var samples=maxi(1,ring*6)
+		for j in samples:
+			var candidate=origin+Vector3.RIGHT.rotated(Vector3.UP,j*TAU/samples)*(.5*ring)
+			if realm.sealed_crossing(origin,candidate): continue
+			var feet=landing(body,candidate,region)
+			if feet==null: continue
+			body.position=feet
+			body.heading=wrapf(data.heading,-PI,PI)
+			body.facing=body.heading
+			return true
+	return false

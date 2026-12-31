@@ -66,11 +66,17 @@ var captured := false
 var stage=0
 var chatted=false
 var last_step=0
+var launcher_session=""
+var departing=false
+var returning_to_menu=false
 
 func _ready():
+	if server and "--launcher-session" in args:
+		launcher_session=args[args.find("--launcher-session")+1]
+	if not server: get_tree().auto_accept_quit=false
 	if testing:
 		realm.characters.folder="user://probe-profiles/"
-		if "--delete-test" in args: DirAccess.make_dir_recursive_absolute(realm.characters.folder)
+		if "--delete-test" in args or "--resume-test" in args: DirAccess.make_dir_recursive_absolute(realm.characters.folder)
 	localize()
 	terrain = Terrain.new()
 	add_child(terrain)
@@ -81,7 +87,8 @@ func _ready():
 	var error: Error
 	if server:
 		network.set_bind_ip(HOST)
-		realm.persistent=not testing
+		realm.persistent=not testing or "--resume-test" in args
+		if testing: realm.world_path=realm.characters.folder+"valley-resources-v1.json"
 		multiplayer.peer_disconnected.connect(leave)
 		error = network.create_server(port,16)
 		if error==OK: realm.load_world()
@@ -136,6 +143,9 @@ func join(id):
 	body.set_meta("slot",slot)
 	body.position = Vector3((slot%4-1.5)*1.25,.1,4+floor(slot/4.0)*1.4)
 	actors[id] = body
+	var profile=realm.users[id]
+	if realm.persistent and profile.location:
+		if not terrain.restore_location(profile,body,realm): profile.location={}
 	if testing and (trial or "--wolf" in args):
 		var u=realm.users[id]
 		u.xp=260 if trial==1 else 755
@@ -204,6 +214,16 @@ func join(id):
 		realm.users[id].kit[3]=64
 		realm.senses[0].timer=8.
 		realm.mobs[0].hp=1
+	elif testing and "--resume-test" in args:
+		if "--first-trip" in args: body.position=Vector3(19,.1,17)
+	elif testing and "--exploration" in args:
+		var hero=realm.users[id]
+		hero.imprints=Realm.Book.egg_bit(Realm.C.imprint(9,false))
+		var enemy=realm.mobs.back()
+		enemy.hp=1
+		enemy.p=enemy.home
+		enemy.recover=30.
+		body.position=enemy.home+Vector3.BACK*1.6
 	elif testing and "--empty-egg" in args:
 		body.position=Realm.Hex.LETTER+Vector3.BACK*1.6
 		var hero=realm.users[id]
@@ -481,10 +501,11 @@ func join(id):
 		realm.give(hero,17)
 	elif testing and "--combat-markers" in args:
 		var hero=realm.users[id]
-		var enemy=realm.mobs[marker_trial_index()]
+		var index=marker_trial_index()
+		var enemy=realm.mobs[index]
 		body.position=enemy.home+Vector3.BACK*3.2
 		enemy.recover=60.
-		enemy.hp-=20
+		realm.scale_health(index,id,true)
 		hero.offer=[14,15,8]
 		if enemy.kind==0:
 			Fixture.at_step(hero,1)
@@ -505,14 +526,16 @@ func join(id):
 		realm.spawn_loot(id,Vector3(body.position.x+1,0,1.3),[[22,1],[17,1]])
 	print("JOIN ",id)
 
-func leave(id):
+func leave(id,confirm=false):
 	realm.characters.pending.erase(id)
 	if actors.has(id):
 		realm.stop_work(id)
 		realm.interrupt_cast(id,"logout")
 		for n in realm.carcasses.keys():
 			if realm.carcasses[n][1]==id: realm.carcasses.erase(n)
-		realm.save_user(id)
+		if not realm.save_user(id):
+			if confirm: return false
+			push_error("Nie zapisano postaci po rozłączeniu")
 		realm.users.erase(id)
 		actors[id].queue_free()
 		actors.erase(id)
@@ -520,6 +543,7 @@ func leave(id):
 		last_chat.erase(id)
 		last_action.erase(id)
 		print("LEFT ",id)
+	return true
 
 @rpc("any_peer","call_remote","unreliable_ordered",1)
 func intent(move: Vector2, sprint: bool, jump: bool, guard: bool, facing:float):
@@ -586,6 +610,9 @@ func snapshot(packet: PackedByteArray):
 func _physics_process(delta):
 	clock += 1
 	if server:
+		if launcher_session and clock%6==0 and not DirAccess.dir_exists_absolute(launcher_session):
+			get_tree().quit()
+			return
 		if testing and "--votive" in args and actors.size():
 			var visitor=actors.values()[0]
 			if not visitor.has_meta("arrival"): visitor.set_meta("arrival",clock)
@@ -628,6 +655,7 @@ func _physics_process(delta):
 			var enemy=realm.mobs[index]
 			if enemy.serial<2 and enemy.recover<=.05 and not enemy.wind:
 				enemy.recover=0.
+				enemy.hp=enemy.max/(2 if enemy.serial==0 else 8)
 				realm.begin_enemy_attack(index,1 if enemy.kind==0 else 8)
 		if testing and "--cast-test" in args and "--damage" in args:
 			for u in realm.users.values():
@@ -643,6 +671,7 @@ func _physics_process(delta):
 				actors[id].position=before
 			states[id] = actors[id].state()
 			var u=realm.users[id]
+			if realm.persistent: terrain.remember_location(u,actors[id])
 			states[id].append_array([u.title,u.pose,u.combo,u.block,u.dead,u.flash,u.gear[0],u.lock,u.gear[2],u.attack.get("wind",0.),PackedByteArray(u.gear),u.look,u.bandage,[] if not u.task else [u.task.job,u.task.tool,(realm.now-u.task.start)/u.task.duration,u.task.point,u.task.serial,u.task.item,u.task.duration],u.aura*(-1 if u.support==0 else 1)])
 		if clock%3==0 and not states.is_empty():
 			for id in actors:
@@ -654,7 +683,7 @@ func _physics_process(delta):
 				if private_cache.get(id)!=personal:
 					private_cache[id]=personal.duplicate(true)
 					pack_state.rpc_id(id,var_to_bytes(personal).compress(FileAccess.COMPRESSION_DEFLATE))
-				for field in ["casting","instinct","speed_bonus","path","attack","dash","guard","rest","stance","chain","roll"]: data.erase(field)
+				for field in ["location","casting","instinct","speed_bonus","path","attack","dash","guard","rest","stance","chain","roll"]: data.erase(field)
 				var pos=actors[id].position
 				data.obstructed=realm.obstructed_sites(id,pos,realm.routes)
 				data.foundry_blocked=Realm.T.within(pos,Realm.T.CRUCIBLE,5) and not realm.reachable(realm.routes,pos,Realm.T.CRUCIBLE)
@@ -672,8 +701,8 @@ func _physics_process(delta):
 			realm.events.clear()
 		return
 	ambience.update(hud,delta)
-	if Input.is_key_pressed(KEY_F10):
-		get_tree().quit()
+	if Input.is_key_pressed(KEY_F10): exit_game()
+	if departing: return
 	if network.get_connection_status()!=MultiplayerPeer.CONNECTION_CONNECTED:
 		return
 	var me := multiplayer.get_unique_id()
@@ -777,10 +806,48 @@ func enter(key:String,title:String,look:int=0,automatic:bool=false):
 	realm.set_auto(realm.users[id],automatic)
 	join(id)
 
-func logout():
-	multiplayer.server_disconnected.disconnect(offline)
+func _notification(what):
+	if what==NOTIFICATION_WM_CLOSE_REQUEST and not server: exit_game()
+
+func _exit_tree():
+	if server and realm.persistent:
+		for id in actors: realm.save_user(id)
+
+func exit_game():
+	logout(false)
+
+func logout(to_menu=true):
+	if departing: return
+	returning_to_menu=to_menu
+	departing=true
+	if hud.active and network.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED:
+		request_departure.rpc_id(1)
+		await get_tree().create_timer(2.).timeout
+	if departing: finish_departure()
+
+@rpc("any_peer","reliable")
+func request_departure():
+	if not server: return
+	var id=multiplayer.get_remote_sender_id()
+	var saved=leave(id,true)
+	departure_saved.rpc_id(id,saved)
+
+@rpc("authority","reliable")
+func departure_saved(saved:bool):
+	if not departing: return
+	if not saved:
+		departing=false
+		hud.notify("Nie zapisano postaci. Spróbuj wyjść ponownie.")
+		return
+	if testing and "--resume-test" in args: print("PASS confirmed logout")
+	finish_departure()
+
+func finish_departure():
+	departing=false
+	if multiplayer.server_disconnected.is_connected(offline): multiplayer.server_disconnected.disconnect(offline)
 	network.close()
-	get_tree().call_deferred("reload_current_scene")
+	if returning_to_menu: get_tree().call_deferred("reload_current_scene")
+	else: get_tree().quit()
 
 func send(op,a=0,b=0):
 	if hud.active and op in ["pickup","talk"] and visuals.has(multiplayer.get_unique_id()):
@@ -911,18 +978,10 @@ func creature(m,chunk):
 		weapon.scale*=.78
 	var height=(2.24 if m.kind==Realm.UNICORN_KIND else 2.8)*model.scale.y
 	var tag=label3(anchor,"",height)
-	var bar=label3(anchor,"",height-.27)
-	var status=label3(anchor,"",height-.49)
-	for label in [tag,bar,status]:
-		label.visibility_range_end=0 # Distance is measured from the player, not the camera.
-		label.no_depth_test=true # Check the whole nameplate against the world, not individual glyphs.
-		label.visible=false
-	bar.modulate=Color("f86d62")
-	bar.font_size=29
-	status.font_size=27
+	tag.visibility_range_end=0 # Distance is measured from the player, not the camera.
+	tag.no_depth_test=true # Check the whole nameplate against the world, not individual glyphs.
+	tag.visible=false
 	anchor.set_meta("tag",tag)
-	anchor.set_meta("bar",bar)
-	anchor.set_meta("status",status)
 	var player=model.find_child("AnimationPlayer",true,false)
 	anchor.set_meta("anim",player)
 	for anim in ["Walk","Idle","Guard"]:
@@ -1051,24 +1110,15 @@ func update_realm(s,mobs):
 			model.position+=Vector3(sin(m.yaw),0,cos(m.yaw))*travel*smoothstep(0.,1.,extension)
 			if m.move_id==1 and m.wind>0: model.position.y+=.37*sin(PI*release)
 		var tag=n.get_meta("tag")
-		var bar=n.get_meta("bar")
-		var status=n.get_meta("status")
 		var selected=i==hud.target
 		tag.visible=m.hp>0 and (selected or me.position.distance_to(m.p)<8.)
 		if tag.visible:
 			var ray=PhysicsRayQueryParameters3D.create(view.camera.global_position,tag.global_position,1)
 			tag.visible=get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
-		bar.visible=tag.visible and (selected or m.hp<m.max)
-		status.visible=tag.visible and not selected and (m.wind>0 or m.guard)
 		if tag.visible:
 			var title="%s  •  Poz. %d"%[UI.enemy_name(m),Realm.LEVEL[m.kind]]
-			tag.text="◆  "+title if selected else title+"    %d / %d"%[m.hp,m.max]
+			tag.text="◆  "+title if selected else title
 			tag.modulate=UI.level_color(Realm.LEVEL[m.kind]-s.level,Color("ffe5a7"))
-		if bar.visible: bar.text="━".repeat(ceili(10.*m.hp/m.max))
-		if status.visible:
-			status.position.y=bar.position.y-(.22 if bar.visible else 0.)
-			status.text="!   %.1f s"%m.wind if m.wind>0 else "GARDA"
-			status.modulate=Color("ffb747") if m.wind>0 else Color("90cbff")
 		quest_markers.enemy(hud,m,n,i)
 		var player=n.get_meta("anim")
 		var action="Strike" if m.get("working",false) else "Walk" if m.walk else "Idle"
@@ -1171,6 +1221,11 @@ func check_combat_markers():
 	var ingredient=20 if index==0 else 24
 	while not quest_markers.shown.has(key) or not quest_markers.active[key].tiles.has(ingredient):
 		await RenderingServer.frame_post_draw
+	await photo("wolf_full" if index==0 else "skeleton_full")
+	var full=quest_markers.health_bars[index]
+	var maximum=hud.mobs[index].max
+	assert(full.fill==full.box.size.x and full.text=="%d/%d"%[maximum,maximum])
+	assert(maximum==Realm.monster_hp(hud.mobs[index])+Realm.level_hp_bonus(Realm.BASE_HP[hud.mobs[index].kind],Realm.LEVEL[hud.mobs[index].kind],hud.stats.level))
 	send("marker_trial")
 	var phases={}
 	var issues={}
@@ -1181,13 +1236,13 @@ func check_combat_markers():
 		if m.serial>2 or (m.serial==2 and m.recover>0 and m.recover<.12): break
 		var phase=str(m.serial)+("_prepare" if m.wind>.3 else "_strike" if m.wind>0 else "_recover")
 		var tag=node.get_meta("tag")
-		var bar=node.get_meta("bar")
+		var bar=quest_markers.health_bars.get(index,{})
 		if not phases.has(phase):
 			phases[phase]=true
 			var prefix="wolf_" if index==0 else "skeleton_"
 			get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../logs/"+prefix+phase+".png"))
 		if not tag.visible or not UI.enemy_name(m) in tag.text or not "Poz." in tag.text: issues.name=true
-		if not bar.visible or not "━" in bar.text: issues.hp=true
+		if not bar or bar.box.size!=full.box.size or bar.text!="%d/%d"%[m.hp,maximum] or not is_equal_approx(bar.fill,full.fill*m.hp/maximum): issues.hp=true
 		var height=2.8*(.79 if index==0 else 1.)
 		if not tag.global_position.is_equal_approx(m.p+Vector3.UP*height): issues.anchor=true
 		if not quest_markers.shown.has(key) or not quest_markers.active[key].tiles.has(-1) or not quest_markers.active[key].tiles.has(ingredient):
@@ -1200,7 +1255,74 @@ func check_combat_markers():
 		return false
 	return true
 
+func check_resume():
+	var token="position-trial"
+	var path=realm.characters.hero_path(token)
+	var expected_path=realm.characters.folder+"expected.json"
+	hud.profiles[hud.selected]=token
+	hud.play()
+	while not hud.active: await get_tree().process_frame
+	var actor=visuals[multiplayer.get_unique_id()]
+	await get_tree().create_timer(.6).timeout
+	if "--first-trip" in args:
+		probe_side=true
+		await get_tree().create_timer(.36).timeout
+		probe_side=false
+		await get_tree().create_timer(Realm.AUTOSAVE_SECONDS+.3).timeout
+		var saved=JSON.parse_string(FileAccess.get_file_as_string(path))
+		assert(saved.location.x>19.5 and absf(saved.location.x-actor.goal[0].x)<.05)
+		assert(saved.location.region==0 and is_equal_approx(float(saved.location.heading),PI/2))
+		print("PASS automatic position save")
+	else:
+		var expected=JSON.parse_string(FileAccess.get_file_as_string(expected_path))
+		var point=Vector3(expected[0],expected[1],expected[2])
+		assert(actor.goal[0].distance_to(point)<.12 and absf(angle_difference(actor.goal[1],expected[3]))<.01)
+		print("PASS restored position and direction")
+		if "--reconnect" in args:
+			exit_game()
+			return
+	if "--first-trip" in args: probe_back=true
+	else: probe_side=true
+	await get_tree().create_timer(.32).timeout
+	probe_back=false
+	probe_side=false
+	await get_tree().create_timer(.4).timeout
+	var p=actor.goal[0]
+	var file=FileAccess.open(expected_path,FileAccess.WRITE)
+	file.store_string(JSON.stringify([p.x,p.y,p.z,actor.goal[1]]))
+	file.close()
+	if "--first-trip" in args: exit_game()
+	else:
+		print("PASS dropped connection without logout")
+		network.close()
+		get_tree().quit()
+
 func gallery():
+	if testing and "--resume-test" in args:
+		await check_resume()
+		return
+	if testing and "--exploration" in args:
+		hud.play()
+		while not hud.active: await get_tree().process_frame
+		for tab in ["family","style",UI.CATALOGUE]:
+			hud.select_entry(Realm.Book.Attribute.UNICORN,tab)
+			await get_tree().process_frame
+			assert(hud.book_ids.is_empty() and hud.book_index==-1)
+			for node in hud.get_children():
+				if node is Button: assert(node.text not in ["???","Jednorożec","Kopyta","Mały jednorożec"])
+		await photo("unseen_catalogue")
+		hud.show_page("hud")
+		await get_tree().create_timer(.3).timeout
+		send("skill")
+		await get_tree().create_timer(.9).timeout
+		for tab in ["family","style",UI.CATALOGUE]:
+			hud.select_entry(-1,tab)
+			var key={"family":Realm.Book.Attribute.UNICORN,"style":Realm.Book.Attribute.HOOVES,UI.CATALOGUE:Realm.Book.primary[Realm.UNICORN_KIND]}[tab]
+			assert(hud.book_ids==[key] and hud.book_index==key)
+			await photo("discovered_"+tab)
+		print("PASS empty tabs with legacy imprint, first unicorn kill, family, hooves and catalogue")
+		get_tree().quit()
+		return
 	if testing and "--empty-egg" in args:
 		hud.play()
 		while not hud.active or hud.stats.ledger!=3: await get_tree().process_frame
@@ -2284,7 +2406,7 @@ func gallery():
 		view.yaw=0.
 		hud.trigger("bestiary")
 		assert(hud.stats.species.count(0)==Realm.Book.VARIANTS.size() and not hud.stats.imprints)
-		assert(hud.get_children().filter(func(node): return node is Button and node.text=="???").size()==6)
+		assert(hud.book_ids.is_empty() and hud.book_index==-1)
 		await photo("bestiary")
 		hud.select_entry(-1,"style")
 		await photo("book_styles")

@@ -18,6 +18,7 @@ Przy dłuższym zadaniu aktualizuj docs/PROGRESS.md po każdym istotnym etapie, 
 
 Przed dodaniem lub zmianą przeciwnika przeczytaj [Bestiariusz i łup](docs/ARCHITECTURE.md#bestiariusz-i-łup) oraz [Odkrywanie bestiariusza](docs/GAME_DESIGN.md#odkrywanie-bestiariusza).
 
+- Eksploracja jest podstawą gry. Dopiero pierwsze zwycięstwo postaci odsłania dany rodzaj, styl i pokonaną odmianę. Ukrywaj nieznane karty w całości. Dodanie przeciwnika, sam efekt jaja i odkrycie innej odmiany nie odsłaniają jego wpisu. Sprawdź też starszy zapis przez `--exploration`.
 - Każdy rodzaj ma nazwę, ilustrację, opis, dokładnie trzy ataki (podstawowy, średni, mocny), jedną cechę i jeden bonus pasywny. Ataki odkrywaj wyłącznie przez „Silny na” ten rodzaj, kolejno na poziomach 3, 6 i 11.
 - Obecnie każdy styl walki, także nowy, ma dokładnie jeden unikatowy atrybut według wzoru Gardy Wojownika. Więcej wpisów dodawaj wyłącznie po wyraźnej decyzji użytkownika. Zachowaj rozszerzalną listę bez podziału na siłę ataku, cechy i bonusy. Sprawdzaj łącznie ruchy, reakcje, profile bojowe, łup i kartę stylu. Nie zostawiaj ukrytych efektów. Użyj prób `--style-rules` z ARCHITECTURE.md.
 - Zwycięstwo odkrywa kartę stylu, a mistrzostwo stylu zwiększa obrażenia. Atrybut odkrywa dopiero zebranie z łupu właściwego jaja wiedzy.

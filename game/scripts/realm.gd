@@ -654,6 +654,8 @@ func defeat(i):
 		carcasses[1000+i]=[ground,skinner,now+52.,k]
 	assists[i].clear()
 
+const AUTOSAVE_SECONDS=5.
+
 func tick(dt,actors):
 	now+=dt
 	expire_resources(routes)
@@ -676,6 +678,7 @@ func tick(dt,actors):
 			if u.dead<=0:
 				u.hp=u.maxhp
 				u.sp=100.
+				u.location={}
 				body.position=Vector3(0,.1,4)
 			continue
 		if u.casting and moving(body): interrupt_cast(id,"movement")
@@ -732,7 +735,7 @@ func tick(dt,actors):
 			u.harvest=Time.get_unix_time_from_system()+300.
 			var discovery=discover(u,[38,28],"job:2",C.PATCH)
 			if save_user(id): announce(id,discovery)
-		elif floori(now/30.)!=floori((now-dt)/30.): save_user(id)
+		elif floori(now/AUTOSAVE_SECONDS)!=floori((now-dt)/AUTOSAVE_SECONDS): save_user(id)
 
 func hurt(m,victim,body):
 	if m.kind==3 and not foreman_range(m,body.position): return
@@ -783,6 +786,7 @@ func hurt(m,victim,body):
 		victim.erase("instinct")
 		stop_series(victim)
 		victim.aura=0.
+		victim.location={}
 		victim.dead=4.
 		victim.attack={}
 		victim.pose=0

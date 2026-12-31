@@ -13,6 +13,8 @@ var planner=preload("res://scripts/production.gd").new()
 var previous=[]
 var focus=Vector3.ZERO
 var labels=[]
+var enemies={}
+var health_bars={}
 var sites={}
 var drops_by_variant={}
 var skins={}
@@ -142,6 +144,7 @@ func mark(node,tiles,height,offset=Vector3.ZERO):
 func begin_snapshot(hud,terrain):
 	active.clear()
 	labels.clear()
+	enemies.clear()
 	shown.clear()
 	if hud.mode!="hud": return
 	resolve(hud)
@@ -173,13 +176,14 @@ func begin_snapshot(hud,terrain):
 				mark(node,sites[item],height,offset)
 
 func enemy(hud,m,node,index):
-	if hud.mode!="hud" or not goals or not node.is_inside_tree(): return
-	for key in ["tag","bar","status"]:
-		var label=node.get_meta(key)
-		if label.visible: labels.append(label)
-	if focus.distance_squared_to(m.p)>RANGE*RANGE: return
+	if hud.mode!="hud" or not node.is_inside_tree(): return
+	var tag=node.get_meta("tag")
+	if tag.visible:
+		labels.append(tag)
+		enemies[tag]=index
+	if not goals or focus.distance_squared_to(m.p)>RANGE*RANGE: return
 	var tiles=enemy_tiles(hud,m,hud.stats.remains.has(1000+index))
-	mark(node,tiles,node.get_meta("tag").position.y+.23 if m.hp>0 else 1.2)
+	mark(node,tiles,tag.position.y+.23 if m.hp>0 else 1.2)
 
 func loot(hud,drops,piles):
 	if hud.mode!="hud" or not goals: return
@@ -250,7 +254,8 @@ func draw_tile(hud,key,counts,box):
 # Project only nearby candidates, before drawing the rest of the HUD.
 func paint(hud):
 	shown.clear()
-	if not active: return
+	health_bars.clear()
+	if not active and not enemies: return
 	var camera=get_viewport().get_camera_3d()
 	if not camera: return
 	var transform=hud.get_global_transform_with_canvas().affine_inverse()
@@ -273,6 +278,11 @@ func paint(hud):
 			var font=label.font if label.font else ThemeDB.fallback_font
 			size=font.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,label.font_size)*scale_px
 		reserved.append(Rect2(point-size*.5,size).grow(4))
+		if enemies.has(label):
+			var index=enemies[label]
+			var bar=hud.enemy_health(index,point+Vector2.DOWN*(size.y*.5+2))
+			health_bars[index]=bar
+			reserved.append(bar.bounds.grow(GAP))
 	var nearby=active.values()
 	nearby.sort_custom(func(a,b): return a.distance<b.distance)
 	for entry in nearby:

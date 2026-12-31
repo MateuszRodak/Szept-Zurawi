@@ -5,10 +5,11 @@ var sprint := false
 var jump := false
 var last_input := 0
 var heading := PI
+var collider: CollisionShape3D
 var speed := 0.0
 
 func _ready():
-	var collider := CollisionShape3D.new()
+	collider=CollisionShape3D.new()
 	collider.shape = CapsuleShape3D.new()
 	collider.shape.radius = .34
 	collider.shape.height = 1.86

@@ -58,7 +58,7 @@ Zadania poboczne w dzienniku pokazują przyjęte prośby. Dostawy dla mieszkańc
 
 W promieniu 12 m widać do ośmiu grup wskazówek. Pierwszeństwo mają bliższe obiekty z wolnym miejscem nad nimi. Miniatury z ekwipunku zachowują własne kolory. Złoty pasek przy liczniku oznacza fabułę, niebieski prośbę poboczną, zielony zlecenie, fioletowy przepis. Modele zachowują naturalne materiały. Skrzyżowane miecze oznaczają cel polowania, a ikona przedmiotu nad przeciwnikiem wskazuje możliwy łup lub materiał ze skórowania. Po walce liczą się faktyczna zawartość własnej sakiewki i dostępne szczątki.
 
-Romb przy nazwie wyróżnia wybrany cel. Nazwa, poziom, pasek HP i miniaturki celów pozostają nad przeciwnikiem podczas ataków. Odliczanie i garda mają osobne miejsce. Widoczność czerwonego pola zależy od wiedzy w bestiariuszu.
+Romb przy nazwie wyróżnia wybrany cel. Nazwa, poziom, pasek HP i miniaturki celów pozostają nad przeciwnikiem podczas ataków. Pasek ma stałą szerokość i cienką ramkę. Czerwone wypełnienie pokazuje pozostałe zdrowie, ciemne tło pokazuje ubytek. Liczby na pasku podają aktualne i maksymalne HP z uwzględnieniem premii przeciwnika. Odliczanie i garda mają osobne miejsce. Widoczność czerwonego pola zależy od wiedzy w bestiariuszu.
 
 Jeden przedmiot ma jedną ikonę na obiekcie. Różne wymagania mają osobne liczniki, np. 2/3 i 2/5 mięty. Jeśli obie liczby są identyczne, przy wspólnym liczniku widać paski odpowiednich kategorii. Zlecenia dostaw wymagają towaru w torbie. Prośby mieszkańców i przepisy uwzględniają także magazyn. Zadanie wydobycia liczy wykonane czynności, nawet jeśli postać ma już rudę. Po osiągnięciu celu jego licznik znika, a przy niedoborze wraca, dopóki cel jest aktywny. Znacznik odbioru nagrody pozostaje u właściwego NPC.
 
@@ -109,7 +109,9 @@ Projektując kolejną umiejętność, określ osobno jej podatność na ruch i n
 
 ### Odkrywanie bestiariusza
 
-Otwórz bestiariusz klawiszem **B**. Nowa postać zaczyna z 0/6 rodzajów, 0/6 stylów, pustym katalogiem 0/11 i 0/18 odkrytych efektów jaj. Licznik „Odkryto” dotyczy bieżącej zakładki. Pierwsze zwycięstwo zaliczone przez serwer odsłania odmianę i przypisane jej atrybuty. Osoba tylko obserwująca walkę niczego nie odkrywa.
+Otwórz bestiariusz klawiszem **B**. Nowa postać zaczyna z 0/6 rodzajów, 0/6 stylów, pustym katalogiem 0/11 i 0/18 odkrytych efektów jaj. Licznik „Odkryto” dotyczy bieżącej zakładki.
+
+**Eksploracja i samodzielne odkrywanie świata są podstawą gry.** Pierwsze zwycięstwo zaliczone danej postaci przez serwer odsłania pokonaną odmianę, jej rodzaj i ewentualny styl. Inne odmiany nadal trzeba pokonać osobno. Nieznane karty są całkowicie ukryte, bez pustych wierszy i zastępczych nazw. Samo spotkanie, rozpoczęcie walki ani posiadanie efektu jaja nie odkrywają karty. Ta sama reguła obowiązuje po aktualizacji świata na istniejących zapisach. Nowy przeciwnik pozostaje niespodzianką.
 
 - **Rodzaj stworzenia** ma nazwę, ilustrację, opis i trzy podstrony. „Ataki” zawierają dokładnie trzy ruchy. „Cechy” i „Bonusy pasywne” zawierają po jednym efekcie. Odmiany tego samego rodzaju współdzielą kartę, mistrzostwo i odkrycia.
 - **Styl walki** ma obecnie dokładnie jeden unikatowy atrybut na jednej liście bez podziału na siłę ataku, cechy i bonusy. Ta reguła obowiązuje też nowe style, dopóki właściciel gry wyraźnie nie zdecyduje o rozszerzeniu. Zwycięstwo odsłania kartę stylu. Atrybut poznajesz po zebraniu odpowiedniego jaja wiedzy z łupu. Mistrzostwo stylu nadal daje premię do obrażeń.

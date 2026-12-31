@@ -8,7 +8,70 @@ class ClientWorld extends World:
 func _initialize():
 	run.call_deferred()
 
+func check_position():
+	var realm=R.new()
+	var world=World.new()
+	root.add_child(world)
+	world.routes=realm.routes
+	world.build(false)
+	realm.setup()
+	var body=preload("res://scripts/motor.gd").new()
+	root.add_child(body)
+	var key=Crypto.new().generate_random_bytes(24).hex_encode()
+	assert(realm.add(1,key,"Próba"))
+	var u=realm.users[1]
+	assert(not world.restore_location(u,body,realm))
+	await physics_frame
+	await physics_frame
+	var places=[Vector2(19,17),Vector2(19,119),Vector2(-65,-65),Vector2(0,-95),Vector2(0,-210)]
+	for region in places.size():
+		var p=places[region]
+		world.activate(region)
+		await physics_frame
+		body.position=Vector3(p.x,world.elevation(p.x,p.y)+.08,p.y)
+		body.heading=.61+region*.31
+		body.velocity=Vector3.ZERO
+		for i in 12: body.advance(.033)
+		assert(body.is_on_floor())
+		world.remember_location(u,body)
+		assert(u.location.region==region)
+		var last=body.position
+		var heading=body.heading
+		body.jump=true
+		body.advance(.033)
+		world.remember_location(u,body)
+		assert(u.location.y==last.y)
+		assert(realm.save_user(1) and realm.add(1,key,"Próba"))
+		u=realm.users[1]
+		body.position=Vector3(0,.1,4)
+		body.heading=0.
+		world.server_presence({1:body})
+		await physics_frame
+		assert(world.restore_location(u,body,realm),"region "+str(region))
+		print("Restored region ",region," error ",body.position.distance_to(last))
+		assert(body.position.distance_to(last)<.15 and is_equal_approx(heading,body.heading))
+		assert(R.Hex.region(body.position)==region and not body.test_move(body.transform,Vector3.ZERO))
+	# A house occupies the old point. Find the nearest clear floor, ignoring obsolete Y.
+	u.location={"x":9.65,"z":0.,"y":500.,"region":0,"heading":-.42}
+	assert(world.restore_location(u,body,realm))
+	assert(body.position.distance_to(Vector3(9.65,0,0))<4. and absf(body.position.y)<.05)
+	assert(realm.routes.clear(body.position,body.position,.34))
+	for bad in [{},{"x":0}, {"x":0,"z":-95,"y":2,"region":0,"heading":0},{"x":990,"z":970,"y":0,"region":1,"heading":0}]:
+		u.location=bad
+		assert(not world.restore_location(u,body,realm))
+	u.location={"x":0.,"z":-95.,"y":-900.,"region":3,"heading":1.}
+	assert(world.restore_location(u,body,realm) and body.position.y>0.)
+	u.hp=0
+	assert(realm.save_user(1) and realm.add(1,key,"Próba"))
+	assert(not realm.users[1].location and not world.restore_location(realm.users[1],body,realm))
+	DirAccess.remove_absolute(u.path)
+	print("PASS five regions, sleeping terrain, direction, jump, blocked spot, invalid location, death")
+	quit()
+
 func run():
+	if "--position" in OS.get_cmdline_user_args():
+		await check_position()
+		return
 	var realm=R.new()
 	realm.persistent=false
 	var existing={"knowledge":{"43":{"job:0":["-4,-2"]},"habitat:3":["-4,-1"]}}

@@ -1,6 +1,6 @@
 # Stan przekazania • 31.12.2026
 
-Puste jajo i oznaczenia walki • catalog.gd, pack.gd i realm.gd obsługują +10 maks. HP na pasie oraz odbiór starszych oczekujących nagród. valley.gd i quest_markers.gd utrzymują oznaczenia przy pozycji przeciwnika. PASS check_square.gd --empty-egg i trzy próby reaction.sh na osobnych danych tymczasowych (--empty-egg, --combat-markers oraz --combat-markers --pounce). Sprawdzono kartę jaja, pchnięcie szkieletu i skok wilka. Procedury są w ARCHITECTURE.md.
+Eksploracja, HP i powrót do gry • Bestiariusz pokazuje tylko karty potwierdzone zwycięstwem. Pasek HP korzysta z maksimum serwera. Opcjonalne pole location w v7 przechowuje region, pozycję i kierunek. PASS check_bestiary.gd --exploration, reaction.sh --exploration, --combat-markers i --combat-markers --pounce, check_regions.gd --position (5 regionów), tools/check_position.sh (autozapis, restart, rozłączenie) i zamknięcie serwera przez --launcher-session. Próby na tymczasowych danych.
 
 Pas i bestiariusz • Pas wędrowca udostępnia dwie kieszenie. Serwer odsyła jaja z niedostępnych kieszeni do torby albo odrzuca zmianę wyposażenia. Starszy zapis z pełną torbą zachowuje jaja nieaktywne do odzyskania. Oba niedźwiedzie dzielą ataki i efekty, a karty atrybutów nie pokazują przełącznika odmian. PASS 17 testów Godota, echo-belt, catalogue i shared_hp --book na dwóch klientach. Obejrzano kieszenie przed założeniem pasa i po nim, kartę rodzaju oraz katalog.
 

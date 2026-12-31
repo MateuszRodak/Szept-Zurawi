@@ -51,6 +51,14 @@ Nowe ID dopisuj na końcu. Zgraj przejścia, geometrię terrain.gd, routes.gd, k
 
 regions.gd przygotowuje sąsiedztwo lokalnie. Odłączone fragmenty pozostają w pamięci, przy presji RAM zwalniany jest najstarszy zbędny fragment. Serwer uwzględnia wszystkich graczy. Stan zasobów, odnowienia i łupy muszą przetrwać zmianę aktywnego regionu.
 
+### Wznowienie wyprawy
+
+Po ruchu serwer w `regions.gd::remember_location` zachowuje ostatni punkt na podłożu i kierunek postaci. Podczas skoku pozostaje poprzedni punkt. Pole `location` w zapisie v7 jest opcjonalne i zawiera `region`, `x`, `y`, `z` oraz `heading` w radianach. Śmierć czyści pozycję. Serwer zapisuje postać co 5 s oraz przy rozłączeniu. Przy wylogowaniu i zamknięciu okna klient czeka do 2 s na potwierdzenie zapisu. Usunięcie tymczasowego katalogu sesji przez `play.sh` pozwala serwerowi uruchomionemu przez skrypt zapisać pozostałych graczy przed zakończeniem procesu.
+
+`valley.gd::join` wywołuje `regions.gd::restore_location` przed pierwszą migawką. Serwer sprawdza region, aktywuje okolicę, wyznacza wysokość z rzeczywistego podłoża i sprawdza nachylenie, kolizje kapsuły gracza oraz możliwość dojścia. W razie przeszkody szuka miejsca w tym samym regionie co 0,5 m do 6 m, z zachowaniem blokady przejścia. Przy braku bezpiecznego miejsca lub prawidłowych danych pozostaje punkt startowy w wiosce.
+
+Sprawdź regiony przez `XDG_DATA_HOME="$(mktemp -d)" .local/godot --headless --path game -s res://scripts/check_regions.gd -- --position`. Skrypt `tools/check_position.sh` używa własnego tymczasowego katalogu, serwera próbnego na 127.0.0.1 i trzech sesji klienta do sprawdzenia zapisu, restartu i zerwania połączenia.
+
 ## Zadania
 
 `campaign.gd` to wspólny katalog reguł. `MAIN` przypisuje stabilnemu ID zdarzenie, cel, liczbę, nagrody i teksty. Nowemu krokowi nadaj kolejny wolny indeks na końcu danych, a jego ID wstaw do `STORY_ORDER` w wybranym miejscu. Zachowaj ID epilogu 6. `story_title` numeruje według pozycji. `next_story_step` omija zaliczone etapy. W warunkach używaj `passed` lub `story_target`, bo ID kroku nie określa kolejności. `HUNT_REGIONS` ogranicza cel do odpowiedniej krainy.
@@ -67,7 +75,7 @@ Serwer sprawdza właściciela, etap, położenie i warunki czynności. Żądanie
 
 `terrain.gd` podczas budowy regionu indeksuje stanowiska w `sites_by_item`. Inne interakcje rejestruj przez `quest_prop`. `begin_snapshot` wybiera pasujące, dostępne źródła w aktywnych regionach. `valley.gd` zgłasza przeciwników podczas zwykłej aktualizacji modeli i przekazuje prywatne sakiewki. Powiązania odmian pochodzą z `C.DROPS`, `C.BONUS_DROPS`, `C.egg_pool`, `C.SKIN` i `C.skin_bonus`. Uzupełniaj wspólne tabele łupu. `merge_rows` grupuje wpisy według ikony i pary liczb. `paint` rzutuje pobliskie grupy na HUD, sprawdza widoczność i omija zajęte miejsca oraz etykiety. Nie dodawaj obwódek modeli ani osobnych pętli przeglądających świat w każdej klatce.
 
-W `valley.gd::creature` węzeł przeciwnika w `beasts` ma pozycję z serwera skorygowaną o wysokość terenu. Wyskok i wysunięcie przy ciosie dotyczą wyłącznie potomka `model`. Etykieta, HP, stan walki oraz `quest_markers.gd::enemy` korzystają ze wspólnego, stabilnego węzła. Rzeczywista szarża zmienia pozycję także na serwerze. O widoczności etykiety decydują życie, wybór celu, dystans od gracza i widoczność środka etykiety z kamery. Nie wiąż znaczników z kością, stanem animacji ani zawartością `zone`.
+W `valley.gd::creature` węzeł przeciwnika w `beasts` ma pozycję z serwera skorygowaną o wysokość terenu. Wyskok i wysunięcie przy ciosie dotyczą wyłącznie potomka `model`. Etykieta, HP, stan walki oraz `quest_markers.gd::enemy` korzystają ze wspólnego, stabilnego węzła. W `quest_markers.gd::paint` rzutuj etykietę na HUD także bez aktywnych celów. `interface.gd::enemy_health` rysuje pasek 112 × 18 jednostek HUD z wartości `m.hp` i `m.max` z serwera. Zarezerwuj jego obszar razem ze stanem walki przed rozmieszczeniem miniatur. Rzeczywista szarża zmienia pozycję także na serwerze. O widoczności etykiety decydują życie, wybór celu, dystans od gracza i widoczność środka etykiety z kamery. Nie wiąż znaczników z kością, stanem animacji ani zawartością `zone`.
 
 Sprawdź przez `XDG_DATA_HOME="$(mktemp -d)" tools/reaction.sh --combat-markers` oraz w nowym katalogu z dodatkowym `--pounce`. Próby obserwują pchnięcia szkieletu i skoki wilka, także po wybraniu celu, ze śledzeniem zadania i przepisu oraz ukrytym polem ataku.
 
@@ -120,6 +128,10 @@ Przed implementacją rozpisz źródła jego mechanik. Zastanów się, co zachowa
 5. Kolejną niezależną kategorię dopisz w `CATEGORIES` i powiąż jej atrybuty jak wyżej. Interfejs iteruje po kategoriach i atrybutach. Sprawdź szerokość zakładek, kartę, liczniki, przejście ze starszego zapisu i ewentualny wybór nowych ruchów w AI. Premia do obrażeń z mistrzostwa obejmuje obecnie rodzaj i styl. Zmiana tej reguły wymaga jawnego przeliczenia w `Book.damage` i `Book.percent`.
 
 #### Postęp postaci i łup
+
+Przed podziałem na strony `interface.gd::book_controls` filtruje karty przez `Book.discovered`, a katalog przez `Book.members`. `Book.victories` porównuje licznik zwycięstw atrybutu z sumą zwycięstw jego odmian i wybiera większą wartość. Dzięki temu przy niepełnej historii karta i widoczny licznik są zgodne, bez podwójnego zaliczania i zmiany progów mistrzostwa. Odkryty efekt jaja nie stanowi dowodu zwycięstwa. Zachowuj historię efektów nawet przy ukrytej karcie. Nowe ID dodawaj z zerowym licznikiem. Nie wyprowadzaj zwycięstw nad nową odmianą ze wspólnego rodzaju ani stylu.
+
+Sprawdź historię zwycięstw przez `XDG_DATA_HOME="$(mktemp -d)" .local/godot --headless --path game -s res://scripts/check_bestiary.gd -- --exploration`. Widoczność trzech zakładek przed pierwszym zwycięstwem i po nim sprawdź przez `XDG_DATA_HOME="$(mktemp -d)" tools/reaction.sh --exploration`.
 
 Zapis v7 zachowuje tablice o rozszerzalnej długości. `species` liczy zwycięstwa osobno dla odmian, `bestiary` dla wspólnych atrybutów. Istniejące indeksy odmian, atrybutów oraz jaj pozostają stałe. Jednorożec, Pazury i Kopyta mają dopisane ID. W starszych zapisach pokonane niedźwiedzie zaliczają już zdobytą wiedzę o Pazurach. Przy wczytaniu krótszej tablicy serwer wyodrębnia gobliny górników do pozycji 9 według różnicy między licznikiem stylu Górnik a liczbą sztygarów. Wymaga wiarygodnych liczników. Gdy brakuje historii odmian i wynik nie jest jednoznaczny, pozostaje samo mistrzostwo. Nowa długość tablicy zapobiega powtórzeniu podziału.
 

@@ -123,7 +123,7 @@ func check_family_effects(server):
 	var ui=preload("res://scripts/interface.gd").new()
 	ui.stats=server.users[11]
 	ui.stats.imprints=u.imprints
-	assert(ui.book_entry_known(bear) and not ui.book_entry_known(B.Attribute.UNDEAD))
+	assert(not ui.book_entry_known(bear) and not ui.book_entry_known(B.Attribute.UNDEAD))
 	ui.music.free()
 	ui.free()
 	for distance in [2.,2.55,2.7,3.8]:
@@ -520,7 +520,38 @@ func check_style_migration():
 	print("PASS both bear variants, 22 retired items, belt, pending reward, failed save and one-time refund")
 	return true
 
+func check_exploration():
+	var server=Trial.new()
+	server.persistent=false
+	assert(server.add(1,"a","Test") and server.add(2,"b","Other"))
+	var u=server.users[1]
+	var ui=preload("res://scripts/interface.gd").new()
+	ui.stats=u
+	var index=server.mobs.find_custom(func(m): return m.kind==R.UNICORN_KIND)
+	var variant=B.identify(server.mobs[index])
+	server.assists[index][1]=server.now
+	u.imprints=B.egg_bit(C.imprint(9,false)) | B.egg_bit(T.STYLE_EGGS[T.HOOF_KICK])
+	for key in B.ATTRIBUTES: assert(not ui.book_entry_known(key))
+	assert(B.members(u.species).is_empty())
+	var mask=u.imprints
+	defeat(server,1,index)
+	assert(ui.book_entry_known(A.UNICORN) and ui.book_entry_known(A.HOOVES))
+	assert(B.members(u.species)==[variant] and u.imprints==mask and B.victories(u,A.UNICORN)==1)
+	assert(not B.discovered(server.users[2],A.UNICORN))
+	defeat(server,1,server.mobs.find_custom(func(m): return m.kind==4))
+	assert(B.members(u.species,A.BEAR)==[4] and B.discovered(u,A.CLAWS))
+	var old={"species":u.species.slice(0,9),"bestiary":u.bestiary.slice(0,9)}
+	assert(not B.discovered(old,A.UNICORN) and not B.discovered(old,A.HOOVES))
+	ui.music.free()
+	ui.free()
+	print("PASS kill-only discovery, legacy egg flags, old arrays, separate variants and observer")
+	return true
+
 func _initialize():
+	if "--exploration" in OS.get_cmdline_user_args():
+		assert(check_exploration())
+		quit()
+		return
 	if "--style-rules" in OS.get_cmdline_user_args():
 		assert(check_ownership())
 		assert(check_combinations())

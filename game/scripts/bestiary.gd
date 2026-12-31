@@ -71,14 +71,22 @@ static func style(mob):
 static func members(counts,key=-1):
 	var ids=[]
 	for id in VARIANTS.size():
-		if counts[id]>0 and (key<0 or key in VARIANTS[id].attributes): ids.append(id)
+		if id<counts.size() and counts[id]>0 and (key<0 or key in VARIANTS[id].attributes): ids.append(id)
 	return ids
 
 static func attributes(category):
 	return ATTRIBUTES.keys().filter(func(key): return ATTRIBUTES[key].category==category)
 
+# Older saves can have only one of the two kill histories. Never count an egg
+# as a victory or infer individual variants from shared mastery.
+static func victories(u,key):
+	var count=u.bestiary[key] if key<u.bestiary.size() else 0
+	var recorded=0
+	for id in members(u.species,key): recorded+=u.species[id]
+	return maxi(count,recorded)
+
 static func discovered(u,key):
-	return u.bestiary[key]>0 or not members(u.species,key).is_empty()
+	return victories(u,key)>0
 
 const FIRST_IMPRINT=88
 static func egg_bit(item):

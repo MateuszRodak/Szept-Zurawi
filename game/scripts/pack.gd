@@ -34,6 +34,7 @@ func add(id,key,title):
 	u.species.fill(0)
 	u.knowledge={}
 	u.casting=""
+	u.location={}
 	u.mastered=[]
 	u.mastered.resize(C.D.size())
 	u.mastered.fill(0)
@@ -52,6 +53,7 @@ func add(id,key,title):
 		var saved=JSON.parse_string(FileAccess.get_file_as_string(path))
 		if not saved is Dictionary or not saved.has_all(["xp","gold","bag","gear","quests","title"]): return false
 		if not saved.bag is Array or not saved.gear is Array or not saved.quests is Array: return false
+		if saved.get("location") is Dictionary: u.location=saved.location
 		var size=saved.bag.size()
 		if size<30 or size>42 or saved.gear.size() not in [2,11,C.SLOTS.size()]: return false
 		resize_pack(u,size)
@@ -326,6 +328,7 @@ func save_user(id,draft=null):
 	if not persistent: return true
 	var u=users[id] if draft==null else draft
 	var data={"version":7,"hex_map":1,"egg_lore":1}
+	if u.hp>0 and u.location: data.location=u.location
 	for field in SAVE_FIELDS: data[field]=u[field]
 	var file=FileAccess.open(u.path+".tmp",FileAccess.WRITE)
 	if not file:

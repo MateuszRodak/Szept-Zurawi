@@ -372,6 +372,7 @@ func meadow():
 	land.mesh=terrain.commit()
 	add_child(land)
 	land.create_trimesh_collision()
+	land.get_child(0).set_meta("ground",true)
 	land.visible=visible_world
 	if not visible_world: return
 	var earth=ShaderMaterial.new()

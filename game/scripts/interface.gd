@@ -444,7 +444,7 @@ func show_page(next):
 			for i in 5: button(["Wróć do gry","Postać","Ekwipunek","Dziennik zadań","Ustawienia"][i],480,190+i*52,320,show_page.bind(["hud","hero","bag","quests","settings"][i]),i==0)
 			button("Wróć do menu głównego",480,450,320,root.logout)
 			button("Pomoc i samouczek",480,502,320,show_page.bind("help"))
-			button("Wyjdź z gry",480,554,320,get_tree().quit)
+			button("Wyjdź z gry",480,554,320,root.exit_game)
 		"help":
 			button("Pomiń samouczek",316,496,302,tutorial.bind(true))
 			button("Powtórz wskazówki",660,496,302,tutorial.bind(false))
@@ -1442,6 +1442,28 @@ static func level_color(gap,standard):
 
 static func enemy_name(m):
 	return B.title(B.identify(m))
+
+# Project the stable 3D label once and lay out the bar in HUD pixels.
+func enemy_health(index,top):
+	var m=mobs[index]
+	var box=Rect2((top-Vector2(56,0)).round(),Vector2(112,18))
+	var fill=box.size.x*clampf(float(m.hp)/m.max,0.,1.)
+	var text="%d/%d"%[m.hp,m.max]
+	draw_rect(box.grow(2),Color("050910dd"))
+	draw_rect(box,Color("171b27"))
+	draw_rect(Rect2(box.position,Vector2(fill,box.size.y)),Color("b53745"))
+	draw_rect(box.grow(1),Color("d4b88e"),false,1)
+	var baseline=box.position+Vector2(0,14)
+	draw_string_outline(ui,baseline,text,HORIZONTAL_ALIGNMENT_CENTER,box.size.x,13,3,Color("150d14"))
+	draw_string(ui,baseline,text,HORIZONTAL_ALIGNMENT_CENTER,box.size.x,13,WHITE)
+	var bounds=box
+	if index!=target and (m.wind>0 or m.guard):
+		var status="!   %.1f s"%m.wind if m.wind>0 else "GARDA"
+		var pos=baseline+Vector2.DOWN*17
+		draw_string_outline(ui,pos,status,HORIZONTAL_ALIGNMENT_CENTER,box.size.x,12,3,Color("071220"))
+		draw_string(ui,pos,status,HORIZONTAL_ALIGNMENT_CENTER,box.size.x,12,Color("ffcd75") if m.wind>0 else Color("90cbff"))
+		bounds.size.y+=17
+	return {"box":box,"bounds":bounds,"fill":fill,"text":text}
 
 func hud():
 	if mode=="hud": root.quest_markers.paint(self)
@@ -3095,6 +3117,7 @@ var attribute_page=0
 var book_index=-1
 var book_tab="family"
 var book_snapshot=[]
+var book_ids=[]
 var catalogue_button: Button
 
 func select_entry(index,tab="family"):
@@ -3108,7 +3131,7 @@ func select_attribute_page(page):
 	show_page("bestiary")
 
 func book_entry_known(key):
-	return B.discovered(stats,key) or C.effects_known(stats.imprints,key)
+	return B.discovered(stats,key)
 
 func book_icon(key):
 	var data=B.ATTRIBUTES[key]
@@ -3134,26 +3157,22 @@ func book_controls():
 	catalogue_button.add_theme_font_size_override("font_size",16)
 	button("Wróć",535,574,210,show_page.bind("hud"))
 	var catalogue=book_tab==CATALOGUE
-	var ids=B.members(stats.species) if catalogue else B.attributes(book_tab)
+	book_ids=B.members(stats.species) if catalogue else B.attributes(book_tab).filter(book_entry_known)
+	var ids=book_ids
 	if not ids:
 		book_index=-1
 		return
 	if book_index not in ids:
 		book_index=ids[0]
-		for key in ids:
-			if catalogue or book_entry_known(key):
-				book_index=key
-				break
 	var start=ids.find(book_index)/BOOK_PAGE*BOOK_PAGE
 	for i in range(start,mini(start+BOOK_PAGE,ids.size())):
 		var key=ids[i]
-		var known=catalogue or book_entry_known(key)
-		var title=B.title(key) if catalogue else B.ATTRIBUTES[key].name if known else "???"
+		var title=B.title(key) if catalogue else B.ATTRIBUTES[key].name
 		var pick=button(title,268,219+43*(i-start),250,select_entry.bind(key,book_tab),book_index==key,39)
 		if catalogue: pick.icon=load("res://assets/faces/"+R.FOES[B.VARIANTS[key].kind]+".png")
-		else: pick.icon=book_icon(key) if known else LOCKED
+		else: pick.icon=book_icon(key)
 		pick.expand_icon=true
-		pick.add_theme_constant_override("icon_max_width",31 if known else 21)
+		pick.add_theme_constant_override("icon_max_width",31)
 		pick.add_theme_font_size_override("font_size",13 if title.length()>21 else 15)
 	if ids.size()>BOOK_PAGE:
 		var prev=button("‹",268,521,56,select_entry.bind(ids[maxi(0,start-BOOK_PAGE)],book_tab),false,36)
@@ -3161,7 +3180,6 @@ func book_controls():
 		prev.disabled=start==0
 		next.disabled=start+BOOK_PAGE>=ids.size()
 	if catalogue: return
-	if not book_entry_known(book_index): return
 	if book_tab=="style":
 		var locked=[]
 		for egg in C.effect_items[book_index]:
@@ -3176,9 +3194,9 @@ func book_controls():
 
 func draw_bestiary():
 	var catalogue=book_tab==CATALOGUE
-	var ids=B.members(stats.species) if catalogue else B.attributes(book_tab)
-	var found=ids.size() if catalogue else ids.filter(func(key): return book_entry_known(key)).size()
-	var total=B.VARIANTS.size() if catalogue else ids.size()
+	var ids=book_ids
+	var found=ids.size()
+	var total=B.VARIANTS.size() if catalogue else B.attributes(book_tab).size()
 	var effects=0
 	for egg in C.effect_owner:
 		if C.imprint_known(stats.imprints,egg): effects+=1
@@ -3189,30 +3207,25 @@ func draw_bestiary():
 	if book_index<0:
 		panel(268,219,744,338,Color("102732"))
 		draw_texture_rect(catalogue_button.icon,Rect2(601,277,78,72),false)
-		txt("Pusty katalog",268,399,27,GOLD,744,true)
-		txt("Pokonaj pierwszego przeciwnika, by dodać wpis.",268,435,16,DIM,744)
-		return
-	if not catalogue and not book_entry_known(book_index):
-		panel(530,219,482,338,Color("102732"))
-		draw_texture_rect(LOCKED,Rect2(747,288,48,48),false,GOLD)
-		txt("???",530,387,27,GOLD,482,true)
-		var hint="Pokonaj przeciwnika o tym stylu walki." if book_tab=="style" else "Pokonaj stworzenie tego rodzaju."
-		txt(hint,530,424,15,DIM,482)
+		txt("Pusty katalog" if catalogue else "Brak odkryć",268,399,27,GOLD,744,true)
+		var hint="Pokonaj przeciwnika posługującego się stylem walki." if book_tab=="style" else "Pokonaj pierwszego przeciwnika, by dodać wpis."
+		txt(hint,268,435,16,DIM,744)
 		return
 	if catalogue:
 		draw_variant(book_index)
 		return
 	var data=B.ATTRIBUTES[book_index]
-	var kills=stats.bestiary[book_index]
-	var rank=B.level(kills)
+	var kills=B.victories(stats,book_index)
+	var mastery=stats.bestiary[book_index]
+	var rank=B.level(mastery)
 	var current=B.threshold(rank)
 	var next=B.threshold(rank+1)
 	var capped=rank==B.CAP
 	panel(530,219,482,128,Color("122c36"))
 	txt(data.specialty,550,247,20,GOLD,-1,true)
 	txt("Poz. %d    •    Zwycięstwa %d"%[rank,kills],550,271,15,WHITE)
-	var xp_label="Mistrzostwo" if capped else "%d / %d PD"%[kills*B.XP-current,next-current]
-	meter(550,282,338,18,100. if capped else 100.*(kills*B.XP-current)/(next-current),"28746b",xp_label)
+	var xp_label="Mistrzostwo" if capped else "%d / %d PD"%[mastery*B.XP-current,next-current]
+	meter(550,282,338,18,100. if capped else 100.*(mastery*B.XP-current)/(next-current),"28746b",xp_label)
 	if data.has("portrait"): portrait(Vector2(951,269),39,data.portrait)
 	else: draw_texture_rect(book_icon(book_index),Rect2(912,230,78,78),false)
 	if book_tab in ["family","style"]:
