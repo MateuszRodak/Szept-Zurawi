@@ -3,6 +3,7 @@ const C=preload("res://scripts/catalog.gd")
 const Forge=preload("res://scripts/forge.gd")
 const Book=preload("res://scripts/bestiary.gd")
 const SAVE_FIELDS=["trust","errands","imprints","toll","echo_job","records","eggs","support","support_ready","seal_quest","style_lore","charges","orb_xp","passive","orb_open","orb","special","special_ready","fervor_end","species","knowledge","quality","requests","goals","payouts","tallies","tickets","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","orders","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
+var characters=preload("res://scripts/character_profiles.gd").new()
 var users={}
 var events=[]
 var persistent=true
@@ -12,7 +13,7 @@ func note(id,msg):
 	events.append([id,msg])
 
 func add(id,key,title):
-	var path="user://hero-"+key.sha256_text()+".json"
+	var path=characters.hero_path(key)
 	var u={"trust":[0,0,0,0,0],"errands":[-1,-1,-1,-1,-1,-1],"toll":0,"echo_job":0,"records":0,"eggs":[0,0],"support":-1,"support_ready":0.,"aura":0.,"riposte":0.,"claw":0.,"evaded":false,"seal_quest":0,"style_lore":{},"passive":0,"orb_open":0,"orb":0,"special":0,"special_ready":0.,"fervor_end":0.,"slow":0.,"fervor":0.,"stock":[],"stock_seq":0,"bestiary":Book.empty(),"dispatch":0,"skills":[0,0,0,0,0],"kit":[0,0,0,0,0],"orders":[0,0,0,2,0,0],"task":{},"locks":0,"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[],"chapter":0,"cd":[0.,0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
 	u.quests.resize(MAIN.size())
 	u.quests.fill(0)
@@ -32,6 +33,7 @@ func add(id,key,title):
 	u.species.resize(Book.VARIANTS.size())
 	u.species.fill(0)
 	u.knowledge={}
+	u.casting=""
 	u.mastered=[]
 	u.mastered.resize(C.D.size())
 	u.mastered.fill(0)
@@ -662,12 +664,10 @@ func inventory(id,op,a,b):
 		return
 	if op=="use" and a>=0 and a<n and u.bag[a]==b:
 		if b==17:
-			if u.cd[3]>0 or u.lock>0 or u.block or u.hp>=u.maxhp:
+			if u.casting or u.cd[3]>0 or u.lock>0 or u.block or u.hp<=0 or u.hp>=u.maxhp:
 				note(id,"Odnowienie • %d s"%ceili(u.cd[3]) if u.cd[3]>0 else "Pełne zdrowie lub trwa inna akcja")
 				return
-			u.bandage=2.5
-			u.cd[3]=90.
-			u.ready_at=Time.get_unix_time_from_system()+90.
+			begin_cast(u,"bandage")
 		elif b in C.FOOD:
 			var meal=C.meal(b,u.satiety)
 			if meal[0]<=0:
@@ -683,15 +683,49 @@ func inventory(id,op,a,b):
 		else: return
 		save_user(id)
 
+func begin_cast(u,skill):
+	u.casting=skill
+	var rule=C.CASTS[skill]
+	u[rule.timer]=rule.time
+
+func finish_cast(id,interrupted=false):
+	var u=users[id]
+	var skill=u.casting
+	if not skill: return
+	var rule=C.CASTS[skill]
+	u.casting=""
+	u[rule.timer]=0.
+	if rule.timer=="lock": u.pose=0
+	var stamp=Time.get_unix_time_from_system()
+	u.cd[rule.slot]=C.cast_cooldown(u,rule.cooldown,interrupted)
+	u[rule.ready]=stamp+u.cd[rule.slot]
+	if interrupted:
+		note(id,rule.message)
+	elif skill=="bandage":
+		u.hp=mini(u.maxhp,u.hp+roundi(u.maxhp*.3))
+	elif skill=="fervor":
+		u.fervor=float(C.SPECIALS[C.FERVOR].duration)
+		u.fervor_end=stamp+u.fervor
+	save_user(id)
+
+func interrupt_cast(id,reason):
+	var u=users[id]
+	if u.casting and C.CASTS[u.casting].get(reason,true):
+		finish_cast(id,true)
+
+# All damage sources submit the actual HP loss after avoidance and mitigation.
+func apply_damage(u,amount):
+	if amount<=0 or u.hp<=0: return
+	u.hp=maxi(0,u.hp-amount)
+	if u.casting: interrupt_cast(users.find_key(u),"damage")
+
 func sustain(id,dt):
 	var u=users[id]
 	if u.hp<=0: return
 	u.satiety=maxf(0.,u.satiety-dt/45.)
 	if u.bandage>0:
 		u.bandage=maxf(0.,u.bandage-dt)
-		if u.bandage==0:
-			u.hp=mini(u.maxhp,u.hp+roundi(u.maxhp*.3))
-			save_user(id)
+		if u.bandage==0: finish_cast(id)
 	var free_time=maxf(0.,dt-u.peace)
 	u.peace=maxf(0.,u.peace-dt)
 	if u.hp>=u.maxhp:

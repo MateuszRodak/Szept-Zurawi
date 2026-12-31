@@ -90,7 +90,20 @@ Witosz mieszka pod wieżą magów w zimowej krainie. W zadaniu „Serce ze śnie
 
 Żurawity można zdobyć wyłącznie w łupach. Witalność wypada z niedźwiedzi i bałwanów, Ochrona ze strażników ruin, tarczowników i sztygara, a Precyzja z goblinów i włóczników.
 
-Przez 2 sekundy przygotowania Zapału bojowego stój w miejscu. Ruch, skok, unik, atak i otrzymanie obrażeń przerywają przygotowanie. Możesz obracać kamerę. Naturalne odzyskanie 10% maksymalnych HP kosztuje 1 punkt najedzenia.
+Naturalne odzyskanie 10% maksymalnych HP kosztuje 1 punkt najedzenia.
+
+### Przygotowanie umiejętności
+
+Każda umiejętność z czasem przygotowania po sukcesie otrzymuje pełne odnowienie, a po przerwaniu 30% odnowienia po modyfikatorach. Czas biegnie od chwili zakończenia lub przerwania. Obracanie kamerą nie przerywa przygotowania.
+
+| Umiejętność | Przygotowanie | Efekt po zakończeniu | Pełna odnowa | Po przerwaniu |
+|---|---|---|---|---|
+| Opatrywanie ran | 2,5 s | Przywraca 30% maksymalnych HP | 90 s | 27 s |
+| Zapał bojowy | 2 s | +20% obrażeń przez 30 s | 75 s | 22,5 s |
+
+Podczas opatrywania zostań w miejscu i unikaj obrażeń. Ruch, skok lub utrata HP natychmiast zatrzymują animację i pasek. Nie otrzymujesz leczenia. Pojawia się komunikat „Przerwano opatrywanie ran”. Użycie ataku, uniku lub bloku również kończy opatrywanie. Zapał bojowy zachowuje dotychczasowe warunki przerwania przez ruch, skok, unik, atak i obrażenia.
+
+Projektując kolejną umiejętność, określ osobno jej podatność na ruch i na obrażenia. Sprawdź oba wyniki przygotowania, powrót po zalogowaniu i zachowanie kamery.
 
 ### Odkrywanie bestiariusza
 

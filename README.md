@@ -49,6 +49,12 @@ Przed pracą sprawdź `git status -sb` i wykonaj `git pull --ff-only` na czystej
 
 Na Linuksie dane Godot znajdują się w `${XDG_DATA_HOME:-$HOME/.local/share}/godot/app_userdata/Szept Żurawi/`. Zamknij wszystkie klienty i serwer na obu komputerach. Zrób oddzielne kopie obu katalogów. Przenieś szyfrowanym nośnikiem **razem** display.cfg (ustawienia i identyfikatory profili), hero-*.json wraz z kopiami migracji oraz valley-resources-v1.json. Pomiń cache, logi i pliki tymczasowe. Przywracaj do pustego katalogu danych przy tej samej wersji gry. Sprawdź listę postaci i zawartość magazynu przed dalszą grą. Utrzymuj jeden aktualny zestaw, bez automatycznego scalania zapisów.
 
+### Usuwanie postaci
+
+W menu **Wybór postaci** kliknij imię, a następnie **Usuń postać**. Sprawdź imię i poziom w oknie potwierdzenia. Wpisz dokładnie imię z zachowaniem wielkości liter i wybierz **Usuń na zawsze**. Esc lub **Anuluj** zamyka okno bez usuwania. Aktywną postać trzeba najpierw wylogować.
+
+Usunięcie jest nieodwracalne. Obejmuje zapis, jego lokalne kopie migracyjne, wyposażenie, prywatny magazyn, postępy i ustawienia tej postaci. Pozostałe postacie i zasoby świata zostają zachowane. Po usunięciu ostatniej postaci wybierz **Stwórz postać**.
+
 ## Nowa sesja
 
 Otwórz Codexa w katalogu z AGENTS.md. Przykładowy prompt do uzupełnienia własnym zadaniem znajduje się w tym pliku.

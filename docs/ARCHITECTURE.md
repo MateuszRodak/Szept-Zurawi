@@ -10,6 +10,31 @@ Punktem startu jest game/project.godot → scenes/Valley.tscn → scripts/valley
 | Walka | motor.gd, realm.gd, threat.gd, bestiary.gd. Serwer zamraża wielokąty ostrzeżeń i używa ich do trafień. Serwer wysyła pole ostrzegawcze tylko postaciom znającym dany ruch. |
 | Obraz i UI | view.gd, avatar.gd, atmosphere.gd, village_fx.gd i interface.gd. Przy zmianach własnoręcznie rysowanych kontrolek sprawdź także obszary kliknięć i warstwy. |
 
+## Profile lokalne i usuwanie postaci
+
+Klient i serwer lokalny korzystają z tego samego katalogu danych Godota. `character_profiles.gd` buduje ścieżkę zapisu wyłącznie ze skrótu klucza profilu. Własność w grze lokalnej potwierdza znajomość klucza pasującego do imienia w `display.cfg`. Osoby korzystające z tego samego konta systemowego i katalogu danych mają dostęp do tej samej listy postaci.
+
+W `valley.gd` serwer wiąże podgląd z połączeniem na dwie minuty i wylicza poziom z doświadczenia w zapisie. Przed pierwszym wejściem postać ma poziom 1. Potwierdzenie jest jednorazowe. Serwer ponownie sprawdza właściciela, imię, poziom i brak aktywnej sesji. Zmiany dotyczą tylko plików o dozwolonych końcówkach i wpisów danego profilu. Przy błędzie podmiany rejestru serwer przywraca odłożone pliki. `roster_revision` chroni przed zapisaniem starej listy przez drugiego klienta. Klient i serwer na czas zapisu rezerwują rejestr przez utworzenie pustego katalogu `display.cfg.lock`. Jeśli po awarii katalog pozostał, przed jego usunięciem zamknij wszystkie procesy gry i sprawdź stan plików `.removing`. Pusta lista po usunięciu ostatniej postaci jest prawidłowa.
+
+## Przygotowanie i przerywanie umiejętności
+
+W `catalog.gd::CASTS` dla każdej nowej umiejętności z czasem przygotowania podaj czas i pole zegara, slot odnowienia, pole zapisu terminu gotowości oraz komunikat. Ustaw niezależnie `movement` i `damage`. Ruch obejmuje kierunek, skok i stan w powietrzu. Obrót kamery nie wysyła intencji ruchu. Każde źródło obrażeń powinno przekazać faktyczną stratę HP do `apply_damage` po unikach i redukcjach.
+
+Serwer uruchamia `begin_cast`, a `interrupt_cast` sprawdza przyczynę przerwania. `finish_cast` zeruje zegar i raz rozlicza wynik. Efekt umiejętności dodaj tylko w gałęzi sukcesu. `C.cast_cooldown` stosuje najpierw bieżącą redukcję postaci (`cooldown_reduction`, ułamek domyślnie 0), następnie przy przerwaniu mnożnik `INTERRUPTED_COOLDOWN` (0,30). Zapis zawiera termin gotowości. Wylogowanie przerywa trwające przygotowanie. Klient korzysta z zegarów serwera w migawkach HUD i awatara. Zwykłe zamachy bronią i prace przy zasobach mają osobne reguły.
+
+### Próby na tymczasowych danych
+
+Każdą komendę uruchamiaj z oddzielnym katalogiem danych. Do prób usuwania używaj tylko wygenerowanych profili.
+
+```bash
+XDG_DATA_HOME="$(mktemp -d)" .local/godot --headless --path game -s res://scripts/check_keeper.gd -- --removal
+XDG_DATA_HOME="$(mktemp -d)" .local/godot --headless --path game -s res://scripts/check_keeper.gd -- --casts
+XDG_DATA_HOME="$(mktemp -d)" tools/reaction.sh --delete-test
+XDG_DATA_HOME="$(mktemp -d)" tools/reaction.sh --cast-test
+XDG_DATA_HOME="$(mktemp -d)" tools/reaction.sh --cast-test --damage
+XDG_DATA_HOME="$(mktemp -d)" tools/reaction.sh --cast-test --complete
+```
+
 ## Świat
 
 hex.gd definiuje współrzędne osiowe, promień 68, komórki CELLS, połączenia LINKS i punkty orientacyjne. Zachowaj kolejność istniejących ID.

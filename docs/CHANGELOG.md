@@ -181,3 +181,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 31.12.2026 • Pole ostrzegawcze każdej fazy ataku widzą tylko postacie znające dany ruch w bestiariuszu. Jedynym wpisem Pazurów jest Rozszarpanie pazurami. Trzy wycofane jaja wiedzy z torby dają po 8 zł przy wczytaniu. Wcześniejsze jaja echa działają na pasie.
 
 31.12.2026 • Każdy z sześciu stylów ma jeden atrybut odkrywany z jaja wiedzy. Usunięto nadmiarowe ruchy oraz profile bojowe stylów. Starsze postacie odzyskują wartość wycofanych jaj z torby i pasa.
+
+31.12.2026 • Wybór postaci pozwala trwale usunąć nieaktywną postać po potwierdzeniu jej imienia. Ruch i obrażenia przerywają opatrywanie. Umiejętności z czasem przygotowania otrzymują 30% odnowienia po przerwaniu i 100% po sukcesie.

@@ -165,10 +165,8 @@ func errand(id,body,owner,token):
 	if commit_event(id,d,"hand_in",owner) and row[0]=="deliver" and row[1]==HERB:
 		note(id,"Malwa • "+C.named(HERBAL_REWARD,1))
 
-func interrupt_cast(u):
-	if u.pose!=4: return
-	u.pose=0
-	u.lock=0.
+func moving(body):
+	return body.jump or body.command.length_squared()>.0001 or (body.is_inside_tree() and not body.is_on_floor())
 
 func near_record(u,point):
 	if story_target(u,"bell")==4 and point.distance_to(Hex.MEMORIAL+Vector3.BACK*1.1)<1.9 and point.z>Hex.MEMORIAL.z+.96 and reachable(routes,point,Hex.MEMORIAL+Vector3.BACK*1.1): return 4
@@ -380,7 +378,7 @@ func action(id,body,op,a,b,from_queue=false):
 	if not from_queue and u.focus>=0 and a==1 and u.level>=2:
 		u.queued=1
 		return
-	if u.pose==4 and a in [0,2]: interrupt_cast(u)
+	if u.pose==4 and a in [0,2]: interrupt_cast(id,"action")
 	if u.lock>0:
 		if a!=2 or u.focus<0 or u.pose!=1 or u.sp<(16 if u.pathway==2 else 22): return
 		u.attack={}
@@ -389,7 +387,7 @@ func action(id,body,op,a,b,from_queue=false):
 		u.queued=-1
 		u.evaded=false
 	var special=C.SPECIALS[u.special]
-	if a==1 and u.special==C.FERVOR and (body.jump or body.command.length_squared()>.0001 or (body.is_inside_tree() and not body.is_on_floor())): return
+	if a==1 and u.special==C.FERVOR and C.CASTS.fervor.movement and moving(body): return
 	if a==1 and (u.level<special.level or u.fervor>0): return
 	var k=u.gear[0]
 	var practice=a==0 and (doing(u,3,"practice") or (service(u,"practice") and not u.trained)) and u.practice<=0 and body.position.distance_to(POS[3])<=2.4 and routes.safe(body.position)
@@ -402,22 +400,20 @@ func action(id,body,op,a,b,from_queue=false):
 		note(id,"Odpocznij • za mało wytrzymałości")
 		return
 	stop_work(id)
-	u.bandage=0.
+	interrupt_cast(id,"action")
 	u.sp-=cost
 	u.rest=.62 if a else .36
 	u.stance=2.
 	u.pose=a+1
 	u.block=false
 	var cadence=spec[2]*100./(100+u.speed_bonus)
+	if a==1 and u.special==C.FERVOR:
+		u.pose=4
+		begin_cast(u,"fervor")
+		save_user(id)
+		return
 	u.cd[a]=[cadence,special.cooldown,2.3][a]
-	if a==1:
-		var stamp=Time.get_unix_time_from_system()
-		u.special_ready=stamp+special.cooldown
-		if u.special==C.FERVOR:
-			u.pose=4
-			u.lock=C.CAST_TIME
-			save_user(id)
-			return
+	if a==1: u.special_ready=Time.get_unix_time_from_system()+special.cooldown
 	u.lock=[cadence-.1,C.heavy_lock(k),.44][a]
 	if a==2:
 		if u.practice>0 and u.practice<.47:
@@ -665,7 +661,6 @@ func tick(dt,actors):
 		var u=users[id]
 		var body=actors[id]
 		body.override_move=null
-		if u.pose==4 and (body.jump or body.command.length_squared()>.0001 or (body.is_inside_tree() and not body.is_on_floor())): interrupt_cast(u)
 		body.stance=false
 		u.outside=.6 if routes.safe(body.position) else maxf(0,u.outside-dt)
 		if u.practice>0:
@@ -683,11 +678,9 @@ func tick(dt,actors):
 				u.sp=100.
 				body.position=Vector3(0,.1,4)
 			continue
+		if u.casting and moving(body): interrupt_cast(id,"movement")
 		if u.lock<=0:
-			if u.pose==4:
-				u.fervor=float(C.SPECIALS[C.FERVOR].duration)
-				u.fervor_end=Time.get_unix_time_from_system()+u.fervor
-				save_user(id)
+			if u.pose==4: finish_cast(id)
 			u.pose=0
 		if u.attack.size():
 			u.attack.wind-=dt
@@ -731,7 +724,7 @@ func tick(dt,actors):
 		if users.has(target): users[target].peace=5.+dt
 	for id in users:
 		var u=users[id]
-		if u.block: u.bandage=0.
+		if u.block: interrupt_cast(id,"block")
 		work_tick(id,actors[id],routes)
 		sustain(id,dt)
 		if u.hp>0 and actors[id].position.distance_to(C.PATCH)<2.4 and u.harvest<=Time.get_unix_time_from_system():
@@ -777,13 +770,11 @@ func hurt(m,victim,body):
 		victim.rest=maxf(victim.rest,.65)
 		if victim.block and victim.sp==0: victim.broken=1.1
 	if m.move_id==Threat.TRIP: victim.slow=Threat.SLOW_TIME
-	interrupt_cast(victim)
 	if victim.task: stop_work(users.find_key(victim))
 	victim.peace=5.
-	victim.bandage=0.
 	damage=defend_traits(victim,damage,victim.armor)
 	if victim.aura>0 and victim.support==0: damage=maxi(1,roundi(damage*(100-C.SUPPORT[0].bonus)/100.))
-	victim.hp=maxi(0,victim.hp-damage)
+	apply_damage(victim,damage)
 	if victim.hp>0 and victim.hp*2<victim.maxhp and victim.claw<=0 and 80 in equipped_eggs(victim):
 		victim.sp=minf(100,victim.sp+echo_power(victim,80))
 		victim.claw=12.

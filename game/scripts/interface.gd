@@ -30,6 +30,8 @@ var drag = -1
 var selected = "Nela"
 var config = ConfigFile.new()
 var profiles = {}
+var removal_level=0
+var remove_button: Button
 var options = [0,0,1,1,1,1,1,1,2,2,1,0,0]
 const SETTINGS = ["Rozdzielczość","Pełny ekran","VSync","Limit FPS","Cienie","Filtr ikon UI","Zasięg","Iskry","Muzyka","Efekty","Czułość","Ruch","Licznik FPS"]
 const VALUES = [["1280 × 720","1920 × 1080","2560 × 1440","3840 × 2160"],["Nie","Tak"],["Nie","Tak"],["30","60","120"],["Wył.","Średnie","Dalekie"],["Liniowe","Anizotropowe"],["45 m","85 m","130 m"],["Wył.","Wł."],["0%","25%","50%","75%","100%"],["0%","25%","50%","75%","100%"],["0,5×","1×","1,5×"],["WASD","Strzałki"],["Wył.","Wł."]]
@@ -139,7 +141,7 @@ func _ready():
 	mouse_filter=MOUSE_FILTER_IGNORE
 	serif.font_names=["URW Palladio L","DejaVu Serif"]
 	ui.font_names=["DejaVu Sans"]
-	if not probe: config.load("user://display.cfg")
+	if not probe: config.load(root.realm.characters.registry())
 	# Keep legacy meal and tool bookmarks pointing at the same recipes.
 	if config.has_section("tracking"):
 		for profile in config.get_section_keys("tracking"):
@@ -161,9 +163,11 @@ func _ready():
 	auto_enabled=config.get_value("game","auto_attack",false)
 	options=config.get_value("game","options",options)
 	if options.size()==12: options.append(0)
-	if not profiles.has(selected):
+	if not config.has_section_key("game","profiles"):
 		profiles[selected]=Crypto.new().generate_random_bytes(24).hex_encode()
 		if not probe: store()
+	elif not profiles.has(selected):
+		selected=profiles.keys().front() if profiles else ""
 	add_child(music)
 	music.finished.connect(music.play)
 	apply_options()
@@ -176,7 +180,51 @@ func store():
 	config.set_value("game","selected",selected)
 	config.set_value("game","options",options)
 	config.set_value("game","auto_attack",auto_enabled)
-	config.save("user://display.cfg")
+	if not root.realm.characters.write(config):
+		notify("Nie zapisano ustawień. Sprawdź listę postaci w menu.")
+
+func refresh_profiles():
+	var current=ConfigFile.new()
+	if current.load(root.realm.characters.registry())!=OK: return false
+	config=current
+	profiles=config.get_value("game","profiles",{})
+	records=config.get_value("game","records",{})
+	selected=config.get_value("game","selected","")
+	if not profiles.has(selected): selected=profiles.keys().front() if profiles else ""
+	return true
+
+func request_removal():
+	if active or not online or mode!="select" or not profiles.has(selected): return
+	show_page("checking")
+	root.preview_removal.rpc_id(1,profiles[selected],selected)
+
+func removal_preview(title,level):
+	if active or mode!="checking" or selected!=title: return
+	if level<1:
+		show_page("select")
+		notify("Postać jest aktywna lub nie można potwierdzić jej danych.")
+		return
+	removal_level=level
+	show_page("remove")
+
+func cancel_removal():
+	if mode!="remove": return
+	root.confirm_removal.rpc_id(1,"")
+	show_page("select")
+
+func submit_removal(typed):
+	if active or not online or mode!="remove" or typed!=selected or not profiles.has(selected): return
+	show_page("removing")
+	root.confirm_removal.rpc_id(1,typed)
+
+func removal_result(ok):
+	if active or mode!="removing": return
+	var title=selected
+	var refreshed=refresh_profiles()
+	show_page("select")
+	if not refreshed: notify("Nie udało się odczytać listy postaci.")
+	elif ok: notify("Usunięto postać • "+title)
+	else: notify("Nie udało się usunąć postaci. Sprawdź, czy nie jest aktywna.")
 
 func apply_options():
 	var v=root.view
@@ -259,9 +307,10 @@ func create_hero(value):
 	choose(title)
 
 func choose(title):
+	if not profiles.has(title): return
 	selected=title
 	store()
-	show_page("home")
+	show_page("select" if mode=="select" else "home")
 
 func toggle_auto():
 	auto_enabled=not auto_enabled
@@ -276,7 +325,7 @@ func change_option(i):
 	show_page("settings")
 
 func play():
-	if not online: return
+	if not online or active or not profiles.has(selected): return
 	root.enter.rpc_id(1,profiles[selected],selected,records.get(selected,[0])[0],auto_enabled)
 	show_page("connecting")
 
@@ -387,7 +436,7 @@ func show_page(next):
 		"trades": trade_controls()
 		"home":
 			apply_profile(root.view.courier,selected)
-			button("G R A J",92,270,308,play,true,52).disabled=not online
+			button("G R A J",92,270,308,play,true,52).disabled=not online or not profiles.has(selected)
 			for i in 4:
 				button(["Wybór postaci","Stwórz postać","Ustawienia","Autorzy"][i],92,336+49*i,308,show_page.bind(["select","create","settings","credits"][i]))
 			button("Wyjdź z gry",92,549,308,get_tree().quit)
@@ -401,13 +450,31 @@ func show_page(next):
 			button("Powtórz wskazówki",660,496,302,tutorial.bind(false))
 			button("Wróć",535,569,210,show_page.bind("pause"))
 		"select":
-			studio(660,169,324,359)
-			inspect_profile(selected)
-			var i=0
-			for title in profiles:
-				var pick=button(title,302,171+i*47,302,choose.bind(title),title==selected)
-				pick.mouse_entered.connect(inspect_profile.bind(title))
-				i+=1
+			if not probe: refresh_profiles()
+			if profiles:
+				studio(660,169,324,359)
+				inspect_profile(selected)
+				var i=0
+				for title in profiles:
+					button(title,302,171+i*47,302,choose.bind(title),title==selected)
+					i+=1
+				var remove=button("Usuń postać",302,572,208,request_removal)
+				remove.add_theme_color_override("font_color",Color("ff9880"))
+				remove.disabled=not online
+				button("Graj",770,572,208,play,true).disabled=not online
+			else:
+				button("Stwórz postać",500,340,280,show_page.bind("create"),true)
+		"remove":
+			text_input(436,369,408,32,submit_removal)
+			field.placeholder_text="Imię postaci"
+			field.alignment=HORIZONTAL_ALIGNMENT_CENTER
+			field.add_theme_font_size_override("font_size",19)
+			button("Anuluj",383,497,238,cancel_removal)
+			remove_button=button("Usuń na zawsze",657,497,238,func(): submit_removal(field.text))
+			remove_button.disabled=true
+			remove_button.add_theme_color_override("font_color",Color("ff9880"))
+			remove_button.add_theme_color_override("font_disabled_color",Color("867b78"))
+			field.text_changed.connect(func(value): remove_button.disabled=value!=selected)
 		"create":
 			look=0
 			studio(648,166,355,378)
@@ -765,7 +832,7 @@ func refresh_specials():
 		var status="Na pasku · "+binding if selected else ("Zablokowane" if locked else ("Po walce" if busy else "Przypisz"))
 		btn.text="%s · poz. %d · %s\n%s · %s s odnowy · %d WYT"%[group.label+" • "+spec.title,spec.level,status,C.skill_description(group,index),spec.cooldown,spec.cost]
 		btn.add_theme_color_override("font_disabled_color",GOLD if selected else DIM)
-		btn.tooltip_text="Obrażenia przerywają przygotowanie. Koszt i odnowienie liczą się od rozpoczęcia." if spec.icon=="fervor" else "Wspólny czas odnowienia slotu. Zmiana poza walką."
+		btn.tooltip_text="Ruch i obrażenia przerywają skupienie. Po przerwaniu odnowa trwa %d%% zwykłego czasu."%roundi(100*C.INTERRUPTED_COOLDOWN) if spec.icon=="fervor" else "Wspólny czas odnowienia slotu. Zmiana poza walką."
 
 func bind_supply(item):
 	set_quick(item)
@@ -812,7 +879,7 @@ func guide():
 		var food=hint_once("food","Posiłki uzupełniają najedzenie i przyspieszają regenerację poza walką.")
 		if food: return food
 	if stats.hp<stats.maxhp and 17 in stats.bag:
-		var medicine=hint_once("bandage","Kliknij opatrunek w torbie lub na pasku. Unikaj obrażeń przez 2,5 s.")
+		var medicine=hint_once("bandage","Kliknij opatrunek w torbie lub na pasku. Stój bez ruchu i unikaj obrażeń przez 2,5 s.")
 		if medicine: return medicine
 	if stats.chapter==1 and not stats.safe and not lessons.has("attack"):
 		return hint_once("fight","Zwróć się ku wilkowi i wykonaj zamach lewym przyciskiem myszy.")
@@ -926,7 +993,7 @@ func _draw():
 			draw_texture_rect(ICON,Rect2(103,45,286,99),false)
 			txt("Szept Żurawi",0,194,53,WHITE,492,true)
 			txt("D O L I N A   M G I E Ł",0,229,14,GOLD,492)
-			txt("Kurier   /   "+selected,0,635,16,WHITE,492)
+			txt("Kurier   /   "+selected if selected else "Brak postaci",0,635,16,WHITE,492)
 			diamond(Vector2(50,682),5,Color("67e8b3") if online else GOLD)
 			txt("Serwer lokalny  •  "+("online" if online else "łączenie…"),65,687,14,DIM)
 			txt("v 0.7.0",350,687,14,GOLD)
@@ -938,8 +1005,16 @@ func _draw():
 		if mode in ["bag","hero"]: panel(132,83,1016,554,Color("071722f9"))
 		else: panel(245,83,790,554,Color("071722f9"))
 		draw_line(Vector2(340,155),Vector2(940,155),Color("997647"))
-		txt({"production":"Śledzone receptury","gems":"Szlif Żurawitów","passives":"Umiejętności pasywne","storage":"Magazyn poczty","bestiary":"Bestiariusz","trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":Hex.CELLS[Hex.region(hero)].title,"quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
+		txt({"production":"Śledzone receptury","gems":"Szlif Żurawitów","passives":"Umiejętności pasywne","storage":"Magazyn poczty","bestiary":"Bestiariusz","trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","remove":"Usuwanie postaci","checking":"Sprawdzanie postaci…","removing":"Usuwanie postaci…","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":Hex.CELLS[Hex.region(hero)].title,"quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
 		match mode:
+			"select":
+				if not profiles: txt("Brak postaci. Stwórz nowego kuriera.",245,291,20,WHITE,790,true)
+			"remove":
+				txt(selected+"   ·   Poz. "+str(removal_level),245,219,26,WHITE,790,true)
+				txt("Utracisz bezpowrotnie wszystkie postępy, wyposażenie",245,261,17,Color("ffab91"),790)
+				txt("i zawartość magazynu tej postaci.",245,287,17,Color("ffab91"),790)
+				txt("Aby potwierdzić, wpisz dokładnie imię postaci",245,350,16,GOLD,790)
+				txt("Wielkość liter ma znaczenie.",245,443,14,DIM,790)
 			"trades": draw_trades()
 			"production": draw_production()
 			"gems": draw_gems()
@@ -1388,7 +1463,6 @@ func hud():
 	meter(111,81,183,17,s.sp,"2f815f","WYT   %d / 100"%s.sp)
 	icon(18,Vector2(101,99),30)
 	meter(137,110,157,8,s.satiety,"dcaa58","")
-	if s.bandage>0: meter(545,601,190,10,100.-40.*s.bandage,"53c5a5","")
 	if cursor and Rect2(98,98,204,34).has_point(get_local_mouse_position()):
 		panel(101,136,365,96)
 		txt("Odzyskanie 10% maks. HP kosztuje 1 pkt najedzenia",116,211,13,DIM)
@@ -1420,7 +1494,9 @@ func hud():
 	var tracked=tracking()
 	if tracked: draw_tracking(tracked,false)
 	if mode=="hud":
-		if s.pose==4 and s.lock>0:
+		if s.bandage>0:
+			meter(523,600,234,17,100.*(1.-s.bandage/C.CASTS.bandage.time),"327763","Opatrywanie ran")
+		elif s.pose==4 and s.lock>0:
 			meter(523,600,234,17,100.*(1.-s.lock/C.CAST_TIME),"d28e45","Zapał bojowy")
 		else: work_hud()
 		var list=nearby()
@@ -1772,7 +1848,11 @@ func _input(e):
 				get_viewport().set_input_as_handled()
 			return
 		if e.keycode==KEY_ESCAPE:
-			if mode=="offline": return
+			if mode in ["offline","removing","checking"]: return
+			if mode=="remove":
+				cancel_removal()
+				get_viewport().set_input_as_handled()
+				return
 			if mode=="hud" and stats.get("focus",-1)>=0:
 				root.send("stop_series")
 				return
@@ -2943,7 +3023,7 @@ func combat_entries(s):
 	rows.append(["dodge","dodge","Unik","Unikasz ciosu",2.3,16 if s.pathway==2 else 22,2])
 	if s.gear[2]==9: rows.append(["guard",9,"Blok tarczą","Z przodu −%d%%"%s.reduction,0,6 if s.pathway==1 else 10,-1])
 	if count_item(quick)>0:
-		rows.append(["drink",quick,info(quick)[0],"30% HP w 2,5 s" if quick==17 else "+%d najedzenia"%C.FOOD[quick],90. if quick==17 else 0.,0,3])
+		rows.append(["drink",quick,info(quick)[0],"30% HP w 2,5 s" if quick==17 else "+%d najedzenia"%C.FOOD[quick],C.cast_cooldown(s,C.CASTS.bandage.cooldown) if quick==17 else 0.,0,3])
 	rows.append(["cycle","hero","Wybór celu","Wskaż kolejnego wroga",0,0,-1])
 	rows.append(["stop","skills","Przerwij serię","Zatrzymaj autoatak",0,0,-1])
 	return rows

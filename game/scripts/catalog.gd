@@ -31,7 +31,7 @@ static var D=[
 ["Pas wędrowca",7,1,0,16,"+12 HP • 2 kieszenie na jaja","Iwo, Ruta lub goblin"],
 ["Sygnet z fosy",8,3,1,38,"Krytyk +2 pp.","Iwo / ruiny"],
 ["Serce doliny",9,5,2,72,"+24 HP","Iwo / ruiny"],
-["Zestaw opatrunkowy",-1,1,0,0,"30% HP • 2,5 s bez obrażeń • odnowienie 90 s","Żelis lub Malwa • wielorazowy"],
+["Zestaw opatrunkowy",-1,1,0,0,"30% HP • 2,5 s bez ruchu i obrażeń • odnowa 90 s","Żelis lub Malwa • wielorazowy"],
 ["Chleb z ziarnem",-1,1,0,4,"+20 najedzenia","Iwo lub Żelis"],
 ["Wilcza skóra",-2,1,0,12,"Składnik rękawic i pasa u Ruty","Skórowanie wilka"],
 ["Ostry kieł",-2,1,0,9,"Towar • ozdoby pasów","Wilk"],
@@ -515,6 +515,18 @@ const FERVOR=1
 const SPECIALS=[
 	{"title":"Ciężki atak","icon":"heavy","level":2,"cost":24,"duration":0,"cooldown":3.8,"bonus":15},
 	{"title":"Zapał bojowy","icon":"fervor","level":2,"cost":30,"duration":30,"cooldown":75.,"bonus":20}]
+# Cast timers are also the animation clocks sent to clients.
+const INTERRUPTED_COOLDOWN=0.30
+const CASTS={
+	"bandage":{"timer":"bandage","time":2.5,"slot":3,"ready":"ready_at","cooldown":90.,
+		"movement":true,"damage":true,"message":"Przerwano opatrywanie ran"},
+	"fervor":{"timer":"lock","time":CAST_TIME,"slot":1,"ready":"special_ready","cooldown":SPECIALS[FERVOR].cooldown,
+		"movement":true,"damage":true,"message":"Przerwano zapał bojowy"}}
+
+static func cast_cooldown(u,base,interrupted=false):
+	var effective=base*(1.-clampf(u.get("cooldown_reduction",0.),0.,1.))
+	return effective*INTERRUPTED_COOLDOWN if interrupted else effective
+
 # Each row owns an independent selection and a shared cooldown across its choices.
 const ACTIVE_GROUPS={
 	"assign_special":{"field":"special","choices":SPECIALS,"key":"heavy","cd":1,"label":"I","weapon":true},

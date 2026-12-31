@@ -68,6 +68,9 @@ var chatted=false
 var last_step=0
 
 func _ready():
+	if testing:
+		realm.characters.folder="user://probe-profiles/"
+		if "--delete-test" in args: DirAccess.make_dir_recursive_absolute(realm.characters.folder)
 	localize()
 	terrain = Terrain.new()
 	add_child(terrain)
@@ -466,6 +469,10 @@ func join(id):
 			hero.tallies[1]=2
 			hero.kit[3]=64
 		realm.give(hero,17)
+	elif testing and "--cast-test" in args:
+		realm.users[id].hp=60
+		realm.users[id].peace=60.
+		realm.give(realm.users[id],17)
 	elif testing and "--gallery" in args and "--intro" not in args:
 		# The market gallery needs a courier who has unlocked trade and the forge.
 		Fixture.at_step(realm.users[id],1)
@@ -477,8 +484,10 @@ func join(id):
 	print("JOIN ",id)
 
 func leave(id):
+	realm.characters.pending.erase(id)
 	if actors.has(id):
 		realm.stop_work(id)
+		realm.interrupt_cast(id,"logout")
 		for n in realm.carcasses.keys():
 			if realm.carcasses[n][1]==id: realm.carcasses.erase(n)
 		realm.save_user(id)
@@ -498,7 +507,7 @@ func intent(move: Vector2, sprint: bool, jump: bool, guard: bool, facing:float):
 	if body == null or body.get_meta("tick",-1)==clock:
 		return
 	body.set_meta("tick",clock)
-	if jump or move.length_squared()>.0001: realm.interrupt_cast(realm.users[multiplayer.get_remote_sender_id()])
+	if jump or move.length_squared()>.0001: realm.interrupt_cast(multiplayer.get_remote_sender_id(),"movement")
 	body.command = move
 	body.sprint = sprint
 	body.jump = jump
@@ -592,6 +601,9 @@ func _physics_process(delta):
 			var age=clock-actor.get_meta("arrival")
 			if age==240: actor.position=Vector3(0,2,122)
 			if age==520: actor.position=Vector3(0,.1,4)
+		if testing and "--cast-test" in args and "--damage" in args:
+			for u in realm.users.values():
+				if u.bandage>0 and u.bandage<1.5: realm.apply_damage(u,7)
 		terrain.server_presence(actors)
 		realm.tick(delta,actors)
 		terrain.refresh_sites(realm.depleted.keys())
@@ -614,7 +626,7 @@ func _physics_process(delta):
 				if private_cache.get(id)!=personal:
 					private_cache[id]=personal.duplicate(true)
 					pack_state.rpc_id(id,var_to_bytes(personal).compress(FileAccess.COMPRESSION_DEFLATE))
-				for field in ["instinct","speed_bonus","path","attack","dash","guard","rest","stance","chain","roll"]: data.erase(field)
+				for field in ["casting","instinct","speed_bonus","path","attack","dash","guard","rest","stance","chain","roll"]: data.erase(field)
 				var pos=actors[id].position
 				data.obstructed=realm.obstructed_sites(id,pos,realm.routes)
 				data.foundry_blocked=Realm.T.within(pos,Realm.T.CRUCIBLE,5) and not realm.reachable(realm.routes,pos,Realm.T.CRUCIBLE)
@@ -692,12 +704,42 @@ func connected():
 	elif testing: enter.rpc_id(1,str(multiplayer.get_unique_id()),"Kurier")
 
 @rpc("any_peer","reliable")
+func preview_removal(key:String,title:String):
+	if not server or (testing and "--delete-test" not in args): return
+	var id=multiplayer.get_remote_sender_id()
+	var level=realm.characters.preview(id,realm.users,key,title)
+	removal_preview.rpc_id(id,title,level)
+
+@rpc("authority","reliable")
+func removal_preview(title:String,level:int):
+	hud.removal_preview(title,level)
+
+@rpc("any_peer","reliable")
+func confirm_removal(typed:String):
+	if not server or (testing and "--delete-test" not in args): return
+	var id=multiplayer.get_remote_sender_id()
+	if typed.is_empty():
+		realm.characters.pending.erase(id)
+		return
+	removal_result.rpc_id(id,realm.characters.remove(id,realm.users,typed))
+
+@rpc("authority","reliable")
+func removal_result(ok:bool):
+	hud.removal_result(ok)
+
+@rpc("any_peer","reliable")
 func enter(key:String,title:String,look:int=0,automatic:bool=false):
 	if not server or key.length()>64 or title.length()>14 or title.is_empty(): return
 	var id=multiplayer.get_remote_sender_id()
 	if actors.has(id): return
+	realm.characters.pending.erase(id)
+	if not testing:
+		var config=ConfigFile.new()
+		if config.load(realm.characters.registry())!=OK or not realm.characters.registered(config,key,title):
+			report.rpc_id(id,[id,"Profil jest niedostępny. Odśwież wybór postaci."])
+			return
 	for u in realm.users.values():
-		if u.path=="user://hero-"+key.sha256_text()+".json":
+		if u.path==realm.characters.hero_path(key):
 			report.rpc_id(id,[id,"Ta postać już gra. Wybierz inną."])
 			return
 	if not realm.add(id,key,title):
@@ -1052,7 +1094,82 @@ func photo(key):
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../logs/"+key+".png"))
 
+func type_confirmation(value):
+	await get_tree().process_frame
+	assert(hud.field.has_focus())
+	for letter in value:
+		var event=InputEventKey.new()
+		event.pressed=true
+		event.unicode=letter.unicode_at(0)
+		get_viewport().push_input(event,true)
+	await get_tree().process_frame
+	assert(hud.field.text==value)
+
 func gallery():
+	if testing and "--delete-test" in args:
+		assert(realm.characters.folder=="user://probe-profiles/")
+		var key=Crypto.new().generate_random_bytes(24).hex_encode()
+		assert(realm.add(1,key,"Jaskółka"))
+		realm.users[1].xp=755
+		assert(realm.save_user(1))
+		realm.users.clear()
+		hud.profiles["Jaskółka"]=key
+		hud.config.set_value("game","profiles",hud.profiles)
+		hud.config.set_value("game","selected",hud.selected)
+		assert(realm.characters.write(hud.config))
+		hud.show_page("select")
+		await pointer_press(hud.get_children().filter(func(n): return n is Button and n.text=="Jaskółka").front())
+		assert(hud.mode=="select" and hud.selected=="Jaskółka")
+		await photo("select_remove")
+		await pointer_press(hud.get_children().filter(func(n): return n is Button and n.text=="Usuń postać").front())
+		while hud.mode=="checking": await get_tree().process_frame
+		assert(hud.mode=="remove" and hud.removal_level==5 and hud.remove_button.disabled)
+		await type_confirmation("jaskółka")
+		assert(hud.remove_button.disabled)
+		await pointer_press(hud.get_children().filter(func(n): return n is Button and n.text=="Anuluj").front())
+		assert(hud.mode=="select" and FileAccess.file_exists(realm.characters.hero_path(key)))
+		for title in ["Jaskółka","Nela"]:
+			assert(hud.selected==title)
+			hud.request_removal()
+			while hud.mode=="checking": await get_tree().process_frame
+			assert(hud.mode=="remove")
+			await type_confirmation(title)
+			await get_tree().process_frame
+			assert(not hud.remove_button.disabled)
+			if title=="Jaskółka": await photo("delete_prompt")
+			await pointer_press(hud.remove_button)
+			while hud.mode=="removing": await get_tree().process_frame
+			assert(hud.mode=="select" and not hud.profiles.has(title))
+		assert(hud.profiles.is_empty() and not hud.selected and not FileAccess.file_exists(realm.characters.hero_path(key)))
+		await photo("empty_roster")
+		print("PASS selection, level, exact name, cancellation, server deletion, list refresh, empty roster")
+		get_tree().quit()
+		return
+	if testing and "--cast-test" in args:
+		hud.play()
+		while not hud.active: await get_tree().process_frame
+		await get_tree().create_timer(.6).timeout
+		send("use",hud.stats.bag.find(17),17)
+		while not hud.stats.bandage: await get_tree().process_frame
+		view.yaw+=.9
+		await photo("bandage_cast")
+		var avatar=visuals[multiplayer.get_unique_id()]
+		assert(hud.stats.bandage>0 and avatar.clip=="Bandage")
+		var completed="--complete" in args
+		var damaged="--damage" in args
+		probe_side=not completed and not damaged
+		while hud.stats.bandage: await get_tree().process_frame
+		await get_tree().create_timer(.2).timeout
+		probe_side=false
+		var cd=90 if completed else 27
+		assert(avatar.clip!="Bandage" and hud.stats.cd[3]>cd-1 and hud.stats.cd[3]<=cd)
+		assert(hud.stats.hp==(96 if completed else (53 if damaged else 60)))
+		assert(hud.messages.any(func(m): return m[0]=="Przerwano opatrywanie ran")!=completed)
+		var outcome="success" if completed else ("damage" if damaged else "movement")
+		await photo("bandage_"+outcome)
+		print("PASS cast animation, camera turn, health, message and cooldown on client • ",outcome)
+		get_tree().quit()
+		return
 	if testing and "--shared-hp" in args:
 		enter.rpc_id(1,str(multiplayer.get_unique_id()),"Kurier")
 		view.yaw=0.

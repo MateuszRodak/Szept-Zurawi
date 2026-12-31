@@ -229,7 +229,7 @@ func _process(delta):
 	elif goal[9]>0: animate("Hurt",elapsed/.23)
 	elif goal[7] and shield.visible: animate("Guard",.5)
 	elif working: work_pose(goal[17],delta)
-	elif healing: animate("Bandage",1.-goal[16]/2.5)
+	elif healing: animate("Bandage",1.-goal[16]/Gear.CASTS.bandage.time)
 	elif goal[3]: animate("Jump" if travel.y>0 else "Fall",.5)
 	elif landing>0: animate("Land",1.-landing/.23)
 	elif absf(aura)>5.4 and speed<.2:

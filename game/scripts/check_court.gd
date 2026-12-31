@@ -11,12 +11,12 @@ func _initialize():
 	server.recalc(u)
 	u.special=1
 	server.action(1,body,"skill",1,0)
-	assert(u.pose==4 and not u.fervor and u.cd[1]==75 and u.sp==70)
+	assert(u.pose==4 and not u.fervor and u.cd[1]==0. and u.sp==70)
 	var attack={"kind":8,"effect_profiles":[2],"move_id":21,"p":body.position+Vector3.FORWARD,"zone":[R.Threat.outline(21,Vector2(26,-25),0.)]}
 	server.hurt(attack,u,body)
-	assert(u.slow==2.5 and u.pose==0 and not u.fervor and u.cd[1]==75)
+	assert(u.slow==2.5 and u.pose==0 and not u.fervor and u.cd[1]==22.5)
 	server.tick(2.1,{1:body})
-	assert(not u.fervor and u.cd[1]>72)
+	assert(not u.fervor and is_equal_approx(u.cd[1],20.4))
 	u.cd[1]=0.
 	server.action(1,body,"skill",1,0)
 	server.tick(1.9,{1:body})

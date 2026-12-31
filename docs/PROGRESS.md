@@ -1,6 +1,6 @@
 # Stan przekazania • 31.12.2026
 
-Style walki • Każdy z sześciu stylów ma dokładnie jeden atrybut i jedno jajo wiedzy. Przy projektowaniu nowych stylów stosuj reguły „Bestiariusz i łup” w ARCHITECTURE.md. PASS check_bestiary.gd --style-rules, check_wardens.gd oraz reaction.sh --style-rules. Potwierdzono efekty walki, indywidualne odkrycia oraz jednorazowe rozliczenie wycofanych jaj z torby i pasa. Obejrzano karty Tarczownika, Włócznika i Górnika. W zwykłej grze warto ocenić trudność walk po usunięciu dodatkowych premii stylów.
+Postacie i przygotowanie umiejętności • character_profiles.gd, interface.gd i valley.gd obsługują potwierdzenie imienia i usuwanie nieaktywnego profilu. catalog.gd, pack.gd i realm.gd rozliczają odnowienie od zakończenia (100%) lub przerwania (30%). PASS check_keeper.gd --removal i --casts oraz cztery próby klienta i serwera przez reaction.sh na danych tymczasowych. Sprawdzono także wycofanie usuwania przy konflikcie zapisu. Procedury są w ARCHITECTURE.md.
 
 Pas i bestiariusz • Pas wędrowca udostępnia dwie kieszenie. Serwer odsyła jaja z niedostępnych kieszeni do torby albo odrzuca zmianę wyposażenia. Starszy zapis z pełną torbą zachowuje jaja nieaktywne do odzyskania. Oba niedźwiedzie dzielą ataki i efekty, a karty atrybutów nie pokazują przełącznika odmian. PASS 17 testów Godota, echo-belt, catalogue i shared_hp --book na dwóch klientach. Obejrzano kieszenie przed założeniem pasa i po nim, kartę rodzaju oraz katalog.
 

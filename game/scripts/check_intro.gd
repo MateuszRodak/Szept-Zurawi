@@ -109,9 +109,9 @@ func _initialize():
 	assert(u.herbal==1)
 	u.peace=5.
 	r.action(1,p,"use",u.bag.find(17),17)
-	assert(u.hp==60 and u.bandage==2.5 and u.cd[3]==90.)
+	assert(u.hp==60 and u.bandage==2.5 and u.cd[3]==0.)
 	r.sustain(1,2.5)
-	assert(u.hp==96 and 17 in u.bag)
+	assert(u.hp==96 and u.cd[3]==90. and 17 in u.bag)
 	p.position=r.C.PATCH
 	r.tick(.1,actors)
 	r.collect(1,p.position,0)

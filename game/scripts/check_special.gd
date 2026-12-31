@@ -28,7 +28,7 @@ func _initialize():
 	u.peace=0.
 	server.action(1,body,"assign_special",1,0)
 	server.action(1,body,"skill",1,0)
-	assert(u.special==1 and u.fervor==0 and u.sp==70 and u.cd[1]==75)
+	assert(u.special==1 and u.fervor==0 and u.sp==70 and u.cd[1]==0.)
 	server.tick(1.,{1:body})
 	assert(u.fervor==0)
 	server.tick(1.,{1:body})

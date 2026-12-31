@@ -32,7 +32,7 @@ func run():
 	r.save_user(1)
 	assert(r.add(1,key,"Test"))
 	u=r.users[1]
-	assert(u.cd[3]>88 and u.hp<40 and u.gold==21 and u.satiety==66.5)
+	assert(26.<u.cd[3] and u.cd[3]<=27. and u.hp<40 and u.gold==21 and u.satiety==66.5)
 	r.inventory(1,"use",1,17)
 	assert(u.bandage==0)
 	r.persistent=false
