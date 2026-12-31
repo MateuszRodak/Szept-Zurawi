@@ -416,6 +416,7 @@ func show_page(next):
 			child.queue_free()
 
 	mannequin=null
+	if next=="quests" and mode!="quests": journal_tab=first_journal_tab(stats)
 	mode=next
 	first_row=0
 	confirm=[]
@@ -1335,7 +1336,7 @@ func weapon_card(k,x,y,rank=0,quality=null):
 	var old=stats.gear[0]
 	panel(x,y,476,310,Color("051220fc"))
 	txt("Podstawowy cios",x+13,y+25,15,GOLD)
-	var labels=["Broń","Poziom","Obrażenia broni","Po premiach","Odstęp","Ataki / s","DPS postaci","Zasięg","Wytrzymałość"]
+	var labels=["Broń","Poz. / Tier / Rzadk.","Obrażenia broni","Po premiach","Odstęp","Ataki / s","DPS postaci","Zasięg","Wytrzymałość"]
 	for j in labels.size(): txt(labels[j],x+13,y+82+j*20,14,DIM)
 	for col in 2:
 		var id=k if col else old
@@ -1346,8 +1347,8 @@ func weapon_card(k,x,y,rank=0,quality=null):
 			continue
 		var w=C.WEAPONS[id]
 		icon(id,Vector2(left,y+29),30)
-		var tier=rank if col else stats.ranks[stats.bag.size()]
-		var boost=C.weapon_bonus(id,tier)
+		var upgrade_rank=rank if col else stats.ranks[stats.bag.size()]
+		var boost=C.weapon_bonus(id,upgrade_rank)
 		var rolled=quality if col else stats.quality[stats.bag.size()]
 		var q=rolled if rolled!=null else 0
 		txt(grade(rolled),left,y+262,14,quality_color(rolled),158)
@@ -1355,11 +1356,11 @@ func weapon_card(k,x,y,rank=0,quality=null):
 		gear[0]=id
 		if id in C.TWO_HANDED: gear[2]=0
 		var ranks=stats.ranks.slice(stats.bag.size())
-		ranks[0]=tier
+		ranks[0]=upgrade_rank
 		var t=C.build_stats(gear,ranks,stats.level,stats.orb,stats.passive,stats.orb_xp,stats.get("eggs",[]))
 		var projected=C.dps(id,t.damage,q,t.speed)+t.rate
-		txt(C.title(id,tier),left+31,y+48,11,color(id),127)
-		var values=[w[5],str(info(id)[2])+" · "+C.TIER[info(id)[3]],C.span(id,boost,q),C.build_span(id,t,q),"%.2f s"%C.interval(id,t.speed),"%.2f"%(1./C.interval(id,t.speed)),"%.1f"%projected,"%.2f m"%w[1],str(w[4])]
+		txt(C.title(id,upgrade_rank),left+31,y+48,11,color(id),127)
+		var values=[w[5],str(info(id)[2])+" · "+C.classification(id),C.span(id,boost,q),C.build_span(id,t,q),"%.2f s"%C.interval(id,t.speed),"%.2f"%(1./C.interval(id,t.speed)),"%.1f"%projected,"%.2f m"%w[1],str(w[4])]
 		for j in values.size():
 			var tint=WHITE
 			if col and old and j in [6,7,8]:
@@ -1411,7 +1412,7 @@ func market_panel():
 		txt(C.visible_title(stats.imprints,k,rank)+C.quantity(row[1]),368,y+22,16,color(k))
 		var q=market_quality(row)
 		if k in C.WEAPONS: txt("Jakość "+grade(q),584,y+22,13,quality_color(q))
-		txt(C.TIER[info(k)[3]]+"   •   "+(C.gem_text(k,stats.charges[row[2]]) if mode=="sale" and k in C.ORBS else "Nieznana cecha jaja" if C.sealed(stats.imprints,k) else C.detail(k,rank,q if q!=null else 0)),368,y+43,13,DIM)
+		txt(C.classification(k)+" • "+(C.gem_text(k,stats.charges[row[2]]) if mode=="sale" and k in C.ORBS else "Nieznana cecha jaja" if C.sealed(stats.imprints,k) else C.detail(k,rank,q if q!=null else 0)),368,y+43,13,DIM)
 		if mode=="loot":
 			txt("Pozostało %d s"%ceili(row[3]-stats.now),739,y+32,13,DIM)
 			txt("Podnieś",896,y+32,16,GOLD)
@@ -1444,9 +1445,16 @@ static func enemy_name(m):
 	return B.title(B.identify(m))
 
 # Project the stable 3D label once and lay out the bar in HUD pixels.
-func enemy_health(index,top):
+func enemy_health(index,tag,point):
 	var m=mobs[index]
-	var box=Rect2((top-Vector2(56,0)).round(),Vector2(112,18))
+	var center=point.round()
+	tag.text="◆  "+tag.title if index==target else tag.title
+	var width=maxf(114.,ceilf(ui.get_string_size(tag.text,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x)+6.)
+	var name_box=Rect2(center-Vector2(width*.5,10),Vector2(width,20))
+	var name_pos=name_box.position+Vector2.DOWN*15
+	draw_string_outline(ui,name_pos,tag.text,HORIZONTAL_ALIGNMENT_CENTER,width,15,4,Color("071220"))
+	draw_string(ui,name_pos,tag.text,HORIZONTAL_ALIGNMENT_CENTER,width,15,tag.modulate)
+	var box=Rect2(center+Vector2(-56,12),Vector2(112,18))
 	var fill=box.size.x*clampf(float(m.hp)/m.max,0.,1.)
 	var text="%d/%d"%[m.hp,m.max]
 	draw_rect(box.grow(2),Color("050910dd"))
@@ -1456,7 +1464,7 @@ func enemy_health(index,top):
 	var baseline=box.position+Vector2(0,14)
 	draw_string_outline(ui,baseline,text,HORIZONTAL_ALIGNMENT_CENTER,box.size.x,13,3,Color("150d14"))
 	draw_string(ui,baseline,text,HORIZONTAL_ALIGNMENT_CENTER,box.size.x,13,WHITE)
-	var bounds=box
+	var bounds=name_box.merge(box)
 	if index!=target and (m.wind>0 or m.guard):
 		var status="!   %.1f s"%m.wind if m.wind>0 else "GARDA"
 		var pos=baseline+Vector2.DOWN*17
@@ -1657,8 +1665,9 @@ func inventory():
 				panel(x,y,220,82)
 				icon(tool if tool else 61+j,Vector2(x+6,y+14),50)
 				if not tool: draw_rect(Rect2(x+6,y+14,50,50),Color("0c1d29ad"))
-				txt(T.JOBS[j],x+60,y+32,15,GOLD)
-				txt(info(tool)[0] if tool else "Brak",x+60,y+54,13,WHITE if tool else DIM)
+				txt(T.JOBS[j],x+60,y+26,15,GOLD)
+				if tool: txt(C.classification(tool),x+60,y+71,12,DIM)
+				txt(info(tool)[0] if tool else "Brak",x+60,y+49,13,WHITE if tool else DIM)
 			txt("Wyposażenie profesji • poza torbą",636,534,14,DIM,450)
 		elif bag_view.is_empty(): txt("Brak przedmiotów",636,380,16,DIM,440)
 	var all=stats.bag+stats.gear+[stats.orb]+stats.eggs
@@ -2367,7 +2376,7 @@ func draw_forge():
 		draw_rect(Rect2(282,y+6,3,70),color(k))
 		icon(k,Vector2(294,y+8),65)
 		txt(C.title(k,plan[2]),370,y+23,18,color(k),-1,true)
-		txt(C.TIER[info(k)[3]]+"  ·  Poz. %d"%info(k)[2],646,y+22,14,color(k))
+		txt(C.classification(k)+"  ·  Poz. %d"%info(k)[2],646,y+22,14,color(k))
 		txt(C.detail(k,plan[2])+(" · jakość losowa" if k in C.WEAPONS else ""),370,y+45,14,WHITE)
 		var x=369
 		var seen=[]
@@ -2564,11 +2573,13 @@ func work_hud():
 		return
 	var item=C.SKIN[mobs[n-1000].kind] if n>=1000 else source_list[n][0]
 	var spec=T.TYPES[item]
-	var name_text=info(item)[0] if n<1000 else ("Skórowanie wilka" if item==19 else "Skórowanie niedźwiedzia")
+	var rule=T.gather_rule(source_list[n] if n<1000 else [item])
+	var level=T.rank(stats.skills[spec[0]],spec[0])
+	var name_text=rule.get("name",info(item)[0]) if n<1000 else ("Skórowanie wilka" if item==19 else "Skórowanie niedźwiedzia")
 	var status=""
 	if n in stats.busy: status="Zajęte"
+	elif level<rule.rank: status=T.requirement(spec[0],rule.rank,level)
 	elif not stats.kit[spec[0]]: status=info(61+spec[0])[0]+" • stół Ruty"
-	elif T.rank(stats.skills[spec[0]],spec[0])<spec[1]: status=T.JOBS[spec[0]]+" • poziom "+str(spec[1])
 	if status=="" and not 0 in stats.bag:
 		var room=false
 		for i in stats.bag.size():
@@ -2803,12 +2814,13 @@ func draw_trades():
 			var part=xp-start
 			var total=1 if capped else T.threshold(j,rank+1)-start
 			meter(347,y+34,137,16,100. if capped else 100.*part/total,"21786e","Maks. poziom" if capped else "%d / %d PD"%[part,total])
-			txt(info(stats.kit[j])[0] if stats.kit[j] else ("Zadanie Ruty" if j==0 else "Stół Ruty"),504,y+23,14,WHITE)
+			txt(C.tier_prefix(stats.kit[j])+info(stats.kit[j])[0] if stats.kit[j] else ("Zadanie Ruty" if j==0 else "Stół Ruty"),504,y+23,14,WHITE)
 			txt(T.DIRECTIONS[j],504,y+46,13,DIM)
 			var unlock=T.UNLOCK[j].split(" • ")
 			var benefit="Pełna wydajność"
 			if rank<4: benefit=["Poz. 2 • "+unlock[0],"Poz. 3 • "+unlock[1],"Poz. 4 • dodatkowy zbiór"][rank-1]
 			else: benefit="Dodatkowa sztuka • %.1f%%"%(100*T.extra_chance(rank,stats.kit[j]))
+			if j==1 and rank+1==T.WINTER_PINE.rank: benefit="Poz. %d • %s"%[T.WINTER_PINE.rank,T.WINTER_PINE.name]
 			txt(benefit,775,y+34,14,GOLD)
 
 		txt("Kilof zdobędziesz za pomoc Rucie. Pozostałe narzędzia czekają przy stole." if R.service(stats,"tools") else "Poznaj mieszkańców, aby rozpocząć naukę profesji.",270,556,15,DIM,740)
@@ -2830,7 +2842,7 @@ func draw_trades():
 			var y=210+(i-first_row)*63
 			panel(274,y,732,60,Color("224e49") if recipe_focus==i else Color("102330"))
 			icon(plan[0],Vector2(280,y+4),52)
-			txt(C.named(plan[0],batch*plan[3]),341,y+22,16,GOLD)
+			txt(C.tier_prefix(plan[0])+C.named(plan[0],batch*plan[3]),341,y+22,15,GOLD)
 			txt(C.summary(plan[0]),341,y+45,12,WHITE)
 			var x=569
 			if not plan[1]: txt("Z magazynu poczty",x,y+34,14,DIM)
@@ -2976,7 +2988,7 @@ func draw_upgrade():
 		var k=all[index]
 		var rank=stats.ranks[index]+int(j==2)
 		icon(k,Vector2(x+96,192),52)
-		txt(C.title(k,rank),x,262,16,color(k),244)
+		txt(C.tier_prefix(k)+C.title(k,rank),x,262,15,color(k),244)
 		var q=stats.quality[index]
 		txt(C.detail(k,rank,q),x,281,13,WHITE,244)
 		if k in C.WEAPONS: txt("Jakość "+grade(q),x,299,14,quality_color(q),244)
@@ -3025,7 +3037,7 @@ func anvil_card(k,hover,mouse):
 	var show_chance=info(k)[1]>=0 and rank<C.CHANCES.size()
 	panel(x,y,300,88 if show_chance else 67,Color("04111dfc"))
 	if show_chance: txt("Do +%d   ·   %d%%"%[rank+1,C.upgrade_chance(rank)],x,y+77,14,GOLD,300)
-	txt(C.title(k,rank)+(" · maksimum" if rank==C.CHANCES.size() else ""),x,y+25,15,color(k),300)
+	txt(C.tier_prefix(k)+C.title(k,rank)+(" · maksimum" if rank==C.CHANCES.size() else ""),x,y+25,15,color(k),300)
 	var q=stats.quality[hover]
 	txt(C.detail(k,rank,q),x,y+50,13,WHITE,300)
 	if k in C.WEAPONS:
@@ -3712,6 +3724,20 @@ var journal_step=-1
 const JOURNAL_TABS=["Fabuła","Rozwój","Poboczne","Zlecenia"]
 const JOURNAL_COLORS=[GOLD,Color("ff9280"),TASK_COLORS[Task.SIDE],TASK_COLORS[Task.ORDER]]
 
+# Keep the existing order within each group. A report is still open until paid.
+const DEVELOPMENT_END={"echo_job":4,"seal_quest":2,"dispatch":2}
+static func development_entries(s,include_done=true):
+	var open=[]
+	var done=[]
+	for key in DEVELOPMENT_END:
+		if not s.get(key,0): continue
+		if s[key]==DEVELOPMENT_END[key]: done.append(key)
+		else: open.append(key)
+	return open+done if include_done else open
+
+static func first_journal_tab(s):
+	return 1 if development_entries(s,false) else 0
+
 func choose_journal(index):
 	journal_tab=index
 	show_page("quests")
@@ -3801,19 +3827,19 @@ func draw_journal():
 			if i==4: reward+="    ·    "+info(27)[0]
 			txt(reward,564,526,15,GOLD,442)
 		1:
-			var step=stats.echo_job
-			if step:
-				var goal=R.READY+" • Odbierz jajo w archiwum Miry."
-				if step==1: goal="Pokonaj nieumarłego w Krainie Ruin."
-				if step==3: goal=R.READY+" • Wróć do księgi Miry." if C.active_eggs(stats.gear,stats.eggs).any(func(k): return k!=0) else "Przeciągnij jajo do kieszeni pasa lub kliknij je dwukrotnie."
-				journal_card(y,"Echo na pasie",goal,"Puste jajo   ·   18 zł","Mira   /   Kraina Ruin",C.EMPTY_EGG,step==4)
-				y+=115
-			if stats.seal_quest:
-				var goal="Użyj pieczęci w torbie." if C.SEAL in stats.bag else "Zdobądź Pieczęć Białego Kuriera z bałwanów."
-				journal_card(y,"Serce ze śniegu",R.READY+" • Witosz" if stats.seal_quest==3 else goal,"Slot Żurawitu","Witosz   /   Zimowa kraina",C.SEAL,stats.seal_quest==2)
-				y+=115
-			if stats.dispatch:
-				journal_card(y,"List spod skał",R.READY+" • Oddaj Rucie meldunek ze sztolni.","12 zł","Ruta   /   Kuźnia",26,stats.dispatch==2)
+			for key in development_entries(stats):
+				var done=stats[key]==DEVELOPMENT_END[key]
+				if key=="echo_job":
+					var step=stats.echo_job
+					var goal=R.READY+" • Odbierz jajo w archiwum Miry."
+					if step==1: goal="Pokonaj nieumarłego w Krainie Ruin."
+					if step==3: goal=R.READY+" • Wróć do księgi Miry." if C.active_eggs(stats.gear,stats.eggs).any(func(k): return k!=0) else "Przeciągnij jajo do kieszeni pasa lub kliknij je dwukrotnie."
+					journal_card(y,"Echo na pasie",goal,"Puste jajo   ·   18 zł","Mira   /   Kraina Ruin",C.EMPTY_EGG,done)
+				elif key=="seal_quest":
+					var goal="Użyj pieczęci w torbie." if C.SEAL in stats.bag else "Zdobądź Pieczęć Białego Kuriera z bałwanów."
+					journal_card(y,"Serce ze śniegu",R.READY+" • Witosz" if stats.seal_quest==3 else goal,"Slot Żurawitu","Witosz   /   Zimowa kraina",C.SEAL,done)
+				elif key=="dispatch":
+					journal_card(y,"List spod skał",R.READY+" • Oddaj Rucie meldunek ze sztolni.","12 zł","Ruta   /   Kuźnia",26,done)
 				y+=115
 		2:
 			for owner in R.LINES.size():
@@ -3865,7 +3891,7 @@ func inventory_card(k,i,p):
 	icon(k,Vector2(x+9,y+8),52)
 	txt(C.visible_title(stats.imprints,k,rank),x+68,y+26,14 if C.belt_egg(k) or k in C.lore_eggs else 18,color(k),-1,true)
 	var kind="Narzędzie" if dest==-4 else C.imprint_type(k) if k in C.effect_owner or C.belt_egg(k) else "Żurawit" if k in C.ORBS else "Pieczęć" if k==C.SEAL else C.SLOTS[dest] if dest>=0 else ("Żywność" if k in C.FOOD else ("Opatrunek" if k==17 else ("Zadanie" if dest==-3 else "Materiał")))
-	txt(C.TIER[info(k)[3]]+"  •  Poz. %d  •  "%info(k)[2]+kind,x+68,y+49,14,DIM)
+	txt(C.classification(k)+"  •  Poz. %d  •  "%info(k)[2]+kind,x+68,y+49,14,DIM)
 	txt(C.gem_text(k,stats.charges[i] if i<stats.bag.size() else stats.orb_xp) if k in C.ORBS else "Nieznana cecha jaja" if C.sealed(stats.imprints,k) else C.detail(k,rank),x+13,y+79,13 if C.belt_egg(k) or k in C.lore_eggs else 14)
 	txt("Źródło • "+(sources_for(k) if C.material(k) else info(k)[6]),x+13,y+101,13,DIM)
 	txt("Sprzedaż  %d zł"%C.price(k) if C.price(k) else "Nie na sprzedaż",x+13,y+123,13,GOLD)

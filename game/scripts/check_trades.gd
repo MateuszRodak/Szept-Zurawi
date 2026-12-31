@@ -18,8 +18,62 @@ func perform(op,index,amount=1):
 func _initialize():
 	run.call_deferred()
 
+func winter_logging():
+	var world=preload("res://scripts/regions.gd").new()
+	root.add_child(world)
+	world.routes=r.routes
+	world.build(false)
+	var winter=world.chunks[1]
+	assert(winter.fellable.size()==T.WINTER_GROVES.size())
+	assert(r.add(1,"winter","Próba"))
+	var u=r.users[1]
+	preload("res://scripts/test_progress.gd").at_step(u,3)
+	var rule=T.WINTER_PINE
+	var threshold=T.threshold(1,rule.rank)
+	assert(rule.xp>T.gather_rule([45]).xp)
+	var previous=0
+	for index in winter.fellable:
+		var site=r.deposits[index]
+		assert(T.gather_rule(site)==rule and site[0]==44)
+		var point=site[1]
+		p.position=point+Vector3.BACK*1.6
+		p.position.y=world.elevation(p.position.x,p.position.z)
+		assert(world.connected_floor(p.position,1),str(point))
+		assert(r.reachable(r.routes,p.position,point))
+		u.skills[1]=threshold-1
+		u.kit[1]=67
+		r.action(1,p,"gather",index,1)
+		assert(not u.task and r.events.back()[1]==T.requirement(1,rule.rank,rule.rank-1))
+		u.skills[1]=threshold
+		u.kit[1]=0
+		r.action(1,p,"gather",index,1)
+		assert(not u.task)
+		u.kit[1]=62 if index%2 else 67
+		perform("gather",index)
+		assert(u.skills[1]==threshold+rule.xp)
+		var total=u.qty[u.bag.find(44)]
+		assert(total-previous in [rule.amount,rule.amount+1])
+		previous=total
+		assert(is_equal_approx(r.depleted[index],r.now+rule.regrow))
+		r.action(1,p,"gather",index,1)
+		assert(not u.task)
+		winter.refresh_sites(r.depleted.keys())
+		var collider=winter.fellable[index].body
+		assert(is_equal_approx(collider.position.y,point.y+.19))
+		r.now=r.depleted[index]+.01
+		r.expire_resources()
+		winter.refresh_sites(r.depleted.keys())
+		assert(r.target_site(1,index)==site and is_equal_approx(collider.position.y,point.y+2.))
+	print("PASS winter pines ",winter.fellable.size(),", rank ",rule.rank,", XP ",rule.xp,", tools, logs, collision and renewal")
+
 func run():
 	r.persistent=false
+	if "--winter-logging" in OS.get_cmdline_user_args():
+		winter_logging()
+		p.free()
+		other.free()
+		quit()
+		return
 	var terrain=preload("res://scripts/terrain.gd").new()
 	root.add_child(terrain)
 	terrain.routes=r.routes
@@ -32,6 +86,8 @@ func run():
 	var found={}
 	for index in r.deposits.size():
 		var pair=r.deposits[index]
+		# Advanced variants have a separate threshold and region probe.
+		if pair.size()>2: continue
 		var point=pair[1]
 		var accessible=false
 		for a in 12:

@@ -187,3 +187,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 31.12.2026 • Mira wydaje Puste jajo dające +10 maks. HP w aktywnej kieszeni pasa. Oznaczenia przeciwnika pozostają przy jego pozycji podczas animacji, a odliczanie ataku ma osobne miejsce obok informacji o zdrowiu.
 
 31.12.2026 • Bestiariusz pokazuje tylko karty odkryte zwycięstwem. Pasek nad przeciwnikiem ma stałą szerokość i liczby HP. Serwer zapisuje region, położenie i kierunek postaci oraz sprawdza miejsce powrotu po ponownym zalogowaniu.
+
+31.12.2026 • Znaczniki przeciwników poruszają się płynnie razem z modelem. Zimowa kraina zyskała sześć sosen szadziowych od poziomu 4 drwalstwa. Dziennik wyróżnia otwarte zadania rozwojowe, a wyposażenie pierwszej lokacji ma oznaczenie T1.

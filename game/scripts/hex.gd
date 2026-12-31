@@ -7,7 +7,7 @@ const H=R*sqrt(3.)*.5
 # Append only: stable indices are used by gates, actor homes and local maps.
 const CELLS=[
 	{"axial":Vector2i.ZERO,"title":"Dolina Mgieł","color":Color("315947"),"assets":["Wings","SealGate","Rootstock","MailChest","Arch","AnvilBlock","ArmourersTable","RutaHearth","FruitExchange","Apothecary","items/i38","items/i46","items/i47","items/i48","items/i72","items/i73","items/i74","items/i75","items/i76","items/i77","items/i80","items/i81","items/i82","DriftFrame","Fir","Alder","Birch","Sunleaf","Lodge","Fern","Shrine","Schist","Stone","Unicorn"]},
-	{"axial":Vector2i(0,1),"title":"Zimowa kraina","color":Color("406686"),"assets":["RimeCrag0","RimeCrag1","RimeFir0","RimeFir1","Watchspire","RimeBear","SnowKeeper","FrostNursery","WoodBay","Windbreak","WinterStore","Lapidary","SnowSupplies"]},
+	{"axial":Vector2i(0,1),"title":"Zimowa kraina","color":Color("406686"),"assets":["RimeCrag0","RimeCrag1","RimeFir0","RimeFir1","Rootstock","Watchspire","RimeBear","SnowKeeper","FrostNursery","WoodBay","Windbreak","WinterStore","Lapidary","SnowSupplies"]},
 	{"axial":Vector2i(-1,0),"title":"Nawiedzona kopalnia","color":Color("524657"),"assets":["DriftFrame","SlateBeds","Crosscut","OreCart","Choir0","Choir1","GaugePier","items/i50","CinderBasket","GoblinShoring","PitchStake","ShiftHearth","LogStage","HaulGate","PierApproach","PitBellows","ScrapBin","SlagFloor","AnvilBlock","Bloomery","ChainWinch","PitRails","BlueDruse","Ledger","items/i79","items/i75","Schist","Stone"]},
 	{"axial":Vector2i(0,-1),"title":"Kraina Ruin","color":Color("786b47"),"assets":["Ledger","ArchiveArch","PilgrimSeat","CourtLamp","ReturnBell","Remnant","Pillar","Procession","AshSnag","Fern","BrokenRampart","Stone","HighPassage","Bulwark","Pikeman"]},
 	{"axial":Vector2i(0,-2),"title":"Plac Zamkowy","color":Color("714653"),"assets":["BellWalk","MailChest","MourningKeep","CourierMonument","Ledger","BrokenRampart","AshSnag","Remnant","Stone","Fern","Pillar"]}
@@ -39,6 +39,17 @@ static func vertices(i):
 	var points=PackedVector2Array()
 	for j in 6: points.append(center(i)+Vector2.RIGHT.rotated(j*PI/3.)*R)
 	return points
+
+static func snow_height(x,z):
+	var snow=.68+.56*sin(x*.13+z*.08)+.44*cos(z*.24)+.23*sin(x*.38-z*.18)
+	if z>=95.:
+		var yard=maxf(absf(x-19.)-7.,absf(z-122.)-5.)
+		return lerpf(1.,snow,smoothstep(0.,3.5,yard))
+	var banks=smoothstep(2.6,8.,absf(x)-12.*smoothstep(51.,61.,z))
+	var drift=.32+.13*sin(.51*x+.22*z)+.12*cos(.74*z-.35*x)+.13*sin(x*.28+z*.33)
+	var apron=smoothstep(51.,56.,z)*smoothstep(12.,16.,absf(x))*(.36+.32*cos(.87*z+x))
+	var dune=.35*smoothstep(57.,62.,z)*pow(.5+.5*sin(.42*x+.31*z),5.)
+	return lerpf(smoothstep(45.,54.,z)*(drift+dune+apron+banks*(4.4+1.5*sin(x*.37+z*.45))),snow,smoothstep(78.,95.,z))
 
 static func region(p):
 	var best=INF

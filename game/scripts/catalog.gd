@@ -13,7 +13,11 @@ static func egg_slots(gear):
 static func active_eggs(gear,eggs):
 	return eggs.slice(0,egg_slots(gear))
 
-const TIER=["Zwykły","Niezwykły","Rzadki","Epicki","Legendarny"]
+# All five regions currently form the first equipment location. Later locations
+# can assign a tier to their own item IDs without changing saved instances.
+const FIRST_LOCATION_TIER=1
+const EQUIPMENT_TIERS={}
+const RARITY=["Zwykły","Niezwykły","Rzadki","Epicki","Legendarny"]
 # name, slot, level, grade, price, effect, source
 static var D=[
 ["Sakiewka",-1,1,0,0,"",""],
@@ -229,6 +233,19 @@ static func visible_title(mask,item,rank=0):
 # Belt equipment includes Mira's plain egg, which has no imprint or owner.
 static func belt_egg(item):
 	return item==EMPTY_EGG or item in EGGS
+
+static func equipment_tier(item):
+	var slot=D[item][1]
+	if slot>=0 or slot==-4 or item in ORBS or belt_egg(item):
+		return EQUIPMENT_TIERS.get(item,FIRST_LOCATION_TIER)
+	return 0
+
+static func tier_prefix(item):
+	var tier=equipment_tier(item)
+	return "T%d · "%tier if tier else ""
+
+static func classification(item):
+	return tier_prefix(item)+RARITY[D[item][3]]
 
 static func roll_egg(variant):
 	return egg_pool(variant).pick_random()

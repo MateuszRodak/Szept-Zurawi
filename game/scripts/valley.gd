@@ -499,6 +499,26 @@ func join(id):
 			hero.tallies[1]=2
 			hero.kit[3]=64
 		realm.give(hero,17)
+	elif testing and "--snow-marker" in args:
+		var enemy=realm.mobs[16]
+		enemy.recover=60.
+		profile.seal_quest=1
+		body.position=enemy.home+Vector3.BACK*1.6
+		body.position.y=terrain.elevation(body.position.x,body.position.z)+.1
+	elif testing and "--winter-logging" in args:
+		Fixture.at_step(profile,3)
+		profile.kit[1]=62
+		profile.skills[1]=Realm.T.threshold(1,Realm.T.WINTER_PINE.rank)-int("--cut" not in args)
+		body.position=realm.deposits[-Realm.T.WINTER_GROVES.size()][1]+Vector3.BACK*1.6
+		body.position.y=terrain.elevation(body.position.x,body.position.z)+.1
+	elif testing and "--equipment-journal" in args:
+		profile.echo_job=4
+		profile.seal_quest=3
+		profile.dispatch=1
+		profile.kit=[61,67,63,69,65]
+		realm.give(profile,3,1,80)
+		realm.give(profile,14)
+		profile.ranks[profile.bag.find(3)]=7
 	elif testing and "--combat-markers" in args:
 		var hero=realm.users[id]
 		var index=marker_trial_index()
@@ -607,6 +627,8 @@ func snapshot(packet: PackedByteArray):
 		hud.show_page("hud")
 	update_realm(stats,mobs)
 
+const SNAPSHOT_TICKS=3
+
 func _physics_process(delta):
 	clock += 1
 	if server:
@@ -650,6 +672,13 @@ func _physics_process(delta):
 			var age=clock-actor.get_meta("arrival")
 			if age==240: actor.position=Vector3(0,2,122)
 			if age==520: actor.position=Vector3(0,.1,4)
+		if testing and "--snow-marker" in args and actors:
+			var snow=realm.mobs[16]
+			if snow.hp<snow.max and not snow.serial:
+				snow.p.x=move_toward(snow.p.x,snow.home.x+1.6,delta*1.6)
+				if snow.p.x>=snow.home.x+1.6:
+					snow.recover=0.
+					realm.begin_enemy_attack(16,16)
 		if testing and "--combat-markers" in args and actors:
 			var index=marker_trial_index()
 			var enemy=realm.mobs[index]
@@ -673,7 +702,7 @@ func _physics_process(delta):
 			var u=realm.users[id]
 			if realm.persistent: terrain.remember_location(u,actors[id])
 			states[id].append_array([u.title,u.pose,u.combo,u.block,u.dead,u.flash,u.gear[0],u.lock,u.gear[2],u.attack.get("wind",0.),PackedByteArray(u.gear),u.look,u.bandage,[] if not u.task else [u.task.job,u.task.tool,(realm.now-u.task.start)/u.task.duration,u.task.point,u.task.serial,u.task.item,u.task.duration],u.aura*(-1 if u.support==0 else 1)])
-		if clock%3==0 and not states.is_empty():
+		if clock%SNAPSHOT_TICKS==0 and not states.is_empty():
 			for id in actors:
 				var data=realm.users[id].duplicate()
 				var personal=realm.resource_state(id)
@@ -910,12 +939,7 @@ func report(event):
 		hud.sound("hit",[.82,1.,1.32,.68,.65,.92,.59,.78,1.08,1.02][hud.mobs[event[2]].kind if event[2]<hud.mobs.size() else 1])
 		if not is_instance_valid(beasts[event[2]]): return
 		burst(beasts[event[2]].position+Vector3.UP,Color("ffd982") if event[4] else Color("fff5d5"))
-		var tag=label3(beasts[event[2]],str(event[3])+(" !" if event[4] else ""),2.5)
-		tag.modulate=Color.ORANGE if event[4] else Color.WHITE
-		tag.font_size=75
-		var tween=tag.create_tween()
-		tween.tween_property(tag,"position:y",3.6,.6)
-		tween.tween_callback(tag.queue_free)
+		quest_markers.damage(beasts[event[2]],event[2],event[3],event[4])
 
 func label3(parent,title,height):
 	var tag=Label3D.new()
@@ -950,9 +974,36 @@ func populate(region=0):
 		villagers[i]=model
 		model.visible=false
 
+# Keep the entire nameplate on one screen-space baseline. Only the anchor
+# follows snapshots. Animation, recoil and damage numbers never move it.
+class EnemyTag extends Marker3D:
+	var title=""
+	var text=""
+	var modulate=Color.WHITE
+
+class EnemyAnchor extends Node3D:
+	var start: Vector3
+	var goal: Vector3
+	var phase=1.
+	func move_to(point,snap):
+		if snap or position.distance_squared_to(point)>4.:
+			position=point
+			phase=1.
+			set_process(false)
+		elif goal!=point:
+			start=position
+			phase=0.
+			set_process(true)
+		goal=point
+
+	func _process(delta):
+		phase=minf(1.,phase+delta*Engine.physics_ticks_per_second/SNAPSHOT_TICKS)
+		position=start.lerp(goal,phase)
+		if phase>=1.: set_process(false)
+
 func creature(m,chunk):
 	# Only the visual child lunges. All markers follow the server position.
-	var anchor=Node3D.new()
+	var anchor=EnemyAnchor.new()
 	chunk.add_child(anchor)
 	anchor.position=m.home
 	var model=load("res://assets/"+Realm.FOES[m.kind]+".glb").instantiate()
@@ -977,9 +1028,9 @@ func creature(m,chunk):
 		weapon.rotation.x=.37
 		weapon.scale*=.78
 	var height=(2.24 if m.kind==Realm.UNICORN_KIND else 2.8)*model.scale.y
-	var tag=label3(anchor,"",height)
-	tag.visibility_range_end=0 # Distance is measured from the player, not the camera.
-	tag.no_depth_test=true # Check the whole nameplate against the world, not individual glyphs.
+	var tag=EnemyTag.new()
+	anchor.add_child(tag)
+	tag.position.y=height
 	tag.visible=false
 	anchor.set_meta("tag",tag)
 	var player=model.find_child("AnimationPlayer",true,false)
@@ -1068,10 +1119,10 @@ func update_realm(s,mobs):
 		if not is_instance_valid(beasts[i]): beasts[i]=creature(m,terrain.chunks[region])
 		var n=beasts[i]
 		if not m.hp and n.get_meta("alive",true): burst(n.position+Vector3.UP,Color("91e2c9"))
+		var ground=Vector3(m.p.x,terrain.elevation(m.p.x,m.p.z),m.p.z)
+		n.move_to(ground,not n.get_meta("alive",false) or not m.hp)
 		n.set_meta("alive",m.hp>0)
 		n.visible=m.hp>0 or m.fade>0 or s.remains.has(1000+i)
-		n.position=m.p
-		n.position.y=terrain.elevation(m.p.x,m.p.z)
 		var model=n.get_meta("model")
 		model.rotation.y=m.yaw
 		model.position=Vector3.ZERO
@@ -1116,8 +1167,7 @@ func update_realm(s,mobs):
 			var ray=PhysicsRayQueryParameters3D.create(view.camera.global_position,tag.global_position,1)
 			tag.visible=get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 		if tag.visible:
-			var title="%s  •  Poz. %d"%[UI.enemy_name(m),Realm.LEVEL[m.kind]]
-			tag.text="◆  "+title if selected else title
+			tag.title="%s  •  Poz. %d"%[UI.enemy_name(m),Realm.LEVEL[m.kind]]
 			tag.modulate=UI.level_color(Realm.LEVEL[m.kind]-s.level,Color("ffe5a7"))
 		quest_markers.enemy(hud,m,n,i)
 		var player=n.get_meta("anim")
@@ -1297,7 +1347,83 @@ func check_resume():
 		network.close()
 		get_tree().quit()
 
+func check_snow_marker():
+	view.pitch=-.22
+	view.zoom=5.
+	hud.play()
+	while not hud.active or not quest_markers.health_bars.has(16): await RenderingServer.frame_post_draw
+	var anchor=beasts[16]
+	var tag=anchor.get_meta("tag")
+	var offset=tag.position
+	await get_tree().create_timer(.7).timeout
+	send("skill")
+	var stages={}
+	var last_x=anchor.position.x
+	while true:
+		await RenderingServer.frame_post_draw
+		var m=hud.mobs[16]
+		if m.hp==m.max: continue
+		if m.serial and not m.wind: break
+		assert(tag.visible and tag.position==offset and hud.target==16)
+		assert(anchor.position.x>=last_x-.001 and anchor.position.x<=m.p.x+.001)
+		last_x=anchor.position.x
+		var point=hud.get_global_transform_with_canvas().affine_inverse()*view.camera.unproject_position(tag.global_position)
+		var bar=quest_markers.health_bars[16]
+		assert(bar.box.position==point.round()+Vector2(-56,12))
+		assert(quest_markers.shown.has(anchor.get_instance_id()))
+		var phase="hit" if m.hit>0 else "attack" if m.wind>0 else "move"
+		if not stages.has(phase):
+			stages[phase]=true
+			get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../logs/snow_marker_"+phase+".png"))
+		view.yaw=.23*sin(float(clock)*.043)
+	assert(stages.size()==3,str(stages))
+	print("PASS snowman hit, movement, camera rotation, attack, HP and task marker")
+	get_tree().quit()
+
 func gallery():
+	if testing and "--snow-marker" in args:
+		await check_snow_marker()
+		return
+	if testing and "--winter-logging" in args:
+		hud.play()
+		view.pitch=-.12
+		view.yaw=.64
+		while not hud.active or not terrain.chunks.has(1) or terrain.building.has(1): await get_tree().process_frame
+		await photo("winter_logging")
+		var n=hud.closest_source()
+		assert(n>=0 and hud.source_list[n][2]==Realm.T.WINTER_PINE)
+		send("gather",n)
+		if "--cut" in args:
+			var tree=terrain.chunks[1].fellable[n].tree
+			var xp=hud.stats.skills[1]
+			while not hud.stats.task: await get_tree().process_frame
+			await photo("winter_felling")
+			while n not in hud.stats.spent or tree.visible: await get_tree().process_frame
+			assert(hud.stats.skills[1]==xp+Realm.T.WINTER_PINE.xp and 44 in hud.stats.bag)
+			await photo("winter_stump")
+			print("PASS winter pine felling, stump, logs and XP on client")
+		else:
+			await photo("winter_requirement")
+			assert(not hud.stats.task)
+			print("PASS winter pine interaction and locked gathering")
+		get_tree().quit()
+		return
+	if testing and "--equipment-journal" in args:
+		hud.play()
+		while not hud.active: await get_tree().process_frame
+		hud.show_page("quests")
+		assert(hud.journal_tab==1)
+		await photo("journal_priority")
+		hud.choose_journal(0)
+		assert(hud.journal_tab==0)
+		hud.show_page("bag")
+		hud.warp_mouse(hud.slot(hud.stats.bag.find(3))+Vector2(30,30))
+		await photo("equipment_tier")
+		hud.filter_bag(5)
+		await photo("tool_tiers")
+		print("PASS development first, manual journal navigation and equipment cards")
+		get_tree().quit()
+		return
 	if testing and "--resume-test" in args:
 		await check_resume()
 		return

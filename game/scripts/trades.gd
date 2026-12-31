@@ -139,17 +139,18 @@ func start_work(id,body,op,n,amount,nav):
 			if T.school(deposits,body.position,water)!=n: return
 			point=water[1]
 		var level=T.rank(u.skills[job],job)
+		var rule=T.gather_rule(site)
+		if level<rule.rank:
+			note(id,T.requirement(job,rule.rank,level))
+			return
 		if not u.kit[job]:
 			note(id,"Pomóż Rucie zdobyć drewno na kilof" if job==0 else "Odbierz narzędzie przy stole Ruty")
-			return
-		if level<spec[1]:
-			note(id,T.JOBS[job]+" • wymagany poziom "+str(spec[1]))
 			return
 		if leases.has(n):
 			note(id,"Ktoś już tu pracuje")
 			return
 		tool=u.kit[job]
-		duration=spec[2]*(.82 if tool>=66 else 1.)*T.gather_time(mini(level,4) if job==0 else level)
+		duration=rule.seconds*(.82 if tool>=66 else 1.)*T.gather_time(mini(level,4) if job==0 else level)
 		amount=1
 	else:
 		if n<0 or n>T.REMELT or amount<1 or amount>10 or not service(u,work_service(n)): return
@@ -335,15 +336,16 @@ func work_tick(id,body,nav):
 		if not valid or u.kit[j]!=t.tool: return
 		d=u.duplicate(true)
 		var rank_before=T.rank(u.skills[j],j)
-		var spec=T.TYPES[t.item]
+		var rule=T.gather_rule(target_site(id,n))
+		if rank_before<rule.rank: return
 		var bonus=randf()<T.extra_chance(rank_before,t.tool)
-		var amount=1+int(bonus)+int(rank_before>=4 and spec[1]==1)
+		var amount=rule.get("amount",1)+int(bonus)+int(rank_before>=4 and rule.rank==1)
 		var extra=C.skin_bonus(t.item,rank_before) if j==3 else 0
 		var fur=extra>0 and randf()<.2*mini(rank_before,4)
 		if not give(d,t.item,amount) or (fur and not give(d,extra)):
 			note(id,"Brak miejsca w torbie")
 			return
-		var xp=T.award(d.skills,j,8+2*spec[1])
+		var xp=T.award(d.skills,j,rule.xp)
 		msg=C.named(t.item,amount)+(" • futro" if fur else "")
 		if xp>0:
 			msg+="   +%d PD • "%xp+T.JOBS[j]
@@ -358,14 +360,14 @@ func work_tick(id,body,nav):
 				var size=1
 				for group in groups:
 					if n in group: size=group.size()
-				depleted[n]=now+spec[3]*(bounds[0]+bounds[1])/(2.*size)
+				depleted[n]=now+rule.regrow*(bounds[0]+bounds[1])/(2.*size)
 			if not store_world():
 				veins[n][0]+=1
 				depleted.erase(n)
 				note(id,"Nie zapisano wydobycia")
 				return
 		elif j!=3:
-			depleted[n]=now+spec[3]
+			depleted[n]=now+rule.regrow
 			if not store_world():
 				depleted.erase(n)
 				note(id,"Nie zapisano zbiorów")

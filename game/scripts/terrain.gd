@@ -114,6 +114,7 @@ func build(render: bool,id=0):
 	if region==1:
 		winter_pass()
 		await snowfield()
+		await valley_trails()
 		return
 	if region==2:
 		await tunnel()
@@ -327,16 +328,7 @@ static func elevation(x,z):
 			var bed=-1.87+.96*smoothstep(.55,1.19,shore+.045*sin(x*2.+z))
 			return lerpf(bed,-.85-.43*sin(z*.23),smoothstep(1.18,1.53,shore))
 		return -smoothstep(90.,112.,-x)*(.85+.43*sin(z*.23))
-	if z>45.:
-		var snow=.68+.56*sin(x*.13+z*.08)+.44*cos(z*.24)+.23*sin(x*.38-z*.18)
-		if z>=95.:
-			var yard=maxf(absf(x-19.)-7.,absf(z-122.)-5.)
-			return lerpf(1.,snow,smoothstep(0.,3.5,yard))
-		var banks=smoothstep(2.6,8.,absf(x)-12.*smoothstep(51.,61.,z))
-		var drift=.32+.13*sin(.51*x+.22*z)+.12*cos(.74*z-.35*x)+.13*sin(x*.28+z*.33)
-		var apron=smoothstep(51.,56.,z)*smoothstep(12.,16.,absf(x))*(.36+.32*cos(.87*z+x))
-		var dune=.35*smoothstep(57.,62.,z)*pow(.5+.5*sin(.42*x+.31*z),5.)
-		return lerpf(smoothstep(45.,54.,z)*(drift+dune+apron+banks*(4.4+1.5*sin(x*.37+z*.45))),snow,smoothstep(78.,95.,z))
+	if z>45.: return Hex.snow_height(x,z)
 
 	return smoothstep(30.,54.,absf(x))*(1. if x>0 else smoothstep(6.,14.,absf(z)-maxf(0.,-x-31.)*2.7))*(5.+2.*sin(.24*z+.07*x)+1.6*cos(.45*x+.13*z))
 
@@ -529,20 +521,20 @@ func refresh_sites(spent):
 		var record=fellable[i]
 		var cut=i in spent
 		var height=.38 if cut else 4.
-		record.body.position.y=height*.5
+		record.body.position.y=sites[i][1].y+height*.5
 		record.body.get_child(0).shape.size.y=height
 		if not record.tree: continue
 		var tree=record.tree
 		if record.motion: record.motion.kill()
 		tree.rotation.x=0.
-		tree.position.y=.24
+		tree.position.y=sites[i][1].y+.24
 		tree.visible=not cut
 		if cut and last_spent!=null and i not in last_spent:
 			tree.visible=true
 			var motion=tree.create_tween()
 			record.motion=motion
 			motion.tween_property(tree,"rotation:x",PI*.49,1.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			motion.tween_property(tree,"position:y",-1.92,.68).set_delay(.55)
+			motion.tween_property(tree,"position:y",sites[i][1].y-1.92,.68).set_delay(.55)
 			motion.tween_callback(tree.hide)
 	last_spent=spent
 	for i in sources.size():
@@ -577,6 +569,23 @@ func crosscut():
 			lamp.light_energy=2.2
 			lamp.omni_range=5.
 
+# A tall crown and two ochre bindings distinguish the forester's marked pines.
+func winter_trunk(tree):
+	tree.scale.y*=1.17
+	var cord=CylinderMesh.new()
+	cord.height=.048
+	cord.top_radius=.198
+	cord.bottom_radius=.198
+	cord.radial_segments=12
+	cord.material=StandardMaterial3D.new()
+	cord.material.albedo_color=Color("df933b")
+	for height in [.48,.56]:
+		var binding=MeshInstance3D.new()
+		binding.mesh=cord
+		binding.position.y=height
+		binding.rotation.z=.09
+		tree.add_child(binding)
+
 func valley_trails():
 	for i in sites.size():
 		if paced and i%6==0: await get_tree().process_frame
@@ -593,8 +602,10 @@ func valley_trails():
 		var angle=i*2.39
 		var resource
 		var remnant
-		if sites[i][0]==44 and int(point.x) in [-17,-24,-35,-52,19,27]:
-			var tree=place("Fir",point+Vector3.UP*.24,.91+.11*sin(i),angle)
+		var winter=sites[i].size()>2 and sites[i][2]==T.WINTER_PINE
+		if winter or (item==44 and int(point.x) in [-17,-24,-35,-52,19,27]):
+			var tree=place("RimeFir1" if winter else "Fir",point+Vector3.UP*.24,.91+.11*sin(i),angle)
+			if tree and winter: winter_trunk(tree)
 			place("Rootstock",point,1.,angle)
 			fellable[i]={"body":barrier(point+Vector3.UP*2,Vector3(.68,4,.68)),"tree":tree,"motion":null}
 			if visible_world: sources.append([tree,null])
@@ -652,6 +663,7 @@ func valley_trails():
 					resource=site.find_child("Deadfall",true,false)
 					place("Fern",point+Vector3(.87,0,.39).rotated(Vector3.UP,angle),.64,angle)
 			sources.append([resource,remnant])
+	if region==1: return
 	if region==2:
 		offset=Hex.SHIFT
 		deep_gallery()
@@ -885,6 +897,8 @@ func snowfield():
 		if z>126 and z<155 and absf(x-Hex.SPIRE.x)<4.+sin(z*.42): clearing=true
 		for home in Hex.SNOW_CLEARINGS:
 			if Vector2(x,z).distance_to(home)<8.: clearing=true
+		for grove in T.WINTER_GROVES:
+			if Vector2(x,z).distance_squared_to(grove)<12.25: clearing=true
 		if clearing: continue
 		place(("RimeFir" if fir else "RimeCrag")+str(i%2),point,scale_factor,i*2.32)
 		var width=scale_factor*(.36 if fir else 1.8)

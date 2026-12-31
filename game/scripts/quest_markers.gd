@@ -15,6 +15,7 @@ var focus=Vector3.ZERO
 var labels=[]
 var enemies={}
 var health_bars={}
+var hits=[]
 var sites={}
 var drops_by_variant={}
 var skins={}
@@ -251,11 +252,37 @@ func draw_tile(hud,key,counts,box):
 		hud.txt("%d/%d"%[count.x,count.y],box.position.x+6,y+12,13,Color.WHITE,box.size.x-8)
 		y+=LINE
 
+# Floating combat text stays independent of marker placement, even on a kill.
+func damage(node,index,amount,critical):
+	hits.append({"node":node,"index":index,"text":str(amount)+(" !" if critical else ""),
+		"color":Color.ORANGE if critical else Color.WHITE,"time":Time.get_ticks_msec()})
+
+func paint_damage(hud,camera,transform):
+	var now=Time.get_ticks_msec()
+	for i in range(hits.size()-1,-1,-1):
+		var hit=hits[i]
+		var age=(now-hit.time)/600.
+		if age>=1. or not is_instance_valid(hit.node):
+			hits.remove_at(i)
+			continue
+		if not hit.node.is_inside_tree(): continue
+		var point=hit.node.get_meta("tag").global_position
+		if camera.is_position_behind(point): continue
+		var bar=health_bars.get(hit.index)
+		if not bar and hud.mobs[hit.index].hp>0: continue
+		var top=bar.bounds.position.y if bar else (transform*camera.unproject_position(point)).y
+		var x=bar.bounds.get_center().x if bar else (transform*camera.unproject_position(point)).x
+		var tiles=shown.get(hit.node.get_instance_id())
+		if tiles: top=minf(top,tiles.position.y)
+		var pos=Vector2(x-55,top-8-age*54).round()
+		hud.draw_string_outline(hud.ui,pos,hit.text,HORIZONTAL_ALIGNMENT_CENTER,110,24,4,Color("160e13"))
+		hud.draw_string(hud.ui,pos,hit.text,HORIZONTAL_ALIGNMENT_CENTER,110,24,hit.color)
+
 # Project only nearby candidates, before drawing the rest of the HUD.
 func paint(hud):
 	shown.clear()
 	health_bars.clear()
-	if not active and not enemies: return
+	if not active and not enemies and not hits: return
 	var camera=get_viewport().get_camera_3d()
 	if not camera: return
 	var transform=hud.get_global_transform_with_canvas().affine_inverse()
@@ -268,6 +295,12 @@ func paint(hud):
 		if not is_instance_valid(label) or not label.is_inside_tree() or not label.is_visible_in_tree(): continue
 		if camera.is_position_behind(label.global_position): continue
 		var point=transform*camera.unproject_position(label.global_position)
+		if enemies.has(label):
+			var index=enemies[label]
+			var bar=hud.enemy_health(index,label,point)
+			health_bars[index]=bar
+			reserved.append(bar.bounds.grow(GAP))
+			continue
 		var pixels=label.pixel_size*label.global_basis.get_scale().y
 		var up=camera.global_basis.y*pixels
 		var scale_px=point.distance_to(transform*camera.unproject_position(label.global_position+up))
@@ -278,11 +311,6 @@ func paint(hud):
 			var font=label.font if label.font else ThemeDB.fallback_font
 			size=font.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,label.font_size)*scale_px
 		reserved.append(Rect2(point-size*.5,size).grow(4))
-		if enemies.has(label):
-			var index=enemies[label]
-			var bar=hud.enemy_health(index,point+Vector2.DOWN*(size.y*.5+2))
-			health_bars[index]=bar
-			reserved.append(bar.bounds.grow(GAP))
 	var nearby=active.values()
 	nearby.sort_custom(func(a,b): return a.distance<b.distance)
 	for entry in nearby:
@@ -291,6 +319,12 @@ func paint(hud):
 		var pos=entry.node.global_position+entry.offset
 		if camera.is_position_behind(pos): continue
 		var anchor=transform*camera.unproject_position(pos)
+		# Use the exact top edge instead of jumping 12 pixels when zooming.
+		if entry.node.has_meta("tag"):
+			var tag=entry.node.get_meta("tag")
+			if enemies.has(tag) and health_bars.has(enemies[tag]):
+				var plate=health_bars[enemies[tag]].bounds
+				anchor=Vector2(plate.get_center().x,plate.position.y-GAP-1)
 		if not Rect2(0,0,1280,640).has_point(anchor): continue
 		var size=Vector2(-GAP,0)
 		var dimensions={}
@@ -315,3 +349,4 @@ func paint(hud):
 				draw_tile(hud,key,entry.tiles[key],Rect2(x,box.end.y-tile.y,tile.x,tile.y))
 				x+=tile.x+GAP
 			break
+	if hits: paint_damage(hud,camera,transform)

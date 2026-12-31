@@ -9,6 +9,18 @@ const TYPES={
 	44:[1,1,4.1,200,76],45:[1,2,5.2,320,77],
 	46:[2,1,1.6,125,46],47:[2,2,2.,185,47],48:[2,3,2.4,605,48],
 	19:[3,1,3.1,0,0],22:[3,1,4.1,0,0],49:[4,1,5.,95,0],50:[4,2,6.,160,0]}
+# Site variants reuse the harvested item and its recipes. Append new points in
+# sites(), never in POINTS, because the world save stores depletion by index.
+const WINTER_PINE={"name":"Sosna szadziowa","rank":4,"xp":22,"seconds":5.6,"regrow":300,"amount":2}
+const WINTER_GROVES=[Vector2(-10,97),Vector2(12,104),Vector2(-26,113),Vector2(-13,127),Vector2(31,137),Vector2(-8,150)]
+static func gather_rule(site):
+	if site.size()>2: return site[2]
+	var spec=TYPES[site[0]]
+	return {"rank":spec[1],"xp":8+2*spec[1],"seconds":spec[2],"regrow":spec[3]}
+
+static func requirement(job,required,current):
+	return "%s • masz poz. %d, wymaga %d"%[JOBS[job],current,required]
+
 const POINTS={
 	40:[[-17,-5.5],[-53,-5],[-45,-7],[-53,-9],[-45,-11],[-53,-13],[-37,-18],[-53,-17]],
 	41:[[-26,-5.5],[-45,-5],[-53,-7],[-40,-12],[-53,-15],[-45,-19]],
@@ -130,6 +142,8 @@ static func sites(legacy=false):
 	for x in [-126,-118]: list.append([43,Vector3(x,-.85,-46)])
 	for x in [-123.,-120.,-117.]: list.append([50,Vector3(x,-1.22,-52.5)])
 	for x in [-148,-145]: list.append([42,Vector3(x,-1.,-43)])
+	for p in WINTER_GROVES:
+		list.append([44,Vector3(p.x,Hex.snow_height(p.x,p.y),p.y),WINTER_PINE])
 	return list
 
 # Index 0 is reserved for old recipe IDs. Only the quest can issue item 61.

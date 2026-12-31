@@ -54,11 +54,13 @@ Oddanie pierwszej przysługi otwiera podstawowe usługi mieszkańca. Mirost prze
 
 **Trzonek z przecinki** to dodatkowa prośba Ruty o drewno do naprawy dawnego kilofa pocztowego. Przyjmij ją po raporcie „Pięć par rąk”. Weź bezpłatną siekierę ze stołu na południe od kuźni i zetnij dwie sosny. Oddaj dwie sosnowe kłody Rucie. Dostajesz Kilof ucznia bezpośrednio do zestawu, 20 PD i 9 zł za przysługę oraz 15 PD i 3 zł za etap główny. Pozostałe podstawowe narzędzia nadal czekają przy stole. Postacie z dowolnym kilofem pomijają tę przysługę.
 
+Jeśli postać ma nieukończone zadania rozwojowe, dziennik otwiera zakładkę **Rozwój**. U góry pozostają zadania w toku oraz gotowe do oddania, aż do odbioru nagrody. Poniżej jest historia ukończonych zadań. W obu grupach obowiązuje kolejność „Echo na pasie”, „Serce ze śniegu”, „List spod skał”. Gdy nie ma już otwartych zadań rozwojowych, dziennik otwiera fabułę. Gracz może w każdej chwili zmienić zakładkę.
+
 Zadania poboczne w dzienniku pokazują przyjęte prośby. Dostawy dla mieszkańców korzystają z torby i magazynu. Próbę broni, oględziny, gotowanie, sprzedaż i walkę zalicza czynność po przyjęciu prośby. Wspólne cele fabuły i aktywnych próśb można realizować jednocześnie.
 
 W promieniu 12 m widać do ośmiu grup wskazówek. Pierwszeństwo mają bliższe obiekty z wolnym miejscem nad nimi. Miniatury z ekwipunku zachowują własne kolory. Złoty pasek przy liczniku oznacza fabułę, niebieski prośbę poboczną, zielony zlecenie, fioletowy przepis. Modele zachowują naturalne materiały. Skrzyżowane miecze oznaczają cel polowania, a ikona przedmiotu nad przeciwnikiem wskazuje możliwy łup lub materiał ze skórowania. Po walce liczą się faktyczna zawartość własnej sakiewki i dostępne szczątki.
 
-Romb przy nazwie wyróżnia wybrany cel. Nazwa, poziom, pasek HP i miniaturki celów pozostają nad przeciwnikiem podczas ataków. Pasek ma stałą szerokość i cienką ramkę. Czerwone wypełnienie pokazuje pozostałe zdrowie, ciemne tło pokazuje ubytek. Liczby na pasku podają aktualne i maksymalne HP z uwzględnieniem premii przeciwnika. Odliczanie i garda mają osobne miejsce. Widoczność czerwonego pola zależy od wiedzy w bestiariuszu.
+Romb przy nazwie wyróżnia wybrany cel. Nazwa, poziom, pasek HP i miniaturki celów pozostają nad przeciwnikiem podczas ataków. Pasek ma stałą szerokość i cienką ramkę. Czerwone wypełnienie pokazuje pozostałe zdrowie, ciemne tło pokazuje ubytek. Liczby na pasku podają aktualne i maksymalne HP z uwzględnieniem premii przeciwnika. Odliczanie i garda mają osobne miejsce. Liczby obrażeń unoszą się nad miniaturami, a ruch kamery i animacje nie powinny zmieniać odstępów między elementami oznaczenia. Widoczność czerwonego pola zależy od wiedzy w bestiariuszu.
 
 Jeden przedmiot ma jedną ikonę na obiekcie. Różne wymagania mają osobne liczniki, np. 2/3 i 2/5 mięty. Jeśli obie liczby są identyczne, przy wspólnym liczniku widać paski odpowiednich kategorii. Zlecenia dostaw wymagają towaru w torbie. Prośby mieszkańców i przepisy uwzględniają także magazyn. Zadanie wydobycia liczy wykonane czynności, nawet jeśli postać ma już rudę. Po osiągnięciu celu jego licznik znika, a przy niedoborze wraca, dopóki cel jest aktywny. Znacznik odbioru nagrody pozostaje u właściwego NPC.
 
@@ -71,6 +73,10 @@ Zakładka przy przepisie włącza lub wyłącza śledzenie dla tej postaci. Moż
 ### Mistrzostwo zielarskie i ulepszenia
 
 Zielarstwo zachowuje progi 0, 30, 80 i 150 PD. Dla poziomu L powyżej 4 potrzeba łącznie 150 + 90 × (L − 4) + 20 × (L − 4)² PD. Każdy poziom po czwartym dodaje punkt procentowy szansy na dodatkową sztukę i skraca zbiór o 0,5% bazowego czasu. Limit to 30 (16 010 PD). Pozostałe profesje również mają 30 poziomów. Poziomy 1–4 zachowują dotychczasowe progi. Powyżej 4 stosujemy wzór zielarstwa ze współczynnikami 76 i 15 dla górnictwa, 65 i 11 dla drwalstwa, 65 i 7 dla skórowania oraz 70 i 13 dla rybołówstwa. Górnictwo po poziomie 4 zwiększa szansę na dodatkową sztukę bez skracania wydobycia. Po osiągnięciu limitu materiały wpadają normalnie, bez kolejnych PD.
+
+**Rozwój profesji otwiera nowe stanowiska w świecie.** Próg zależy od poziomu danej profesji. Sprawniejszy sprzęt przyspiesza pracę, ale nie pozwala ominąć progu. Stanowisko podaje poziom wymagany i aktualny. Nowe odmiany mogą dostarczać znanego materiału, z większą nagrodą za trudniejszą pracę.
+
+Po zwykłej sośnie (poziom 1, 10 PD), dębie (poziom 2, 12 PD) i możliwości wykonania siekiery mistrza (poziom 3) przychodzi czas na **sosnę szadziową**. Od poziomu 4 drwalstwa (150 PD) można ścinać sześć takich drzew w Zimowej krainie. Rozpoznasz je po wysokiej ośnieżonej koronie i dwóch ochrowych opaskach na pniu. Każde daje 22 PD drwalstwa do limitu oraz dwie sosnowe kłody z szansą na trzecią. Drzewo odrasta po 5 minutach.
 
 Ruta łączy dwa identyczne przedmioty o tym samym stopniu. Szanse kolejnych stopni od +1 do +9 wynoszą 50%, 45%, 40%, 35%, 30%, 25%, 20%, 15% i 10%. Główny egzemplarz pozostaje bezpieczny, drugi znika przy każdej próbie. Na każdym stopniu od +4 do +9 Ruta wymaga dodatkowo jednej sztuki materiału dobranego do części wyposażenia. Zużywa ją również przy porażce, najpierw z torby, potem z magazynu. Odrzucona próba lub błąd zapisu niczego nie zużywa. Zakładka przy składniku włącza lub wyłącza śledzenie jego poznanych źródeł na mapie.
 
@@ -128,6 +134,10 @@ Ataki rodzaju odkrywasz wyłącznie na podstawie parametru „Silny na” ten ro
 | Mocny | 11 | Przygniecenie | Fala polany |
 
 ### Ekwipunek i jaja echa
+
+**Tier wyposażenia określa lokacja, z której pochodzi dany model przedmiotu.** Wszystkie pięć obecnych regionów tworzy pierwszą lokację. Każda broń, część pancerza, tarcza, pas, ozdoba, sakwa, narzędzie, Żurawit i jajo na pas ma tu T1. Sprzęt tego samego modelu zachowuje tier niezależnie od sposobu zdobycia. Materiały i jaja wiedzy nie są wyposażeniem.
+
+Tier pozostaje niezależny od wymaganego poziomu postaci, rzadkości, jakości, bonusów oraz stopnia ulepszenia od +0 do +9. Słabszy i mocniejszy sprzęt mogą należeć do T1. Wyższe tiery wprowadzaj dopiero z nowymi lokacjami, zachowując klasyfikację starszych przedmiotów.
 
 W ekwipunku (I) wybierz ikonę kategorii. Pierwsza pokazuje całą torbę. Przewijaj kółkiem lub suwakiem. Licznik uwzględnia wszystkie zajęte miejsca. Narzędzia profesji pozostają w swoim zestawie.
 

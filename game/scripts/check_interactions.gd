@@ -185,6 +185,42 @@ func check_tracks(hud,server):
 	markers.free()
 	return true
 
+func check_equipment_journal(hud,u):
+	var C=R.C
+	var counts={}
+	for k in C.D.size():
+		var slot=C.D[k][1]
+		var group="weapons" if slot==0 else "gear" if slot>0 else "tools" if slot==-4 else "gems" if slot==-5 else "eggs" if k in C.EGGS or k==C.EMPTY_EGG else ""
+		if not group:
+			assert(C.equipment_tier(k)==0 and not C.tier_prefix(k))
+			continue
+		counts[group]=counts.get(group,0)+1
+		assert(C.equipment_tier(k)==1 and C.classification(k)=="T1 · "+C.RARITY[C.D[k][3]])
+		if slot>=0:
+			assert(C.title(k,9).ends_with("+9") and C.equipment_tier(k)==1)
+	assert(counts=={"weapons":7,"gear":13,"tools":10,"gems":3,"eggs":20},str(counts))
+	assert(C.attributes(1,9).damage>C.attributes(1,0).damage)
+	assert(C.dps(1,0,100)>C.dps(1,0,0))
+	print("PASS T1 by equipment category ",counts)
+	var titles=R.STORY_ORDER.map(func(id): return R.story_title(id))
+	assert(hud.first_journal_tab(u)==0 and not hud.development_entries(u))
+	u.echo_job=4
+	u.seal_quest=1
+	u.dispatch=1
+	assert(hud.first_journal_tab(u)==1)
+	assert(hud.development_entries(u)==["seal_quest","dispatch","echo_job"])
+	u.seal_quest=3
+	assert(hud.development_entries(u,false)==["seal_quest","dispatch"])
+	u.seal_quest=2
+	assert(hud.development_entries(u)==["dispatch","echo_job","seal_quest"])
+	u.dispatch=2
+	assert(hud.first_journal_tab(u)==0 and not hud.development_entries(u,false))
+	for stage in [1,2,3]:
+		u.echo_job=stage
+		assert(hud.development_entries(u,false)==["echo_job"])
+	assert(titles==R.STORY_ORDER.map(func(id): return R.story_title(id)))
+	print("PASS journal priority, ready reports, completed entries and story sequence")
+
 func _initialize():
 	var server=R.new()
 	server.persistent=false
@@ -192,6 +228,12 @@ func _initialize():
 	for id in [1,2]: assert(server.add(id,str(id),"Test"))
 	var player=server.users[1]
 	var hud=preload("res://scripts/interface.gd").new()
+	if "--equipment-journal" in OS.get_cmdline_user_args():
+		check_equipment_journal(hud,player)
+		hud.music.free()
+		hud.free()
+		quit()
+		return
 	if "--quest-targets" in OS.get_cmdline_user_args():
 		assert(check_targets(hud,server))
 		assert(check_tracks(hud,server))

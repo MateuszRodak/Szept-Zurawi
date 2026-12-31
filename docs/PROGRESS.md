@@ -1,6 +1,6 @@
 # Stan przekazania • 31.12.2026
 
-Eksploracja, HP i powrót do gry • Bestiariusz pokazuje tylko karty potwierdzone zwycięstwem. Pasek HP korzysta z maksimum serwera. Opcjonalne pole location w v7 przechowuje region, pozycję i kierunek. PASS check_bestiary.gd --exploration, reaction.sh --exploration, --combat-markers i --combat-markers --pounce, check_regions.gd --position (5 regionów), tools/check_position.sh (autozapis, restart, rozłączenie) i zamknięcie serwera przez --launcher-session. Próby na tymczasowych danych.
+Znaczniki, drwalstwo, dziennik i T1 • Wspólny punkt modelu i HUD wygładza ruch przeciwnika. Sześć sosen szadziowych wymaga poziomu 4 i daje po 22 PD. Dziennik otwiera aktywny Rozwój. Katalog obejmuje 53 definicje wyposażenia T1 wraz ze starszymi ID. PASS na danych tymczasowych w check_trades --winter-logging, check_interactions --equipment-journal oraz reaction.sh --winter-logging (odmowa i --cut), --equipment-journal, --snow-marker, --combat-markers (szkielet i --pounce). Obejrzano trafienie i atak bałwana, drzewo, pień, dziennik, porównanie broni i narzędzia.
 
 Pas i bestiariusz • Pas wędrowca udostępnia dwie kieszenie. Serwer odsyła jaja z niedostępnych kieszeni do torby albo odrzuca zmianę wyposażenia. Starszy zapis z pełną torbą zachowuje jaja nieaktywne do odzyskania. Oba niedźwiedzie dzielą ataki i efekty, a karty atrybutów nie pokazują przełącznika odmian. PASS 17 testów Godota, echo-belt, catalogue i shared_hp --book na dwóch klientach. Obejrzano kieszenie przed założeniem pasa i po nim, kartę rodzaju oraz katalog.
 
