@@ -73,11 +73,12 @@ func _initialize():
 	var v=r.users[2]
 	var origin=Vector3(0,0,20)
 	for id in Move.CLAW_RAKE:
+		if Move.MOVES[id]==null: continue
 		var center=Vector3(-49,0,-18)+R.Hex.SHIFT if Move.owner(id)==R.Book.Attribute.MINER else origin
 		var zone=Move.area(id,center,0,r.routes)
 		assert(Move.inside(zone,center+Vector3.BACK))
 		assert(not Move.inside(zone,center+Vector3.BACK*(Move.MOVES[id][4]+.1)))
-		assert(Move.inside(zone,center+Vector3.FORWARD)==(id in [5,11,17,19,24]))
+		assert(Move.inside(zone,center+Vector3.FORWARD)==(id in [5,17,Move.RIPOSTE]))
 		if id in Move.LINE: assert(not Move.inside(zone,center+Vector3(Move.MOVES[id][5]+.1,0,1)))
 	var gob=r.mobs[5]
 	gob.p=origin

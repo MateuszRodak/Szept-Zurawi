@@ -1,6 +1,6 @@
 # Stan przekazania • 31.12.2026
 
-Ostrzeżenia i Pazury • threat.gd i realm.gd odsłaniają każdej postaci wyłącznie pola poznanych ruchów. W catalog.gd i pack.gd zachowano starsze jaja echa oraz rozliczenie po 8 zł za wycofane jaja wiedzy. PASS check_bestiary.gd --book-rules (33 ID ruchów i faz, 18 progów, migracja), reaction.sh --book-rules (jeden wpis Pazurów), shared_hp.sh --patterns (dwa klienty, różna widoczność tej samej fali). Obejrzano kartę Pazurów i oba widoki fali. Przy dodawaniu kolejnych ruchów stosuj reguły z sekcji „Bestiariusz i łup” w ARCHITECTURE.md.
+Style walki • Każdy z sześciu stylów ma dokładnie jeden atrybut i jedno jajo wiedzy. Przy projektowaniu nowych stylów stosuj reguły „Bestiariusz i łup” w ARCHITECTURE.md. PASS check_bestiary.gd --style-rules, check_wardens.gd oraz reaction.sh --style-rules. Potwierdzono efekty walki, indywidualne odkrycia oraz jednorazowe rozliczenie wycofanych jaj z torby i pasa. Obejrzano karty Tarczownika, Włócznika i Górnika. W zwykłej grze warto ocenić trudność walk po usunięciu dodatkowych premii stylów.
 
 Pas i bestiariusz • Pas wędrowca udostępnia dwie kieszenie. Serwer odsyła jaja z niedostępnych kieszeni do torby albo odrzuca zmianę wyposażenia. Starszy zapis z pełną torbą zachowuje jaja nieaktywne do odzyskania. Oba niedźwiedzie dzielą ataki i efekty, a karty atrybutów nie pokazują przełącznika odmian. PASS 17 testów Godota, echo-belt, catalogue i shared_hp --book na dwóch klientach. Obejrzano kieszenie przed założeniem pasa i po nim, kartę rodzaju oraz katalog.
 

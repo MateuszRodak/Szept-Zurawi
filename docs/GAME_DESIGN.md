@@ -94,10 +94,10 @@ Przez 2 sekundy przygotowania Zapału bojowego stój w miejscu. Ruch, skok, unik
 
 ### Odkrywanie bestiariusza
 
-Otwórz bestiariusz klawiszem **B**. Nowa postać zaczyna z 0/6 rodzajów, 0/6 stylów, pustym katalogiem 0/11 i 0/33 odkrytych efektów jaj. Licznik „Odkryto” dotyczy bieżącej zakładki. Pierwsze zwycięstwo zaliczone przez serwer odsłania odmianę i przypisane jej atrybuty. Osoba tylko obserwująca walkę niczego nie odkrywa.
+Otwórz bestiariusz klawiszem **B**. Nowa postać zaczyna z 0/6 rodzajów, 0/6 stylów, pustym katalogiem 0/11 i 0/18 odkrytych efektów jaj. Licznik „Odkryto” dotyczy bieżącej zakładki. Pierwsze zwycięstwo zaliczone przez serwer odsłania odmianę i przypisane jej atrybuty. Osoba tylko obserwująca walkę niczego nie odkrywa.
 
 - **Rodzaj stworzenia** ma nazwę, ilustrację, opis i trzy podstrony. „Ataki” zawierają dokładnie trzy ruchy. „Cechy” i „Bonusy pasywne” zawierają po jednym efekcie. Odmiany tego samego rodzaju współdzielą kartę, mistrzostwo i odkrycia.
-- **Styl walki** ma jedną przewijaną listę umiejętności i efektów, bez podziału na siłę ataku, cechy lub bonusy. Poznane wpisy pojawiają się na początku listy. Zwycięstwo odsłania kartę stylu. Każdy wpis, w tym Garda Wojownika, wymaga podniesienia z łupu jaja z odpowiednim efektem. Mistrzostwo stylu nadal daje premię do obrażeń.
+- **Styl walki** ma obecnie dokładnie jeden unikatowy atrybut na jednej liście bez podziału na siłę ataku, cechy i bonusy. Ta reguła obowiązuje też nowe style, dopóki właściciel gry wyraźnie nie zdecyduje o rozszerzeniu. Zwycięstwo odsłania kartę stylu. Atrybut poznajesz po zebraniu odpowiedniego jaja wiedzy z łupu. Mistrzostwo stylu nadal daje premię do obrażeń.
 - **Katalog przeciwników** pod ikoną książki zawiera wyłącznie odkryte odmiany. Karta pokazuje portret, nazwę, poziom, bazowe HP, liczbę pokonanych przeciwników tej odmiany i kombinację jej atrybutów. Goblin tarniny i goblin górnik mają osobne liczniki.
 
 Ataki rodzaju odkrywasz wyłącznie na podstawie parametru „Silny na” ten rodzaj. Poziom postaci nie ma wpływu na odkrycia. Obowiązują te same progi również dla ataków wielofazowych.
@@ -116,7 +116,7 @@ W ekwipunku (I) wybierz ikonę kategorii. Pierwsza pokazuje całą torbę. Przew
 
 Pas wędrowca daje dwie kieszenie na różne jaja echa. Zamek oznacza kieszeń niedostępną przy obecnym wyposażeniu. Dwuklik zakłada lub zdejmuje jajo. Można je wymienić przez przeciągnięcie do dostępnej kieszeni. Zdjęcie lub wymiana pasa na model o mniejszej pojemności przenosi jaja z niedostępnych kieszeni do torby. Przy braku miejsca gra blokuje zmianę pasa. W starszym zapisie z przepełnioną torbą jajo w zablokowanej kieszeni można przenieść po zwolnieniu miejsca. Do tego czasu jego efekt jest nieaktywny.
 
-**Zdobądź jajo z tą cechą jako łup z przeciwnika**. Jajo echa odkrywa jeden efekt i można je nosić na pasie. Jajo wiedzy odkrywa jedną umiejętność stylu i działa już po podniesieniu. Można je sprzedać. Serwer przyznaje odkrycie tylko postaci, która zebrała łup do torby, pojedynczo lub razem z innymi przedmiotami. Gdy brakuje miejsca, jajo czeka na ziemi do wygaśnięcia łupu. Samo zwycięstwo, nagroda od Miry i założenie jaja na pas nie wystarczą. Ponowne zdobycie tego samego efektu nie powiela wpisu. Wiedza pozostaje po utracie jaja i ponownym logowaniu. Wcześniejsze odkrycia zachowują ważność.
+**Zdobądź jajo z tą cechą jako łup z przeciwnika**. Jajo echa odkrywa jeden efekt i można je nosić na pasie. Jajo wiedzy odkrywa jedną umiejętność stylu i działa już po podniesieniu. Można je sprzedać. Serwer przyznaje odkrycie tylko postaci, która zebrała łup do torby, pojedynczo lub razem z innymi przedmiotami. Gdy brakuje miejsca, jajo czeka na ziemi do wygaśnięcia łupu. Samo zwycięstwo, nagroda od Miry i założenie jaja na pas nie wystarczą. Ponowne zdobycie tego samego efektu nie powiela wpisu. Wiedza pozostaje po utracie jaja i ponownym logowaniu. Wcześniejsze odkrycia zachowanych wpisów pozostają ważne.
 
 Jaja różnych gatunków uruchamiają efekty sytuacyjne. Pełny katalog i bieżące wartości sprawdzaj w catalog.gd. Księga Miry w leśnym archiwum stoi 16 m na wschód od Dzwonu Powrotu. Po pokonaniu nieumarłego wróć do księgi po jajo. Załóż je i ponownie przeczytaj list, by odebrać 18 zł.
 
@@ -152,7 +152,7 @@ Serwer dodaje do maksymalnego HP potwora 10% bazowego HP za każdy poziom przewa
 
 Przed walką zdrowy potwór skaluje się do najbliższego żywego gracza w promieniu 19 m. Pierwsze obranie celu przez potwora lub pierwsze trafienie gracza ustala jedną pulę HP na serwerze. Zmiana celu, awans i dołączenie innych graczy nie zmieniają jej do pełnej regeneracji poza walką lub odrodzenia. Kolor poziomu zależy od obserwatora. Przy przewadze 1–2 poziomów jest żółty, 3–4 pomarańczowy, od 5 czerwony. Równy lub niższy poziom zachowuje zwykły kolor.
 
-Przeciwnik korzysta równocześnie z właściwości rodzaju i stylu. Obie odmiany niedźwiedzia zachowują Furię, Grubą skórę i dotychczasowe premie bojowe. Dawne jaja echa „Nagonka” i „Polarny łowca” wciąż działają na pasie. Nie wypadają już z przeciwników i nie zajmują miejsc na karcie Pazurów. Sztygar i goblin górnik współdzielą styl Górnik. Starsze jaja 79–87 zachowują własne efekty i skalowanie przy mistrzostwie 6.
+Przeciwnik korzysta równocześnie z właściwości rodzaju i stylu. Obie odmiany niedźwiedzia dzielą Furię, Grubą skórę i ten sam ruch Pazurów. Sztygar i goblin górnik współdzielą styl Górnik. Przy pierwszym wczytaniu starszej postaci wycofane jaja z torby i pasa są rozliczane po dawnej cenie sprzedaży.
 
 | Rodzaj | Cecha | Stały bonus |
 |---|---|---|
@@ -163,16 +163,14 @@ Przeciwnik korzysta równocześnie z właściwości rodzaju i stylu. Obie odmian
 | Bałwan | Lodowa skorupa • −20% otrzymywanych obrażeń powyżej 75% HP | Zmarzlina • +24 maks. HP |
 | Jednorożec | Zryw polany • ciężki atak zadaje o 15% więcej obrażeń | Leśna żywotność • +1 pancerza i +18 maks. HP |
 
-Dodatkowe efekty jaj echa znajdują się na wspólnej liście obok umiejętności danego stylu.
-
-| Styl | Wpis | Działanie |
+| Styl | Atrybut | Działanie |
 |---|---|---|
-| Górnik | Rozłupanie | +20% obrażeń mocnego ataku |
-| Górnik | Siła kilofa | +3 obrażeń |
-| Tarczownik | Odpłata | +15% obrażeń kolejnego trafienia w ciągu 3 s od otrzymania ciosu |
-| Tarczownik | Bastion | +1 pancerza, +7% szybkości ataku |
-| Włócznik | Długi grot | +12% obrażeń z ponad 2 m |
-| Włócznik | Wyszkolenie | +1 obrażeń, +12 maks. HP |
+| Wojownik | Garda | Osłania przód przez 1,15 s. Ciężki cios przełamuje gardę. |
+| Tarczownik | Blok i kontratak | Przez 1,72 s czeka na trafienie. Blok osłabia cios i wyzwala kontrę po 1,4 s. |
+| Włócznik | Podcięcie | Spowalnia trafioną postać o 35% na 2,5 s. |
+| Górnik | Odprysk | Wachlarz odłamków odbiera 15 pkt wytrzymałości. |
+| Pazury | Rozszarpanie pazurami | Trzy równoległe cięcia z bezpiecznymi przerwami. |
+| Kopyta | Kopnięcie | Uderza w dwóch miejscach za stworzeniem. |
 
 ### Huta goblinów
 

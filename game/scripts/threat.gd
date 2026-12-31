@@ -11,23 +11,18 @@ const MOVES=[
 	["Maul",1.17,.23,.74,4.8,142.],
 	["Cleave",1.21,.24,.82,6.1,50.],
 	["Pierce",1.03,.22,.59,8.6,1.28],
-	["Strike",.93,.19,.52,3.44,88.],
-	["Bore",1.07,.23,.63,6.12,.87],
-	["Quake",1.41,.26,.92,3.96,180.],
+	null,null,null,
 	["Strike",.93,.19,.59,4.28,106.],
 	["Rush",1.14,.29,.72,8.35,1.46],
 	["Crush",1.52,.28,.96,5.32,151.],
 	["Strike",.89,.19,.54,4.32,83.],
 	["Lance",1.14,.24,.63,9.45,1.13],
 	["Burst",1.55,.27,.87,5.78,180.],
-	["Hack",.94,.19,.54,4.05,83.],
+	null,
 	["Riposte",1.17,.23,.91,5.4,180.],
-	["Thrust",.96,.21,.56,8.,1.1],
+	null,
 	["Arc",1.14,.25,.7,4.8,83.],
-	["Reach",1.46,.29,.95,10.,1.5],
-	["Strike",1.07,.2,.61,6.45,1.44],
-	["Riposte",1.33,.26,.81,4.85,180.],
-	["Thrust",1.12,.24,.63,8.65,1.4],
+	null,null,null,null,
 	["Strike",1.24,.22,.85,5.6,2.7],
 	["Strike",.65,.23,.55,4.2,0.],
 	null,null,null, # Reserved wire IDs. Never reuse retired moves.
@@ -38,7 +33,7 @@ const MOVES=[
 	["BuckRight",.29,.24,.77,2.9,0.]]
 
 # Keep melee engagement distance independent from the footprint.
-const ENGAGE=[2.24,3.55,3.32,2.17,2.92,2.55,2.65,2.83,3.75,2.4,3.65,2.65,2.65,4.1,3.05,2.9,6.6,3.35,2.52,3.6,5.6,3.45,7.,3.8,2.7,5.9,4.7,3.5,0.,0.,0.,2.45,5.7,4.5,2.6,2.6]
+const ENGAGE=[2.24,3.55,3.32,2.17,2.92,2.55,2.65,2.83,3.75,0.,0.,0.,2.65,4.1,3.05,2.9,6.6,3.35,0.,3.6,0.,3.45,0.,0.,0.,0.,4.7,3.5,0.,0.,0.,2.45,5.7,4.5,2.6,2.6]
 const Hex=preload("res://scripts/hex.gd")
 const THRESHOLD=-10.55
 static func workings():
@@ -53,10 +48,10 @@ static func deep(p):
 	return Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),workings())
 
 const Book=preload("res://scripts/bestiary.gd")
-const LABELS=["Ugryzienie","Skok","Wypad","Cięcie","Zamach","Obrót","Rozszarpanie","Ciężkie cięcie","Pchnięcie","Cios kilofem","Wiercenie","Tąpnięcie","Zamach łapą","Szarża","Przygniecenie","Lodowa gałąź","Sopel","Pęknięcie szadzi","Rąbanie","Blok i kontratak","Sztych","Podcięcie","Przeszycie","Wypad zza tarczy","Obrót tarczą","Przebicie","Odprysk","Rozszarpanie pazurami","","","","Kopnięcie","Szarża jednorożca","Fala polany","Wierzganie",""]
+const LABELS=["Ugryzienie","Skok","Wypad","Cięcie","Zamach","Obrót","Rozszarpanie","Ciężkie cięcie","Pchnięcie","","","","Zamach łapą","Szarża","Przygniecenie","Lodowa gałąź","Sopel","Pęknięcie szadzi","","Blok i kontratak","","Podcięcie","","","","","Odprysk","Rozszarpanie pazurami","","","","Kopnięcie","Szarża jednorożca","Fala polany","Wierzganie",""]
 # Combat intensity controls damage and sound independently of book slots.
-const IMPACT=[0,1,1,0,0,2,2,2,1,0,1,2,0,1,2,0,1,2,0,2,0,1,2,1,2,1,1,1,0,0,0,0,2,2,1,1]
-const LINE=[1,2,8,10,13,16,20,22,23,25]
+const IMPACT=[0,1,1,0,0,2,2,2,1,0,0,0,0,1,2,0,1,2,0,2,0,1,0,0,0,0,1,1,0,0,0,0,2,2,1,1]
+const LINE=[1,2,8,13,16]
 const CLAW_RAKE=27
 const HOOF_KICK=31
 const UNICORN_CHARGE=32
@@ -65,6 +60,8 @@ const UNICORN_BUCK=34
 const UNICORN_BUCK_RIGHT=35
 # Every attack has one owner. A follow-up phase is never a separate skill.
 const GUARD=-1
+const RIPOSTE=19
+const TRIP=21
 const SHATTER=26
 const ATTACKS={
 	Book.Attribute.WOLF:[0,1,6],
@@ -74,9 +71,9 @@ const ATTACKS={
 	Book.Attribute.SNOWMAN:[15,16,17],
 	Book.Attribute.UNICORN:[UNICORN_BUCK,UNICORN_CHARGE,UNICORN_WAVE],
 	Book.Attribute.WARRIOR:[GUARD],
-	Book.Attribute.SHIELD:[18,23,24,19],
-	Book.Attribute.SPEAR:[20,25,22,21],
-	Book.Attribute.MINER:[9,10,11,SHATTER],
+	Book.Attribute.SHIELD:[RIPOSTE],
+	Book.Attribute.SPEAR:[TRIP],
+	Book.Attribute.MINER:[SHATTER],
 	Book.Attribute.CLAWS:[CLAW_RAKE],
 	Book.Attribute.HOOVES:[HOOF_KICK]}
 const FOLLOW_UP={UNICORN_BUCK_RIGHT:UNICORN_BUCK}
@@ -100,13 +97,12 @@ const CHARGE_STEP=2.05
 
 const SPECIALS={
 	GUARD:{"key":"guard","tip":"Chroni przód przez 1,15 s. Ciężki cios przełamuje gardę."},
-	19:{"key":"riposte","tip":"Blok przez 1,72 s. Trafienie wyzwala kontrę po 1,4 s."},
-	21:{"key":"trip","tip":"Trafienie spowalnia ruch o 35% na 2,5 s."},
+	RIPOSTE:{"key":"riposte","tip":"Blok przez 1,72 s. Trafienie wyzwala kontrę po 1,4 s."},
+	TRIP:{"key":"trip","tip":"Trafienie spowalnia ruch o 35% na 2,5 s."},
 	SHATTER:{"key":"shatter","tip":"Wachlarz odłamków odbiera 15 pkt wytrzymałości."}}
 # Permanent item IDs. Never derive them from a card's display order.
 const STYLE_EGGS={
-	GUARD:108,18:109,23:110,24:111,19:112,20:113,25:114,22:115,21:116,
-	9:117,10:118,11:119,SHATTER:120,CLAW_RAKE:121,HOOF_KICK:125}
+	GUARD:108,RIPOSTE:112,TRIP:116,SHATTER:120,CLAW_RAKE:121,HOOF_KICK:125}
 const SLOW_TIME=2.5
 const SLOW_FACTOR=.65
 static var owners={}
@@ -133,7 +129,7 @@ static func known(u,move):
 
 # A style can propose a move or yield to the family rotation.
 static func style_move(style,distance,previous,serial,rear):
-	var moves=ATTACKS.get(style,[])
+	# Guard and riposte are reactions triggered by the server, outside the rotation.
 	match style:
 		Book.Attribute.HOOVES:
 			if rear and distance<2.35: return HOOF_KICK
@@ -141,17 +137,8 @@ static func style_move(style,distance,previous,serial,rear):
 			if distance<=3.4 and serial%5==1: return CLAW_RAKE
 		Book.Attribute.MINER:
 			if serial%4==1: return SHATTER
-			if serial%8==0: return moves[1] if distance>2.2 else moves[0]
-			if serial%4==2 and distance<2.5: return moves[2]
-		Book.Attribute.SHIELD:
-			if serial%3==1: return null
-			if serial%4==3 and distance<2.56: return moves[2]
-			return moves[1] if distance>2.36 or serial%4==3 else moves[0]
 		Book.Attribute.SPEAR:
-			if serial%3==2: return null
-			if serial%4==3: return moves[2]
-			if distance<3.3 and previous!=21: return 21
-			return moves[1] if serial%3==1 else moves[0]
+			if distance<3.3 and previous!=TRIP and serial%3!=2 and serial%4!=3: return TRIP
 	return null
 
 static func choose(variant,distance,previous,serial=0,rear=false):

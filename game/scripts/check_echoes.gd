@@ -10,16 +10,16 @@ func _initialize():
 	gear.resize(C.SLOTS.size())
 	gear.fill(0)
 	gear[C.BELT_SLOT]=14
-	var probe={"gear":gear,"eggs":[86,87],"riposte":3.,"claw":0.}
-	assert(server.echo_strike(probe,false,false,false,2.1)==26)
-	assert(server.echo_strike(probe,false,false,false,2.)==0)
-	probe.eggs=[82,84]
-	assert(server.echo_strike(probe,true,true,true,1.)==30)
-	assert(server.echo_strike(probe,false,true,false,1.)==0)
+	var probe={"gear":gear,"eggs":[86,0],"riposte":3.,"claw":0.}
+	assert(server.echo_strike(probe,false)==18)
+	assert(server.echo_strike(probe,false)==0)
+	probe.eggs=[82,0]
+	assert(server.echo_strike(probe,true)==10)
+	assert(server.echo_strike(probe,false)==0)
 	probe.eggs=[80,0]
 	probe.claw=12.
-	assert(server.echo_strike(probe,false,false,false,1.)==10)
-	for k in Realm.C.ECHOES:
+	assert(server.echo_strike(probe,false)==10)
+	for k in Realm.C.ECHO_TRAITS:
 		assert(Realm.C.echo_description(k).length()>0)
 	var id=42
 	var key=Crypto.new().generate_random_bytes(24).hex_encode()
@@ -122,13 +122,12 @@ func _initialize():
 			assert(ResourceLoader.exists(C.file(egg,"png")))
 			seen[egg]=true
 		assert(seen.size()==C.egg_pool(variant).size())
-	for kind in C.TRAITS.size():
+	for kind in C.TRAITS:
 		for actor in [{"kind":0,"effect_profiles":[kind],"hp":35,"max":100},{"gear":gear,"eggs":[C.imprint(kind,false),0],"hp":35,"maxhp":100}]:
-			var target={"hp":30,"maxhp":100}
 			var received=server.defend_traits(actor,20,0)
-			var hit=server.strike_traits(actor,target,true,3.)
-			assert(hit==[20,0,0,20,18,0,20,15,12,15][kind])
-			assert(server.strike_traits(actor,target,true,3.)==[0,4,0,20,18,0,20,0,12,15][kind])
+			var hit=server.strike_traits(actor,true)
+			assert(hit=={0:20,1:0,2:0,4:18,5:0,9:15}[kind])
+			assert(server.strike_traits(actor,true)=={0:0,1:4,2:0,4:18,5:0,9:15}[kind])
 			actor.hp=100
 			assert(received==20 and server.defend_traits(actor,20,0)==(19 if kind==2 else 16 if kind==5 else 20))
 	u.lock=0.

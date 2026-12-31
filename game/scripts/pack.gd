@@ -165,15 +165,26 @@ func add(id,key,title):
 				if Book.level(u.bestiary[legacy[0]])>=legacy[1]: u.style_lore[legacy[2]]=-1
 		if not saved.has("egg_lore"): C.migrate_style_lore(u)
 		migrate=not saved.has("mastered")
-		# Redeem obsolete knowledge eggs at their former sale price. Do not
-		# grant a different skill, even if the player knew all retired moves.
+		# Keep pending quest rewards wearable. This does not grant discovery.
+		if C.retired_price(u.echo_job):
+			u.echo_job=C.imprint(C.PROFILES[Book.Attribute.UNDEAD][0],false)
+			migrate=true
 		if u.imprints & C.retired_mask:
 			u.imprints&=~C.retired_mask
 			migrate=true
+		# Redeem bag and belt items in the same save, even with no free slots.
+		for i in u.eggs.size():
+			var item=u.eggs[i]
+			if item not in C.RETIRED_ECHO: continue
+			if u.eggs.count(item)>1: return false
+			u.gold+=C.retired_price(item)
+			u.eggs[i]=0
+			migrate=true
 		for i in u.bag.size():
-			if u.bag[i] not in C.RETIRED_LORE: continue
+			var refund=C.retired_price(u.bag[i])
+			if not refund: continue
 			if u.qty[i]!=1 or u.quality[i] or u.ranks[i] or u.charges[i]: return false
-			u.gold+=C.RETIRED_LORE_PRICE
+			u.gold+=refund
 			u.bag[i]=0
 			u.qty[i]=0
 			migrate=true
@@ -329,7 +340,7 @@ func save_user(id,draft=null):
 	return true
 
 func give(u,k,qty=1,rolled=null):
-	if k in C.RETIRED_LORE: return false
+	if C.retired_price(k): return false
 	var free=0
 	for i in u.bag.size():
 		if u.bag[i] in [0,k]: free+=C.stack(k)-u.qty[i]
@@ -472,7 +483,7 @@ func announce(id,discovery):
 func spawn_loot(id,p,items,source_variant=-1):
 	var u=users[id]
 	for entry in items:
-		if entry[0] in C.RETIRED_LORE: continue
+		if C.retired_price(entry[0]): continue
 		next_drop+=1
 		var item=entry[0]
 		var quality=C.roll_quality() if item in C.WEAPONS else 0

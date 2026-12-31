@@ -19,7 +19,8 @@ Przy dłuższym zadaniu aktualizuj docs/PROGRESS.md po każdym istotnym etapie, 
 Przed dodaniem lub zmianą przeciwnika przeczytaj [Bestiariusz i łup](docs/ARCHITECTURE.md#bestiariusz-i-łup) oraz [Odkrywanie bestiariusza](docs/GAME_DESIGN.md#odkrywanie-bestiariusza).
 
 - Każdy rodzaj ma nazwę, ilustrację, opis, dokładnie trzy ataki (podstawowy, średni, mocny), jedną cechę i jeden bonus pasywny. Ataki odkrywaj wyłącznie przez „Silny na” ten rodzaj, kolejno na poziomach 3, 6 i 11.
-- Każdy styl ma jedną listę unikatowych wpisów według wzoru Gardy. Bez podziału na siłę ataku, cechy i bonusy. Każdy wpis wymaga zebrania z łupu jaja z jego efektem. Zwycięstwo odkrywa kartę stylu, a mistrzostwo stylu zwiększa obrażenia.
+- Obecnie każdy styl walki, także nowy, ma dokładnie jeden unikatowy atrybut według wzoru Gardy Wojownika. Więcej wpisów dodawaj wyłącznie po wyraźnej decyzji użytkownika. Zachowaj rozszerzalną listę bez podziału na siłę ataku, cechy i bonusy. Sprawdzaj łącznie ruchy, reakcje, profile bojowe, łup i kartę stylu. Nie zostawiaj ukrytych efektów. Użyj prób `--style-rules` z ARCHITECTURE.md.
+- Zwycięstwo odkrywa kartę stylu, a mistrzostwo stylu zwiększa obrażenia. Atrybut odkrywa dopiero zebranie z łupu właściwego jaja wiedzy.
 - Przy każdym nowym ruchu powiąż wszystkie fazy z jednym wpisem bestiariusza. Czerwone pole widzi tylko postać, która zna ten konkretny atak. Serwer sprawdza `Threat.known` dla każdego obserwatora niezależnie od siły i geometrii ruchu. Zachowaj animację, efekty, dźwięk i trafienie. Sprawdź różną widoczność na dwóch klientach przez `tools/shared_hp.sh --patterns`.
 - Przed dodaniem przeciwnika wskaż jedno źródło każdej mechaniki. Odmiana w katalogu łączy ID rodzaju, stylu i pozostałych atrybutów. Zachowaj ID i indywidualne odkrycia. Sprawdź reguły galerią i testem `--book-rules` opisanymi w ARCHITECTURE.md.
 

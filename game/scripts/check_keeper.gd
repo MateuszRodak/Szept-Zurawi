@@ -18,7 +18,7 @@ func _initialize():
 	assert(server.add(1,key,"Próba"))
 	var u=server.users[1]
 	assert(u.orb==75 and u.orb_xp==30 and u.style_lore.guard==-1 and u.style_lore.riposte==-1)
-	assert(not R.Threat.known(u,21) and R.Threat.known(u,20))
+	assert(not R.Threat.known(u,21) and R.Threat.known(u,R.Threat.RIPOSTE))
 	u.style_lore.trip=174
 	u.bestiary[7]=1800
 	var mob=server.mobs.find_custom(func(m): return m.kind==8)

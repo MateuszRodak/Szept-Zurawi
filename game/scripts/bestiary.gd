@@ -14,8 +14,8 @@ const ATTRIBUTES={
 	Attribute.SNOWMAN:{"category":"family","name":"Bałwan","plural":"Bałwany","specialty":"Silny na bałwany","portrait":"Snowman","tip":"Bałwana osłania lodowa skorupa. Przed soplem uskocz w bok, nawet z daleka."},
 	Attribute.WARRIOR:{"category":"style","name":"Wojownik","plural":"Wojownicy","specialty":"Silny na wojowników","icon":0,"tip":"Wojownik osłania się bronią po uderzeniu. Obejdź go lub przełam gardę ciężkim ciosem."},
 	Attribute.SHIELD:{"category":"style","name":"Tarczownik","plural":"Tarczownicy","specialty":"Silny na tarczowników","icon":1,"tip":"Tarczownik czeka na błąd przeciwnika. Przy podniesionej tarczy wstrzymaj serię."},
-	Attribute.SPEAR:{"category":"style","name":"Włócznik","plural":"Włócznicy","specialty":"Silny na włóczników","icon":2,"tip":"Włócznik utrzymuje dystans długim grotem. Unikaj pchnięcia ruchem w bok."},
-	Attribute.MINER:{"category":"style","name":"Górnik","plural":"Górnicy","specialty":"Silny na górników","icon":3,"tip":"Górnik kruszy skały kilofem. Przy szerokim zamachu odejdź od ściany, by mieć miejsce na unik."},
+	Attribute.SPEAR:{"category":"style","name":"Włócznik","plural":"Włócznicy","specialty":"Silny na włóczników","icon":2,"tip":"Włócznik podcina nogi, by spowolnić przeciwnika. Cofnij się, gdy bierze szeroki zamach."},
+	Attribute.MINER:{"category":"style","name":"Górnik","plural":"Górnicy","specialty":"Silny na górników","icon":3,"tip":"Górnik kruszy skały kilofem. Zejdź z drogi odłamkom, by zachować wytrzymałość."},
 	Attribute.UNICORN:{"category":"family","name":"Jednorożec","plural":"Jednorożce","specialty":"Silny na jednorożce","portrait":"Unicorn","tip":"Płochliwy strażnik polany. Drażniąc go, wywołasz falę, w której środku można się schronić."},
 	Attribute.CLAWS:{"category":"style","name":"Pazury","plural":"Pazury","specialty":"Silny przeciw pazurom","icon":4,"tip":"Wypatruj ruchu łapy. Między śladami pazurów jest dość miejsca, by uniknąć ciosu."},
 	Attribute.HOOVES:{"category":"style","name":"Kopyta","plural":"Kopyta","specialty":"Silny przeciw kopytom","icon":5,"tip":"Kopytne bronią się gwałtownym kopnięciem obu tylnych nóg. Odskocz w bok od zadu."}
@@ -30,7 +30,7 @@ const VARIANTS=[
 	{"kind":6,"attributes":[Attribute.BEAR,Attribute.CLAWS]},
 	{"kind":7,"clips":{"Pierce":"Strike","Sweep":"Riposte"},"attributes":[Attribute.UNDEAD,Attribute.SHIELD]},
 	{"kind":8,"clips":{"Strike":"Arc","Pierce":"Thrust","Sweep":"Arc"},"attributes":[Attribute.UNDEAD,Attribute.SPEAR]},
-	{"kind":1,"clips":{"Bore":"Lunge","Quake":"Cleave"},"attributes":[Attribute.GOBLIN,Attribute.MINER],"name":"Goblin górnik","tag":"miner","icon":61},
+	{"kind":1,"attributes":[Attribute.GOBLIN,Attribute.MINER],"name":"Goblin górnik","tag":"miner","icon":61},
 	{"kind":9,"attributes":[Attribute.UNICORN,Attribute.HOOVES]}
 ]
 const MINING_GOBLIN=9

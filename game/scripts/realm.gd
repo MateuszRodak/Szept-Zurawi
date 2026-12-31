@@ -486,12 +486,10 @@ func strike(id,body):
 	if u.passive_hit>0:
 		base+=floori(u.passive_hit)+int(randf()<fposmod(u.passive_hit,1.))
 	var regain=echo_power(u,82) if crit else 0
-	if swing.heavy: regain+=echo_power(u,84)
-	if body.position.distance_to(m.p)>2.: regain+=echo_power(u,87)
 	u.sp=minf(100,u.sp+regain)
 	var dmg=modified_damage(base,crit,u.fervor)
-	var bonus=echo_strike(u,crit,swing.heavy,m.hp==m.max,body.position.distance_to(m.p))
-	bonus+=strike_traits(u,m,swing.heavy,body.position.distance_to(m.p))
+	var bonus=echo_strike(u,crit)
+	bonus+=strike_traits(u,swing.heavy)
 	if bonus: dmg=roundi(dmg*(100+bonus)*.01)
 	if m.guard and Book.style(m)==Book.Attribute.SHIELD:
 		dmg=maxi(1,roundi(dmg*.2))
@@ -499,10 +497,10 @@ func strike(id,body):
 		var ai=senses[target]
 		ai.holds=0.
 		ai.timer=PERIOD[m.kind]*100./(100+C.innate_stat(m.effect_profiles,3))
-		m.move_id=19
+		m.move_id=Threat.RIPOSTE
 		m.serial+=1
-		m.zone=Threat.area(19,m.p,m.yaw,routes)
-		m.wind=Threat.duration(19)
+		m.zone=Threat.area(m.move_id,m.p,m.yaw,routes)
+		m.wind=Threat.duration(m.move_id)
 	elif m.guard and facing(m.yaw,body.position-m.p,.1):
 		if k==8 or swing.heavy:
 			senses[target].holds=0.
@@ -531,7 +529,7 @@ func has_trait(actor,profile):
 	if actor.has("effect_profiles"): return profile in actor.effect_profiles
 	return C.imprint(profile,false) in equipped_eggs(actor)
 
-func strike_traits(actor,target,heavy,distance):
+func strike_traits(actor,heavy):
 	var state=actor.get("instinct",{})
 	var bonus=0
 	if has_trait(actor,0):
@@ -542,14 +540,8 @@ func strike_traits(actor,target,heavy,distance):
 		bonus+=4*stacks
 		state.hits=mini(4,stacks+1)
 		state.rush=now+4.
-	if heavy and has_trait(actor,3): bonus+=20
 	if heavy and has_trait(actor,9): bonus+=15
 	if has_trait(actor,4) and actor.hp*2<max_health(actor): bonus+=18
-	if has_trait(actor,6) and target.hp*5<max_health(target)*2: bonus+=20
-	if has_trait(actor,7) and now<state.get("counter",0.):
-		bonus+=15
-		state.counter=0.
-	if distance>2. and has_trait(actor,8): bonus+=12
 	if state: actor.instinct=state
 	return bonus
 
@@ -563,7 +555,6 @@ func defend_traits(actor,damage,armor):
 		armor+=plates
 		state.plates=mini(3,plates+1)
 		state.shell=now+5.
-	if has_trait(actor,7): state.counter=now+3.
 	if state: actor.instinct=state
 	damage=maxi(1,damage-armor)
 	if has_trait(actor,5) and actor.hp*4>max_health(actor)*3:
@@ -573,7 +564,7 @@ func defend_traits(actor,damage,armor):
 func equipped_eggs(u):
 	return C.active_eggs(u.gear,u.eggs)
 
-func echo_strike(u,crit,heavy,full_target,distance):
+func echo_strike(u,crit):
 	var percent=0
 	for egg in equipped_eggs(u):
 		match egg:
@@ -581,14 +572,10 @@ func echo_strike(u,crit,heavy,full_target,distance):
 				if u.claw>8.: percent+=C.ECHO_TRAITS[egg][2]
 			82:
 				if crit: percent+=C.ECHO_TRAITS[egg][2]
-			84:
-				if heavy and full_target: percent+=C.ECHO_TRAITS[egg][2]
 			86:
 				if u.riposte>0.:
 					percent+=C.ECHO_TRAITS[egg][2]
 					u.riposte=0.
-			87:
-				if distance>2.: percent+=C.ECHO_TRAITS[egg][2]
 	return percent
 
 func echo_power(u,item):
@@ -773,7 +760,7 @@ func hurt(m,victim,body):
 	if Threat.DAMAGE_SCALE.has(m.move_id):
 		damage=roundi(damage*Threat.DAMAGE_SCALE[m.move_id])
 	elif strong: damage=roundi(damage*1.35)
-	var bonus=strike_traits(m,victim,strong,v.length())
+	var bonus=strike_traits(m,strong)
 	damage=roundi(damage*(100+bonus)*.01)
 	if victim.gear[2]==9 and victim.block and facing(body.facing,-v,.35):
 		victim.sp=maxf(0,victim.sp-(6 if victim.pathway==1 else 10)+echo_power(victim,86))
@@ -789,7 +776,7 @@ func hurt(m,victim,body):
 		victim.sp=maxf(0,victim.sp-15.)
 		victim.rest=maxf(victim.rest,.65)
 		if victim.block and victim.sp==0: victim.broken=1.1
-	if m.move_id==21: victim.slow=Threat.SLOW_TIME
+	if m.move_id==Threat.TRIP: victim.slow=Threat.SLOW_TIME
 	interrupt_cast(victim)
 	if victim.task: stop_work(users.find_key(victim))
 	victim.peace=5.

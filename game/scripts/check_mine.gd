@@ -53,7 +53,7 @@ func run():
 	R.Book.award(counts,R.Book.MINING_GOBLIN)
 	R.Book.award(counts,3)
 	assert(counts[8]==2)
-	assert(R.Threat.choose(3,2.,9,1)==26 and R.Threat.choose(R.Book.MINING_GOBLIN,2.,3,1)==26)
+	assert(R.Threat.choose(3,2.,4,1)==26 and R.Threat.choose(R.Book.MINING_GOBLIN,2.,3,1)==26)
 	assert(R.Threat.choose(1,2.,3,1)!=26)
 	assert(not R.Threat.known(u,26))
 	u.imprints|=R.Book.egg_bit(R.Threat.STYLE_EGGS[26])

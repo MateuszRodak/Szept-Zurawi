@@ -350,7 +350,7 @@ func join(id):
 		realm.senses[index].wander_until=45.
 		body.position=m.home+Vector3.BACK*(1.9 if slot==0 else 4.7)
 		if slot>0: body.position.x+=2.8
-	elif testing and ("--catalogue" in args or "--book-rules" in args):
+	elif testing and ("--catalogue" in args or "--book-rules" in args or "--style-rules" in args):
 		var u=realm.users[id]
 		for index in Realm.Book.VARIANTS.size():
 			var count=15+index
@@ -358,8 +358,8 @@ func join(id):
 				count=Realm.Book.threshold(Realm.Book.UNLOCK.back())/Realm.Book.XP
 			u.species[index]=count
 			for key in Realm.Book.VARIANTS[index].attributes: u.bestiary[key]+=count
-		u.imprints=(1<<6) | (1<<8) | (1<<5) | (1<<15) | (1<<17)
-		for move in [Realm.Threat.GUARD,Realm.Threat.SHATTER,Realm.Threat.CLAW_RAKE,Realm.Threat.HOOF_KICK]:
+		u.imprints=(1<<8) | (1<<5)
+		for move in Realm.Threat.STYLE_EGGS:
 			u.imprints|=Realm.Book.egg_bit(Realm.Threat.STYLE_EGGS[move])
 	elif testing and "--book" in args and slot>0:
 		body.position=realm.mobs[0].home+Vector3.RIGHT*10
@@ -959,7 +959,7 @@ func update_realm(s,mobs):
 					hud.sound("ore" if m.move_id==Realm.Threat.SHATTER else ["growl","slash","ore","ore","growl","ore","growl","ore","slash","slash"][m.kind],[1.,1.24,.71][Realm.Threat.IMPACT[m.move_id]])
 			var release=clampf(1.-m.wind/move[2],0.,1.)
 			var extension=release if m.wind>0 else m.recover/move[3]
-			var travel=[.48,2.46,1.21,.38,.54,0.,.62,.76,1.34,.26,.69,0.,.54,2.65,.72,.44,.05,0.,.42,0.,1.72,.38,2.52,1.3,.28,1.3,.28,0.,0.,0.,0.,0.,0.,0.,0.,0.][m.move_id]
+			var travel=[.48,2.46,1.21,.38,.54,0.,.62,.76,1.34,0.,0.,0.,.54,2.65,.72,.44,.05,0.,0.,0.,0.,.38,0.,0.,0.,0.,.28,0.,0.,0.,0.,0.,0.,0.,0.,0.][m.move_id]
 			n.position+=Vector3(sin(m.yaw),0,cos(m.yaw))*travel*smoothstep(0.,1.,extension)
 			if m.move_id==1 and m.wind>0: n.position.y+=.37*sin(PI*release)
 		var tag=n.get_meta("tag")
@@ -1953,11 +1953,12 @@ func gallery():
 			await get_tree().create_timer(.3).timeout
 		get_tree().quit()
 		return
-	if testing and ("--catalogue" in args or "--book-rules" in args):
+	if testing and ("--catalogue" in args or "--book-rules" in args or "--style-rules" in args):
 		hud.play()
 		await get_tree().create_timer(1.6).timeout
-		hud.select_entry(3)
-		await photo("guide_bear")
+		if "--style-rules" not in args:
+			hud.select_entry(3)
+			await photo("guide_bear")
 		if "--catalogue" in args:
 			assert(hud.get_children().filter(func(node): return node is Button and node.text in ["‹","›"]).is_empty())
 			assert(hud.get_children().filter(func(node): return node is Button and node.text=="Niedźwiedź").size()==1)
@@ -1973,29 +1974,28 @@ func gallery():
 			assert(hud.attribute_page==2)
 			await photo("family_undead_passives")
 			hud.select_attribute_page(0)
-		hud.select_entry(Realm.Book.Attribute.UNICORN)
-		await photo("unicorn_family_book")
-		for move in Realm.Threat.ATTACKS[Realm.Book.Attribute.UNICORN]: assert(Realm.Threat.known(hud.stats,move))
+		if "--style-rules" not in args:
+			hud.select_entry(Realm.Book.Attribute.UNICORN)
+			await photo("unicorn_family_book")
+			for move in Realm.Threat.ATTACKS[Realm.Book.Attribute.UNICORN]: assert(Realm.Threat.known(hud.stats,move))
 		hud.select_entry(Realm.Book.Attribute.MINER,"style")
 		await photo("guide_miner")
 		assert(hud.get_children().filter(func(node): return node is Button and node.text=="Górnik").size()==1)
 		for key in Realm.Book.attributes("style"):
 			hud.select_entry(key,"style")
 			assert(hud.get_children().filter(func(node): return node is Button and node.text in UI.ATTRIBUTE_PAGES).is_empty())
-			assert(hud.style_items.size()==Realm.C.effect_items[key].size())
-			for item in Realm.C.effect_items[key]: assert(hud.style_items.count(item)==1)
-			if hud.list_bar.visible:
-				hud.list_bar.value=hud.style_items.size()-UI.STYLE_ROWS
-				assert(hud.first_row+UI.STYLE_ROWS==hud.style_items.size())
-				hud.list_bar.value=0
+			assert(hud.style_items.size()==1 and not hud.list_bar.visible)
+			assert(hud.style_items==Realm.C.effect_items[key])
+			assert(Realm.Threat.known(hud.stats,Realm.C.lore_eggs[hud.style_items[0]]))
 			if key==Realm.Book.Attribute.CLAWS:
 				assert(hud.style_items==[Realm.Threat.STYLE_EGGS[Realm.Threat.CLAW_RAKE]])
-				assert(Realm.Threat.known(hud.stats,Realm.Threat.CLAW_RAKE))
 				await photo("unicorn_claws_book")
 			if key==Realm.Book.Attribute.HOOVES: await photo("unicorn_hooves_book")
 			if key==Realm.Book.Attribute.WARRIOR: await photo("guide_guard")
-		if "--book-rules" in args:
-			print("PASS three family slots and one flat list for every style, unique rows and scrolling")
+			if key==Realm.Book.Attribute.SHIELD: await photo("guide_shield")
+			if key==Realm.Book.Attribute.SPEAR: await photo("guide_spear")
+		if "--book-rules" in args or "--style-rules" in args:
+			print("PASS one unique row per style, no categories or scrollbar")
 			get_tree().quit()
 			return
 		await pointer_press(hud.catalogue_button)
