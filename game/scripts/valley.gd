@@ -123,6 +123,10 @@ func offline():
 
 const Fixture=preload("res://scripts/test_progress.gd")
 
+func marker_trial_index():
+	if "--pounce" in args: return 0
+	return realm.mobs.find_custom(func(m): return m.kind==8 and Realm.echo_target(m))
+
 func join(id):
 	var body := Motor.new()
 	add_child(body)
@@ -200,6 +204,12 @@ func join(id):
 		realm.users[id].kit[3]=64
 		realm.senses[0].timer=8.
 		realm.mobs[0].hp=1
+	elif testing and "--empty-egg" in args:
+		body.position=Realm.Hex.LETTER+Vector3.BACK*1.6
+		var hero=realm.users[id]
+		Fixture.at_step(hero,Realm.STORY_END)
+		hero.echo_job=2
+		realm.give(hero,14)
 	elif testing and "--echo-belt" in args:
 		body.position=Vector3(26,.2,-24)
 		var user=realm.users[id]
@@ -469,6 +479,18 @@ func join(id):
 			hero.tallies[1]=2
 			hero.kit[3]=64
 		realm.give(hero,17)
+	elif testing and "--combat-markers" in args:
+		var hero=realm.users[id]
+		var enemy=realm.mobs[marker_trial_index()]
+		body.position=enemy.home+Vector3.BACK*3.2
+		enemy.recover=60.
+		enemy.hp-=20
+		hero.offer=[14,15,8]
+		if enemy.kind==0:
+			Fixture.at_step(hero,1)
+		else:
+			Fixture.at_step(hero,Realm.STORY_END)
+			hero.echo_job=1
 	elif testing and "--cast-test" in args:
 		realm.users[id].hp=60
 		realm.users[id].peace=60.
@@ -601,6 +623,12 @@ func _physics_process(delta):
 			var age=clock-actor.get_meta("arrival")
 			if age==240: actor.position=Vector3(0,2,122)
 			if age==520: actor.position=Vector3(0,.1,4)
+		if testing and "--combat-markers" in args and actors:
+			var index=marker_trial_index()
+			var enemy=realm.mobs[index]
+			if enemy.serial<2 and enemy.recover<=.05 and not enemy.wind:
+				enemy.recover=0.
+				realm.begin_enemy_attack(index,1 if enemy.kind==0 else 8)
 		if testing and "--cast-test" in args and "--damage" in args:
 			for u in realm.users.values():
 				if u.bandage>0 and u.bandage<1.5: realm.apply_damage(u,7)
@@ -765,6 +793,9 @@ func send(op,a=0,b=0):
 func request(op:String,a:int,b:int,angle:float):
 	var id=multiplayer.get_remote_sender_id()
 	if not server or not actors.has(id): return
+	if testing and "--combat-markers" in args and op=="marker_trial":
+		realm.mobs[marker_trial_index()].recover=.05
+		return
 	if op=="auto_mode":
 		realm.set_auto(realm.users[id],a==1)
 		return
@@ -853,16 +884,19 @@ func populate(region=0):
 		model.visible=false
 
 func creature(m,chunk):
+	# Only the visual child lunges. All markers follow the server position.
+	var anchor=Node3D.new()
+	chunk.add_child(anchor)
+	anchor.position=m.home
 	var model=load("res://assets/"+Realm.FOES[m.kind]+".glb").instantiate()
-	chunk.add_child(model)
-	model.position=m.home
-	model.set_meta("tag",label3(model,"",2.24 if m.kind==Realm.UNICORN_KIND else 2.8))
+	anchor.add_child(model)
+	anchor.set_meta("model",model)
 	if m.kind==5:
 		model.scale*=.86
 		var lance=load("res://assets/RimeSilver.glb").instantiate()
 		chunk.add_child(lance)
 		lance.visible=false
-		model.set_meta("ice",lance)
+		anchor.set_meta("ice",lance)
 	if m.kind==1: model.scale*=.83
 	if m.kind==0: model.scale*=.79
 	if m.kind in [1,2]:
@@ -875,18 +909,28 @@ func creature(m,chunk):
 		weapon.position.y=.221
 		weapon.rotation.x=.37
 		weapon.scale*=.78
-	var bar=label3(model,"━━━━━━",1.98 if m.kind==Realm.UNICORN_KIND else 2.51)
+	var height=(2.24 if m.kind==Realm.UNICORN_KIND else 2.8)*model.scale.y
+	var tag=label3(anchor,"",height)
+	var bar=label3(anchor,"",height-.27)
+	var status=label3(anchor,"",height-.49)
+	for label in [tag,bar,status]:
+		label.visibility_range_end=0 # Distance is measured from the player, not the camera.
+		label.no_depth_test=true # Check the whole nameplate against the world, not individual glyphs.
+		label.visible=false
 	bar.modulate=Color("f86d62")
 	bar.font_size=29
-	model.set_meta("bar",bar)
+	status.font_size=27
+	anchor.set_meta("tag",tag)
+	anchor.set_meta("bar",bar)
+	anchor.set_meta("status",status)
 	var player=model.find_child("AnimationPlayer",true,false)
-	model.set_meta("anim",player)
+	anchor.set_meta("anim",player)
 	for anim in ["Walk","Idle","Guard"]:
 		if player.has_animation(anim): player.get_animation(anim).loop_mode=Animation.LOOP_LINEAR
 	var area=Realm.Threat.new()
 	chunk.add_child(area)
-	model.set_meta("area",area)
-	return model
+	anchor.set_meta("area",area)
+	return anchor
 
 func mine_effect(point):
 	hud.sound("ore",randf_range(.9,1.12))
@@ -968,9 +1012,11 @@ func update_realm(s,mobs):
 		n.set_meta("alive",m.hp>0)
 		n.visible=m.hp>0 or m.fade>0 or s.remains.has(1000+i)
 		n.position=m.p
-		n.rotation.y=m.yaw
 		n.position.y=terrain.elevation(m.p.x,m.p.z)
-		if m.hp==0 and m.kind not in [0,4,6]: n.position.y-=.49*(1.-m.fade)
+		var model=n.get_meta("model")
+		model.rotation.y=m.yaw
+		model.position=Vector3.ZERO
+		if m.hp==0 and m.kind not in [0,4,6]: model.position.y-=.49*(1.-m.fade)
 		if m.kind==5:
 			var lance=n.get_meta("ice")
 			lance.visible=m.hp>0 and m.move_id==16 and (m.wind>0 or m.recover>.48)
@@ -1002,19 +1048,27 @@ func update_realm(s,mobs):
 			var release=clampf(1.-m.wind/move[2],0.,1.)
 			var extension=release if m.wind>0 else m.recover/move[3]
 			var travel=[.48,2.46,1.21,.38,.54,0.,.62,.76,1.34,0.,0.,0.,.54,2.65,.72,.44,.05,0.,0.,0.,0.,.38,0.,0.,0.,0.,.28,0.,0.,0.,0.,0.,0.,0.,0.,0.][m.move_id]
-			n.position+=Vector3(sin(m.yaw),0,cos(m.yaw))*travel*smoothstep(0.,1.,extension)
-			if m.move_id==1 and m.wind>0: n.position.y+=.37*sin(PI*release)
+			model.position+=Vector3(sin(m.yaw),0,cos(m.yaw))*travel*smoothstep(0.,1.,extension)
+			if m.move_id==1 and m.wind>0: model.position.y+=.37*sin(PI*release)
 		var tag=n.get_meta("tag")
+		var bar=n.get_meta("bar")
+		var status=n.get_meta("status")
 		var selected=i==hud.target
 		tag.visible=m.hp>0 and (selected or me.position.distance_to(m.p)<8.)
 		if tag.visible:
-			var level="Poz. %d"%Realm.LEVEL[m.kind]
-			tag.text=level if selected else "%s  •  %s    %d / %d"%[UI.enemy_name(m),level,m.hp,m.max]
+			var ray=PhysicsRayQueryParameters3D.create(view.camera.global_position,tag.global_position,1)
+			tag.visible=get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+		bar.visible=tag.visible and (selected or m.hp<m.max)
+		status.visible=tag.visible and not selected and (m.wind>0 or m.guard)
+		if tag.visible:
+			var title="%s  •  Poz. %d"%[UI.enemy_name(m),Realm.LEVEL[m.kind]]
+			tag.text="◆  "+title if selected else title+"    %d / %d"%[m.hp,m.max]
 			tag.modulate=UI.level_color(Realm.LEVEL[m.kind]-s.level,Color("ffe5a7"))
-		var bar=n.get_meta("bar")
-		bar.visible=tag.visible and not selected and (m.wind>0 or m.hp<m.max)
-		bar.text=("!   %.1f s"%m.wind if m.wind>0 else ("GARDA" if m.guard else "━".repeat(ceili(10.*m.hp/m.max))))
-		bar.modulate=Color("ffb747") if m.wind>0 else (Color("90cbff") if m.guard else Color("f86d62"))
+		if bar.visible: bar.text="━".repeat(ceili(10.*m.hp/m.max))
+		if status.visible:
+			status.position.y=bar.position.y-(.22 if bar.visible else 0.)
+			status.text="!   %.1f s"%m.wind if m.wind>0 else "GARDA"
+			status.modulate=Color("ffb747") if m.wind>0 else Color("90cbff")
 		quest_markers.enemy(hud,m,n,i)
 		var player=n.get_meta("anim")
 		var action="Strike" if m.get("working",false) else "Walk" if m.walk else "Idle"
@@ -1105,7 +1159,88 @@ func type_confirmation(value):
 	await get_tree().process_frame
 	assert(hud.field.text==value)
 
+func check_combat_markers():
+	var index=marker_trial_index()
+	view.pitch=-.27
+	view.yaw=.37
+	hud.play()
+	while not hud.active or not is_instance_valid(beasts[index]): await get_tree().process_frame
+	hud.toggle_tracking(["forge",14 if index==0 else 15,1])
+	var node=beasts[index]
+	var key=node.get_instance_id()
+	var ingredient=20 if index==0 else 24
+	while not quest_markers.shown.has(key) or not quest_markers.active[key].tiles.has(ingredient):
+		await RenderingServer.frame_post_draw
+	send("marker_trial")
+	var phases={}
+	var issues={}
+	while true:
+		await RenderingServer.frame_post_draw
+		var m=hud.mobs[index]
+		if m.serial==0: continue
+		if m.serial>2 or (m.serial==2 and m.recover>0 and m.recover<.12): break
+		var phase=str(m.serial)+("_prepare" if m.wind>.3 else "_strike" if m.wind>0 else "_recover")
+		var tag=node.get_meta("tag")
+		var bar=node.get_meta("bar")
+		if not phases.has(phase):
+			phases[phase]=true
+			var prefix="wolf_" if index==0 else "skeleton_"
+			get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../logs/"+prefix+phase+".png"))
+		if not tag.visible or not UI.enemy_name(m) in tag.text or not "Poz." in tag.text: issues.name=true
+		if not bar.visible or not "━" in bar.text: issues.hp=true
+		var height=2.8*(.79 if index==0 else 1.)
+		if not tag.global_position.is_equal_approx(m.p+Vector3.UP*height): issues.anchor=true
+		if not quest_markers.shown.has(key) or not quest_markers.active[key].tiles.has(-1) or not quest_markers.active[key].tiles.has(ingredient):
+			issues.tiles=true
+		if node.get_meta("area").visible: issues.area=true
+		if m.serial==2 and (hud.target!=index or not tag.text.begins_with("◆")): issues.target=true
+		if m.serial==1 and m.recover>0: hud.target=index
+	if phases.size()!=6 or issues:
+		print("Marker phases ",phases," issues ",issues)
+		return false
+	return true
+
 func gallery():
+	if testing and "--empty-egg" in args:
+		hud.play()
+		while not hud.active or hud.stats.ledger!=3: await get_tree().process_frame
+		send("ledger",3)
+		while hud.stats.echo_job!=3: await get_tree().process_frame
+		hud.show_page("bag")
+		await pointer_press(hud.category_buttons[7])
+		var egg=Realm.C.EMPTY_EGG
+		var slot=hud.stats.bag.find(egg)
+		var pocket=hud.stats.ranks.size()+1
+		assert(slot>=0 and slot in hud.bag_view and hud.egg_locked(pocket))
+		var event=InputEventMouseButton.new()
+		event.button_index=MOUSE_BUTTON_LEFT
+		event.pressed=true
+		event.double_click=true
+		event.position=hud.slot(slot)+Vector2.ONE*30.
+		hud.warp_mouse(event.position)
+		await photo("empty_egg_reward")
+		assert(hud.card.is_valid() and not hud.fits(egg,pocket))
+		send("swap",hud.stats.bag.find(14),hud.stats.bag.size()+Realm.C.BELT_SLOT)
+		while hud.egg_locked(pocket): await get_tree().process_frame
+		var base=hud.stats.maxhp
+		assert(hud.fits(egg,pocket))
+		hud._input(event)
+		while not hud.stats.eggs[0]: await get_tree().process_frame
+		hud.warp_mouse(hud.slot(pocket)+Vector2.ONE*30.)
+		await photo("empty_egg_active")
+		assert(hud.stats.maxhp==base+10 and not hud.stats.imprints and hud.card.is_valid())
+		event.position=hud.slot(pocket)+Vector2.ONE*30.
+		hud._input(event)
+		while hud.stats.eggs[0]: await get_tree().process_frame
+		assert(hud.stats.maxhp==base and hud.stats.bag.count(egg)==1)
+		print("PASS Mira reward, locked pocket, tooltip, double click, synchronized max HP and removal")
+		get_tree().quit()
+		return
+	if testing and "--combat-markers" in args:
+		var passed=await check_combat_markers()
+		if passed: print("PASS stable name, level, HP, selected target, task and recipe during two attacks with hidden area")
+		get_tree().quit(0 if passed else 1)
+		return
 	if testing and "--delete-test" in args:
 		assert(realm.characters.folder=="user://probe-profiles/")
 		var key=Crypto.new().generate_random_bytes(24).hex_encode()

@@ -58,6 +58,8 @@ Zadania poboczne w dzienniku pokazują przyjęte prośby. Dostawy dla mieszkańc
 
 W promieniu 12 m widać do ośmiu grup wskazówek. Pierwszeństwo mają bliższe obiekty z wolnym miejscem nad nimi. Miniatury z ekwipunku zachowują własne kolory. Złoty pasek przy liczniku oznacza fabułę, niebieski prośbę poboczną, zielony zlecenie, fioletowy przepis. Modele zachowują naturalne materiały. Skrzyżowane miecze oznaczają cel polowania, a ikona przedmiotu nad przeciwnikiem wskazuje możliwy łup lub materiał ze skórowania. Po walce liczą się faktyczna zawartość własnej sakiewki i dostępne szczątki.
 
+Romb przy nazwie wyróżnia wybrany cel. Nazwa, poziom, pasek HP i miniaturki celów pozostają nad przeciwnikiem podczas ataków. Odliczanie i garda mają osobne miejsce. Widoczność czerwonego pola zależy od wiedzy w bestiariuszu.
+
 Jeden przedmiot ma jedną ikonę na obiekcie. Różne wymagania mają osobne liczniki, np. 2/3 i 2/5 mięty. Jeśli obie liczby są identyczne, przy wspólnym liczniku widać paski odpowiednich kategorii. Zlecenia dostaw wymagają towaru w torbie. Prośby mieszkańców i przepisy uwzględniają także magazyn. Zadanie wydobycia liczy wykonane czynności, nawet jeśli postać ma już rudę. Po osiągnięciu celu jego licznik znika, a przy niedoborze wraca, dopóki cel jest aktywny. Znacznik odbioru nagrody pozostaje u właściwego NPC.
 
 Zakładka przy przepisie włącza lub wyłącza śledzenie dla tej postaci. Można wybrać kilka przepisów. Zmiana liczby partii i ponowne kliknięcie zakładki aktualizuje zapotrzebowanie tego przepisu. Panel pod minimapą pokazuje ostatni wybór i liczbę pozostałych. Na mapie przycisk **↻** przełącza cel panelu i drzewa produkcji. **Zakończ śledzenie** wyłącza tylko wybraną zakładkę. Wszystkie aktywne plany działają w terenie jednocześnie, bez dodawania punktów na mapie.
@@ -127,11 +129,11 @@ Ataki rodzaju odkrywasz wyłącznie na podstawie parametru „Silny na” ten ro
 
 W ekwipunku (I) wybierz ikonę kategorii. Pierwsza pokazuje całą torbę. Przewijaj kółkiem lub suwakiem. Licznik uwzględnia wszystkie zajęte miejsca. Narzędzia profesji pozostają w swoim zestawie.
 
-Pas wędrowca daje dwie kieszenie na różne jaja echa. Zamek oznacza kieszeń niedostępną przy obecnym wyposażeniu. Dwuklik zakłada lub zdejmuje jajo. Można je wymienić przez przeciągnięcie do dostępnej kieszeni. Zdjęcie lub wymiana pasa na model o mniejszej pojemności przenosi jaja z niedostępnych kieszeni do torby. Przy braku miejsca gra blokuje zmianę pasa. W starszym zapisie z przepełnioną torbą jajo w zablokowanej kieszeni można przenieść po zwolnieniu miejsca. Do tego czasu jego efekt jest nieaktywny.
+Pas wędrowca daje dwie kieszenie na różne jaja. Zamek oznacza kieszeń niedostępną przy obecnym wyposażeniu. Dwuklik zakłada lub zdejmuje jajo. Można je wymienić przez przeciągnięcie do dostępnej kieszeni. Zdjęcie lub wymiana pasa na model o mniejszej pojemności przenosi jaja z niedostępnych kieszeni do torby. Przy braku miejsca gra blokuje zmianę pasa. W starszym zapisie z przepełnioną torbą jajo w zablokowanej kieszeni można przenieść po zwolnieniu miejsca. Do tego czasu jego efekt jest nieaktywny.
 
 **Zdobądź jajo z tą cechą jako łup z przeciwnika**. Jajo echa odkrywa jeden efekt i można je nosić na pasie. Jajo wiedzy odkrywa jedną umiejętność stylu i działa już po podniesieniu. Można je sprzedać. Serwer przyznaje odkrycie tylko postaci, która zebrała łup do torby, pojedynczo lub razem z innymi przedmiotami. Gdy brakuje miejsca, jajo czeka na ziemi do wygaśnięcia łupu. Samo zwycięstwo, nagroda od Miry i założenie jaja na pas nie wystarczą. Ponowne zdobycie tego samego efektu nie powiela wpisu. Wiedza pozostaje po utracie jaja i ponownym logowaniu. Wcześniejsze odkrycia zachowanych wpisów pozostają ważne.
 
-Jaja różnych gatunków uruchamiają efekty sytuacyjne. Pełny katalog i bieżące wartości sprawdzaj w catalog.gd. Księga Miry w leśnym archiwum stoi 16 m na wschód od Dzwonu Powrotu. Po pokonaniu nieumarłego wróć do księgi po jajo. Załóż je i ponownie przeczytaj list, by odebrać 18 zł.
+**Echo na pasie**. Księga Miry stoi w leśnym archiwum 16 m na wschód od Dzwonu Powrotu. Po pokonaniu nieumarłego w ruinach wróć do księgi po **Puste jajo**. W aktywnej kieszeni założonego pasa daje +10 maks. HP. Zdjęcie jaja lub pasa usuwa premię. Jajo nie leczy, nie ma cechy, umiejętności, rodzaju ani stylu i niczego nie odkrywa w bestiariuszu. Załóż jajo i ponownie przeczytaj list, by odebrać 18 zł. Do zakończenia zadania wystarczy też dowolne inne jajo w aktywnej kieszeni.
 
 ### Obsługa ekwipunku
 

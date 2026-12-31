@@ -60,7 +60,7 @@ func resolve(hud):
 			"ruins": need("ruins",hud.Task.STORY,done,main[2])
 	if s.seal_quest==1: need(C.SEAL,hud.Task.SIDE,hud.count_item(C.SEAL))
 	if s.echo_job==1: need("ruins",hud.Task.SIDE)
-	if s.echo_job in C.EGGS or (s.echo_job==3 and C.active_eggs(s.gear,s.eggs).any(func(k): return k!=0)):
+	if s.echo_job==2 or (s.echo_job==3 and C.active_eggs(s.gear,s.eggs).any(func(k): return k!=0)):
 		need("letter",hud.Task.SIDE)
 	if s.records in [1,2,3]:
 		need("record"+str({1:1,2:0,3:2}[s.records]),hud.Task.SIDE)
@@ -174,13 +174,12 @@ func begin_snapshot(hud,terrain):
 
 func enemy(hud,m,node,index):
 	if hud.mode!="hud" or not goals or not node.is_inside_tree(): return
-	var tag=node.get_meta("tag")
-	if tag.visible: labels.append(tag)
-	var bar=node.get_meta("bar")
-	if bar.visible: labels.append(bar)
+	for key in ["tag","bar","status"]:
+		var label=node.get_meta(key)
+		if label.visible: labels.append(label)
 	if focus.distance_squared_to(m.p)>RANGE*RANGE: return
 	var tiles=enemy_tiles(hud,m,hud.stats.remains.has(1000+index))
-	mark(node,tiles,tag.global_position.y-node.global_position.y+.23 if m.hp>0 else 1.2)
+	mark(node,tiles,node.get_meta("tag").position.y+.23 if m.hp>0 else 1.2)
 
 func loot(hud,drops,piles):
 	if hud.mode!="hud" or not goals: return

@@ -329,7 +329,7 @@ func play():
 	root.enter.rpc_id(1,profiles[selected],selected,records.get(selected,[0])[0],auto_enabled)
 	show_page("connecting")
 
-const FILTERS=["Wszystkie","Broń","Wyposażenie","Żywność","Materiały","Narzędzia","Żurawity","Jaja potworów","Zadaniowe","Użytkowe"]
+const FILTERS=["Wszystkie","Broń","Wyposażenie","Żywność","Materiały","Narzędzia","Żurawity","Jaja","Zadaniowe","Użytkowe"]
 const SAMPLES=[78,1,2,28,40,61,75,79,26,17]
 var category=0
 var category_buttons=[]
@@ -1543,7 +1543,7 @@ func egg_locked(i):
 
 func fits(k,i):
 	if shield_locked(i) or egg_locked(i): return false
-	if i>stats.ranks.size(): return k in C.EGGS and k not in stats.eggs
+	if i>stats.ranks.size(): return C.belt_egg(k) and k not in stats.eggs
 	if i==stats.ranks.size(): return stats.orb_open and k in C.ORBS
 	return i<stats.bag.size() or (k>0 and info(k)[1]==i-stats.bag.size() and stats.level>=info(k)[2])
 
@@ -1703,7 +1703,7 @@ func inventory():
 	if drag>=0 and all[drag]: icon(all[drag],p-Vector2(26,26),52)
 	elif i>=0 and all[i]:
 		card=inventory_card.bind(all[i],i,p)
-	elif i>stats.ranks.size(): txt("Kieszeń zablokowana" if egg_locked(i) else "Kieszeń na jajo echa",246,454,15,GOLD,249)
+	elif i>stats.ranks.size(): txt("Kieszeń zablokowana" if egg_locked(i) else "Kieszeń na jajo",246,454,15,GOLD,249)
 	elif i==stats.ranks.size():
 		panel(245,471,240,54,Color("051220fc"))
 		txt("Slot Żurawitu" if stats.orb_open else "Pieczęć Białego Kuriera",246,493,15,GOLD,238)
@@ -1815,11 +1815,11 @@ func _input(e):
 			var k=(stats.bag+stats.gear+[stats.orb]+stats.eggs)[i]
 			if k and e.double_click:
 				drag=-1
-				if info(k)[1]>=0 or k in C.ORBS or k in C.EGGS:
+				if info(k)[1]>=0 or k in C.ORBS or C.belt_egg(k):
 					var dest=stats.bag.find(0) if i>=stats.bag.size() else (stats.ranks.size() if k in C.ORBS else stats.bag.size()+info(k)[1])
-					if k in C.EGGS and i<stats.bag.size():
+					if C.belt_egg(k) and i<stats.bag.size():
 						if k in stats.eggs:
-							notify("To echo już działa")
+							notify("To jajo jest już na pasie")
 							return
 						var pockets=C.active_eggs(stats.gear,stats.eggs)
 						if pockets.is_empty():
@@ -3312,7 +3312,7 @@ func draw_style_entries():
 func echo_progress(egg):
 	if C.sealed(stats.imprints,egg):
 		return EGG_HINT
-	if egg>=C.FIRST_IMPRINT:
+	if egg==C.EMPTY_EGG or egg in C.effect_owner:
 		return "Aktywne na pasie" if egg in C.active_eggs(stats.gear,stats.eggs) else "Załóż na pas, by aktywować"
 	var spec=C.EGGS[egg]
 	var known=R.Book.level(stats.bestiary[spec[0]])>=6
@@ -3793,7 +3793,7 @@ func draw_journal():
 				var goal=R.READY+" • Odbierz jajo w archiwum Miry."
 				if step==1: goal="Pokonaj nieumarłego w Krainie Ruin."
 				if step==3: goal=R.READY+" • Wróć do księgi Miry." if C.active_eggs(stats.gear,stats.eggs).any(func(k): return k!=0) else "Przeciągnij jajo do kieszeni pasa lub kliknij je dwukrotnie."
-				journal_card(y,"Echo na pasie",goal,"Jajo echa   ·   18 zł","Mira   /   Kraina Ruin",step if step in C.EGGS else C.ECHOES[2],step==4)
+				journal_card(y,"Echo na pasie",goal,"Puste jajo   ·   18 zł","Mira   /   Kraina Ruin",C.EMPTY_EGG,step==4)
 				y+=115
 			if stats.seal_quest:
 				var goal="Użyj pieczęci w torbie." if C.SEAL in stats.bag else "Zdobądź Pieczęć Białego Kuriera z bałwanów."
@@ -3850,15 +3850,15 @@ func inventory_card(k,i,p):
 	var y=pos.y
 	panel(x,y,455,165+21*changes.size(),Color("051220fc"))
 	icon(k,Vector2(x+9,y+8),52)
-	txt(C.visible_title(stats.imprints,k,rank),x+68,y+26,14 if k in C.EGGS or k in C.lore_eggs else 18,color(k),-1,true)
-	var kind="Narzędzie" if dest==-4 else C.imprint_type(k) if k in C.effect_owner or k in C.EGGS else "Żurawit" if k in C.ORBS else "Pieczęć" if k==C.SEAL else C.SLOTS[dest] if dest>=0 else ("Żywność" if k in C.FOOD else ("Opatrunek" if k==17 else ("Zadanie" if dest==-3 else "Materiał")))
+	txt(C.visible_title(stats.imprints,k,rank),x+68,y+26,14 if C.belt_egg(k) or k in C.lore_eggs else 18,color(k),-1,true)
+	var kind="Narzędzie" if dest==-4 else C.imprint_type(k) if k in C.effect_owner or C.belt_egg(k) else "Żurawit" if k in C.ORBS else "Pieczęć" if k==C.SEAL else C.SLOTS[dest] if dest>=0 else ("Żywność" if k in C.FOOD else ("Opatrunek" if k==17 else ("Zadanie" if dest==-3 else "Materiał")))
 	txt(C.TIER[info(k)[3]]+"  •  Poz. %d  •  "%info(k)[2]+kind,x+68,y+49,14,DIM)
-	txt(C.gem_text(k,stats.charges[i] if i<stats.bag.size() else stats.orb_xp) if k in C.ORBS else "Nieznana cecha jaja" if C.sealed(stats.imprints,k) else C.detail(k,rank),x+13,y+79,13 if k in C.EGGS or k in C.lore_eggs else 14)
+	txt(C.gem_text(k,stats.charges[i] if i<stats.bag.size() else stats.orb_xp) if k in C.ORBS else "Nieznana cecha jaja" if C.sealed(stats.imprints,k) else C.detail(k,rank),x+13,y+79,13 if C.belt_egg(k) or k in C.lore_eggs else 14)
 	txt("Źródło • "+(sources_for(k) if C.material(k) else info(k)[6]),x+13,y+101,13,DIM)
 	txt("Sprzedaż  %d zł"%C.price(k) if C.price(k) else "Nie na sprzedaż",x+13,y+123,13,GOLD)
 	if k in C.lore_eggs:
 		txt("Wiedza zostaje po sprzedaży jaja",x+13,y+146,14,GOLD)
-	elif k in C.EGGS:
+	elif C.belt_egg(k):
 		txt(echo_progress(k),x+13,y+146,14,GOLD)
 	if k==17 and stats.cd[3]>0: txt("Gotowy za %d s"%ceili(stats.cd[3]),x+13,y+146,13,GOLD)
 	elif k==C.SEAL and stats.orb_open: txt("Slot już otwarty",x+13,y+146,13,GOLD)

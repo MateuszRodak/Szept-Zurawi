@@ -167,9 +167,9 @@ func add(id,key,title):
 				if Book.level(u.bestiary[legacy[0]])>=legacy[1]: u.style_lore[legacy[2]]=-1
 		if not saved.has("egg_lore"): C.migrate_style_lore(u)
 		migrate=not saved.has("mastered")
-		# Keep pending quest rewards wearable. This does not grant discovery.
-		if C.retired_price(u.echo_job):
-			u.echo_job=C.imprint(C.PROFILES[Book.Attribute.UNDEAD][0],false)
+		# Only an unclaimed reward has provenance. Bag and belt entries have none.
+		if u.echo_job in C.EGGS or C.retired_price(u.echo_job):
+			u.echo_job=2
 			migrate=true
 		if u.imprints & C.retired_mask:
 			u.imprints&=~C.retired_mask
@@ -223,7 +223,7 @@ func add(id,key,title):
 	if u.orb_open not in [0,1] or (u.orb and (not u.orb_open or u.orb not in C.ORBS)): return false
 	if u.passive<0 or u.passive>=C.PASSIVES.size() or (u.passive and C.level(u.xp)<C.PASSIVE_LEVEL): return false
 	for egg in u.eggs:
-		if egg and (egg not in C.EGGS or u.eggs.count(egg)>1): return false
+		if egg and (not C.belt_egg(egg) or u.eggs.count(egg)>1): return false
 	# Recover legacy eggs placed in unavailable pockets. With a full bag the
 	# original item stays in a locked pocket and can be retrieved later.
 	var moved_eggs=false
@@ -565,7 +565,7 @@ func inventory(id,op,a,b):
 		if item and pocket>=C.egg_slots(u.gear):
 			note(id,"Załóż pas z wolną kieszenią na jajo")
 			return
-		if item and (item not in C.EGGS or item in u.eggs or u.qty[slot]!=1): return
+		if item and (not C.belt_egg(item) or item in u.eggs or u.qty[slot]!=1): return
 		if not item and not u.eggs[pocket]: return
 		var draft=u.duplicate(true)
 		draft.bag[slot]=u.eggs[pocket]

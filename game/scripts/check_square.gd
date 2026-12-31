@@ -5,6 +5,70 @@ const H=R.Hex
 func _initialize():
 	run.call_deferred()
 
+func check_empty_egg(server):
+	const C=R.C
+	const EGG=C.EMPTY_EGG
+	assert(load(C.file(EGG,"png")) and load(C.file(EGG,"glb")))
+	assert(C.belt_egg(EGG) and EGG not in C.effect_owner and EGG not in C.EGGS)
+	assert(C.visible_title(0,EGG)=="Puste jajo" and "+10" in C.detail(EGG,0))
+	for variant in R.Book.VARIANTS.size(): assert(EGG not in C.egg_pool(variant))
+	var key=Crypto.new().generate_random_bytes(24).hex_encode()
+	var body=preload("res://scripts/motor.gd").new()
+	root.add_child(body)
+	body.position=H.LETTER+Vector3.BACK*1.6
+	assert(server.add(1,key,"Mewa"))
+	var u=server.users[1]
+	preload("res://scripts/test_progress.gd").at_step(u,R.STORY_END)
+	server.action(1,body,"ledger",3,0)
+	assert(u.echo_job==1)
+	var enemy=server.mobs.find_custom(R.echo_target)
+	assert(enemy>=0)
+	server.assists[enemy][1]=server.now
+	server.defeat(enemy)
+	assert(u.echo_job==2 and EGG not in u.bag)
+	var known=u.bestiary.duplicate()
+	var base=u.maxhp
+	var pocket=u.ranks.size()+1
+	var belt=u.bag.size()+C.BELT_SLOT
+	var gold=u.gold
+	for j in 2: server.action(1,body,"ledger",3,0)
+	assert(u.echo_job==3 and u.bag.count(EGG)==1 and u.gold==gold and u.maxhp==base)
+	server.inventory(1,"swap",u.bag.find(EGG),pocket)
+	assert(not u.eggs[0] and u.bag.has(EGG) and u.maxhp==base)
+	u.eggs[0]=EGG
+	server.recalc(u)
+	assert(u.maxhp==base)
+	u.eggs[0]=0
+	assert(server.give(u,14))
+	server.inventory(1,"swap",u.bag.find(14),belt)
+	var belted=u.maxhp
+	server.inventory(1,"swap",u.bag.find(EGG),pocket)
+	assert(u.eggs[0]==EGG and u.maxhp==belted+10 and u.hp<=belted)
+	for j in 2: server.action(1,body,"ledger",3,0)
+	assert(u.echo_job==4 and u.gold==gold+18 and not u.imprints and u.bestiary==known)
+	assert(server.add(1,key,"Mewa"))
+	u=server.users[1]
+	assert(u.eggs[0]==EGG and u.maxhp==belted+10 and not u.imprints)
+	u.hp=u.maxhp
+	server.inventory(1,"swap",u.bag.find(0),pocket)
+	assert(u.maxhp==belted and u.hp==belted)
+	server.inventory(1,"swap",u.bag.find(EGG),pocket+1)
+	assert(u.maxhp==belted+10)
+	server.inventory(1,"swap",u.bag.find(0),belt)
+	assert(u.eggs==[0,0] and u.maxhp==base and u.bag.count(EGG)==1)
+	# Old rewards already collected share IDs with loot. Only convert the pending ID.
+	server.take(u,u.bag.find(EGG))
+	assert(server.give(u,92))
+	u.echo_job=92
+	assert(server.save_user(1) and server.add(1,key,"Mewa"))
+	u=server.users[1]
+	assert(u.echo_job==2 and u.bag.count(92)==1 and EGG not in u.bag)
+	server.action(1,body,"ledger",3,0)
+	assert(u.bag.count(EGG)==1 and u.bag.count(92)==1 and not u.imprints)
+	DirAccess.remove_absolute(u.path)
+	print("PASS Mira reward, pending save, belt only, +10 max HP, removal, reload, no discovery")
+	return true
+
 func run():
 	var server=R.new()
 	var world=preload("res://scripts/regions.gd").new()
@@ -13,6 +77,11 @@ func run():
 	world.build(false)
 	server.setup()
 	server.persistent=false
+	if "--empty-egg" in OS.get_cmdline_user_args():
+		server.persistent=true
+		assert(check_empty_egg(server))
+		quit()
+		return
 	server.load_world()
 	assert(H.region(Vector3(0,4,-185))==4)
 	assert(server.routes.clear(Vector3(0,4,-151),Vector3(0,4,-204),.36))
@@ -81,8 +150,8 @@ func run():
 	var enemy=server.mobs.find_custom(func(m): return m.kind==2 and H.region(m.home)==3)
 	server.assists[enemy][1]=server.now
 	server.defeat(enemy)
-	var imprint=u.echo_job
-	assert(R.C.imprint_matches_variant(imprint,R.Book.identify(server.mobs[enemy])))
+	assert(u.echo_job==2)
+	var imprint=R.C.EMPTY_EGG
 	server.action(1,body,"ledger",3,0)
 	server.action(1,body,"ledger",3,0)
 	assert(u.echo_job==3 and u.bag.count(imprint)==1 and not u.imprints)

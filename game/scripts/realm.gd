@@ -281,7 +281,7 @@ func action(id,body,op,a,b,from_queue=false):
 				events.append([id,"toll","Dzwon powrotu • "+message])
 			return
 		if a==3:
-			var message="Mira • Pokonaj nieumarłego w Ruinach. Wróć do listu, a zamknę jego echo w jaju."
+			var message="Mira • Pokonaj nieumarłego w Ruinach. Gdy wrócisz, nauczę cię nosić jaja na pasie."
 			match u.echo_job:
 				0: copy.echo_job=1
 				1: pass
@@ -291,14 +291,14 @@ func action(id,body,op,a,b,from_queue=false):
 						return
 					copy.echo_job=4
 					copy.gold+=18
-					message="Mira • Echo działa samo. Dziedziczy cechę albo stałą premię. +18 zł"
-				_:
-					var egg=u.echo_job
-					if egg not in C.EGGS or not give(copy,egg):
-						note(id,"Zwolnij miejsce na jajo echa")
+					message="Mira • Teraz wypatruj jaj z cechami w łupach pokonanych stworzeń. +18 zł"
+				2:
+					if not give(copy,C.EMPTY_EGG):
+						note(id,"Zwolnij miejsce na Puste jajo")
 						return
 					copy.echo_job=3
-					message=C.visible_title(u.imprints,egg)+" • W torbie kliknij jajo dwa razy i wróć do listu."
+					message="Puste jajo • +%d maks. HP na pasie. Załóż pas, kliknij jajo dwa razy i wróć do listu."%C.EMPTY_EGG_HP
+				_: return
 			if save_user(id,copy):
 				u.merge(copy,true)
 				note(id,message)
@@ -617,8 +617,8 @@ func defeat(i):
 		var gold=[0,randi_range(2,6) if randf()<.65 else 0,randi_range(4,9),randi_range(6,10),0,0,0,randi_range(4,9),randi_range(4,9),randi_range(12,21)][k]
 		var participant=users[id]
 		if participant.echo_job==1 and echo_target(m):
-			participant.echo_job=C.roll_echo(variant)
-			note(id,"Schwytano echo • Wróć do księgi Miry w leśnym archiwum")
+			participant.echo_job=2
+			note(id,"Wróć do księgi Miry w leśnym archiwum po Puste jajo")
 		participant.sp=minf(100,participant.sp+echo_power(participant,83))
 		var refund=echo_power(participant,81)
 		if refund and participant.cd[4]>0:

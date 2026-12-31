@@ -3,6 +3,8 @@ extends RefCounted
 const SLOTS=["Broń","Kaftan","Tarcza","Głowa","Dłonie","Stopy","Nogi","Pas","Pierścień","Naszyjnik","Peleryna","Sakwa"]
 const BELT_SLOT=7
 const MAX_EGG_SLOTS=2
+const EMPTY_EGG=126
+const EMPTY_EGG_HP=10
 const BELT_POCKETS={14:2}
 
 static func egg_slots(gear):
@@ -197,6 +199,7 @@ static func effects_known(mask,key):
 	return false
 
 static func imprint_type(item):
+	if item==EMPTY_EGG: return "Jajo na pas"
 	if item in ECHO_TRAITS: return ECHO_TRAITS[item][0]
 	if Book.ATTRIBUTES[effect_owner[item]].category=="style": return "Wpis stylu"
 	return "Bonus pasywny" if EGGS[item][1] else "Cecha"
@@ -223,9 +226,9 @@ static func sealed(mask,item):
 static func visible_title(mask,item,rank=0):
 	return D[item][0].get_slice(" · ",0)+" · ???" if sealed(mask,item) else title(item,rank)
 
-# Mira gives a wearable echo only. Her gift never teaches a bestiary entry.
-static func roll_echo(variant):
-	return egg_pool(variant).filter(func(item): return item in EGGS).pick_random()
+# Belt equipment includes Mira's plain egg, which has no imprint or owner.
+static func belt_egg(item):
+	return item==EMPTY_EGG or item in EGGS
 
 static func roll_egg(variant):
 	return egg_pool(variant).pick_random()
@@ -249,6 +252,8 @@ static func register_egg(key,item):
 	imprint_mask|=Book.egg_bit(item)
 
 static func _static_init():
+	D.resize(EMPTY_EGG+1)
+	D[EMPTY_EGG]=["Puste jajo",-6,1,0,0,"+%d maks. HP tylko w aktywnej kieszeni pasa"%EMPTY_EGG_HP,"Mira • Echo na pasie"]
 	for key in Book.ATTRIBUTES:
 		effect_items[key]=[]
 		if Book.ATTRIBUTES[key].category=="style":
@@ -290,7 +295,7 @@ static func innate_stat(profiles,column):
 static func belt_stat(eggs,column):
 	var result=0
 	for k in eggs:
-		if k>=FIRST_IMPRINT and EGGS[k][1]: result+=INNATE[EGGS[k][0]][column]
+		if k in effect_owner and k in EGGS and EGGS[k][1]: result+=INNATE[EGGS[k][0]][column]
 	return result
 
 const SUPPORT=[
@@ -439,6 +444,7 @@ static func price(k):
 static func stack(k):
 	return 20 if k not in [17,SEAL] and D[k][1] in [-1,-2] else 1
 static func file(k,ext):
+	if k==EMPTY_EGG: return "res://assets/"+("items/" if ext=="png" else "")+"EmptyEgg."+ext
 	if k in EGGS or k in lore_eggs: return "res://assets/"+("items/" if ext=="png" else "")+"Echo%d."%egg_icon(k)+ext
 	if k==78 or k in ORBS or k==SEAL: return "res://assets/items/i%d."%(k+11)+ext
 	if k==73: return "res://assets/RimeSilver.glb" if ext=="glb" else "res://assets/items/i84.png"
@@ -548,6 +554,7 @@ static func build_stats(gear,ranks,level_value,orb,passive,charge=0,eggs=[]):
 	result.armor+=belt_stat(eggs,2)
 	result.speed=belt_stat(eggs,3)
 	result.health+=belt_stat(eggs,4)
+	if EMPTY_EGG in eggs: result.health+=EMPTY_EGG_HP
 	for key in ORBS.get(orb,{}): result[key]+=gem_value(orb,charge)
 	result.health+=120+8*(level_value-1)
 	result.crit+=6

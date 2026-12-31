@@ -68,7 +68,7 @@ func check_targets(hud,server):
 	u.chapter=5
 	u.toll=2
 	u.records=3
-	u.echo_job=R.C.ECHOES[2]
+	u.echo_job=2
 	markers.resolve(hud)
 	assert(markers.goals[-1][0][0]==hud.Task.ORDER and "bell" not in markers.goals)
 	assert(markers.goals.record2[0][0]==hud.Task.SIDE and markers.goals.letter[0][0]==hud.Task.SIDE)

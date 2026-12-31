@@ -183,3 +183,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 31.12.2026 • Każdy z sześciu stylów ma jeden atrybut odkrywany z jaja wiedzy. Usunięto nadmiarowe ruchy oraz profile bojowe stylów. Starsze postacie odzyskują wartość wycofanych jaj z torby i pasa.
 
 31.12.2026 • Wybór postaci pozwala trwale usunąć nieaktywną postać po potwierdzeniu jej imienia. Ruch i obrażenia przerywają opatrywanie. Umiejętności z czasem przygotowania otrzymują 30% odnowienia po przerwaniu i 100% po sukcesie.
+
+31.12.2026 • Mira wydaje Puste jajo dające +10 maks. HP w aktywnej kieszeni pasa. Oznaczenia przeciwnika pozostają przy jego pozycji podczas animacji, a odliczanie ataku ma osobne miejsce obok informacji o zdrowiu.

@@ -3,10 +3,12 @@ from pathlib import Path
 exec((Path(__file__).parent/'galleries.py').read_text().split('\nstart()')[0])
 for i,(shell,trim,inlay) in enumerate([('293753','e7bf74','9cfff5'),('7e2b28','f2ad52','fff4c9'),('1678a1','bcdeff','f5feff'),
     ('395238','c89741','d5ff64'),('51354c','b69e89','ffa878'),('242337','bf6c38','ffdb71'),
-    ('dcecef','35568c','25468c'),('224756','c4b172','99faff'),('532040','d59d72','ffdfe4')]):
+    ('dcecef','35568c','25468c'),('224756','c4b172','99faff'),('532040','d59d72','ffdfe4'),
+    ('f3e5c4','ab7948',None)]):
+    if "--empty" in __import__("sys").argv and inlay: continue
     if i<3 and "--new" in __import__("sys").argv: continue
     start()
-    name='Echo'+str(79+i)
+    name='Echo'+str(79+i) if inlay else 'EmptyEgg'
     def radius(t): return .79*sin(t)*(1-.18*cos(t))
     rings=[(cos(t),radius(t),radius(t)) for t in (pi*j/30 for j in range(29,0,-1))]
     loft((0,0,0),rings,shell,36)
@@ -20,7 +22,9 @@ for i,(shell,trim,inlay) in enumerate([('293753','e7bf74','9cfff5'),('7e2b28','f
     # Fang chevrons, three claw marks and rime star.
     def stroke(x,z,u,v):
         beam((x,-.82,z),(u,-.82,v),.087,.069,inlay)
-    if i==0:
+    if not inlay:
+        pass  # Mira's practice egg has no creature or style emblem.
+    elif i==0:
         for h in (.06,.37):
             for d in (-1,1): stroke(.36*d,h,0,h-.36)
     elif i==1:

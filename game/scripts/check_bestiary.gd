@@ -465,7 +465,7 @@ func check_style_migration():
 		assert(pool.count(item)==int(A.CLAWS in B.VARIANTS[variant].attributes))
 		if item not in pool: continue
 		assert(C.combat_profiles(variant)==[4])
-		assert(C.roll_echo(variant) in [96,97])
+		assert(pool.filter(C.belt_egg)==[96,97])
 		var selected=[]
 		for distance in [2.,3.8]:
 			for serial in 10:
@@ -505,7 +505,7 @@ func check_style_migration():
 		var u=server.users[1]
 		# 6 eggs at 12, 11 at 9, 2 at 10 and 3 at 8.
 		assert(u.gold==old.gold+215 and u.eggs==[0,0] and u.imprints==keep)
-		assert(u.echo_job==92 and u.echo_job in C.EGGS)
+		assert(u.echo_job==2)
 		assert(T.known(u,T.TRIP) and not T.known(u,T.RIPOSTE) and not T.known(u,T.SHATTER))
 		assert(u.gear[C.BELT_SLOT]==14 and u.bestiary[A.CLAWS]==1800)
 		assert(not T.known(u,T.CLAW_RAKE) and T.known(u,T.HOOF_KICK))
