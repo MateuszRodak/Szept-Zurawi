@@ -34,7 +34,7 @@ func check_targets(hud,server):
 	u.stock[47]=4
 	assert(server.give(u,47))
 	markers.resolve(hud)
-	assert(markers.goals=={47:hud.Task.ORDER})
+	assert(markers.goals=={47:[[hud.Task.ORDER,1,2]]})
 	assert(server.give(u,47))
 	markers.resolve(hud)
 	assert(markers.goals.is_empty())
@@ -43,12 +43,12 @@ func check_targets(hud,server):
 	preload("res://scripts/test_progress.gd").at_step(u,7,0)
 	u.errands[4]=0
 	markers.resolve(hud)
-	assert(markers.goals[40]==hud.Task.ORDER and markers.goals[19]==hud.Task.SIDE)
-	assert(markers.goals[38]==hud.Task.SIDE)
+	assert(markers.goals[40][0][0]==hud.Task.ORDER and markers.goals[19][0][0]==hud.Task.SIDE)
+	assert(markers.goals[38][0][0]==hud.Task.SIDE)
 	u.stock[40]=2
 	u.stock[38]=2
 	markers.resolve(hud)
-	assert(40 not in markers.goals and 38 not in markers.goals and markers.goals.bench==hud.Task.ORDER)
+	assert(40 not in markers.goals and 38 not in markers.goals and markers.goals.bench[0][0]==hud.Task.ORDER)
 	u.orders[1]=1
 	u.requests[1]=-1
 	u.goals[1]=2
@@ -58,25 +58,27 @@ func check_targets(hud,server):
 	u.toll=1
 	u.records=1
 	markers.resolve(hud)
-	assert(markers.goals[-1]==hud.Task.STORY and "bell" not in markers.goals)
+	assert(markers.goals[-1]==[[hud.Task.ORDER,0,2],[hud.Task.STORY,0,2]] and "bell" not in markers.goals)
 	assert(hud.npc_tasks(0).is_empty() and hud.quest_badges(0)==[0,0])
-	assert(markers.goals.record1==hud.Task.SIDE)
+	assert(markers.goals.record1[0][0]==hud.Task.SIDE)
 	u.chapter=15
 	markers.resolve(hud)
-	assert(markers.goals.bell==hud.Task.STORY)
+	assert(markers.goals.bell[0][0]==hud.Task.STORY)
 	assert(not hud.npc_tasks(0).has([hud.Task.SIDE,"Dzwon powrotu"]))
 	u.chapter=5
 	u.toll=2
 	u.records=3
 	u.echo_job=R.C.ECHOES[2]
 	markers.resolve(hud)
-	assert(markers.goals[-1]==hud.Task.ORDER and "bell" not in markers.goals)
-	assert(markers.goals.record2==hud.Task.SIDE and markers.goals.letter==hud.Task.SIDE)
+	assert(markers.goals[-1][0][0]==hud.Task.ORDER and "bell" not in markers.goals)
+	assert(markers.goals.record2[0][0]==hud.Task.SIDE and markers.goals.letter[0][0]==hud.Task.SIDE)
 	u.tallies[1]=2
 	u.seal_quest=1
 	markers.resolve(hud)
 	assert(-1 not in markers.goals)
-	assert(markers.goals[R.C.SEAL]==hud.Task.SIDE and markers.goals[-6]==hud.Task.SIDE)
+	assert(markers.goals[R.C.SEAL]==[[hud.Task.SIDE,0,1]] and -6 not in markers.goals)
+	var snowman={"kind":5,"hp":1,"home":Vector3.ZERO}
+	assert(markers.enemy_tiles(hud,snowman,false)=={R.C.SEAL:{Vector2i(0,1):[hud.Task.SIDE]}})
 	assert(server.give(u,R.C.SEAL))
 	markers.resolve(hud)
 	assert(R.C.SEAL not in markers.goals and -6 not in markers.goals)
@@ -84,15 +86,121 @@ func check_targets(hud,server):
 	markers.resolve(hud)
 	assert(markers.goals.is_empty())
 	markers.free()
+	return true
+
+func check_tracks(hud,server):
+	var markers=preload("res://scripts/quest_markers.gd").new()
+	var u=server.users[1].duplicate(true)
+	hud.stats=u
+	hud.probe=true
+	hud.config.set_value("tracking",hud.selected,["work",1,3])
+	markers.resolve(hud)
+	assert(markers.goals[42]==[[hud.Task.RECIPE,0,3]])
+	hud.toggle_tracking(["work",1,4])
+	assert(hud.tracked_entries().size()==1)
+	hud.clear_tracking()
+	u.orders[2]=1
+	assert(server.give(u,46,2))
+	var soup=["work",T.MILL.size()+2,3]
+	var tea=["work",T.MILL.size()+3,5]
+	hud.toggle_tracking(soup)
+	hud.toggle_tracking(tea)
+	hud.toggle_tracking(["order",2,0])
+	var saved_config=hud.config.encode_to_text()
+	hud.config=ConfigFile.new()
+	assert(hud.config.parse(saved_config)==OK)
+	assert(hud.tracked_entries()==[soup,tea,["order",2,0]])
+	markers.resolve(hud)
+	assert(markers.goals[46]==[[hud.Task.ORDER,2,3],[hud.Task.RECIPE,2,3],[hud.Task.RECIPE,2,5]])
+	var tiles={}
+	for repeat in 2: markers.merge_rows(tiles,46,markers.goals[46])
+	assert(tiles=={46:{Vector2i(2,3):[hud.Task.ORDER,hud.Task.RECIPE],Vector2i(2,5):[hud.Task.RECIPE]}})
+	u.stock[46]=3
+	markers.resolve(hud)
+	assert(markers.goals[46]==[[hud.Task.ORDER,2,3]])
+	assert(hud.track_count(hud.tracking(),46)==2)
+	u.stock[46]=0
+	u.orders[2]=0
+	hud.toggle_tracking(tea)
+	markers.resolve(hud)
+	assert(markers.goals[46]==[[hud.Task.RECIPE,2,3]] and 47 not in markers.goals)
+	var saved=hud.selected
+	hud.selected="Other"
+	markers.resolve(hud)
+	assert(not markers.goals)
+	hud.selected=saved
+	assert(hud.focus_entry()==soup)
+	hud.clear_tracking()
+	hud.toggle_tracking(["work",8,2])
+	markers.resolve(hud)
+	assert(markers.goals[44]==[[hud.Task.RECIPE,0,2]] and markers.goals.has(40))
+	u.stock[52]=2
+	markers.resolve(hud)
+	assert(44 not in markers.goals)
+	u.stock[52]=0
+	hud.config.set_value("variants",hud.selected,{52:5})
+	markers.resolve(hud)
+	assert(44 not in markers.goals and markers.goals[45]==[[hud.Task.RECIPE,0,1]])
+	hud.clear_tracking()
+	preload("res://scripts/test_progress.gd").at_step(u,10)
+	u.stock[54]=1
+	markers.resolve(hud)
+	assert(markers.goals[40]==[[hud.Task.STORY,0,1]])
+	u.stock[40]=1
+	markers.resolve(hud)
+	assert(markers.goals.keys()==["bench"])
+	preload("res://scripts/test_progress.gd").at_step(u,1)
+	u.quests[1]=1
+	u.orders[1]=1
+	u.requests[1]=-1
+	u.goals[1]=5
+	u.tallies[1]=2
+	u.offer=[14,11,8]
+	hud.toggle_tracking(["forge",14,1])
+	hud.toggle_tracking(["meal",0,1])
+	markers.resolve(hud)
+	var wolf=server.mobs[0].duplicate()
+	var group=markers.enemy_tiles(hud,wolf,false)
+	assert(group.size()==4 and group.has(19) and group.has(20) and group.has(21))
+	assert(group[-1]=={Vector2i(2,5):[hud.Task.ORDER],Vector2i(1,2):[hud.Task.STORY]})
+	wolf.home=R.Hex.MEMORIAL
+	assert(markers.enemy_tiles(hud,wolf,false)[-1]=={Vector2i(2,5):[hud.Task.ORDER]})
+	wolf.hp=0
+	assert(markers.enemy_tiles(hud,wolf,true).keys()==[19] and not markers.enemy_tiles(hud,wolf,false))
+	u.quests[1]=2
+	u.tallies[1]=5
+	markers.resolve(hud)
+	assert(-1 not in markers.goals and hud.quest_badges(3)[1]==hud.Task.STORY)
+	hud.toggle_tracking(["finish",14,4])
+	markers.resolve(hud)
+	assert(22 in markers.goals and not markers.enemy_tiles(hud,wolf,true).has(22))
+	u.skills[3]=T.threshold(3,2)
+	markers.resolve(hud)
+	assert(markers.enemy_tiles(hud,wolf,true).has(22))
+	hud.toggle_tracking(["finish",14,4])
+	hud.toggle_tracking(["meal",0,1])
+	u.offer=[]
+	markers.resolve(hud)
+	assert(not markers.goals and not hud.tracking())
+	markers.free()
+	return true
 
 func _initialize():
-	check_story()
 	var server=R.new()
 	server.persistent=false
 	server.load_world()
 	for id in [1,2]: assert(server.add(id,str(id),"Test"))
 	var player=server.users[1]
 	var hud=preload("res://scripts/interface.gd").new()
+	if "--quest-targets" in OS.get_cmdline_user_args():
+		assert(check_targets(hud,server))
+		assert(check_tracks(hud,server))
+		hud.music.free()
+		hud.free()
+		print("PASS marker sources, progress, recipes, grouping, removal and character isolation")
+		quit()
+		return
+	check_story()
 	var body=preload("res://scripts/motor.gd").new()
 	player.kit=[61,62,63,64,65]
 	server.carcasses[1001]=[Vector3(32,0,-12),1,server.now+100.]

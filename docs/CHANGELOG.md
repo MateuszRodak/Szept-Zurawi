@@ -175,3 +175,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 30.12.2026 • Bestiariusz rozdziela ataki i efekty rodzaju od stylu. Jednorożec ma trzy własne ruchy, Kopyta zachowują kopnięcie, a skok należy do Niedźwiedzia. Serwer łączy właściwości atrybutów także przy losowaniu jaj. Karty otrzymały portrety gatunków i ikony stylów. Zachowano ID odkryć.
 
 30.12.2026 • Każdy rodzaj ma trzy ataki odkrywane przez „Silny na” na poziomach 3, 6 i 11, jedną cechę i jeden bonus. Style mają wspólną listę wpisów odkrywanych pojedynczo po zebraniu właściwego jaja. Zachowano wcześniejsze odkrycia i przeniesiono skok drapieżnika, Nagonkę i Polarnego łowcę do Pazurów.
+
+31.12.2026 • Znaczniki w świecie łączą zadania i wiele śledzonych receptur. Miniatury pokazują osobne liczniki przy wspólnym źródle, a skrzyżowane miecze oznaczają polowanie. Mapa pozwala przełączać i wyłączać pojedyncze zakładki postaci.

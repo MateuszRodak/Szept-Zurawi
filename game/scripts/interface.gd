@@ -474,7 +474,7 @@ func show_page(next):
 					var mark=button("",603+184*i,460,31,track_meal.bind(i))
 					mark.icon=preload("res://assets/hud/bookmark.svg")
 					mark.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
-					var chosen=config.get_value("tracking",selected,[])==["meal",i,1]
+					var chosen=["meal",i,1] in tracked_entries()
 					mark.modulate=GOLD if chosen else Color("92a6ae")
 					mark.tooltip_text="Zakończ śledzenie" if chosen else "Śledź składniki"
 					meal_button.icon=load(C.file(k,"png"))
@@ -585,6 +585,8 @@ func show_page(next):
 	else: tree_link=null
 	if next=="map" and tracking():
 		button("Zakończ śledzenie",823,569,203,clear_tracking,false,38)
+		if tracked_entries().size()>1:
+			button("↻",766,569,45,cycle_tracking,false,38).tooltip_text="Następny śledzony cel"
 	if next in ["select","create","credits","settings","hero","bag","map","quests"]:
 		button("Wróć",773 if next=="hero" else (296 if next=="create" else 535),572,210,show_page.bind("hud") if active and next!="settings" else back)
 
@@ -1367,6 +1369,7 @@ static func enemy_name(m):
 	return B.title(B.identify(m))
 
 func hud():
+	if mode=="hud": root.quest_markers.paint(self)
 	var s=stats
 	var idx=s.chapter
 	panel(19,19,291,112)
@@ -2003,10 +2006,28 @@ var pins=[]
 var bookmarks=[]
 var forge_pointer=false
 
-func tracked_design():
+# Old profiles have a single bookmark, either a blueprint or a production entry.
+func saved_tracks():
+	if config.has_section_key("plans",selected): return config.get_value("plans",selected)
 	var item=config.get_value("blueprints",selected,0)
-	if item in stats.get("offer",[]): return item
-	return 0
+	if item: return [["forge",item,1]]
+	var entry=config.get_value("tracking",selected,[])
+	return [entry] if entry else []
+
+func tracked_entries():
+	return saved_tracks().filter(func(entry):
+		match entry[0]:
+			"forge": return entry[1] in stats.get("offer",[])
+			"order": return stats.orders[entry[1]]==1 and stats.tickets[entry[1]]==entry[2]
+		return true)
+
+func focus_entry():
+	var entries=tracked_entries()
+	return entries.back() if entries else []
+
+func tracked_design():
+	var entry=focus_entry()
+	return entry[1] if entry and entry[0]=="forge" else 0
 
 func source_name(key):
 	if key=="foundry": return "Huta goblinów"
@@ -2043,33 +2064,50 @@ func known_regions(k):
 
 	return regions
 
-func set_tracking(forge_id,entry):
-	config.set_value("blueprints",selected,forge_id)
-	config.set_value("tracking",selected,entry)
+func save_tracks(entries):
+	config.set_value("plans",selected,entries)
 	store()
 	queue_redraw()
 
+func set_tracking(forge_id,entry):
+	save_tracks([["forge",forge_id,1]] if forge_id else ([entry] if entry else []))
+
+func toggle_tracking(entry):
+	if not entry: return
+	var entries=tracked_entries()
+	if entry in entries:
+		entries.erase(entry)
+	else:
+		# Changing the batch size updates this recipe in place.
+		if entry[0]=="work":
+			entries=entries.filter(func(row): return row[0]!="work" or row[1]!=entry[1])
+		entries.append(entry)
+	save_tracks(entries)
+
 func clear_tracking():
-	set_tracking(0,[])
+	toggle_tracking(focus_entry())
 	if mode=="map": show_page("map")
+
+func cycle_tracking():
+	var entries=tracked_entries()
+	if entries.size()<2: return
+	entries.push_front(entries.pop_back())
+	save_tracks(entries)
+	show_page("map")
 
 func track_design(i):
 	if i>=shown_items.size(): return
-	var item=shown_items[i]
-	set_tracking(0 if tracked_design()==item else item,[])
+	toggle_tracking(["forge",shown_items[i],1])
 	update_forge()
 
 func has_tracked_recipe():
-	if tracked_design(): return true
-	var entry=config.get_value("tracking",selected,[])
-	if not entry: return false
-	if entry[0]=="order":
-		return stats.orders[entry[1]]==1 and stats.tickets[entry[1]]==entry[2] and T.order(stats,entry[1])[1]>0
-	return true
+	var entry=focus_entry()
+	return entry and (entry[0]!="order" or T.order(stats,entry[1])[1]>0)
 
-func target_recipe():
-	var item=tracked_design()
-	var entry=config.get_value("tracking",selected,[])
+func target_recipe(entry=[]):
+	if not entry: entry=focus_entry()
+	if not entry: return {}
+	var item=entry[1] if entry[0]=="forge" else 0
 	var parts=[]
 	var multiplier=1
 	var title=""
@@ -2078,7 +2116,7 @@ func target_recipe():
 		title=C.title(item,plan[2])
 		parts=plan[1]
 		multiplier=plan[3]
-	elif entry:
+	else:
 		var i=entry[1]
 		if entry[0]=="finish":
 			var ingredient=Forge.finish(i,entry[2])
@@ -2094,20 +2132,23 @@ func target_recipe():
 		title=C.named(item,1 if meal else plan[3]*entry[2])
 		parts=plan[2] if meal else plan[1]
 		multiplier=entry[2]
-	else: return {}
 	var needs={}
 	for k in parts: needs[k]=needs.get(k,0)+multiplier
 	return {"title":title,"needs":needs,"delivery":false,"product":item}
 
 func track_count(data,k):
-	return stats.tallies[data.order] if k<0 else available(k)
+	if k<0: return stats.tallies[data.order]
+	if data.delivery and k==data.get("handover",0): return count_item(k)
+	return available(k)
 
 func draw_tracking(data,on_map):
 	var x=823 if on_map else 955
 	var y=175 if on_map else 342
 	var width=216 if on_map else 310
 	if not on_map: panel(x,y,width,34+data.needs.size()*46)
-	txt(data.title,x+6,y+22,15,GOLD,width-12)
+	var extra=tracked_entries().size()-1
+	txt(data.title,x+6,y+22,15,GOLD,width-12-(42 if extra>0 else 0))
+	if extra>0: txt("+%d"%extra,x+width-44,y+22,14,TASK_COLORS[Task.RECIPE],40)
 	y+=30
 	for k in data.needs:
 		var have=track_count(data,k)
@@ -2119,7 +2160,9 @@ func draw_tracking(data,on_map):
 		txt(label,x+40,y+14,12 if on_map else 13,WHITE,width-105)
 		txt("%d/%d"%[have,goal],x+width-73,y+14,12,Color("8ae5b6") if complete else Color("ffc19c"),73)
 		if complete:
-			txt("Odbierz z magazynu" if data.delivery and count_item(k)<goal else ("Rozlicz" if k<0 else "Zebrano"),x+41,y+33,12,GOLD)
+			txt("Rozlicz" if k<0 else "Zebrano",x+41,y+33,12,GOLD)
+		elif data.delivery and k>0 and available(k)>=goal:
+			txt("Odbierz z magazynu",x+41,y+33,12,GOLD)
 		elif not known(k):
 			txt("?   Nieznane",x+41,y+33,13,DIM)
 		else:
@@ -2136,12 +2179,12 @@ func draw_tracking(data,on_map):
 var track_buttons=[]
 func track_meal(i):
 	var entry=["meal",i,1]
-	set_tracking(0,[] if config.get_value("tracking",selected,[])==entry else entry)
+	toggle_tracking(entry)
 	show_page("talk")
 
 func track_trade(i):
 	var entry=trade_entry(i)
-	if entry: set_tracking(0,[] if config.get_value("tracking",selected,[])==entry else entry)
+	if entry: toggle_tracking(entry)
 	update_trade_buttons()
 
 func trade_entry(i):
@@ -2192,7 +2235,7 @@ func update_forge():
 		var locked=stats.locks & (1<<i)
 		pins[i].icon=LOCKED if locked else OPEN_LOCK
 		pins[i].tooltip_text="Odblokuj projekt" if locked else "Zachowaj przy odświeżaniu"
-		var tracked=k==tracked_design()
+		var tracked=["forge",k,1] in tracked_entries()
 		bookmarks[i].modulate=Color.WHITE if tracked else Color("979da6")
 		bookmarks[i].tooltip_text="Przestań śledzić" if tracked else "Śledź składniki • "+C.title(k,plan[2])
 		work.text="Wykonaj   %d zł"%plan[0]
@@ -2457,9 +2500,9 @@ func order_flags(owner):
 	return flags
 
 # Priority is shared with the offer/turn-in markers above residents.
-enum Task { NONE, ORDER, SIDE, STORY }
-const TASK_COLORS=[WHITE,Color("92bf99"),Color("73beff"),GOLD]
-const TASK_NAMES=["","Zlecenie","Zadanie poboczne","Zadanie fabularne"]
+enum Task { NONE, ORDER, SIDE, STORY, RECIPE }
+const TASK_COLORS=[WHITE,Color("92bf99"),Color("73beff"),GOLD,Color("cea0ff")]
+const TASK_NAMES=["","Zlecenie","Zadanie poboczne","Zadanie fabularne","Receptura"]
 
 static func order_type(index):
 	return Task.ORDER if index in T.CLIENTS else Task.SIDE
@@ -2607,6 +2650,10 @@ func change_batch(delta):
 	update_trade_buttons()
 
 func update_trade_buttons():
+	var entries=tracked_entries()
+	var runs={}
+	for entry in entries:
+		if entry[0]=="work": runs[entry[1]]=entry[2]
 	for i in trade_actions.size():
 		var btn=trade_actions[i]
 		var row=i-first_row
@@ -2614,9 +2661,12 @@ func update_trade_buttons():
 		var marker=track_buttons[i]
 		var entry=trade_entry(i)
 		marker.visible=btn.visible and not entry.is_empty()
-		var active_entry=config.get_value("tracking",selected,[])==entry
+		var active_entry=entry in entries
 		marker.modulate=GOLD if active_entry else Color("92a6ae")
 		marker.tooltip_text="Zakończ śledzenie" if active_entry else ("Śledź zlecenie" if trade_tab==4 else "Śledź składniki")
+		if entry and entry[0]=="work" and not active_entry and runs.has(entry[1]):
+			marker.modulate=TASK_COLORS[Task.RECIPE]
+			marker.tooltip_text="Śledzisz ×%d. Zmień na ×%d"%[runs[entry[1]],entry[2]]
 		if not btn.visible: continue
 		btn.position.y=220+row*66 if trade_tab==4 else 223+row*63
 		marker.position.y=btn.position.y
@@ -2722,14 +2772,18 @@ func finish_entry():
 
 func toggle_finish():
 	var entry=finish_entry()
-	if entry: set_tracking(0,[] if config.get_value("tracking",selected,[])==entry else entry)
+	if entry: toggle_tracking(entry)
 
 func stock_changed(before,after):
 	if not before or before.title!=after.title: return
 	var msg=Forge.opportunity(before,after)
 	if msg: notify(msg)
-	var entry=config.get_value("tracking",selected,[])
-	if not entry or entry[0]!="finish" or after.smith_seq==before.smith_seq: return
+	if after.smith_seq==before.smith_seq: return
+	var entries=saved_tracks()
+	var remaining=entries.filter(func(entry): return entry[0]!="finish" or not finish_completed(entry,before,after))
+	if remaining.size()!=entries.size(): save_tracks(remaining)
+
+func finish_completed(entry,before,after):
 	# A worn satchel can grow in the same snapshot as the rank change.
 	var old_items=before.bag+before.gear
 	var items=after.bag+after.gear
@@ -2738,8 +2792,8 @@ func stock_changed(before,after):
 		var previous=i if i<after.bag.size() else i-after.bag.size()+before.bag.size()
 		if previous>=old_items.size() or (i<after.bag.size() and i>=before.bag.size()): continue
 		if old_items[previous]==items[i] and before.ranks[previous]==entry[2]:
-			clear_tracking()
-			break
+			return true
+	return false
 
 var pending_until=0
 
@@ -2790,7 +2844,7 @@ func sync_upgrade():
 	var missing=false
 	if entry:
 		var material=Forge.finish(entry[1],entry[2])
-		var tracked=config.get_value("tracking",selected,[])==entry
+		var tracked=entry in tracked_entries()
 		finish_button.modulate=Color.WHITE if tracked else Color("94a8af")
 		finish_button.tooltip_text="Przestań śledzić" if tracked else "Śledź • "+info(material)[0]
 		missing=available(material)<1
@@ -3279,7 +3333,7 @@ func direct_spec(row):
 		return ["process",index,tree_snapshot.runs.get(index,0)]
 	var item=tracked_design()
 	if item: return ["craft",item,1]
-	var entry=config.get_value("tracking",selected,[])
+	var entry=focus_entry()
 	if entry and entry[0]=="work": return ["process",entry[1],entry[2]]
 	if entry and entry[0]=="meal": return ["cook",entry[1],1]
 	return []
@@ -3389,11 +3443,12 @@ func tracking():
 		result.title=data.title
 		result.product=data.get("product",0)
 		result.delivery=data.delivery
+		if data.delivery: result.handover=data.needs.keys().front()
 		result.needs={}
 		# Raw shortfalls first, then the remaining work at the stations.
 		for phase in 3:
 			for k in result.totals:
-				var complete=available(k)>=result.totals[k]
+				var complete=track_count(result,k)>=result.totals[k]
 				if phase!=(2 if complete else int(planner.choices.has(k))): continue
 				if complete and not data.needs.has(k): continue
 				if result.needs.size()<4: result.needs[k]=result.totals[k]
@@ -3425,7 +3480,7 @@ func prepare_tree():
 		change.custom_minimum_size.y=24
 		jump.add_theme_font_size_override("font_size",14)
 		production_buttons.append([fold,change,jump]+make_controls(i,803,y))
-	button("Zakończ śledzenie",518,566,245,func(): set_tracking(0,[]); show_page("hud"))
+	button("Zakończ śledzenie",518,566,245,func(): clear_tracking(); show_page("hud"))
 	target_button=button("Cel produkcji",793,566,196,open_target)
 	refresh_production(true)
 
@@ -3433,7 +3488,7 @@ func open_target():
 	if tracked_design():
 		if smith_near("forge"): show_page("forge")
 		return
-	var entry=config.get_value("tracking",selected,[])
+	var entry=focus_entry()
 	if not entry or entry[0]!="work": return
 	var index=entry[1]
 	var tab=1
@@ -3458,7 +3513,7 @@ func refresh_production(force=false):
 		force=true
 	if not force and (is_same(tree_snapshot,data) or (not data.has("rows") and tree_snapshot==data)): return
 	tree_snapshot=data
-	var entry=config.get_value("tracking",selected,[])
+	var entry=focus_entry()
 	target_button.visible=bool(tracked_design()) or (not entry.is_empty() and entry[0]=="work")
 	target_button.disabled=bool(tracked_design()) and not smith_near("forge")
 	target_button.tooltip_text="Odwiedź Rutę przy kuźni" if target_button.disabled else "Otwórz śledzoną recepturę"

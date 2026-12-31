@@ -443,6 +443,15 @@ static func file(k,ext):
 	if k==73: return "res://assets/RimeSilver.glb" if ext=="glb" else "res://assets/items/i84.png"
 	return "res://assets/items/i%02d."%(83 if k==LONG_AXE else k)+ext
 const SKIN={0:19,4:22,6:22}
+static func skin_bonus(item,rank):
+	return 22 if item==19 and rank>=2 else 0
+
+# One shared die per kill. Each row is an upper bound and its possible rewards.
+const BONUS_DROPS={
+	1:[[.002,[3]],[.017,[8]],[.077,[7,11]]],
+	2:[[.005,[4,16]],[.035,[10,15]],[.115,[11]]]
+}
+
 const HEAL_COST=10.
 const EGG_ODDS=[.018,.022,.03,.065,.026,.028,.045,.035,.035,.12]
 const DROPS=[{20:.14,21:.35,33:.09,34:.09},{35:.12,23:.2,29:.14,14:.03,77:.009},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05,76:.014},{23:1.,43:1.,76:.03},{21:.68,20:.25,75:.019},{73:.72,41:.32,25:.12,SEAL:.005,75:.012},{21:.85,20:.42,25:.15,75:.025},{24:.26,35:.17,36:.14,37:.08,76:.02},{24:.24,35:.1,36:.13,23:.11,77:.02},{28:.45,21:.45}]
@@ -454,14 +463,10 @@ static func roll(variant):
 	for k in odds:
 		if randf()<odds[k]: items.append([k,2 if k==23 and (kind==3 or randf()<.3) else 1])
 	var die=randf()
-	if kind==1:
-		if die<.002: items.append([3,1])
-		elif die<.017: items.append([8,1])
-		elif die<.077: items.append([[7,11].pick_random(),1])
-	if kind==2:
-		if die<.005: items.append([[4,16].pick_random(),1])
-		elif die<.035: items.append([[10,15].pick_random(),1])
-		elif die<.115: items.append([11,1])
+	for row in BONUS_DROPS.get(kind,[]):
+		if die<row[0]:
+			items.append([row[1][0] if row[1].size()==1 else row[1].pick_random(),1])
+			break
 	return items
 
 static func material(k):

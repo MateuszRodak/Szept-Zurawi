@@ -1,132 +1,308 @@
 extends Node3D
 
-# Client-only. Keys follow the order catalog: item ID, -(species + 1), or a prop key.
+# Client-only. Item IDs, -(kind + 1) for hunts, and interaction keys.
 const T=preload("res://scripts/resources.gd")
 const C=preload("res://scripts/catalog.gd")
 const RANGE=12.
+const MAX_GROUPS=8
 const BADGE=preload("res://assets/hud/order_new.svg")
+const HUNT=-1
 var active={}
 var goals={}
 var planner=preload("res://scripts/production.gd").new()
 var previous=[]
 var focus=Vector3.ZERO
+var labels=[]
+var sites={}
+var drops_by_variant={}
+var skins={}
 
-func need(key,category):
-	goals[key]=maxi(category,goals.get(key,0))
+func need(key,category,have=0,total=1):
+	if have>=total: return
+	if not goals.has(key): goals[key]=[]
+	var row=[category,have,total]
+	if row not in goals[key]: goals[key].append(row)
 
 func resolve(hud):
 	var s=hud.stats
 	var preferences=hud.config.get_value("variants",hud.selected,{})
-	var state=[s.chapter,s.quests,s.orders,s.requests,s.goals,s.tallies,s.bag,s.qty,s.stock,
-		s.skills,preferences,s.trust,s.errands,s.kit,s.seal_quest,s.echo_job,s.eggs,s.gear[C.BELT_SLOT],s.records]
+	var tracks=hud.tracked_entries()
+	var state=[hud.selected,tracks,s.chapter,s.quests,s.orders,s.requests,s.goals,s.tallies,s.bag,s.qty,s.stock,
+		s.skills,preferences,s.trust,s.errands,s.kit,s.seal_quest,s.echo_job,s.eggs,s.gear,s.ranks,s.mastered,s.records]
 	if previous==state: return
 	previous=state.duplicate(true)
 	goals.clear()
 	for index in hud.R.order_ids(s,-1):
-		if hud.order_status(index)==2: continue
 		var order=T.order(s,index)
-		delivery(hud,order[1],order[2],hud.order_type(index),preferences)
+		if order[1]<0:
+			need(order[1],hud.order_type(index),s.tallies[index],order[2])
+		else:
+			delivery(hud,order[1],order[2],hud.order_type(index),preferences,true)
 	for owner in hud.R.LINES.size():
 		var row=hud.R.side(s,owner)
 		if not row or hud.R.progress(s,owner)<0 or hud.R.ready_side(s,owner): continue
 		match row[0]:
-			"deliver":
-				if hud.available(row[1])<row[2]: delivery(hud,row[1],row[2],hud.Task.SIDE,preferences)
+			"deliver": delivery(hud,row[1],row[2],hud.Task.SIDE,preferences)
 			"inspect": need("bench" if row[1]==1 else "depot",hud.Task.SIDE)
-			"hunt": need(-1-row[1],hud.Task.SIDE)
+			"hunt": need(-1-row[1],hud.Task.SIDE,hud.R.progress(s,owner),row[2])
 			"cook": need("hearth",hud.Task.SIDE)
-	var main=hud.R.MAIN[s.chapter if hud.R.reporter(s)<0 else hud.R.STORY_END]
-	match main[0]:
-		"hunt": need(-1-main[1],hud.Task.STORY)
-		"gather": need(main[1],hud.Task.STORY)
-		"make": need("bench",hud.Task.STORY)
-		"upgrade": need("anvil",hud.Task.STORY)
-		"bell": need("bell",hud.Task.STORY)
-		"ruins": need("ruins",hud.Task.STORY)
-	if s.seal_quest==1 and C.SEAL not in s.bag:
-		need(C.SEAL,hud.Task.SIDE)
-		for kind in C.DROPS.size():
-			if C.SEAL in C.DROPS[kind]: need(-1-kind,hud.Task.SIDE)
+	var main=hud.R.MAIN[s.chapter]
+	var done=s.quests[s.chapter]
+	if done<main[2]:
+		match main[0]:
+			"hunt": need(-1-main[1],hud.Task.STORY,done,main[2])
+			"gather": need("gather",hud.Task.STORY,done,main[2])
+			"make":
+				need("bench",hud.Task.STORY)
+				ingredients(hud,{main[1]:main[2]-done},hud.Task.STORY,preferences,main[1],true)
+			"upgrade": need("anvil",hud.Task.STORY)
+			"bell": need("bell",hud.Task.STORY)
+			"ruins": need("ruins",hud.Task.STORY,done,main[2])
+	if s.seal_quest==1: need(C.SEAL,hud.Task.SIDE,hud.count_item(C.SEAL))
+	if s.echo_job==1: need("ruins",hud.Task.SIDE)
 	if s.echo_job in C.EGGS or (s.echo_job==3 and C.active_eggs(s.gear,s.eggs).any(func(k): return k!=0)):
 		need("letter",hud.Task.SIDE)
 	if s.records in [1,2,3]:
 		need("record"+str({1:1,2:0,3:2}[s.records]),hud.Task.SIDE)
+	for entry in tracks:
+		if entry[0]=="order": continue # Already included with its own category.
+		var data=hud.target_recipe(entry)
+		if data: ingredients(hud,data.needs,hud.Task.RECIPE,preferences)
+	sites.clear()
+	for key in goals:
+		var item=main[1] if key is String and key=="gather" else key
+		if item not in T.TYPES: continue
+		if not sites.has(item): sites[item]={}
+		merge_rows(sites[item],item,goals[key])
+	index_loot(hud)
 
-func delivery(hud,item,amount,category,preferences):
-	need(item,category)
+func delivery(hud,item,amount,category,preferences,bag_only=false):
+	var have=hud.count_item(item) if bag_only else hud.available(item)
+	need(item,category,have,amount)
 	if not planner.choices.has(item) or hud.available(item)>=amount: return
-	var plan=planner.build({item:amount},hud.available,hud.stats.skills,preferences)
+	if ingredients(hud,{item:amount},category,preferences,item):
+		need("hearth" if planner.selected[item]>=T.MILL.size() else "bench",category)
+
+# Expand each goal independently. Totals include intermediate goods and aren't
+# truncated to the four rows shown in the production sidebar.
+func ingredients(hud,inputs,category,preferences,product=0,make=false):
+	# A crafting objective requires a fresh action even with the output in stock.
+	var supply=func(k): return 0 if make and k==product else hud.available(k)
+	var plan=planner.build(inputs,supply,hud.stats.skills,preferences)
 	var ready=true
 	for k in plan.totals:
-		if hud.available(k)<plan.totals[k] and not planner.choices.has(k):
-			need(k,category)
-			ready=false
-	if ready: need("hearth" if planner.selected[item]>=T.MILL.size() else "bench",category)
+		if k==product: continue
+		var have=hud.available(k)
+		need(k,category,have,plan.totals[k])
+		if have<plan.totals[k] and not planner.choices.has(k): ready=false
+	return ready
 
-func mark(node,category,height,colors):
-	if not category or not is_instance_valid(node) or not node.is_inside_tree() or not node.is_visible_in_tree(): return
-	var distance=focus.distance_to(node.global_position)
-	if distance>RANGE: return
-	var id=node.get_instance_id()
-	if not active.has(id):
-		var badge=Sprite3D.new()
-		badge.texture=BADGE
-		badge.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-		badge.shaded=false
-		add_child(badge)
-		active[id]={"badge":badge,"category":0}
-	var entry=active[id]
-	entry.used=true
-	if entry.category!=category:
-		entry.category=category
-		entry.badge.modulate=colors[category]
-	entry.badge.global_position=node.global_position+Vector3.UP*height
-	entry.badge.pixel_size=clampf(distance*.001,.0055,.012)
+func index_loot(hud):
+	drops_by_variant.clear()
+	skins.clear()
+	if not goals: return
+	for variant in C.Book.VARIANTS.size():
+		var kind=C.Book.VARIANTS[variant].kind
+		var items=C.DROPS[kind].keys()
+		for row in C.BONUS_DROPS.get(kind,[]): items.append_array(row[1])
+		if C.EGG_ODDS[kind]>0: items.append_array(C.egg_pool(variant))
+		drops_by_variant[variant]=items.filter(func(k): return goals.has(k))
+		if kind in C.SKIN:
+			var skin=C.SKIN[kind]
+			skins[kind]=[skin,C.skin_bonus(skin,T.rank(hud.stats.skills[3],3))].filter(func(k): return goals.has(k))
 
-func refresh(hud,terrain,beasts,drops,piles):
-	for entry in active.values(): entry.used=false
-	if hud.mode=="hud":
-		resolve(hud)
-		focus=hud.hero
-		if goals or hud.stats.echo_job==1: scan(hud,terrain,beasts,drops,piles)
-	for id in active.keys():
-		var entry=active[id]
-		if entry.used: continue
-		entry.badge.queue_free()
-		active.erase(id)
+# One tile per icon. Equal counts share a line with a tick per distinct source.
+func merge_rows(tiles,icon,rows):
+	for row in rows:
+		if not tiles.has(icon): tiles[icon]={}
+		var count=Vector2i(row[1],row[2])
+		if not tiles[icon].has(count): tiles[icon][count]=[]
+		var categories=tiles[icon][count]
+		if row[0] not in categories: categories.append(row[0])
 
-func scan(hud,terrain,beasts,drops,piles):
+func enemy_tiles(hud,m,remains):
+	var tiles={}
+	if m.hp>0:
+		var hunts=goals.get(-m.kind-1,[])
+		if hunts and not hud.R.hunt_target(m):
+			hunts=hunts.filter(func(row): return row[0]==hud.Task.ORDER)
+		merge_rows(tiles,HUNT,hunts)
+		if goals.has("ruins") and hud.R.echo_target(m): merge_rows(tiles,HUNT,goals.ruins)
+		for k in drops_by_variant[C.Book.identify(m)]: merge_rows(tiles,k,goals[k])
+	if m.hp>0 or remains:
+		for k in skins.get(m.kind,[]): merge_rows(tiles,k,goals[k])
+	return tiles
+
+func mark(node,tiles,height,offset=Vector3.ZERO):
+	if not tiles or not is_instance_valid(node) or not node.is_inside_tree() or not node.is_visible_in_tree(): return
+	var distance=focus.distance_squared_to(node.global_position)
+	if distance>RANGE*RANGE: return
+	active[node.get_instance_id()]={"node":node,"tiles":tiles,"offset":offset+Vector3.UP*height,"distance":distance}
+
+func begin_snapshot(hud,terrain):
+	active.clear()
+	labels.clear()
+	shown.clear()
+	if hud.mode!="hud": return
+	resolve(hud)
+	focus=hud.hero
+	if not goals: return
 	var s=hud.stats
-	var colors=hud.TASK_COLORS
 	for region in terrain.chunks:
 		if terrain.asleep.has(region): continue
 		var chunk=terrain.chunks[region]
-		for i in chunk.sources.size():
-			var site=chunk.sources[i]
-			if not site or i in s.spent: continue
-			var item=hud.source_list[i][0]
-			if not goals.has(item): continue
-			var height=4.5 if i in chunk.fellable else [2.7,1.4,1.24,1.2,.78][T.TYPES[item][0]]
-			mark(site[0],goals[item],height,colors)
-		for key in chunk.quest_props:
-			if not goals.has(key): continue
-			if key is int and key==hud.R.HERB and s.harvest>Time.get_unix_time_from_system(): continue
-			var prop=chunk.quest_props[key]
-			mark(prop[0],goals[key],prop[1],colors)
-	for i in hud.mobs.size():
-		var m=hud.mobs[i]
-		var category=0
-		if m.hp>0:
-			category=goals.get(-m.kind-1,0)
-			if category>hud.Task.ORDER and not hud.R.hunt_target(m): category=0
-			if (s.echo_job==1 or goals.has("ruins")) and hud.R.echo_target(m):
-				category=maxi(category,goals.get("ruins",hud.Task.SIDE))
-		elif s.remains.has(1000+i): category=goals.get(C.SKIN.get(m.kind,0),0)
-		mark(beasts[i],category,3.38 if m.hp else 1.2,colors)
-	var loot={}
-	for drop in s.loot:
-		loot[drop[0]]=maxi(loot.get(drop[0],0),goals.get(drop[1],0))
-	var index=0
+		for key in goals:
+			if key in chunk.quest_props:
+				if key is int and key==hud.R.HERB and s.harvest>Time.get_unix_time_from_system(): continue
+				var prop=chunk.quest_props[key]
+				var badges={}
+				merge_rows(badges,key,goals[key])
+				mark(prop[0],badges,prop[1])
+		for item in sites:
+			for i in chunk.sites_by_item.get(item,[]):
+				if i in s.spent or i>=chunk.sources.size(): continue
+				var job=T.TYPES[item][0]
+				var height=4.5 if i in chunk.fellable else [2.7,1.4,1.24,1.2,.78][job]
+				# The mineral mesh recedes into solid rock as the vein is mined.
+				var node=chunk.sources[i][0]
+				if not is_instance_valid(node) or not node.is_inside_tree(): continue
+				var offset=Vector3.ZERO
+				if job==0:
+					var point=hud.source_list[i][1]
+					offset=point+T.outward(point)*.5-node.global_position
+				mark(node,sites[item],height,offset)
+
+func enemy(hud,m,node,index):
+	if hud.mode!="hud" or not goals or not node.is_inside_tree(): return
+	var tag=node.get_meta("tag")
+	if tag.visible: labels.append(tag)
+	var bar=node.get_meta("bar")
+	if bar.visible: labels.append(bar)
+	if focus.distance_squared_to(m.p)>RANGE*RANGE: return
+	var tiles=enemy_tiles(hud,m,hud.stats.remains.has(1000+index))
+	mark(node,tiles,tag.global_position.y-node.global_position.y+.23 if m.hp>0 else 1.2)
+
+func loot(hud,drops,piles):
+	if hud.mode!="hud" or not goals: return
+	var contents={}
+	for drop in hud.stats.loot:
+		if not goals.has(drop[1]): continue
+		if not contents.has(drop[0]): contents[drop[0]]={}
+		merge_rows(contents[drop[0]],drop[1],goals[drop[1]])
+	var i=0
 	for point in piles:
-		mark(drops[index],loot[point],1.68,colors)
-		index+=1
+		labels.append(drops[i].get_meta("nameplate"))
+		if contents.has(point): mark(drops[i],contents[point],1.18)
+		i+=1
+
+const ICON=30
+const LINE=16
+const GAP=4
+var frames={}
+var shown={}
+
+func frame(color):
+	if not frames.has(color):
+		var style=StyleBoxFlat.new()
+		style.bg_color=Color("091a27d9")
+		style.set_corner_radius_all(6)
+		style.set_border_width_all(1)
+		style.border_color=color
+		style.shadow_color=Color("030b12aa")
+		style.shadow_size=3
+		frames[color]=style
+	return frames[color]
+
+func swords(hud,center):
+	for side in [-1,1]:
+		var blade=Vector2(side,-1)
+		var guard=Vector2(side,1)
+		var grip=center-blade*6
+		hud.draw_line(center-blade*11,grip,hud.GOLD,3,true)
+		var points=PackedVector2Array([grip-guard*1.6,center+blade*7-guard*1.6,
+			center+blade*12,center+blade*7+guard*1.6,grip+guard*1.6])
+		hud.draw_colored_polygon(points,Color("f7f0db"))
+		hud.draw_line(grip-guard*4,grip+guard*4,hud.GOLD,2.5,true)
+
+func tile_size(counts):
+	var width=40
+	for count in counts:
+		width=maxi(width,("%d/%d"%[count.x,count.y]).length()*9+12)
+	return Vector2(width,ICON+LINE*counts.size()+5)
+
+func draw_tile(hud,key,counts,box):
+	var categories=counts.values().front()
+	var color=hud.TASK_COLORS[categories.front()]
+	hud.draw_style_box(frame(color),box)
+	var center=Vector2(box.get_center().x,box.position.y+2+ICON/2)
+	if key is String:
+		hud.draw_texture_rect(BADGE,Rect2(center-Vector2.ONE*14,Vector2.ONE*28),false,color)
+	elif key==HUNT: swords(hud,center)
+	else: hud.icon(key,center-Vector2.ONE*ICON/2,ICON)
+	var y=box.position.y+ICON+2
+	for count in counts:
+		categories=counts[count]
+		var step=14./categories.size()
+		for i in categories.size():
+			hud.draw_rect(Rect2(box.position.x+3,y+i*step,3,step-1),hud.TASK_COLORS[categories[i]])
+		hud.txt("%d/%d"%[count.x,count.y],box.position.x+6,y+12,13,Color.WHITE,box.size.x-8)
+		y+=LINE
+
+# Project only nearby candidates, before drawing the rest of the HUD.
+func paint(hud):
+	shown.clear()
+	if not active: return
+	var camera=get_viewport().get_camera_3d()
+	if not camera: return
+	var transform=hud.get_global_transform_with_canvas().affine_inverse()
+	var reserved=[Rect2(0,0,365,138),Rect2(1045,0,235,240),Rect2(950,250,330,88),Rect2(335,531,610,55)]
+	if hud.stats.loot: reserved.append(Rect2(420,490,440,92))
+	if hud.target>=0: reserved.append(Rect2(418,12,395,88))
+	if hud.focus_entry(): reserved.append(Rect2(950,338,330,224))
+	if hud.chat_time>0: reserved.append(Rect2(0,515,350,125))
+	for label in labels:
+		if not is_instance_valid(label) or not label.is_inside_tree() or not label.is_visible_in_tree(): continue
+		if camera.is_position_behind(label.global_position): continue
+		var point=transform*camera.unproject_position(label.global_position)
+		var pixels=label.pixel_size*label.global_basis.get_scale().y
+		var up=camera.global_basis.y*pixels
+		var scale_px=point.distance_to(transform*camera.unproject_position(label.global_position+up))
+		var size
+		if label is Sprite3D:
+			size=label.texture.get_size()*scale_px
+		else:
+			var font=label.font if label.font else ThemeDB.fallback_font
+			size=font.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,label.font_size)*scale_px
+		reserved.append(Rect2(point-size*.5,size).grow(4))
+	var nearby=active.values()
+	nearby.sort_custom(func(a,b): return a.distance<b.distance)
+	for entry in nearby:
+		if shown.size()>=MAX_GROUPS: break
+		if not is_instance_valid(entry.node) or not entry.node.is_inside_tree() or not entry.node.is_visible_in_tree(): continue
+		var pos=entry.node.global_position+entry.offset
+		if camera.is_position_behind(pos): continue
+		var anchor=transform*camera.unproject_position(pos)
+		if not Rect2(0,0,1280,640).has_point(anchor): continue
+		var size=Vector2(-GAP,0)
+		var dimensions={}
+		for key in entry.tiles:
+			var tile=tile_size(entry.tiles[key])
+			dimensions[key]=tile
+			size.x+=tile.x+GAP
+			size.y=maxf(size.y,tile.y)
+		var box=Rect2((anchor-Vector2(size.x*.5,size.y)).round(),size)
+		for lift in 4:
+			if not Rect2(4,4,1272,582).encloses(box): break
+			if reserved.any(func(rect): return rect.intersects(box)):
+				box.position.y-=12
+				continue
+			var query=PhysicsRayQueryParameters3D.create(camera.global_position,pos,1)
+			if not get_world_3d().direct_space_state.intersect_ray(query).is_empty(): break
+			shown[entry.node.get_instance_id()]=box
+			reserved.append(box.grow(GAP))
+			var x=box.position.x
+			for key in entry.tiles:
+				var tile=dimensions[key]
+				draw_tile(hud,key,entry.tiles[key],Rect2(x,box.end.y-tile.y,tile.x,tile.y))
+				x+=tile.x+GAP
+			break

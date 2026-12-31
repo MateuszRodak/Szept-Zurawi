@@ -1,6 +1,6 @@
-# Stan przekazania • 30.12.2026
+# Stan przekazania • 31.12.2026
 
-Bestiariusz • Zasady w AGENTS.md, ARCHITECTURE.md i GAME_DESIGN.md. Sześć rodzajów po trzy ataki odkrywane na poziomach 3, 6 i 11 parametru „Silny na”. Style mają 26 wpisów z jaj, zapis zachowuje poznane ruchy. PASS check_bestiary.gd -- --book-rules oraz tools/reaction.sh --book-rules. Obejrzano karty Jednorożca, Górnika i Wojownika. Przy kolejnych zmianach sprawdź reguły tymi samymi próbami.
+Znaczniki celów • quest_markers.gd łączy liczniki zadań i śledzonych receptur. W interface.gd zakładki są osobne dla każdej postaci, a ↻ na mapie zmienia wyświetlany plan. PASS check_interactions.gd -- --quest-targets, tools/shared_hp.sh --quest-targets na dwóch klientach oraz tools/reaction.sh z --wolf-markers i --source-markers. Sprawdzono na zrzutach miętę, zakładki kuchni, wilka, mapę, złoże i drewno. Przy dalszych zmianach znaczników powtórz te próby według ARCHITECTURE.md.
 
 Pas i bestiariusz • Pas wędrowca udostępnia dwie kieszenie. Serwer odsyła jaja z niedostępnych kieszeni do torby albo odrzuca zmianę wyposażenia. Starszy zapis z pełną torbą zachowuje jaja nieaktywne do odzyskania. Oba niedźwiedzie dzielą ataki i efekty, a karty atrybutów nie pokazują przełącznika odmian. PASS 17 testów Godota, echo-belt, catalogue i shared_hp --book na dwóch klientach. Obejrzano kieszenie przed założeniem pasa i po nim, kartę rodzaju oraz katalog.
 

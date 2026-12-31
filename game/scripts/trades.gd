@@ -338,8 +338,9 @@ func work_tick(id,body,nav):
 		var spec=T.TYPES[t.item]
 		var bonus=randf()<T.extra_chance(rank_before,t.tool)
 		var amount=1+int(bonus)+int(rank_before>=4 and spec[1]==1)
-		var fur=j==3 and t.item==19 and rank_before>=2 and randf()<.2*mini(rank_before,4)
-		if not give(d,t.item,amount) or (fur and not give(d,22)):
+		var extra=C.skin_bonus(t.item,rank_before) if j==3 else 0
+		var fur=extra>0 and randf()<.2*mini(rank_before,4)
+		if not give(d,t.item,amount) or (fur and not give(d,extra)):
 			note(id,"Brak miejsca w torbie")
 			return
 		var xp=T.award(d.skills,j,8+2*spec[1])
@@ -373,7 +374,8 @@ func work_tick(id,body,nav):
 	if j==3:
 		var species=carcasses[n][3] if carcasses[n].size()>3 else 0
 		var materials=[t.item]
-		if t.item==19 and T.rank(u.skills[3],3)>=2: materials.append(22)
+		var extra=C.skin_bonus(t.item,T.rank(u.skills[3],3))
+		if extra: materials.append(extra)
 		discovery=discover(d,materials,"skin:"+str(species),t.point)
 	elif j==5:
 		discovery=discover(d,[t.item],"foundry" if n==T.REMELT else "hearth" if t.point==T.HEARTH else "bench",t.point)

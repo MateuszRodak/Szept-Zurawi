@@ -169,6 +169,10 @@ func join(id):
 		body.position=Realm.POS[4]+Vector3.RIGHT*1.6
 		realm.give(realm.users[id],38)
 		realm.spawn_loot(id,body.position,[[38,1]])
+	elif testing and "--source-markers" in args:
+		Fixture.at_step(realm.users[id],9)
+		body.position=Vector3(-18,.1,1.3)
+		realm.give(realm.users[id],40,2)
 	elif testing and "--quest-targets" in args:
 		Fixture.at_step(realm.users[id],2)
 		var herb=realm.deposits.find([46,Vector3(12.8,0,1)])
@@ -442,13 +446,21 @@ func join(id):
 		hero.hp=72
 		hero.satiety=63.
 		for k in [17,18,6,7,28,29,30,31,32,33,34,35,36,37,38]: realm.give(hero,k)
-	elif testing and "--focus-test" in args:
+	elif testing and ("--focus-test" in args or "--wolf-markers" in args):
 		body.position=realm.mobs[0].home+Vector3.BACK*2.
 		realm.senses[0].timer=20.
 		realm.mobs[0].wind=40.
 		var hero=realm.users[id]
 		hero.hp=72
 		Fixture.at_step(hero,1)
+		if "--wolf-markers" in args:
+			hero.quests[1]=1
+			hero.offer=[14,11,8]
+			hero.orders[1]=1
+			hero.requests[1]=-1
+			hero.goals[1]=5
+			hero.tallies[1]=2
+			hero.kit[3]=64
 		realm.give(hero,17)
 	elif testing and "--gallery" in args and "--intro" not in args:
 		# The market gallery needs a courier who has unlocked trade and the forge.
@@ -858,6 +870,7 @@ func update_realm(s,mobs):
 	terrain.refresh_sites(s.spent)
 	hud.mobs=mobs
 	hud.hero=me.position
+	quest_markers.begin_snapshot(hud,terrain)
 	hud.remember()
 	hud.yaw=view.yaw
 	hud.npc=-1
@@ -881,6 +894,7 @@ func update_realm(s,mobs):
 		n.position.y=Realm.POS[i].y+.018*sin(t*2+i)
 		if i!=5: n.find_child("ArmR",true,false).rotation.x=(1.1+.3*sin(t*6)) if close else .08*sin(t*2)
 		n.get_meta("tag").text=Realm.PEOPLE[i].split(" •")[0] if close else ""
+		if close: quest_markers.labels.append(n.get_meta("tag"))
 		var marks=hud.quest_badges(i) if distance<14. and hud.mode=="hud" else [0,0]
 		var priority=maxi(marks[0],marks[1])
 		var badges=n.get_meta("orders")
@@ -889,6 +903,7 @@ func update_realm(s,mobs):
 			badge.visible=priority>0 and marks[j]==priority
 			badge.modulate=UI.TASK_COLORS[priority]
 			if badge.visible:
+				quest_markers.labels.append(badge)
 				badge.pixel_size=clampf(distance*.00065,.005,.009)
 				badge.position.y=(2.91 if n.get_meta("tag").text!="" else 2.45)+(.43*j if marks[0]==marks[1] else 0.)
 		if i==3 and s.practice>0:
@@ -954,6 +969,7 @@ func update_realm(s,mobs):
 		bar.visible=tag.visible and not selected and (m.wind>0 or m.hp<m.max)
 		bar.text=("!   %.1f s"%m.wind if m.wind>0 else ("GARDA" if m.guard else "━".repeat(ceili(10.*m.hp/m.max))))
 		bar.modulate=Color("ffb747") if m.wind>0 else (Color("90cbff") if m.guard else Color("f86d62"))
+		quest_markers.enemy(hud,m,n,i)
 		var player=n.get_meta("anim")
 		var action="Strike" if m.get("working",false) else "Walk" if m.walk else "Idle"
 		if m.guard or m.has("raising"): action="Guard"
@@ -1014,7 +1030,7 @@ func update_realm(s,mobs):
 		label.text=("Zbiory" if point==Realm.C.PATCH else "Łup")+Realm.C.quantity(piles[point][0])
 		label.modulate=hud.color(piles[point][1])
 		index+=1
-	quest_markers.refresh(hud,terrain,beasts,drops,piles)
+	quest_markers.loot(hud,drops,piles)
 	if hud.mode=="loot" and not hud.nearby(): hud.show_page("hud")
 	if me.goal[2]>1 and not me.goal[3] and clock-last_step>17:
 		last_step=clock
@@ -1127,6 +1143,25 @@ func gallery():
 			print("PASS Malwa offer, turn-in, meal and refreshed dialogue")
 		get_tree().quit()
 		return
+	if testing and "--source-markers" in args:
+		hud.play()
+		view.yaw=0.
+		view.pitch=-.22
+		await get_tree().create_timer(1.6).timeout
+		hud.toggle_tracking(["work",0,5])
+		hud.toggle_tracking(["work",4,2])
+		await photo("ore_markers")
+		var chunk=terrain.chunks[0]
+		var vein=chunk.sources[0][0].get_instance_id()
+		assert(quest_markers.active[vein].tiles=={40:{Vector2i(0,1):[UI.Task.STORY],Vector2i(2,5):[UI.Task.RECIPE]}})
+		assert(quest_markers.shown.has(vein))
+		view.yaw=PI
+		await photo("tree_markers")
+		for index in chunk.sites_by_item[44].slice(0,2):
+			assert(quest_markers.shown.has(chunk.sources[index][0].get_instance_id()))
+		print("PASS mining event, stock, standing tree and deadwood markers")
+		get_tree().quit()
+		return
 	if testing and "--quest-targets" in args:
 		enter.rpc_id(1,str(multiplayer.get_unique_id()),"Zielarz")
 		view.yaw=-.43
@@ -1143,18 +1178,34 @@ func gallery():
 			return
 		var plant=terrain.chunks[0].sources[herb][0]
 		var mark=quest_markers.active[plant.get_instance_id()]
-		assert(mark.category==UI.Task.ORDER and mark.badge.is_visible_in_tree())
+		assert(mark.tiles=={46:{Vector2i(2,3):[UI.Task.ORDER]}})
 		var meshes=plant.find_children("*","MeshInstance3D",true,false)
 		assert(not meshes.is_empty() and meshes.all(func(mesh): return mesh.material_overlay==null))
 		assert(drops.size()==3 and quest_markers.active.has(drops[0].get_instance_id()))
 		assert(not quest_markers.active.has(drops[1].get_instance_id()))
 		assert(not quest_markers.active.has(drops[2].get_instance_id()))
 		await photo("mint_needed")
+		assert(quest_markers.shown.has(plant.get_instance_id()))
+		hud.open_trade(3)
+		hud.change_batch(2)
+		hud.track_buttons[hud.recipe_ids.find(2)].pressed.emit()
+		hud.change_batch(2)
+		hud.track_buttons[hud.recipe_ids.find(3)].pressed.emit()
+		assert(hud.tracked_entries().size()==2)
+		await photo("mint_bookmarks")
+		hud.show_page("hud")
+		await photo("mint_recipes")
+		assert(quest_markers.shown.has(plant.get_instance_id()))
+		assert(quest_markers.active[plant.get_instance_id()].tiles[46]=={Vector2i(2,3):[UI.Task.ORDER,UI.Task.RECIPE],Vector2i(2,5):[UI.Task.RECIPE]})
+		hud.clear_tracking()
+		hud.clear_tracking()
+		await get_tree().create_timer(.25).timeout
 		assert(hud.closest_source()==herb)
 		send("gather",herb)
 		await get_tree().create_timer(2.6).timeout
 		print("Mint ",hud.count_item(46)," active markers ",quest_markers.active.size())
 		assert(hud.count_item(46)>=3 and hud.stats.orders[2]==1 and quest_markers.active.is_empty())
+		assert(hud.quest_badges(4)[1]==UI.Task.ORDER)
 		assert(meshes.all(func(mesh): return mesh.material_overlay==null))
 		await photo("mint_complete")
 		print("PASS local icons, gathering and required count")
@@ -1390,7 +1441,7 @@ func gallery():
 		await photo("votive_memorial")
 		assert(hud.stats.ledger==4)
 		var bell=terrain.chunks[3].quest_props["bell"][0].get_instance_id()
-		assert(quest_markers.active[bell].category==UI.Task.STORY)
+		assert(quest_markers.active[bell].tiles.bell[Vector2i(0,1)]==[UI.Task.STORY])
 		send("ledger",4)
 		await get_tree().create_timer(.4).timeout
 		assert(Realm.reporter(hud.stats)==0 and hud.stats.toll==2 and not quest_markers.active.has(bell))
@@ -2285,10 +2336,30 @@ func gallery():
 		print("PASS equipment and aid")
 		get_tree().quit()
 		return
+	if "--wolf-markers" in args:
+		hud.play()
+		view.pitch=-.35
+		view.yaw=.46
+		await get_tree().create_timer(1.6).timeout
+		hud.toggle_tracking(["forge",14,1])
+		hud.toggle_tracking(["meal",0,1])
+		await photo("wolf_markers")
+		var wolf=beasts[0].get_instance_id()
+		assert(quest_markers.active[wolf].tiles.size()==4 and quest_markers.shown.has(wolf))
+		hud.target=0
+		await photo("wolf_selected")
+		assert(quest_markers.shown.has(wolf))
+		hud.show_page("map")
+		hud.cycle_tracking()
+		await photo("marker_map")
+		assert(hud.tracked_design()==14)
+		print("PASS wolf hunt, skinning, loot, selected target and map switching")
+		get_tree().quit()
+		return
 	if "--focus-test" in args:
 		hud.play()
 		await get_tree().create_timer(1.5).timeout
-		assert(quest_markers.active[beasts[0].get_instance_id()].category==UI.Task.STORY)
+		assert(quest_markers.active[beasts[0].get_instance_id()].tiles[-1][Vector2i(0,2)]==[UI.Task.STORY])
 		await photo("story_hunt")
 		await focus_test()
 		return

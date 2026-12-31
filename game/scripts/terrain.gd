@@ -480,6 +480,7 @@ func meadow():
 const T=preload("res://scripts/resources.gd")
 var sites=T.sites()
 var sources=[]
+var sites_by_item={}
 var quest_props={}
 
 func quest_prop(key,model,height):
@@ -582,7 +583,11 @@ func valley_trails():
 		if Hex.region(point)!=region:
 			if visible_world: sources.append([])
 			continue
-		var spec=T.TYPES[sites[i][0]]
+		var item=sites[i][0]
+		if visible_world:
+			if not sites_by_item.has(item): sites_by_item[item]=[]
+			sites_by_item[item].append(i)
+		var spec=T.TYPES[item]
 		var job=spec[0]
 		var angle=i*2.39
 		var resource
