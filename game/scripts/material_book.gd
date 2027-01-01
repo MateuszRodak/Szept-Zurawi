@@ -3,30 +3,126 @@ extends RefCounted
 const T=preload("res://scripts/resources.gd")
 const C=T.GOODS
 const ACCENT=Color("65e4d8")
-const TABS=["Wszystko","Zbieralnictwo","Łupy","Obróbka"]
-const ROWS=8
-var tab=0
+const GROUPS={
+	"Zbieralnictwo":63,"Skórowanie":64,"Łup z przeciwników":1,
+	"Rzemiosło":53,"Handel":12,"Nagrody":37
+}
 var item=0
 var entries=[]
-var snapshot={}
-var selected_sources=[]
-var minimum_skill=""
-var source_page=0
+var tree={}
+var snapshot=[]
+var sources={}
+var folded={}
+var tiles={}
+var headers={}
 var watch_page=0
 var actions=[]
 var track_button
-var arrows=[]
-var products={}
+var card
+var counts=[]
 var sites=T.sites()
 
-func _init():
-	for i in T.REMELT+1:
-		var recipe=T.recipe(i)
-		if C.material(recipe[0]): products[recipe[0]]=true
+func subgroup(k):
+	if k in C.WOODS: return "Drewno"
+	if k in C.FISHES: return "Ryby"
+	if k in [C.FUR,C.THICK_FUR]: return "Futra"
+	if k in [C.HIDE,C.SUPPLE_HIDE]: return "Skóry"
+	if k in [40,42,43]: return "Rudy"
+	if k==41: return "Minerały"
+	if k in [38,46]: return "Zioła"
+	if k in [47,48]: return "Runo leśne"
+	if k in C.GATHER_TIERS: return "Pozostałe surowce"
+	if k in [51,52,53]: return "Półprodukty"
+	if T.MILL.any(func(plan): return plan[0]==k): return "Materiały przetworzone"
+	if C.DROPS.any(func(drop): return drop.has(k)): return "Materiały z przeciwników"
+	return "Pozostałe materiały"
 
-func category(k):
-	if k in C.GATHER_TIERS: return 1
-	return 3 if k in products else 2
+# Only receipts from this character. Surveys, a profession or a possible
+# drop are never evidence of a particular source.
+func confirmed(k,history):
+	var keys={}
+	for raw in history.get(str(k),[]):
+		var key=raw
+		if key in ["bench","foundry"]:
+			var matches=[]
+			for n in T.REMELT+1:
+				if T.recipe(n)[0]==k and station(n)==key: matches.append(n)
+			if matches.size()!=1: continue
+			key="recipe:"+str(matches[0])
+		if key in ["cache","meadow"]:
+			if k=={"cache":56,"meadow":38}[key]: keys[key]=true
+			continue
+		var token=key.get_slice(":",1)
+		if not token.is_valid_int(): continue
+		var i=int(token)
+		if i<0: continue
+		match key.get_slice(":",0):
+			"site":
+				if i>=sites.size() or k not in T.outputs(sites[i]): continue
+			"skin":
+				if i not in C.SKIN or k not in T.outputs([C.SKIN[i]]): continue
+			"enemy":
+				if i>=C.Book.VARIANTS.size(): continue
+			"recipe":
+				if i>T.REMELT or T.recipe(i)[0]!=k: continue
+			"shop":
+				if i not in C.SHOP: continue
+			_: continue
+		keys[key]=true
+	return keys
+
+func station(n):
+	if n==T.REMELT: return "foundry"
+	if n>=T.MILL.size() and n<T.MILL.size()+T.KITCHEN.size(): return "hearth"
+	return "bench"
+
+func source_groups(h,k):
+	var groups={}
+	for key in confirmed(k,h.stats.materials):
+		var i=int(key.get_slice(":",1))
+		var group=""
+		var label=""
+		match key.get_slice(":",0):
+			"site":
+				group="Zbieralnictwo"
+				var site=sites[i]
+				var rule=T.gather_rule(site)
+				var job=T.TYPES[site[0]][0]
+				var place=rule.get("name",["Złoże","Drzewo","Runo leśne","Szczątki","Łowisko"][job])
+				label=place+"  ·  "+profession(job,rule.rank)
+			"meadow":
+				group="Zbieralnictwo"
+				label="Łąka  ·  "+profession(2,1)
+			"skin":
+				group="Skórowanie"
+				label=C.Book.NAMES[i]+"  ·  poz. "+str(T.gather_rule([C.SKIN[i]]).rank)
+			"enemy":
+				group="Łup z przeciwników"
+				label=C.Book.title(i)
+			"recipe":
+				group="Rzemiosło"
+				var plan=T.recipe(i)
+				var bench={"foundry":"Huta goblinów","bench":"Stół Ruty","hearth":"Palenisko"}[station(i)]
+				label=bench+"  ·  "+profession(plan[4],plan[5])
+				var inputs=[]
+				for part in plan[1]:
+					if not h.stats.materials.has(str(part)):
+						inputs.clear()
+						break
+					inputs.append(C.D[part][0])
+				if inputs: label+="\n"+" + ".join(inputs)
+			"shop":
+				group="Handel"
+				label=h.R.resident_name(i)
+			"cache":
+				group="Nagrody"
+				label="Skrzynia ostatniego transportu"
+		if not groups.has(group): groups[group]=[]
+		if label not in groups[group]: groups[group].append(label)
+	return groups
+
+func profession(job,rank):
+	return T.JOBS[job]+" poz. "+str(rank)
 
 func symbol(h,rect):
 	var p=rect.get_center()
@@ -42,164 +138,120 @@ func symbol(h,rect):
 			h.draw_line(a,a+Vector2(side*w*.52,-w*.14),Color("cde6ce"),1.2,true)
 	h.draw_line(p+Vector2(0,-w*.52),p+Vector2(0,w*.87),ACCENT,2,true)
 
-func open(h):
-	h.button("×",974,99,44,h.show_page.bind("hud"),false,40)
-	var x=270
-	for i in TABS.size():
-		var width=[80,121,55,80][i]
-		var b=h.button(TABS[i],x,185,width-4,filter.bind(h,i),tab==i,32)
-		b.add_theme_font_size_override("font_size",13)
-		x+=width
-	for i in ROWS:
-		var b=Button.new()
-		b.position=Vector2(273,225+44*i)
-		b.size=Vector2(329,42)
-		b.modulate.a=0
-		b.focus_mode=Control.FOCUS_NONE
-		b.pressed.connect(choose.bind(h,i))
-		h.add_child(b)
-	track_button=h.button("",696,554,268,toggle.bind(h),true,40)
-	track_button.add_theme_font_size_override("font_size",17)
-	arrows.clear()
-	for side in [-1,1]:
-		arrows.append(h.button("‹" if side<0 else "›",900 if side<0 else 952,394,38,turn.bind(side),false,29))
-	refresh(h)
-	if item: h.list_bar.value=maxi(0,entries.find(item)-ROWS+1)
-	sync(h)
+func build_tree(history):
+	tree.clear()
+	entries.clear()
+	for key in history:
+		var k=int(key)
+		if C.material(k): entries.append(k)
+	entries.sort_custom(func(a,b):
+		if C.category(a)!=C.category(b): return C.category(a)==C.Category.GATHERING
+		if subgroup(a)!=subgroup(b): return subgroup(a).naturalnocasecmp_to(subgroup(b))<0
+		return a<b)
+	for k in entries:
+		var group=C.category(k)
+		if not tree.has(group): tree[group]={}
+		var branch=subgroup(k)
+		if not tree[group].has(branch): tree[group][branch]=[]
+		tree[group][branch].append(k)
+	if item not in entries: item=entries.front() if entries else 0
 
-func filter(h,i):
-	tab=i
-	item=0
+func open(h):
+	snapshot=[h.stats.materials,h.stats.wanted].duplicate(true)
+	build_tree(h.stats.materials)
+	tiles.clear()
+	headers.clear()
+	sources.clear()
+	track_button=null
+	if not item: return
+	var left=h.book_leaf("materials",Rect2(168,162,389,439))
+	for group in tree:
+		var category=C.CATEGORIES[group]
+		if not heading(h,left,category[0],category[1]): continue
+		for branch in tree[group]:
+			if not heading(h,left,branch): continue
+			var grid=GridContainer.new()
+			grid.columns=6
+			grid.add_theme_constant_override("h_separation",5)
+			grid.add_theme_constant_override("v_separation",5)
+			left.add_child(grid)
+			for k in tree[group][branch]:
+				var b=h.book_button(grid,"",choose.bind(h,k),k==item,56)
+				b.custom_minimum_size.x=56
+				b.tooltip_text=C.D[k][0]
+				b.draw.connect(draw_tile.bind(h,b,k))
+				tiles[k]=b
+	var right=h.book_leaf("material:"+str(item),Rect2(615,163,494,376))
+	card=Control.new()
+	card.custom_minimum_size.y=112
+	card.draw.connect(draw_card.bind(h,card))
+	right.add_child(card)
+	sources=source_groups(h,item)
+	for group in GROUPS:
+		if group not in sources: continue
+		if heading(h,right,group,GROUPS[group],true):
+			for label in sources[group]:
+				h.book_label(right,"    •   "+label.replace("\n","\n         "),15)
+	track_button=h.button("",717,555,288,toggle.bind(h),true,41)
+	track_button.add_theme_font_size_override("font_size",17)
+	track_button.text="Zakończ śledzenie" if item in h.stats.wanted else "Śledź materiał"
+
+func heading(h,parent,title,picture=0,source=false):
+	var key=("source:" if source else "group:")+title
+	var caption=("▸  " if folded.has(key) else "▾  ")+title
+	var b=h.book_button(parent,caption,fold.bind(h,key),false,37 if picture else 29,17 if picture else 15)
+	b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+	for state in ["normal","hover","pressed"]:
+		b.get_theme_stylebox(state).content_margin_left=8 if picture else 17
+	if picture:
+		b.icon=load(C.file(picture,"png"))
+		b.add_theme_color_override("font_color",h.GOLD)
+	else:
+		var style=b.get_theme_stylebox("normal")
+		style.bg_color=Color("193940")
+		style.set_border_width_all(0)
+	headers[key]=b
+	return not folded.has(key)
+
+func fold(h,key):
+	if folded.has(key): folded.erase(key)
+	else: folded[key]=true
 	h.show_page("materials")
 
-func choose(h,i):
-	if h.first_row+i<entries.size():
-		item=entries[h.first_row+i]
-		read_sources(h)
+func choose(h,k):
+	item=k
+	h.show_page("materials")
 
 func toggle(h):
 	if item: h.root.send("material",item,int(item not in h.stats.wanted))
 
-func turn(side):
-	source_page=posmod(source_page+side,ceili(selected_sources.size()/4.))
-
-func refresh(h):
-	snapshot=h.stats.materials.duplicate(true)
-	entries.clear()
-	for key in snapshot:
-		var k=int(key)
-		if tab==0 or category(k)==tab: entries.append(k)
-	entries.sort_custom(func(a,b): return C.D[a][0].naturalnocasecmp_to(C.D[b][0])<0)
-	if item not in entries: item=entries.front() if entries else 0
-	h.configure_list(entries.size(),ROWS,226,344)
-	h.list_bar.position.x=607
-	read_sources(h)
-
 func sync(h):
-	if h.stats.materials!=snapshot: refresh(h)
-	track_button.visible=item!=0
-	track_button.text="Zakończ śledzenie" if item in h.stats.wanted else "Śledź materiał"
-	for arrow in arrows: arrow.visible=selected_sources.size()>4
+	if snapshot!=[h.stats.materials,h.stats.wanted]:
+		h.show_page("materials")
+	elif item:
+		var current=[C.exact_supply(h.stats,item,true),h.stats.stock[item] if item<h.stats.stock.size() else -1]
+		if counts!=current:
+			counts=current
+			card.queue_redraw()
 
-func read_sources(h):
-	source_page=0
-	selected_sources.clear()
-	for key in snapshot.get(str(item),[]):
-		var label=source_text(h,key)
-		if label and label not in selected_sources: selected_sources.append(label)
-	minimum_skill=requirement(item) if not selected_sources else ""
+func draw_tile(h,b,k):
+	var p=((b.size-Vector2.ONE*48)*.5).round()
+	h.draw_item(b,k,p,48,-1)
+	if k in h.stats.wanted:
+		var flag=PackedVector2Array([Vector2(36,34),Vector2(48,34),Vector2(48,52),Vector2(42,47),Vector2(36,52)])
+		b.draw_colored_polygon(flag,ACCENT)
+		flag.append(flag[0])
+		b.draw_polyline(flag,Color("08262b"),1.5,true)
 
-func profession(job,rank):
-	return T.JOBS[job]+" "+str(rank)
-
-# For older stock with no confirmed site show only the minimum skill.
-func requirement(k):
-	if k not in C.GATHER_TIERS: return ""
-	if k==38: return profession(2,1)
-	var job=T.profession(k)
-	if job<0: return ""
-	var minimum=0
-	var sources=sites
-	if job==3:
-		sources=[]
-		for skin in C.SKIN_VARIANTS: sources.append([skin])
-	for site in sources:
-		if k not in T.outputs(site): continue
-		var rank=T.gather_rule(site).rank
-		if not minimum or rank<minimum: minimum=rank
-	return profession(job,minimum) if minimum else ""
-
-func source_text(h,key):
-	var i=int(key.get_slice(":",1))
-	match key.get_slice(":",0):
-		"site":
-			if i<0 or i>=sites.size(): return ""
-			var site=sites[i]
-			var rule=T.gather_rule(site)
-			var job=T.TYPES[site[0]][0]
-			var place=rule.get("name",["Złoże","Drzewo","Runo leśne","Szczątki","Łowisko"][job])
-			return place+" · "+profession(job,rule.rank)
-		"enemy": return "Łup · "+C.Book.title(i) if i>=0 and i<C.Book.VARIANTS.size() else ""
-		"skin": return C.Book.NAMES[i]+" · "+profession(3,T.gather_rule([C.SKIN[i]]).rank) if i in C.SKIN else ""
-		"recipe":
-			if i<0 or i>T.REMELT: return ""
-			var plan=T.recipe(i)
-			return ("Huta goblinów" if i==T.REMELT else "Stół Ruty")+" · "+profession(plan[4],plan[5])
-		"meadow": return "Łąka · "+profession(2,1)
-		"shop": return "Handel · "+h.R.resident_name(i)
-		"cache": return "Skrzynia ostatniego transportu"
-		"bench","foundry":
-			for n in T.REMELT+1:
-				if T.recipe(n)[0]==item and (n==T.REMELT)==(key=="foundry"):
-					return source_text(h,"recipe:"+str(n))
-		"job":
-			if i>=0 and i<T.JOBS.size():
-				return requirement(item)
-	return ""
-
-func paint(h):
-	# Two inset leaves with a stitched gutter and warm page edges.
-	for x in [257,647]:
-		h.panel(x,165,376,453,Color("122c35"))
-		h.draw_rect(Rect2(x+6,172,364,439),Color("967c5377"),false,1)
-	for y in range(189,605,30):
-		h.draw_line(Vector2(629,y),Vector2(651,y-4),Color("b69059"),2,true)
-		h.draw_circle(Vector2(630,y),2,h.GOLD)
-		h.draw_circle(Vector2(650,y-4),2,h.GOLD)
-	for i in mini(ROWS,entries.size()-h.first_row):
-		var k=entries[h.first_row+i]
-		var y=225+i*44
-		var rect=Rect2(273,y,328,41)
-		if k==item or rect.has_point(h.get_local_mouse_position()):
-			h.draw_rect(rect,Color("225055") if item==k else Color("1e3c46"))
-			h.draw_rect(Rect2(273,y,3,41),ACCENT if k==item else h.DIM)
-		h.icon(k,Vector2(281,y+3),35)
-		h.txt(C.D[k][0],327,y+26,15,h.GOLD if item==k else h.WHITE)
-		if k in h.stats.wanted: h.diamond(Vector2(583,y+21),5,ACCENT)
-	h.txt("W tej zakładce  ·  %d"%entries.size(),270,599,13,h.DIM,350)
-	if not item:
-		h.txt("Brak odkrytych materiałów",270,364,18,h.DIM,348)
-		symbol(h,Rect2(782,266,106,106))
-		h.txt("Pierwszy okaz",655,414,23,h.GOLD,360,true)
-		h.txt("Zdobądź materiał, aby poznać jego właściwości.",655,450,13,h.WHITE,360)
-		return
-	h.icon(item,Vector2(786,189),92)
-	h.txt(C.D[item][0],656,310,21,h.GOLD,358,true)
-	var tier=C.material_level(item)
-	var label=TABS[category(item)]+("   ·   Tier "+C.MATERIAL_LEVELS[tier-1] if tier else "")
-	h.txt(label,659,332,13,ACCENT,352)
-	var size=14
-	while size>10 and h.ui.get_string_size(C.D[item][5],HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>343: size-=1
-	h.txt(C.D[item][5],660,357,size,h.WHITE,350)
-	h.txt("W torbie   ×%d"%C.exact_supply(h.stats,item,true),660,382,16,h.GOLD,350)
-	h.draw_line(Vector2(667,391),Vector2(1002,391),Color("997647"))
-	h.txt("ODKRYTE ŹRÓDŁA",673,415,13,h.GOLD)
-	if not selected_sources:
-		h.txt("Źródło jeszcze nieznane",673,450,15,h.DIM)
-		h.txt(minimum_skill,673,476,14,h.WHITE)
-	for j in range(source_page*4,mini(selected_sources.size(),source_page*4+4)):
-		h.diamond(Vector2(679,441+j%4*26),3,ACCENT)
-		h.txt(selected_sources[j],692,446+j%4*26,13,h.WHITE)
+func draw_card(h,card):
+	h.ink=card
+	h.icon(item,Vector2(2,5),96)
+	h.txt(C.D[item][0],117,25,21,h.GOLD,-1,true)
+	card.draw_multiline_string(h.ui,Vector2(117,51),C.D[item][5],HORIZONTAL_ALIGNMENT_LEFT,card.size.x-123,14,2,h.WHITE)
+	var quantity="W torbie   ×%d"%C.exact_supply(h.stats,item,true)
+	if item<h.stats.stock.size(): quantity+="      W magazynie   ×%d"%h.stats.stock[item]
+	h.txt(quantity,117,95,16,ACCENT)
+	h.ink=h
 
 func hud_list(h,tracked):
 	actions.clear()

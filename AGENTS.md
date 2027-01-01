@@ -18,7 +18,9 @@ Przy zmianach surowców, łupów i receptur stosuj [wspólną tabelę materiał�
 
 ## Zlecenia i odkrywanie materiałów
 
-Przed zmianami przeczytaj [Zlecenia i Księga Materiałów](docs/GAME_DESIGN.md#zlecenia-i-księga-materiałów) oraz [Zapis zleceń i materiałów](docs/ARCHITECTURE.md#zapis-zleceń-i-materiałów). Każdy uprawniony NPC ma najwyżej jedno zlecenie w tle na postać. Używaj wspólnego generatora `commissions.gd` bez list ani preferencji geograficznych NPC. Ogranicz cele do poznanych i dostępnych możliwości postaci. Postęp zasilaj tylko zdarzeniami po aktywacji przez indeks celów. Nie pobieraj przedmiotów. Dopiero ręczny odbiór uruchamia następne losowanie. Nie dodawaj zleceń do dziennika, planów ani znaczników źródeł. W księdze zapisuj rzeczywiście uzyskany wariant i potwierdzone źródło. Ręczne poszukiwania korzystają ze wspólnych znaczników zadań i receptur.
+Przed zmianami przeczytaj [Zlecenia](docs/GAME_DESIGN.md#zlecenia) oraz [Zapis zleceń i materiałów](docs/ARCHITECTURE.md#zapis-zleceń-i-materiałów). Każdy uprawniony NPC ma najwyżej jedno zlecenie w tle na postać. Używaj wspólnego generatora `commissions.gd` bez list ani preferencji geograficznych NPC. Ogranicz cele do poznanych i dostępnych możliwości postaci. Postęp zasilaj tylko zdarzeniami po aktywacji przez indeks celów. Nie pobieraj przedmiotów. Dopiero ręczny odbiór uruchamia następne losowanie. Nie dodawaj zleceń do dziennika, planów ani znaczników źródeł.
+
+Przed zmianami ksiąg i znaczników przeczytaj [Księga Wiedzy](docs/GAME_DESIGN.md#księga-wiedzy). Pokazuj tylko wiedzę zdobytą przez postać. Ukrywaj puste sekcje. Dla każdej odmiany materiału zapisuj metodę i konkretne źródło dopiero przy odbiorze. Ten sam filtr potwierdzeń obowiązuje kartę i ręczne poszukiwania. Nie ograniczaj nim znaczników zadań ani receptur.
 
 ## Testy podczas rozwoju
 

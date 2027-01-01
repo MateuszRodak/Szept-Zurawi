@@ -80,8 +80,8 @@ func remove_locked(id,users,request):
 	config.set_value("game","records",records)
 	if not roster.has(config.get_value("game","selected","")):
 		config.set_value("game","selected",roster.keys().front() if roster else "")
-	for section in ["plans","tracking","blueprints","variants","quick","guides"]:
-		var index=key if section in ["quick","guides"] else typed
+	for section in ["plans","tracking","blueprints","variants","quick","guides","knowledge"]:
+		var index=key if section in ["quick","guides","knowledge"] else typed
 		if config.has_section_key(section,index): config.erase_section_key(section,index)
 	config.set_value("game","roster_revision",revision(config)+1)
 	var temp=registry()+".new"

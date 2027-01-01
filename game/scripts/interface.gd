@@ -295,7 +295,7 @@ func notify(msg,discovery=[],cue="",priority=false):
 
 	sound(cue if cue else ("reward" if "+" in msg else "bell"))
 
-func button(title,x,y,w,callable,primary=false,h=42):
+func button(title,x,y,w,callable,primary=false,h=42,parent=null):
 	var btn=Button.new()
 	btn.text=title
 	btn.position=Vector2(x,y)
@@ -314,6 +314,9 @@ func button(title,x,y,w,callable,primary=false,h=42):
 		style.corner_radius_bottom_right=9
 		btn.add_theme_stylebox_override(key,style)
 	btn.pressed.connect(callable)
+	if parent:
+		parent.add_child(btn)
+		return btn
 	btn.mouse_entered.connect(func():
 		sound("bell")
 		btn.create_tween().tween_property(btn,"position:x",x+5,.12))
@@ -433,6 +436,10 @@ var errand_button: Button
 var report_button: Button
 var talk_state=[]
 func show_page(next):
+	var turning=mode in BOOK_TABS and next in BOOK_TABS
+	for key in leaves: leaf_offsets[key]=leaves[key].scroll_vertical
+	leaves.clear()
+	knowledge_buttons.clear()
 	errand_button=null
 	report_button=null
 	category_buttons.clear()
@@ -463,12 +470,13 @@ func show_page(next):
 	confirm=[]
 	cursor=false
 	drag=-1
-	fade=.22
+	fade=0. if turning else .22
 	if not probe or "--focus-test" in root.args: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if next=="hud" else Input.MOUSE_MODE_VISIBLE
 	var track="trail" if active else "dusk"
 	if not probe and (not music.stream or not music.stream.resource_path.ends_with(track+".wav")):
 		music.stream=load("res://sound/"+track+".wav")
 		music.play()
+	if next in BOOK_TABS: open_knowledge()
 	match next:
 		"quests": journal_controls()
 		"production":
@@ -600,8 +608,6 @@ func show_page(next):
 		"storage":
 			storage=preload("res://scripts/storage.gd").new()
 			storage.open(self)
-		"materials": material_book.open(self)
-		"bestiary": book_controls()
 		"skills":
 			var row=0
 			for op in C.ACTIVE_GROUPS:
@@ -1045,10 +1051,11 @@ func _draw():
 		region_title()
 	if mode not in ["home","hud","chat"]:
 		draw_rect(Rect2(0,0,1280,720),Color(0,.02,.05,.52))
-		if mode in ["bag","hero"]: panel(132,83,1016,554,Color("071722f9"))
+		if mode in BOOK_TABS: draw_knowledge()
+		elif mode in ["bag","hero"]: panel(132,83,1016,554,Color("071722f9"))
 		else: panel(245,83,790,554,Color("071722f9"))
-		if mode!="storage": draw_line(Vector2(340,155),Vector2(940,155),Color("997647"))
-		txt({"materials":"Księga Materiałów","production":"Śledzone receptury","gems":"Szlif Żurawitów","passives":"Umiejętności pasywne","storage":"Magazyn poczty","bestiary":"Bestiariusz","trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","remove":"Usuwanie postaci","checking":"Sprawdzanie postaci…","removing":"Usuwanie postaci…","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":Hex.CELLS[Hex.region(hero)].title,"quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
+		if mode!="storage" and mode not in BOOK_TABS: draw_line(Vector2(340,155),Vector2(940,155),Color("997647"))
+		txt({"production":"Śledzone receptury","gems":"Szlif Żurawitów","passives":"Umiejętności pasywne","storage":"Magazyn poczty","trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","remove":"Usuwanie postaci","checking":"Sprawdzanie postaci…","removing":"Usuwanie postaci…","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":Hex.CELLS[Hex.region(hero)].title,"quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
 		match mode:
 			"select":
 				if not profiles: txt("Brak postaci. Stwórz nowego kuriera.",245,291,20,WHITE,790,true)
@@ -1062,8 +1069,6 @@ func _draw():
 			"production": draw_production()
 			"gems": draw_gems()
 			"storage": storage.paint()
-			"materials": material_book.paint(self)
-			"bestiary": draw_bestiary()
 			"skills":
 				draw_skills()
 			"passives": draw_passives()
@@ -1840,7 +1845,7 @@ func assign_key(key):
 	key_buttons[key].text="Naciśnij klawisz…"
 
 func _input(e):
-	if mode in ["bag","production","shop","sale","loot","trades","talk","forge","upgrade","bestiary","materials"] and e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+	if mode in ["bag","production","shop","sale","loot","trades","talk","forge","upgrade"] and e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 		if e.pressed and list_bar and list_bar.visible and not confirm:
 			list_bar.value+=1 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1
 		get_viewport().set_input_as_handled()
@@ -2057,7 +2062,7 @@ func dialogue():
 var raising=false
 var art={}
 var quick=17
-const NAV=[["bestiary","Bestiariusz",""],["materials","Księga Materiałów",""],["trades","Profesje",""],["bag","Ekwipunek","I"],["hero","Postać","C"],["quests","Dziennik","J"],["map","Mapa","M"],["skills","Umiejętności","K"],["forge","Warsztat Ruty",""],["settings","Ustawienia","F9"]]
+const NAV=[["knowledge","Księga Wiedzy",""],["trades","Profesje",""],["bag","Ekwipunek","I"],["hero","Postać","C"],["quests","Dziennik","J"],["map","Mapa","M"],["skills","Umiejętności","K"],["forge","Warsztat Ruty",""],["settings","Ustawienia","F9"]]
 
 func available(k):
 	return C.supply(stats,k)
@@ -2076,6 +2081,7 @@ func buttons():
 	for nav in NAV:
 		if nav[0]=="forge" and (npc!=1 or not R.service(stats,"forge")): continue
 		var binding=shortcut(nav[0]) if nav[0] in PANEL_KEYS else (OS.get_keycode_string(forge_key) if nav[0]=="forge" else nav[2])
+		if nav[0]=="knowledge": binding=shortcut("bestiary")+" / "+shortcut("materials")
 		result.append([nav[0],61 if nav[0]=="trades" else nav[0],nav[1]+("   ·   "+binding if binding else ""),0.,0,""])
 	var pitch=46 if result.size()>9 else 49
 	var x=1262-result.size()*pitch
@@ -2107,7 +2113,7 @@ func strips():
 	for entry in buttons():
 		var rect=entry[6]
 		var over=(mode!="hud" or cursor) and rect.has_point(mouse)
-		var chosen=mode==entry[0] or (entry[0]=="guard" and stats.block) or (entry[0]=="cut" and stats.focus>=0) or (entry[0]=="heavy" and stats.queued==1)
+		var chosen=mode==entry[0] or (entry[0]=="knowledge" and mode in BOOK_TABS) or (entry[0]=="guard" and stats.block) or (entry[0]=="cut" and stats.focus>=0) or (entry[0]=="heavy" and stats.queued==1)
 		var pressed=over and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 		var pos=rect.position
 		var size_px=rect.size.x
@@ -2118,10 +2124,8 @@ func strips():
 			draw_texture_rect(active_icon(image_key),rect.grow(-pad),false)
 		elif image_key is String and image_key=="fervor":
 			draw_texture_rect(special_icon(C.FERVOR),rect.grow(-pad),false)
-		elif image_key is String and image_key=="materials":
+		elif image_key is String and image_key=="knowledge":
 			material_book.symbol(self,rect.grow(-pad))
-		elif image_key is String and image_key=="bestiary":
-			portrait(rect.get_center(),size_px*.35,"Wolf")
 		elif image_key is int:
 			icon(image_key,pos+Vector2.ONE*pad,size_px-pad*2)
 		else:
@@ -2152,6 +2156,10 @@ func strips():
 		txt(tooltip,x,610,14,WHITE,w)
 
 func trigger(key):
+	if key=="knowledge":
+		var last=config.get_value("knowledge",profiles.get(selected,selected),"bestiary")
+		show_page("hud" if mode in BOOK_TABS else (last if last in BOOK_TABS else "bestiary"))
+		return
 	if key=="trades" and mode!="trades":
 		open_trade(0,0)
 		return
@@ -3239,9 +3247,94 @@ func draw_skills():
 const B=R.Book
 const EGG_HINT="Zdobądź jajo z tą cechą jako łup z przeciwnika"
 const CATALOGUE="catalogue"
-const BOOK_PAGE=7
+const BOOK_TABS={"bestiary":"Bestiariusz","materials":"Księga Materiałów"}
+var knowledge_buttons={}
+var leaves={}
+var leaf_offsets={}
+var book_owner=""
+var book_entries={}
+var book_choices={}
+
+func prepare_book():
+	var owner=profiles.get(selected,selected)
+	if owner!=book_owner:
+		book_owner=owner
+		book_choices.clear()
+		leaf_offsets.clear()
+		book_tab="family"
+		book_index=-1
+		attribute_page=0
+		material_book.item=0
+		material_book.folded.clear()
+
+func open_knowledge():
+	prepare_book()
+	if config.get_value("knowledge",book_owner,"")!=mode:
+		config.set_value("knowledge",book_owner,mode)
+		store()
+	var x=514
+	var width=538/BOOK_TABS.size()
+	for key in BOOK_TABS:
+		var b=button(BOOK_TABS[key],x,84,width-10,show_page.bind(key),mode==key,42)
+		b.add_theme_font_size_override("font_size",19)
+		b.tooltip_text=shortcut(key)
+		knowledge_buttons[key]=b
+		x+=width
+	button("×",1079,84,43,show_page.bind("hud"),false,42)
+	if mode=="materials": material_book.open(self)
+	else: book_controls()
+
+func draw_knowledge():
+	panel(132,66,1016,573,Color("071722fc"))
+	material_book.symbol(self,Rect2(161,82,47,47))
+	txt("Księga Wiedzy",222,115,29,GOLD,-1,true)
+	for rect in [Rect2(151,144,421,475),Rect2(595,144,534,475)]:
+		panel(rect.position.x,rect.position.y,rect.size.x,rect.size.y,Color("102932"))
+		draw_rect(rect.grow(-6),Color("967c5377"),false,1)
+	for y in range(169,610,32):
+		draw_line(Vector2(569,y),Vector2(598,y-4),Color("b69059"),2,true)
+		draw_circle(Vector2(569,y),2,GOLD)
+		draw_circle(Vector2(598,y-4),2,GOLD)
+	if (mode=="materials" and not material_book.item) or (mode=="bestiary" and not book_ids):
+		material_book.symbol(self,Rect2(296,313,126,126))
+		var hint="Zdobądź pierwszy materiał." if mode=="materials" else "Pokonaj pierwszego przeciwnika."
+		txt(hint,605,386,21,GOLD,514,true)
+
+# Both chapters share the same leaves. Remember each list and detail separately.
+func book_leaf(key,rect):
+	var scroll=ScrollContainer.new()
+	scroll.position=rect.position
+	scroll.size=rect.size
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
+	var box=VBoxContainer.new()
+	box.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation",6)
+	scroll.add_child(box)
+	leaves[key]=scroll
+	scroll.set_deferred("scroll_vertical",leaf_offsets.get(key,0))
+	return box
+
+func book_button(parent,title,callable,primary=false,height=37,font_size=16):
+	var b=button(title,0,0,0,callable,primary,height,parent)
+	b.add_theme_font_size_override("font_size",font_size)
+	b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	b.expand_icon=true
+	b.add_theme_constant_override("icon_max_width",height-9)
+	b.add_theme_constant_override("h_separation",9)
+	return b
+
+func book_label(parent,title,font_size=15,color=WHITE):
+	var line=Label.new()
+	line.text=title
+	line.add_theme_font_override("font",ui)
+	line.add_theme_font_size_override("font_size",font_size)
+	line.add_theme_color_override("font_color",color)
+	line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	parent.add_child(line)
+	return line
+
 const STYLE_ICONS=preload("res://assets/hud/styles.svg")
-const STYLE_ROWS=4
 var style_items=[]
 const ATTRIBUTE_PAGES=["Ataki","Cechy","Bonusy pasywne"]
 var attribute_page=0
@@ -3253,7 +3346,8 @@ var book_ids=[]
 var catalogue_button: Button
 
 func select_entry(index,tab="family"):
-	book_index=index
+	prepare_book()
+	book_index=book_choices.get(tab,-1) if index<0 else index
 	if book_tab!=tab or tab!="family": attribute_page=0
 	book_tab=tab
 	show_page("bestiary")
@@ -3275,130 +3369,133 @@ func book_icon(key):
 
 func book_controls():
 	style_items.clear()
+	book_entries.clear()
+	catalogue_button=null
 	book_snapshot=[stats.species,stats.bestiary,stats.imprints].duplicate(true)
-	var tabs=B.CATEGORIES.keys()
-	var width=492/tabs.size()
-	for i in tabs.size():
-		var tab=tabs[i]
-		var btn=button(B.CATEGORIES[tab],268+i*width,167,width-6,select_entry.bind(-1,tab),book_tab==tab,39)
-		btn.add_theme_font_size_override("font_size",16)
-	catalogue_button=button("Katalog przeciwników",760,167,252,select_entry.bind(-1,CATALOGUE),book_tab==CATALOGUE,39)
-	catalogue_button.icon=preload("res://assets/hud/catalogue.svg")
-	catalogue_button.expand_icon=true
-	catalogue_button.add_theme_constant_override("icon_max_width",26)
-	catalogue_button.add_theme_font_size_override("font_size",16)
-	button("Wróć",535,574,210,show_page.bind("hud"))
-	var catalogue=book_tab==CATALOGUE
-	book_ids=B.members(stats.species) if catalogue else B.attributes(book_tab).filter(book_entry_known)
-	var ids=book_ids
-	if not ids:
+	var tabs={}
+	for tab in B.CATEGORIES:
+		var known=B.attributes(tab).filter(book_entry_known)
+		if known: tabs[tab]=known
+	var variants=B.members(stats.species)
+	if variants: tabs[CATALOGUE]=variants
+	if not tabs:
+		book_ids=[]
 		book_index=-1
 		return
-	if book_index not in ids:
-		book_index=ids[0]
-	var start=ids.find(book_index)/BOOK_PAGE*BOOK_PAGE
-	for i in range(start,mini(start+BOOK_PAGE,ids.size())):
-		var key=ids[i]
+	if book_tab not in tabs: book_tab=tabs.keys()[0]
+	book_ids=tabs[book_tab]
+	if book_index not in book_ids: book_index=book_ids.front()
+	book_choices[book_tab]=book_index
+	var x=167
+	for tab in tabs:
+		var width=158 if tab=="family" else 115
+		var b=button(B.CATEGORIES.get(tab,"Katalog"),x,162,width-5,select_entry.bind(-1,tab),book_tab==tab,36)
+		b.add_theme_font_size_override("font_size",14)
+		if tab==CATALOGUE:
+			catalogue_button=b
+			b.icon=preload("res://assets/hud/catalogue.svg")
+			b.expand_icon=true
+			b.add_theme_constant_override("icon_max_width",21)
+			b.tooltip_text="Katalog przeciwników"
+		x+=width
+	var catalogue=book_tab==CATALOGUE
+	var left=book_leaf("list:"+book_tab,Rect2(168,209,389,356))
+	for key in book_ids:
 		var title=B.title(key) if catalogue else B.ATTRIBUTES[key].name
-		var pick=button(title,268,219+43*(i-start),250,select_entry.bind(key,book_tab),book_index==key,39)
-		if catalogue: pick.icon=load("res://assets/faces/"+R.FOES[B.VARIANTS[key].kind]+".png")
-		else: pick.icon=book_icon(key)
-		pick.expand_icon=true
-		pick.add_theme_constant_override("icon_max_width",31)
-		pick.add_theme_font_size_override("font_size",13 if title.length()>21 else 15)
-	if ids.size()>BOOK_PAGE:
-		var prev=button("‹",268,521,56,select_entry.bind(ids[maxi(0,start-BOOK_PAGE)],book_tab),false,36)
-		var next=button("›",462,521,56,select_entry.bind(ids[mini(ids.size()-1,start+BOOK_PAGE)],book_tab),false,36)
-		prev.disabled=start==0
-		next.disabled=start+BOOK_PAGE>=ids.size()
-	if catalogue: return
+		var pick=book_button(left,title,select_entry.bind(key,book_tab),key==book_index,49,17)
+		pick.icon=load("res://assets/faces/"+R.FOES[B.VARIANTS[key].kind]+".png") if catalogue else book_icon(key)
+		pick.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		book_entries[key]=pick
+	var total=B.VARIANTS.size() if catalogue else B.attributes(book_tab).size()
+	var progress="Odkryto  %d / %d"%[book_ids.size(),total]
+	if not catalogue:
+		var effects=0
+		for egg in C.effect_owner:
+			if C.imprint_known(stats.imprints,egg): effects+=1
+		progress+="       Efekty jaj  %d / %d"%[effects,C.effect_owner.size()]
+	var footer=book_label(self,progress,15,GOLD)
+	footer.position=Vector2(168,581)
+	footer.size.x=389
+	footer.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var right=book_leaf(book_tab+":"+str(book_index),Rect2(612,163,500,438))
+	if catalogue:
+		book_canvas(right,237,draw_variant)
+		return
+	book_canvas(right,150,draw_mastery)
+	book_label(right,B.ATTRIBUTES[book_index].tip,15).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	if book_tab=="style":
-		var locked=[]
 		for egg in C.effect_items[book_index]:
 			if C.imprint_known(stats.imprints,egg): style_items.append(egg)
-			else: locked.append(egg)
-		style_items.append_array(locked)
-		configure_list(style_items.size(),STYLE_ROWS,397,160)
+		for egg in style_items: book_canvas(right,66,draw_effect.bind(egg))
 	elif book_tab=="family":
-		for page in ATTRIBUTE_PAGES.size():
-			var btn=button(ATTRIBUTE_PAGES[page],530+162*page,392,158,select_attribute_page.bind(page),attribute_page==page,32)
-			btn.add_theme_font_size_override("font_size",15)
+		var pages={}
+		for move in R.Threat.ATTACKS[book_index]:
+			if R.Threat.known(stats,move):
+				if not pages.has(0): pages[0]=[]
+				pages[0].append(move)
+		for page in [1,2]:
+			for profile in C.PROFILES[book_index]:
+				var egg=C.imprint(profile,page==2)
+				if C.imprint_known(stats.imprints,egg):
+					if not pages.has(page): pages[page]=[]
+					pages[page].append(egg)
+		if not pages: return
+		if attribute_page not in pages: attribute_page=pages.keys()[0]
+		var row=HBoxContainer.new()
+		right.add_child(row)
+		for page in pages:
+			book_button(row,ATTRIBUTE_PAGES[page],select_attribute_page.bind(page),attribute_page==page,34,15)
+		for entry in pages[attribute_page]:
+			if attribute_page==0: book_canvas(right,55,draw_attack.bind(entry))
+			else: book_canvas(right,66,draw_effect.bind(entry))
 
-func draw_bestiary():
-	var catalogue=book_tab==CATALOGUE
-	var ids=book_ids
-	var found=ids.size()
-	var total=B.VARIANTS.size() if catalogue else B.attributes(book_tab).size()
-	var effects=0
-	for egg in C.effect_owner:
-		if C.imprint_known(stats.imprints,egg): effects+=1
-	txt("Odkryto  %d / %d"%[found,total],268,132,16,GOLD,180)
-	if not catalogue: txt("Efekty jaj  %d / %d"%[effects,C.effect_owner.size()],823,132,16,GOLD,180)
-	if ids.size()>BOOK_PAGE:
-		txt("%d / %d"%[ids.find(book_index)/BOOK_PAGE+1,ceili(float(ids.size())/BOOK_PAGE)],324,545,16,GOLD,138)
-	if book_index<0:
-		panel(268,219,744,338,Color("102732"))
-		draw_texture_rect(catalogue_button.icon,Rect2(601,277,78,72),false)
-		txt("Pusty katalog" if catalogue else "Brak odkryć",268,399,27,GOLD,744,true)
-		var hint="Pokonaj przeciwnika posługującego się stylem walki." if book_tab=="style" else "Pokonaj pierwszego przeciwnika, by dodać wpis."
-		txt(hint,268,435,16,DIM,744)
-		return
-	if catalogue:
-		draw_variant(book_index)
-		return
+func book_canvas(parent,height,paint):
+	var canvas=Control.new()
+	canvas.custom_minimum_size.y=height
+	parent.add_child(canvas)
+	canvas.draw.connect(func():
+		ink=canvas
+		paint.call()
+		ink=self)
+
+func draw_mastery():
 	var data=B.ATTRIBUTES[book_index]
-	var kills=B.victories(stats,book_index)
 	var mastery=stats.bestiary[book_index]
 	var rank=B.level(mastery)
 	var current=B.threshold(rank)
 	var next=B.threshold(rank+1)
 	var capped=rank==B.CAP
-	panel(530,219,482,128,Color("122c36"))
-	txt(data.specialty,550,247,20,GOLD,-1,true)
-	txt("Poz. %d    •    Zwycięstwa %d"%[rank,kills],550,271,15,WHITE)
+	txt(data.specialty,9,30,22,GOLD,-1,true)
+	txt("Poz. %d    •    Zwycięstwa %d"%[rank,B.victories(stats,book_index)],10,59,15,WHITE)
 	var xp_label="Mistrzostwo" if capped else "%d / %d PD"%[mastery*B.XP-current,next-current]
-	meter(550,282,338,18,100. if capped else 100.*(mastery*B.XP-current)/(next-current),"28746b",xp_label)
-	if data.has("portrait"): portrait(Vector2(951,269),39,data.portrait)
-	else: draw_texture_rect(book_icon(book_index),Rect2(912,230,78,78),false)
-	if book_tab in ["family","style"]:
-		txt("Obrażenia  +%.2f%%"%B.percent(book_index,rank),550,330,16,Color("92e1b5"))
-		if not capped: txt("Dalej  +%.2f%%"%B.percent(book_index,rank+1),865,330,15,DIM)
-	draw_multiline_string(ui,Vector2(537,366),data.tip,HORIZONTAL_ALIGNMENT_CENTER,466,14)
-	if book_tab=="style":
-		draw_style_entries()
-	elif book_tab=="family":
-		if attribute_page>0: draw_effects(book_index,attribute_page==2)
-		else: draw_attacks(book_index)
+	meter(10,73,338,19,100. if capped else 100.*(mastery*B.XP-current)/(next-current),"28746b",xp_label)
+	if data.has("portrait"): portrait(Vector2(422,61),49,data.portrait)
+	else: ink.draw_texture_rect(book_icon(book_index),Rect2(374,11,96,96),false)
+	txt("Obrażenia  +%.2f%%"%B.percent(book_index,rank),10,125,16,Color("92e1b5"))
+	if not capped: txt("Dalej  +%.2f%%"%B.percent(book_index,rank+1),215,125,15,DIM)
+	ink.draw_line(Vector2(8,145),Vector2(483,145),Color("997647"))
 
-func draw_variant(id):
+func draw_variant():
+	var id=book_index
 	var kind=B.VARIANTS[id].kind
-	panel(530,219,482,180,Color("122c36"))
-	portrait(Vector2(608,305),60,R.FOES[kind])
-	if B.VARIANTS[id].has("icon"): icon(B.VARIANTS[id].icon,Vector2(637,327),38)
-	txt(B.title(id),680,250,18,GOLD,322,true)
-	txt("Poz. %d    •    Bazowe HP %d    •    Pokonano %d"%[R.LEVEL[kind],R.BASE_HP[kind],stats.species[id]],680,278,14,WHITE,322)
-	var labels=[]
+	portrait(Vector2(85,109),73,R.FOES[kind])
+	if B.VARIANTS[id].has("icon"): icon(B.VARIANTS[id].icon,Vector2(116,142),42)
+	txt(B.title(id),167,50,19,GOLD,330,true)
+	txt("Poz. %d    •    Bazowe HP %d"%[R.LEVEL[kind],R.BASE_HP[kind]],167,81,15,WHITE,330)
+	txt("Pokonano %d"%stats.species[id],167,106,15,WHITE,330)
+	var y=149
 	for category in B.CATEGORIES:
 		var key=B.attribute(id,category)
-		if key>=0 or category=="style":
-			labels.append(B.CATEGORIES[category]+"   ·   "+(B.ATTRIBUTES[key].name if key>=0 else "Brak"))
-	draw_multiline_string(ui,Vector2(680,307),"\n".join(labels),HORIZONTAL_ALIGNMENT_CENTER,322,15)
+		if key>=0:
+			txt(B.CATEGORIES[category]+"   ·   "+B.ATTRIBUTES[key].name,167,y,15,GOLD,330)
+			y+=26
 
-func draw_effects(key,passive):
-	var profiles=C.PROFILES[key]
-	for row in profiles.size():
-		var y=431+row*32
-		var egg=C.imprint(profiles[row],passive)
-		var known=C.imprint_known(stats.imprints,egg)
-		panel(530,y,482,30,Color("153b3a") if known else Color("102330"))
-		if known:
-			txt(C.imprint_name(egg),541,y+20,14,GOLD)
-			var detail=C.imprint_text(egg)
-			var baseline=12 if ui.get_string_size(detail,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x>327 else 20
-			draw_multiline_string(ui,Vector2(671,y+baseline),detail,HORIZONTAL_ALIGNMENT_LEFT,327,13)
-		else:
-			txt("???",541,y+20,14,DIM)
-			txt(EGG_HINT,615,y+20,13,DIM)
+func draw_effect(egg):
+	panel(2,2,ink.size.x-4,61,Color("153b3a"))
+	if egg in C.lore_eggs: draw_footprint(C.lore_eggs[egg],Vector2(35,32))
+	else: icon(egg,Vector2(14,11),41)
+	txt(C.imprint_name(egg),69,22,16,GOLD)
+	ink.draw_multiline_string(ui,Vector2(69,41),C.imprint_text(egg),HORIZONTAL_ALIGNMENT_LEFT,ink.size.x-80,13)
 
 func draw_footprint(move,center):
 	var shapes=[]
@@ -3416,43 +3513,18 @@ func draw_footprint(move,center):
 		for index in shape.size():
 			var point=shape[index]-bounds.get_center()
 			shape[index]=center+Vector2(point.x,-point.y)*scale_px
-		draw_colored_polygon(shape,Color("70bafa") if move==R.Threat.GUARD else Color("dd9468"))
+		ink.draw_colored_polygon(shape,Color("70bafa") if move==R.Threat.GUARD else Color("dd9468"))
 
-func draw_attacks(key):
-	var moves=R.Threat.ATTACKS[key]
-	for tier in moves.size():
-		var move=moves[tier]
-		var y=431+tier*43
-		var known=R.Threat.known(stats,move)
-		panel(530,y,482,41,Color("153b3a") if known else Color("102330"))
-		var required=R.Threat.mastery_rank(move)
-		txt(B.ATTACK_NAMES[tier],598,y+17,14,WHITE)
-		txt("Silny na · poz. %d"%required,857,y+25,14,DIM)
-		if known:
-			draw_footprint(move,Vector2(565,y+20))
-			var timing="%.2f s"%R.Threat.duration(move)
-			var phases=R.Threat.PHASES.get(move,1)
-			if phases>1: timing+=" · %d fazy"%phases
-			txt(R.Threat.label(move)+"  •  "+timing,598,y+34,13,GOLD)
-		else:
-			draw_texture(LOCKED,Vector2(554,y+9),GOLD)
-			txt("???",598,y+34,13,DIM)
-
-func draw_style_entries():
-	for j in mini(STYLE_ROWS,style_items.size()-first_row):
-		var item=style_items[first_row+j]
-		var y=396+j*41
-		var known=C.imprint_known(stats.imprints,item)
-		panel(530,y,476,39,Color("153b3a") if known else Color("102330"))
-		if not known:
-			draw_texture(LOCKED,Vector2(554,y+8),GOLD)
-			txt("???",598,y+16,14,DIM)
-			txt("Zdobądź jajo z tym efektem jako łup z przeciwnika",598,y+32,13,DIM)
-			continue
-		if item in C.lore_eggs: draw_footprint(C.lore_eggs[item],Vector2(565,y+19))
-		else: icon(item,Vector2(550,y+4),31)
-		txt(C.imprint_name(item),598,y+16,14,GOLD)
-		txt(C.imprint_text(item),598,y+32,13,WHITE)
+func draw_attack(move):
+	var tier=R.Threat.ATTACKS[book_index].find(move)
+	panel(2,2,ink.size.x-4,51,Color("153b3a"))
+	draw_footprint(move,Vector2(35,27))
+	txt(B.ATTACK_NAMES[tier],69,22,15,WHITE)
+	txt("Silny na · poz. %d"%R.Threat.mastery_rank(move),328,31,14,DIM)
+	var timing="%.2f s"%R.Threat.duration(move)
+	var phases=R.Threat.PHASES.get(move,1)
+	if phases>1: timing+=" · %d fazy"%phases
+	txt(R.Threat.label(move)+"  •  "+timing,69,42,13,GOLD)
 
 func echo_progress(egg):
 	if C.sealed(stats.imprints,egg):

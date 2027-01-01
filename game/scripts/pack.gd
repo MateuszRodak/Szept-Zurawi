@@ -276,10 +276,11 @@ func add(id,key,title):
 					silver.erase(source)
 					migrate=true
 			if not silver: u.knowledge.erase(str(C.SILVER_FUR))
+		# Inventory confirms possession, never how an item was obtained.
+		for item in u.bag: learn_material(u,item)
+		for item in u.stock.size():
+			if u.stock[item]>0: learn_material(u,item)
 		if version<9:
-			for item in u.bag: learn_material(u,item)
-			for item in u.stock.size():
-				if u.stock[item]>0: learn_material(u,item)
 			# Surveys and potential drops did not prove receipt. Skinning and
 			# workshop discoveries were recorded only after successful work.
 			for key_id in u.knowledge:

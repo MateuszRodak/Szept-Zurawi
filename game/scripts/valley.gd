@@ -194,6 +194,24 @@ func join(id):
 		Fixture.at_step(realm.users[id],9)
 		body.position=Vector3(-18,.1,1.3)
 		realm.give(realm.users[id],40,2)
+	elif testing and "--knowledge" in args:
+		var u=realm.users[id]
+		u.species[0]=1
+		u.species[4]=1
+		u.bestiary[Realm.Book.Attribute.BEAR]=1000
+		for i in realm.deposits.size():
+			var site=realm.deposits[i]
+			if site[0] in [44,45]:
+				realm.give(u,44,1,null,"site:"+str(i))
+				if Realm.C.RESIN_WOOD in Realm.T.outputs(site):
+					realm.give(u,Realm.C.RESIN_WOOD,1,null,"site:"+str(i))
+		u.stock[44]=87
+		realm.give(u,43,1,null,"site:20")
+		realm.give(u,43,1,null,"enemy:3")
+		realm.give(u,23,1,null,"enemy:1")
+		realm.give(u,129,1,null,"skin:4")
+		realm.give(u,53,1,null,"recipe:4")
+		realm.give(u,46)
 	elif testing and "--quest-targets" in args:
 		Fixture.at_step(realm.users[id],2)
 		var herb=realm.deposits.find([46,Vector3(12.8,0,1)])
@@ -202,7 +220,7 @@ func join(id):
 			var u=realm.users[id]
 			u.trust[4]=3
 			u.kit[2]=63
-			realm.give(u,46,2)
+			realm.give(u,46,2,null,"site:"+str(herb))
 			u.wanted=[46]
 			realm.spawn_loot(id,body.position+Vector3.BACK*11.7,[[19,1],[46,1]])
 			realm.spawn_loot(id,body.position+Vector3.BACK*12.3,[[46,1]])
@@ -1547,13 +1565,68 @@ func gallery():
 	if testing and "--resume-test" in args:
 		await check_resume()
 		return
+	if testing and "--knowledge" in args:
+		hud.play()
+		while not hud.active: await get_tree().process_frame
+		var book=hud.material_book
+		var key=InputEventKey.new()
+		key.pressed=true
+		key.keycode=KEY_N
+		hud._input(key)
+		assert(hud.mode=="materials" and hud.knowledge_buttons.size()==2)
+		assert(not book.headers.has("group:Ryby"))
+		assert(book.tree[Realm.C.Category.GATHERING]["Drewno"]==[44,Realm.C.RESIN_WOOD])
+		await pointer_press(book.tiles[44])
+		assert(book.sources.keys()==["Zbieralnictwo"])
+		await pointer_press(book.track_button)
+		await get_tree().create_timer(.35).timeout
+		assert(hud.stats.wanted==[44])
+		await photo("knowledge_wood")
+		await pointer_press(book.headers["group:Drewno"])
+		assert(not book.tiles.has(44))
+		await pointer_press(book.headers["group:Drewno"])
+		await pointer_press(book.tiles[43])
+		assert(book.sources.size()==2)
+		await photo("knowledge_ore")
+		await pointer_press(book.headers["source:Zbieralnictwo"])
+		assert(book.folded.has("source:Zbieralnictwo"))
+		hud.leaves.materials.scroll_vertical=130
+		var offset=hud.leaves.materials.scroll_vertical
+		assert(offset>0)
+		await pointer_press(hud.knowledge_buttons.bestiary)
+		await pointer_press(hud.book_entries[Realm.Book.Attribute.BEAR])
+		assert(hud.mode=="bestiary" and hud.book_index==Realm.Book.Attribute.BEAR)
+		await photo("knowledge_bear")
+		hud._input(key)
+		await get_tree().create_timer(.25).timeout
+		assert(book.item==43 and hud.leaves.materials.scroll_vertical==offset)
+		hud.show_page("hud")
+		var nav=hud.buttons().filter(func(entry): return entry[0] in ["knowledge","bestiary","materials"])
+		assert(nav.size()==1 and nav[0][0]=="knowledge")
+		hud.trigger(nav[0][0])
+		assert(hud.mode=="materials" and book.item==43)
+		key.keycode=KEY_B
+		hud._input(key)
+		assert(hud.mode=="bestiary" and hud.book_index==Realm.Book.Attribute.BEAR)
+		hud.show_page("settings")
+		hud.assign_key("materials")
+		key.keycode=KEY_V
+		hud._input(key)
+		hud.show_page("hud")
+		hud._input(key)
+		assert(hud.mode=="materials" and book.item==43)
+		print("PASS knowledge tabs, shortcuts, selection, scrolling, nested discoveries, two methods and tracking")
+		get_tree().quit()
+		return
 	if testing and "--exploration" in args:
 		hud.play()
 		while not hud.active: await get_tree().process_frame
+		hud.show_page("materials")
+		assert(not hud.material_book.headers and not hud.leaves and not hud.material_book.track_button)
 		for tab in ["family","style",UI.CATALOGUE]:
 			hud.select_entry(Realm.Book.Attribute.UNICORN,tab)
 			await get_tree().process_frame
-			assert(hud.book_ids.is_empty() and hud.book_index==-1)
+			assert(hud.book_ids.is_empty() and hud.book_index==-1 and not hud.catalogue_button and not hud.leaves)
 			for node in hud.get_children():
 				if node is Button: assert(node.text not in ["???","Jednorożec","Kopyta","Mały jednorożec"])
 		await photo("unseen_catalogue")
@@ -1816,11 +1889,13 @@ func gallery():
 			get_tree().quit()
 			return
 		var plant=terrain.chunks[0].sources[herb][0]
+		var unknown=terrain.chunks[0].sources[herb+1][0].get_instance_id()
+		assert(not quest_markers.active.has(unknown))
 		var mark=quest_markers.active[plant.get_instance_id()]
 		assert(mark.tiles=={46:{Vector2i(2,-1):[UI.Task.MATERIAL]}})
 		var meshes=plant.find_children("*","MeshInstance3D",true,false)
 		assert(not meshes.is_empty() and meshes.all(func(mesh): return mesh.material_overlay==null))
-		assert(drops.size()==3 and quest_markers.active.has(drops[0].get_instance_id()))
+		assert(drops.size()==3 and not quest_markers.active.has(drops[0].get_instance_id()))
 		assert(not quest_markers.active.has(drops[1].get_instance_id()))
 		assert(not quest_markers.active.has(drops[2].get_instance_id()))
 		await photo("mint_needed")
@@ -1834,6 +1909,7 @@ func gallery():
 		await photo("mint_bookmarks")
 		hud.show_page("hud")
 		await photo("mint_recipes")
+		assert(quest_markers.active[unknown].tiles[46].keys()==[Vector2i(2,8)])
 		assert(quest_markers.shown.has(plant.get_instance_id()))
 		assert(quest_markers.active[plant.get_instance_id()].tiles[46]=={Vector2i(2,-1):[UI.Task.MATERIAL],Vector2i(2,8):[UI.Task.RECIPE]})
 		hud.clear_tracking()
@@ -2459,8 +2535,7 @@ func gallery():
 		key.keycode=KEY_N
 		hud._input(key)
 		assert(hud.mode=="materials")
-		hud.material_book.item=46
-		hud.material_book.read_sources(hud)
+		hud.material_book.choose(hud,46)
 		await photo("materials_open")
 		await pointer_press(hud.material_book.track_button)
 		await get_tree().create_timer(.3).timeout
@@ -2477,9 +2552,7 @@ func gallery():
 		hud.show_page("hud")
 		hud._input(key)
 		assert(hud.mode=="materials")
-		for tab in [1,2,3]:
-			hud.material_book.filter(hud,tab)
-			assert(hud.material_book.entries and hud.material_book.category(hud.material_book.item)==tab)
+		assert(hud.material_book.tree.size()==2 and hud.material_book.item==46)
 		print("PASS individual order panel, goal icons, claim, renewed counters and separate material search")
 		get_tree().quit()
 		return
@@ -2666,14 +2739,14 @@ func gallery():
 			await photo("guide_bear")
 		if "--catalogue" in args:
 			assert(hud.get_children().filter(func(node): return node is Button and node.text in ["‹","›"]).is_empty())
-			assert(hud.get_children().filter(func(node): return node is Button and node.text=="Niedźwiedź").size()==1)
-			var traits=hud.get_children().filter(func(node): return node is Button and node.text=="Cechy")
+			assert(hud.find_children("*","Button",true,false).filter(func(node): return node.text=="Niedźwiedź").size()==1)
+			var traits=hud.find_children("*","Button",true,false).filter(func(node): return node.text=="Cechy")
 			assert(traits.size()==1)
 			await pointer_press(traits[0])
 			assert(hud.attribute_page==1)
 			await photo("family_bear_traits")
 			hud.select_entry(2)
-			var passives=hud.get_children().filter(func(node): return node is Button and node.text=="Bonusy pasywne")
+			var passives=hud.find_children("*","Button",true,false).filter(func(node): return node.text=="Bonusy pasywne")
 			assert(passives.size()==1)
 			await pointer_press(passives[0])
 			assert(hud.attribute_page==2)
@@ -2685,11 +2758,11 @@ func gallery():
 			for move in Realm.Threat.ATTACKS[Realm.Book.Attribute.UNICORN]: assert(Realm.Threat.known(hud.stats,move))
 		hud.select_entry(Realm.Book.Attribute.MINER,"style")
 		await photo("guide_miner")
-		assert(hud.get_children().filter(func(node): return node is Button and node.text=="Górnik").size()==1)
+		assert(hud.find_children("*","Button",true,false).filter(func(node): return node.text=="Górnik").size()==1)
 		for key in Realm.Book.attributes("style"):
 			hud.select_entry(key,"style")
 			assert(hud.get_children().filter(func(node): return node is Button and node.text in UI.ATTRIBUTE_PAGES).is_empty())
-			assert(hud.style_items.size()==1 and not hud.list_bar.visible)
+			assert(hud.style_items.size()==1 and not hud.list_bar)
 			assert(hud.style_items==Realm.C.effect_items[key])
 			assert(Realm.Threat.known(hud.stats,Realm.C.lore_eggs[hud.style_items[0]]))
 			if key==Realm.Book.Attribute.CLAWS:
@@ -2706,12 +2779,9 @@ func gallery():
 		await pointer_press(hud.catalogue_button)
 		await photo("guide_catalogue")
 		assert(hud.book_tab==UI.CATALOGUE)
-		var next=hud.get_children().filter(func(node): return node is Button and node.text=="›")
-		await pointer_press(next[0])
-		await get_tree().create_timer(.25).timeout
-		assert(hud.book_index==UI.BOOK_PAGE)
-		var miner=hud.get_children().filter(func(node): return node is Button and node.text=="Goblin górnik")
-		await pointer_press(miner[0])
+		var miner=hud.book_entries[Realm.Book.MINING_GOBLIN]
+		hud.leaves["list:catalogue"].ensure_control_visible(miner)
+		await pointer_press(miner)
 		await photo("guide_goblin")
 		assert(hud.book_index==Realm.Book.MINING_GOBLIN)
 		hud.select_entry(4,UI.CATALOGUE)
@@ -2739,11 +2809,7 @@ func gallery():
 		assert(hud.stats.species.count(0)==Realm.Book.VARIANTS.size() and not hud.stats.imprints)
 		assert(hud.book_ids.is_empty() and hud.book_index==-1)
 		await photo("bestiary")
-		hud.select_entry(-1,"style")
-		await photo("book_styles")
-		await pointer_press(hud.catalogue_button)
-		await photo("guide_empty")
-		assert(hud.book_tab==UI.CATALOGUE and hud.book_index==-1)
+		assert(not hud.catalogue_button and not hud.leaves)
 		hud.show_page("hud")
 		await get_tree().create_timer(.25).timeout
 		send("skill")

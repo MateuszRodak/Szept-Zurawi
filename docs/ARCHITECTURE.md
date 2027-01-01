@@ -102,7 +102,7 @@ Serwer sprawdza właściciela, etap, położenie i warunki czynności. Żądanie
 
 ### Zapis zleceń i materiałów
 
-Serwer korzysta z jednego generatora `commissions.gd`. Nowy mieszkaniec potrzebuje stałego ID, pozycji i indywidualnej linii próśb. Nie dopisuj mu puli celów. `configure` indeksuje miejsca występowania, stanowiska i pozycje NPC. `pool` wybiera cele z danych postaci bez parametru zleceniodawcy. `options` odrzuca niewykonalne poziomy, a `draw` wybiera poziom, grupy czynności, cele, ilości i wypłatę. Wagi, kolory, przedziały ilości i ekonomię zmieniaj w stałych na początku modułu, zgodnie z [zasadami projektowymi](GAME_DESIGN.md#zlecenia-i-księga-materiałów).
+Serwer korzysta z jednego generatora `commissions.gd`. Nowy mieszkaniec potrzebuje stałego ID, pozycji i indywidualnej linii próśb. Nie dopisuj mu puli celów. `configure` indeksuje miejsca występowania, stanowiska i pozycje NPC. `pool` wybiera cele z danych postaci bez parametru zleceniodawcy. `options` odrzuca niewykonalne poziomy, a `draw` wybiera poziom, grupy czynności, cele, ilości i wypłatę. Wagi, kolory, przedziały ilości i ekonomię zmieniaj w stałych na początku modułu, zgodnie z [zasadami projektowymi](GAME_DESIGN.md#zlecenia).
 
 Przy dodawaniu celu określ grupę, stabilny typ zdarzenia i ID celu, przedziały w `BANDS`, sposób prezentacji oraz jedno autorytatywne źródło postępu. Puste pasmo wyłącza dany poziom. Dla specjalnego wariantu przedział opisuje liczbę prób, którą mnożymy przez prawdopodobieństwo wariantu. Nie zmieniaj faktycznych szans zbioru. Poziom postaci ogranicza polowania z uwzględnieniem sufitu poziomu gracza. Sprawdzaj zwycięstwa w `species` i osiągalne siedliska. Odwiedzone regiony rejestruje `regions.gd::remember_location` na prawidłowym podłożu. Receptura wymaga czynnej usługi i osiągalnych składników, także po rozwinięciu półproduktów. Losowe projekty, które można utracić przed wykonaniem, nie są podstawą zobowiązania.
 
@@ -116,7 +116,11 @@ Przy dodawaniu celu określ grupę, stabilny typ zdarzenia i ID celu, przedział
 
 `pack.gd::learn_material` zapisuje w `materials[str(item)]` unikatowe źródła zdobytego wariantu z katalogu. Zapisuj źródło dopiero przy udanym przyznaniu przedmiotu. Zachowaj stabilne indeksy stanowisk, odmian i receptur. `knowledge` zawiera także obserwacje potencjalnych łupów i pozostaje osobne. Migracja odtwarza polowanie Żelisa, zawartość torby i magazynu oraz potwierdzone wyniki skórowania i produkcji. Z dawnego zbioru uwzględnij też specjalne warianty ryb i drewna, które nie trafiały do wiedzy przez sam zwiad. Nie odtwarzaj wariantów ze spotkania z wrogiem ani z samego oglądania stanowiska.
 
-`material_book.gd` korzysta z katalogu, profili zbioru i receptur. Akcja `material` ustawia wybór w `wanted` tylko dla poznanego ID. Lista poszukiwań wykorzystuje dokładną liczbę sztuk w torbie. Stan listy pochodzi z serwera, niezależnie od zakładek receptur.
+W [Księdze Wiedzy](GAME_DESIGN.md#księga-wiedzy) `interface.gd` współdzieli nagłówek, `BOOK_TABS`, `book_leaf` i pamięć przewijania. Ustawienie `knowledge` w konfiguracji klienta wskazuje ostatnią zakładkę profilu. Odkrycia pochodzą z prywatnego stanu serwera. W Bestiariuszu filtruj ruchy przez `Threat.known` i efekty przez `C.imprint_known` przed utworzeniem kontrolek.
+
+`material_book.gd` grupuje tylko ID z `materials` według katalogu. `confirmed` obsługuje klucze `site:indeks`, `skin:rodzaj_modelu`, `enemy:odmiana`, `recipe:indeks`, `shop:NPC` oraz pojedyncze źródła `meadow` i `cache`. Pozycje zbioru rozróżniaj nawet dla identycznych modeli. Na karcie połącz powtarzające się opisy. Torba i magazyn potwierdzają tylko materiał. Pomijaj ogólne `job` i niejednoznaczne dawne stanowiska. Rozbudowując źródła, sprawdź zapis przy odbiorze, etykietę i filtr znacznika.
+
+`quest_markers.gd` stosuje ten sam filtr do ręcznych wierszy. Przy zmianie odkryć odbuduj indeksy łupu i skórowania oraz dwa zestawy miniaturek stanowisk, z ręcznym licznikiem i bez niego. Nie ograniczaj celów zadań i przepisów do poznanych źródeł. Akcja `material` ustawia wybór w `wanted` tylko dla poznanego ID. Lista poszukiwań wykorzystuje dokładną liczbę sztuk w torbie. Stan listy pochodzi z serwera, niezależnie od zakładek receptur.
 
 ### Wspólne znaczniki celów
 
@@ -158,7 +162,7 @@ Stosuj [zasady iteracyjnego testowania](GAME_DESIGN.md#wczesny-etap-rozwoju). Ur
 
 Dla dostępności zadań uruchom `check_intro.gd`, `check_square.gd` i `check_crosscut.gd`. Próby `tools/reaction.sh --start-quests` i `tools/reaction.sh --herbs` sprawdzają pierwszą rozmowę z Mirostem oraz przyjęcie, brakujące zioło i odbiór nagrody u Malwy.
 
-Do zleceń użyj skryptów Godota `check_renewal.gd` i `check_trades.gd` z argumentami `-- --orders`. Odkrycia, wznowienie poszukiwań i migrację sprawdza `check_discovery.gd -- --materials`. Próba `tools/reaction.sh --orders` sprawdza wielocelowy panel u Iwa, zielone zwoje, odbiór, kolejne losowanie i niezależność poszukiwań.
+Do zleceń użyj skryptów Godota `check_renewal.gd` i `check_trades.gd` z argumentami `-- --orders`. Odkrycia, wznowienie poszukiwań i migrację sprawdza `check_discovery.gd -- --materials`. Na tymczasowym profilu `tools/reaction.sh --knowledge` sprawdza zakładki, skróty, przewijanie, siatkę wariantów, grupy źródeł i śledzenie. Próba `tools/reaction.sh --orders` sprawdza wielocelowy panel u Iwa, zielone zwoje, odbiór, kolejne losowanie i niezależność poszukiwań.
 
 Same znaczniki sprawdzisz przez `XDG_DATA_HOME="$(mktemp -d)" .local/godot --headless --path game -s res://scripts/check_interactions.gd -- --quest-targets`. Próby z kamerą uruchamiaj na osobnych danych. `tools/shared_hp.sh --quest-targets` sprawdza dwie postacie przy tym samym krzaku, niezależne poszukiwania, zakładki kuchni i sakiewki. `tools/reaction.sh --wolf-markers` sprawdza polowanie, łup, skórowanie i zmianę celu mapy. `tools/reaction.sh --source-markers` obejmuje żyłę, drzewo i powalony pień. Dla rozmowy, dziennika i dzwonu użyj kolejno `tools/reaction.sh --task-list`, `tools/reaction.sh --orders --journal-review` i `tools/reaction.sh --votive` na osobnych danych.
 
@@ -200,7 +204,7 @@ Przed implementacją rozpisz źródła jego mechanik. Zastanów się, co zachowa
 
 #### Postęp postaci i łup
 
-Przed podziałem na strony `interface.gd::book_controls` filtruje karty przez `Book.discovered`, a katalog przez `Book.members`. `Book.victories` porównuje licznik zwycięstw atrybutu z sumą zwycięstw jego odmian i wybiera większą wartość. Dzięki temu przy niepełnej historii karta i widoczny licznik są zgodne, bez podwójnego zaliczania i zmiany progów mistrzostwa. Odkryty efekt jaja nie stanowi dowodu zwycięstwa. Zachowuj historię efektów nawet przy ukrytej karcie. Nowe ID dodawaj z zerowym licznikiem. Nie wyprowadzaj zwycięstw nad nową odmianą ze wspólnego rodzaju ani stylu.
+Przed utworzeniem wewnętrznych zakładek `interface.gd::book_controls` filtruje karty przez `Book.discovered`, a katalog przez `Book.members`. `Book.victories` porównuje licznik zwycięstw atrybutu z sumą zwycięstw jego odmian i wybiera większą wartość. Dzięki temu przy niepełnej historii karta i widoczny licznik są zgodne, bez podwójnego zaliczania i zmiany progów mistrzostwa. Odkryty efekt jaja nie stanowi dowodu zwycięstwa. Zachowuj historię efektów nawet przy ukrytej karcie. Nowe ID dodawaj z zerowym licznikiem. Nie wyprowadzaj zwycięstw nad nową odmianą ze wspólnego rodzaju ani stylu.
 
 Sprawdź historię zwycięstw przez `XDG_DATA_HOME="$(mktemp -d)" .local/godot --headless --path game -s res://scripts/check_bestiary.gd -- --exploration`. Widoczność trzech zakładek przed pierwszym zwycięstwem i po nim sprawdź przez `XDG_DATA_HOME="$(mktemp -d)" tools/reaction.sh --exploration`.
 

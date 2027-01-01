@@ -17,7 +17,9 @@ var enemies={}
 var health_bars={}
 var hits=[]
 var sites={}
+var known_sites={}
 var stations={}
+var receipts={}
 var drops_by_variant={}
 var skins={}
 
@@ -31,16 +33,19 @@ func resolve(hud):
 	var s=hud.stats
 	var preferences=hud.config.get_value("variants",hud.selected,{})
 	var tracks=hud.tracked_entries()
-	var state=[hud.selected,tracks,s.chapter,s.quests,s.wanted,s.bag,s.qty,s.stock,
+	var state=[hud.selected,tracks,s.chapter,s.quests,s.wanted,s.materials,s.bag,s.qty,s.stock,
 		s.skills,preferences,s.trust,s.errands,s.kit,s.seal_quest,s.echo_job,s.eggs,s.gear,s.ranks,s.mastered,s.records]
 	if previous==state: return
 	previous=state.duplicate(true)
 	goals.clear()
 	stations.clear()
+	receipts.clear()
 	for k in s.wanted:
 		need(k,hud.Task.MATERIAL,C.exact_supply(s,k,true),-1)
-		for index in planner.choices.get(k,[]):
-			var station="foundry" if index==T.REMELT else "bench"
+		receipts[k]=hud.material_book.confirmed(k,s.materials)
+		for key in receipts[k]:
+			if not key.begins_with("recipe:"): continue
+			var station=hud.material_book.station(int(key.get_slice(":",1)))
 			if not stations.has(station): stations[station]={}
 			merge_rows(stations[station],k,goals[k])
 	for owner in hud.R.LINES.size():
@@ -74,11 +79,15 @@ func resolve(hud):
 		for k in plan.totals:
 			need(k,hud.Task.RECIPE,plan.allocated[k],plan.totals[k])
 	sites.clear()
+	known_sites.clear()
 	for key in goals:
 		var item=main[1] if key is String and key=="gather" else key
 		if item not in T.TYPES and item not in C.WOODS and item not in C.FISHES: continue
-		if not sites.has(item): sites[item]={}
-		merge_rows(sites[item],item,goals[key])
+		if not sites.has(item):
+			sites[item]={}
+			known_sites[item]={}
+		merge_rows(sites[item],item,at_source(item,"",goals[key]))
+		merge_rows(known_sites[item],item,goals[key])
 	index_loot(hud)
 
 func delivery(hud,item,amount,category,preferences):
@@ -102,6 +111,16 @@ func ingredients(hud,inputs,category,preferences,product=0,make=false):
 		if have<plan.totals[k] and not planner.choices.has(k): ready=false
 	return ready
 
+# Only manual rows (no target quantity) depend on a confirmed source.
+# A recipe or quest can share the same tile without revealing manual badges.
+func at_source(item,source,rows):
+	if not receipts.has(item) or receipts[item].has(source): return rows
+	return rows.filter(func(row): return row[2]>=0)
+
+func site_tiles(item,index):
+	if receipts.has(item) and receipts[item].has("site:"+str(index)): return known_sites[item]
+	return sites[item]
+
 func index_loot(hud):
 	drops_by_variant.clear()
 	skins.clear()
@@ -111,10 +130,14 @@ func index_loot(hud):
 		var items=C.DROPS[kind].keys()
 		for row in C.BONUS_DROPS.get(kind,[]): items.append_array(row[1])
 		if C.EGG_ODDS[kind]>0: items.append_array(C.egg_pool(variant))
-		drops_by_variant[variant]=items.filter(func(k): return goals.has(k))
+		drops_by_variant[variant]={}
+		for k in items:
+			if goals.has(k): merge_rows(drops_by_variant[variant],k,at_source(k,"enemy:"+str(variant),goals[k]))
 		if kind in C.SKIN:
 			var skin=C.SKIN[kind]
-			skins[kind]=T.outputs([skin]).filter(func(k): return goals.has(k))
+			skins[kind]={}
+			for k in T.outputs([skin]):
+				if goals.has(k): merge_rows(skins[kind],k,at_source(k,"skin:"+str(kind),goals[k]))
 
 # One tile per icon. Equal counts share a line with a tick per distinct source.
 func merge_rows(tiles,icon,rows):
@@ -131,9 +154,11 @@ func enemy_tiles(hud,m,remains):
 		var hunts=goals.get(-m.kind-1,[])
 		if hunts and hud.R.hunt_target(m): merge_rows(tiles,HUNT,hunts)
 		if goals.has("ruins") and hud.R.echo_target(m): merge_rows(tiles,HUNT,goals.ruins)
-		for k in drops_by_variant[C.Book.identify(m)]: merge_rows(tiles,k,goals[k])
+		tiles.merge(drops_by_variant[C.Book.identify(m)])
 	if m.hp>0 or remains:
-		for k in skins.get(m.kind,[]): merge_rows(tiles,k,goals[k])
+		for k in skins.get(m.kind,{}):
+			# The same item can be known through either method or both.
+			tiles[k]=tiles.get(k,{}).merged(skins[m.kind][k])
 	return tiles
 
 func mark(node,tiles,height,offset=Vector3.ZERO):
@@ -160,7 +185,7 @@ func begin_snapshot(hud,terrain):
 				if key is int and key==hud.R.HERB and s.harvest>Time.get_unix_time_from_system(): continue
 				var prop=chunk.quest_props[key]
 				var badges={}
-				merge_rows(badges,key,goals[key])
+				merge_rows(badges,key,at_source(key,"meadow",goals[key]))
 				mark(prop[0],badges,prop[1])
 		for key in stations:
 			if not chunk.quest_props.has(key): continue
@@ -171,6 +196,8 @@ func begin_snapshot(hud,terrain):
 		for item in sites:
 			for i in chunk.sites_by_item.get(item,[]):
 				if i in s.spent or i>=chunk.sources.size(): continue
+				var badges=site_tiles(item,i)
+				if not badges: continue
 				var job=T.profession(item)
 				var height=4.5 if i in chunk.fellable else [2.7,1.4,1.24,1.2,.78][job]
 				# The mineral mesh recedes into solid rock as the vein is mined.
@@ -180,7 +207,6 @@ func begin_snapshot(hud,terrain):
 				if job==0:
 					var point=hud.source_list[i][1]
 					offset=point+T.outward(point)*.5-node.global_position
-				var badges=sites[item]
 				if active.has(node.get_instance_id()):
 					badges=badges.duplicate()
 					badges.merge(active[node.get_instance_id()].tiles)
@@ -202,7 +228,8 @@ func loot(hud,drops,piles):
 	for drop in hud.stats.loot:
 		if not goals.has(drop[1]): continue
 		if not contents.has(drop[0]): contents[drop[0]]={}
-		merge_rows(contents[drop[0]],drop[1],goals[drop[1]])
+		var source="enemy:"+str(drop[6]) if drop[6]>=0 else ("meadow" if drop[0]==C.PATCH else "")
+		merge_rows(contents[drop[0]],drop[1],at_source(drop[1],source,goals[drop[1]]))
 	var i=0
 	for point in piles:
 		labels.append(drops[i].get_meta("nameplate"))

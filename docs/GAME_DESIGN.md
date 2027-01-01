@@ -184,7 +184,7 @@ Jeśli nosisz przedmiot +N i masz już udane łączenie tego modelu do +N, jego 
 
 Jedna interakcja uruchamia wydobywanie do wyczerpania tej samej żyły. Kolejna interakcja lub ruch przerywa pracę. Każdy cykl rozlicza się osobno.
 
-### Zlecenia i Księga Materiałów
+### Zlecenia
 
 Każda postać odblokowuje zlecenia niezależnie po oddaniu ostatniej prośby w linii mieszkańca. Wtedy otrzymuje jednorazową wiadomość i pierwsze zlecenie. Każdy uprawniony NPC ma dokładnie jedno bieżące zlecenie tej postaci. Wszystkie działają w tle równocześnie. Gotowa nagroda czeka bezterminowo. Dopiero ręczny odbiór u zleceniodawcy wypłaca pieniądze i losuje następną pracę z zerowymi licznikami. Nie ma przyjmowania, anulowania ani wymiany zlecenia.
 
@@ -202,9 +202,17 @@ Liczą się wyłącznie czynności po aktywacji. Serwer zalicza sztuki zdobyte z
 
 Panel „Zlecenie” otwieraj w rozmowie. Odcień zieleni zwoju przy imieniu i ramki odpowiada poziomowi. Po realizacji wszystkich celów pokaż nad NPC zielony zwój z haczykiem obok znaków zadań. Nie wyświetlaj zleceń w dzienniku, HUD celów ani na mapie. Nie generuj wskazówek nad źródłami ani automatycznych poszukiwań.
 
-Księga Materiałów (domyślnie N, zmiana w F9) zaczyna się pusta. Dostępne filtry to „Wszystko”, „Zbieralnictwo”, „Łupy” i „Obróbka”. Pierwsze zdobycie konkretnego materiału trwale odsłania tylko ten wariant. Karta pokazuje ikonę, opis, tier, ilość w torbie oraz potwierdzone źródła z wymaganiami profesji. Spotkanie przeciwnika, oględziny miejsca i podgląd receptury nie odkrywają wpisu.
+### Księga Wiedzy
 
-„Śledź materiał” wpisuje go na prywatną listę „Poszukiwane materiały”. Można szukać kilku wariantów naraz, bez progu. Liczba zmienia się wraz z torbą. Wybór trwa po ponownym logowaniu, aż do ręcznego wyłączenia w księdze albo przez × na liście. Wspólne miniatury pojawiają się przy pobliskich źródłach, bez odkrywania ich w księdze. Wyłączenie poszukiwań pozostawia liczniki zadań i receptur na miejscu.
+**Księga Wiedzy gromadzi wyłącznie wiedzę zdobytą przez postać podczas eksploracji.** Nowa zawartość świata pojawia się w niej stopniowo. Nie pokazuj pustych działów, zablokowanych informacji, zastępczych ikon, luk w siatce ani liczby niepoznanych źródeł. Dwie główne zakładki są zawsze dostępne. Wewnątrz nich pokazuj tylko grupy, podgrupy i sekcje z odkryciami.
+
+Jedna ikona otwartej książki przywraca ostatnią zakładkę postaci. **B** otwiera [Bestiariusz](#odkrywanie-bestiariusza), **N** Księgę Materiałów. Skróty można zmienić w F9. Obie strony przewijają się niezależnie. Przy przełączaniu zachowaj wybór i położenie list.
+
+Księga Materiałów zaczyna się pusta. Pierwsze zdobycie konkretnego wariantu dodaje go na stałe, także po sprzedaży, zużyciu lub utracie. Po lewej rozwijaj kategorie ekwipunku i grupy surowców. Siatka pokazuje ikony z tierem przedmiotu, nazwą po najechaniu i zakładką dla poszukiwanych wariantów. Po prawej podaj zastosowanie i dokładne ilości w torbie i magazynie.
+
+Dla każdego wariantu osobno odkrywaj stanowiska zbioru, skórowanie, bezpośredni łup, receptury, handel i nagrody. Każde powiązanie wymaga rzeczywistego odbioru z danego źródła. Przykładowo wydobycie rudy srebra ujawnia złoże. Dopiero odebranie tej rudy po pokonaniu sztygara odsłania go jako źródło łupu. Obserwacja, zwycięstwo, otwarcie sklepu i podgląd przepisu nie wystarczą.
+
+„Śledź materiał” dodaje wariant do prywatnej listy „Poszukiwane materiały”. Możesz szukać kilku wariantów naraz, bez progu. Licznik reaguje na zmiany w torbie. Wybór trwa po ponownym logowaniu aż do wyłączenia w księdze albo przez × na liście. Ręczne miniatury pojawiają się wyłącznie przy poznanych źródłach tego wariantu. Wspólny znacznik zachowuje niezależne liczniki zadań i receptur.
 
 ### Jakość broni
 
@@ -235,13 +243,13 @@ Projektując kolejną umiejętność, określ osobno jej podatność na ruch i n
 
 ### Odkrywanie bestiariusza
 
-Otwórz bestiariusz klawiszem **B**. Nowa postać zaczyna z 0/6 rodzajów, 0/6 stylów, pustym katalogiem 0/11 i 0/18 odkrytych efektów jaj. Licznik „Odkryto” dotyczy bieżącej zakładki.
+W Księdze Wiedzy klawisz **B** wybiera Bestiariusz. Wewnętrzne zakładki pojawiają się wraz z pierwszym odkrytym wpisem. Licznik „Odkryto” dotyczy bieżącej zakładki. Efekty jaj mają osobny licznik. Na karcie wyświetlaj tylko poznane ataki oraz efekty i wyłącznie podstrony, które mają już treść.
 
 **Eksploracja i samodzielne odkrywanie świata są podstawą gry.** Pierwsze zwycięstwo zaliczone danej postaci przez serwer odsłania pokonaną odmianę, jej rodzaj i ewentualny styl. Inne odmiany nadal trzeba pokonać osobno. Nieznane karty są całkowicie ukryte, bez pustych wierszy i zastępczych nazw. Samo spotkanie, rozpoczęcie walki ani posiadanie efektu jaja nie odkrywają karty. Ta sama reguła obowiązuje po aktualizacji świata na istniejących zapisach. Nowy przeciwnik pozostaje niespodzianką.
 
 - **Rodzaj stworzenia** ma nazwę, ilustrację, opis i trzy podstrony. „Ataki” zawierają dokładnie trzy ruchy. „Cechy” i „Bonusy pasywne” zawierają po jednym efekcie. Odmiany tego samego rodzaju współdzielą kartę, mistrzostwo i odkrycia.
 - **Styl walki** ma obecnie dokładnie jeden unikatowy atrybut na jednej liście bez podziału na siłę ataku, cechy i bonusy. Ta reguła obowiązuje też nowe style, dopóki właściciel gry wyraźnie nie zdecyduje o rozszerzeniu. Zwycięstwo odsłania kartę stylu. Atrybut poznajesz po zebraniu odpowiedniego jaja wiedzy z łupu. Mistrzostwo stylu nadal daje premię do obrażeń.
-- **Katalog przeciwników** pod ikoną książki zawiera wyłącznie odkryte odmiany. Karta pokazuje portret, nazwę, poziom, bazowe HP, liczbę pokonanych przeciwników tej odmiany i kombinację jej atrybutów. Goblin tarniny i goblin górnik mają osobne liczniki.
+- **Katalog przeciwników** w Bestiariuszu zawiera wyłącznie odkryte odmiany. Karta pokazuje portret, nazwę, poziom, bazowe HP, liczbę pokonanych przeciwników tej odmiany i kombinację jej atrybutów. Goblin tarniny i goblin górnik mają osobne liczniki.
 
 Ataki rodzaju odkrywasz wyłącznie na podstawie parametru „Silny na” ten rodzaj. Poziom postaci nie ma wpływu na odkrycia. Obowiązują te same progi również dla ataków wielofazowych.
 
