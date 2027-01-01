@@ -32,4 +32,4 @@ static func as_v5(data):
 	data.erase("errands")
 	data.quests=data.quests.slice(0,6)
 	for key in ["orders","goals","tallies","requests","payouts","tickets"]:
-		data[key]=data[key].slice(0,5)
+		data[key]=[0,0,0,0,0]

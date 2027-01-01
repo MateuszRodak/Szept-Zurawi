@@ -16,6 +16,10 @@ Chroń rzeczywiste zapisy postaci. Jeśli zmiana wymaga resetu postępu, poinfor
 
 Przy zmianach surowców, łupów i receptur stosuj [wspólną tabelę materiałów](docs/GAME_DESIGN.md#poziomy-i-naturalne-odmiany-materiałów) i [kontrolę źródeł](docs/ARCHITECTURE.md#stanowiska-profesji-i-tier-wyposażenia). Rozdziel łup z walki i zbiór profesji. Aktualizuj także wcześniejsze przepisy oraz koszty ulepszeń. Sprawdź osiągalność składników, pobieranie i śledzenie. Tier rysuj tylko na przedmiotach. Ikony kategorii pozostaw bez oznaczeń tieru.
 
+## Zlecenia i odkrywanie materiałów
+
+Przed zmianami przeczytaj [Zlecenia i Księga Materiałów](docs/GAME_DESIGN.md#zlecenia-i-księga-materiałów) oraz [Zapis zleceń i materiałów](docs/ARCHITECTURE.md#zapis-zleceń-i-materiałów). Wszystkie zlecenia mieszkańca działają w tle po zamknięciu jego linii. Odbiór jest ręczny. Nie dodawaj zleceń do dziennika, planów ani znaczników źródeł. W księdze zapisuj rzeczywiście uzyskany wariant i potwierdzone źródło. Ręczne poszukiwania korzystają ze wspólnych znaczników zadań i receptur.
+
 ## Testy podczas rozwoju
 
 Twórca regularnie gra i w kolejnych poleceniach zgłasza problemy z mechanikami, progresją, interfejsem i grafiką. Stosuj [zasady iteracyjnego testowania](docs/GAME_DESIGN.md#wczesny-etap-rozwoju). Sprawdzaj technicznie tylko dodane i zmodyfikowane funkcje oraz ich bezpośrednie powiązania. Korzystaj z celowanych prób i tymczasowych danych. Nie uruchamiaj rutynowo pełnego zestawu, nie symuluj całej gry i nie rozbudowuj bez potrzeby infrastruktury testów. Ocenę grywalności, balansu, ergonomii i wyglądu pozostaw twórcy.

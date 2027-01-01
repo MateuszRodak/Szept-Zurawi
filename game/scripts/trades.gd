@@ -192,6 +192,7 @@ func manufacture(u,n,count):
 	if result in range(66,71) and not u.kit[plan[4]]: return {}
 	if T.rank(u.skills[plan[4]],plan[4])<plan[5] or u.gold<plan[2]*count: return {}
 	var d=u.duplicate()
+	d.materials=u.materials.duplicate(true)
 	for field in ["bag","qty","kit","stock","quality","ranks"]: d[field]=u[field].duplicate()
 	if result in range(61,71):
 		if count!=1 or d.kit[plan[4]]>=result: return {}
@@ -199,114 +200,65 @@ func manufacture(u,n,count):
 	for k in plan[1]:
 		for j in count:
 			if not consume(d,k): return {}
-	if result not in range(61,71) and not give(d,result,count*plan[3]): return {}
+	if result not in range(61,71) and not give(d,result,count*plan[3],null,"recipe:"+str(n)): return {}
 	d.gold-=plan[2]*count
 	return d
 
-# Only grandfather already accepted deliveries. Slot 3 was a one-time leather quest.
+static func order_progress(u,i):
+	var row=T.ORDERS[i]
+	if row.event=="deliver": return C.supply(u,row.target,true)
+	return u.commissions.get(str(i),[0,0])[0]
+
+static func order_ticket(u,i):
+	return u.commissions.get(str(i),[0,0])[1]
+
+static func order_ready(u,i):
+	return order_progress(u,i)>=T.ORDERS[i].goal
+
 static func order_ids(u,owner):
-	return T.order_ids(u.orders,owner).filter(func(i):
-		return u.orders[i]==1 or (i in T.CLIENTS and contracts(u,T.ORDERS[i][0])))
+	if not contracts(u,owner): return []
+	var ready=[]
+	var working=[]
+	for i in T.ORDERS:
+		if T.ORDERS[i].owner==owner:
+			if order_ready(u,i): ready.append(i)
+			else: working.append(i)
+	return ready+working
 
-func campaign_event(d,event,target):
-	var messages=super.campaign_event(d,event,target)
-	for i in T.CLIENTS:
-		if contracts(d,T.ORDERS[i][0]) and d.orders[i]!=1 and not d.requests[i]:
-			renew_order(d,i)
-	return messages
+static func count_activity(u,event,target):
+	for i in T.ORDERS:
+		var row=T.ORDERS[i]
+		if event!=row.event or not contracts(u,row.owner): continue
+		if event=="hunt":
+			if C.Book.family(row.target)!=C.Book.family(target): continue
+		elif event!="work" or row.target!=target: continue
+		var state=u.commissions.get(str(i),[0,0])
+		u.commissions[str(i)]=[mini(row.goal,state[0]+1),state[1]]
 
-func add(id,key,title):
-	if not super.add(id,key,title): return false
+static func order_xp(u,row):
+	if row.event!="deliver": return 0
+	var job=T.profession(row.target)
+	if job<0 or u.skills[job]<0: return 0
+	return clampi(T.threshold(job,T.max_rank(job))-u.skills[job],0,10)
+
+func commission(id,body,i,ticket,positions,nav):
 	var u=users[id]
-	var changed=false
-	# Existing trout commissions keep their quantity and payout.
-	if u.requests[4]==C.GOLDEN_FISH:
-		u.requests[4]=C.FISH
-		changed=true
-	for i in T.CLIENTS:
-		if contracts(u,T.ORDERS[i][0]) and u.orders[i]!=1 and (u.orders[i]==2 or not u.requests[i]):
-			renew_order(u,i)
-			changed=true
-	if changed and not save_user(id):
-		users.erase(id)
-		return false
-	return true
-
-func renew_order(u,i):
-	var pool={0:[40,41,54,42,55,43,56],1:[-1,-2,-3],2:[46,47,48],4:[C.FISH,44,53,52,51,45],5:[44,53,52,46]}[i]
-	var choices=[]
-	var previous=T.order(u,i)[1]
-	for k in pool:
-		if k<0:
-			if k==-2 and (u.level<3 or not passed(u,2)): continue
-			if k==-3 and (u.level<5 or not passed(u,3)): continue
-		else:
-			var job=T.profession(k)
-			var need=T.TYPES[k][1] if T.TYPES.has(k) else {55:2,56:3}.get(k,1)
-			if T.rank(u.skills[job],job)<need: continue
-			if k in [43,56,48] and (u.level<4 or not passed(u,2)): continue
-			if k==51 and not u.kit[3]: continue
-		choices.append(k)
-	if choices.is_empty(): return
-	if choices.size()>1: choices.erase(previous)
-	var target=choices.pick_random()
-	var units
-	var pay
-	if target<0:
-		units=randi_range(2,3+mini(2,u.level/3))
-		pay=units*[3,5,8][-target-1]
-	else:
-		var skill=T.rank(u.skills[T.profession(target)],T.profession(target))
-		var limit=mini(8,4+skill/5+u.level/3)
-		if target in [43,48,56]: limit=3
-		units=randi_range(2,limit)
-		pay=ceili(units*C.price(target)*1.35)+2
-	if previous==target and units==T.order(u,i)[2]:
-		units+=1
-		pay+=3 if target<0 else C.price(target)+1
-	u.requests[i]=target
-	u.goals[i]=units
-	u.payouts[i]=pay
-	u.tallies[i]=0
-	u.orders[i]=0
-	u.tickets[i]+=1
-
-func count_hunt(u,kind):
-	if u.orders[1]==1 and u.requests[1]==-kind-1:
-		u.tallies[1]=mini(u.goals[1],u.tallies[1]+1)
-
-func commission(id,body,token,npc,positions):
-	var u=users[id]
-	var j=token%10
-	if npc<0 or j not in order_ids(u,npc) or token!=10*u.tickets[j]+j: return
-	var offer=T.order(u,j)
-	if body.position.distance_to(positions[npc])>2.9: return
+	if not T.ORDERS.has(i) or u.task or ticket!=order_ticket(u,i): return
+	var row=T.ORDERS[i]
+	if not contracts(u,row.owner) or not order_ready(u,i): return
+	var point=positions[row.owner]
+	if body.position.distance_to(point)>=2.9 or not reachable(nav,body.position,point): return
 	var d=u.duplicate(true)
-	var message=offer[4]
-	if d.orders[j]==0:
-		d.orders[j]=1
-		if d.requests[j]: d.tickets[j]+=1
-		message+=" • przyjęto"
-	else:
-		if offer[1]<0:
-			if d.tallies[j]<offer[2]: return
-		else:
-			for i in offer[2]:
-				if not consume(d,offer[1],true):
-					note(id,"Potrzeba • "+C.named(offer[1],offer[2]))
-					return
-		d.orders[j]=2
-		d.gold+=offer[3]
-		message+="  +%d zł"%offer[3]
-		if d.requests[j]>0:
-			var job=T.profession(offer[1])
-			var xp=T.award(d.skills,job,offer[2]*2)
-			if xp: message+=" • +%d PD "%xp+T.JOBS[job]
-		if contracts(d,npc) and T.order_ids(d.orders,npc).is_empty():
-			renew_order(d,0 if npc==1 else j)
+	var xp=order_xp(u,row)
+	if row.event=="deliver":
+		for unit in row.goal:
+			if not consume(d,row.target,true): return
+		if xp: T.award(d.skills,T.profession(row.target),xp)
+	d.commissions[str(i)]=[0,ticket+1]
+	d.gold+=row.gold
 	if save_user(id,d):
 		u.merge(d,true)
-		note(id,message)
+		note(id,row.title+" • +%d zł"%row.gold+(" • +%d PD "%xp+T.JOBS[T.profession(row.target)] if xp else ""))
 
 func material_roll():
 	return randi_range(1,100)
@@ -352,9 +304,11 @@ func work_tick(id,body,nav):
 		var bonus=randf()<T.extra_chance(rank_before,t.tool)
 		amount=rule.get("amount",1)+int(bonus)+int(rank_before>=4 and rule.rank==1)
 		if rule.has("variant"): product=T.material_for(rule,rank_before,material_roll())
-		if not give(d,product,amount):
+		var origin="skin:"+str(carcasses[n][3] if carcasses[n].size()>3 else 0) if j==3 else "site:"+str(n)
+		if not give(d,product,amount,null,origin):
 			note(id,"Brak miejsca w torbie")
 			return
+		if j==4 or (j==1 and rule.get("tree",false)): count_activity(d,"work",j)
 		var xp=T.award(d.skills,j,rule.xp)
 		if xp>0:
 			msg="+%d PD • "%xp+T.JOBS[j]
@@ -364,6 +318,7 @@ func work_tick(id,body,nav):
 			if not veins.has(n) or veins[n][0]<=0: return
 			veins[n][0]-=1
 			if veins[n][0]==0:
+				count_activity(d,"work",j)
 				# Keep mean supply near the former yield of one cycle per site.
 				var bounds=T.YIELDS[t.item]
 				var size=1

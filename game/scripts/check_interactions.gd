@@ -28,38 +28,29 @@ func check_targets(hud,server):
 	hud.stats=u
 	markers.resolve(hud)
 	assert(markers.goals.is_empty())
-	u.orders[2]=1
-	u.requests[2]=47
-	u.goals[2]=2
-	u.stock[47]=4
-	assert(server.give(u,47))
+	u.trust.fill(3)
+	u.stock[46]=40
+	assert(server.give(u,46,25))
 	markers.resolve(hud)
-	assert(markers.goals=={47:[[hud.Task.ORDER,1,2]]})
-	assert(server.give(u,47))
-	markers.resolve(hud)
-	assert(markers.goals.is_empty())
-	u.orders[0]=1
-	u.orders[3]=1
+	assert(markers.goals.is_empty() and R.order_ready(u,501))
 	preload("res://scripts/test_progress.gd").at_step(u,7,0)
 	preload("res://scripts/test_progress.gd").learn(u,2)
 	u.errands[4]=0
 	markers.resolve(hud)
-	assert(markers.goals[40][0][0]==hud.Task.ORDER and markers.goals[19][0][0]==hud.Task.SIDE)
+	assert(40 not in markers.goals and 19 not in markers.goals)
 	assert(markers.goals[38][0][0]==hud.Task.SIDE)
 	u.stock[40]=2
 	u.stock[38]=2
 	markers.resolve(hud)
-	assert(40 not in markers.goals and 38 not in markers.goals and markers.goals.bench[0][0]==hud.Task.ORDER)
-	u.orders[1]=1
-	u.requests[1]=-1
-	u.goals[1]=2
+	assert(40 not in markers.goals and 38 not in markers.goals and "bench" not in markers.goals)
+	u.trust[3]=3
 	u.chapter=1
 	u.trust[0]=1
 	u.errands[0]=-1
 	u.toll=1
 	u.records=1
 	markers.resolve(hud)
-	assert(markers.goals[-1]==[[hud.Task.ORDER,0,2],[hud.Task.STORY,0,2]] and "bell" not in markers.goals)
+	assert(markers.goals[-1]==[[hud.Task.STORY,0,2]] and "bell" not in markers.goals)
 	assert(hud.npc_tasks(0).is_empty() and hud.quest_badges(0)==[0,0])
 	assert(markers.goals.record1[0][0]==hud.Task.SIDE)
 	u.chapter=15
@@ -71,9 +62,8 @@ func check_targets(hud,server):
 	u.records=3
 	u.echo_job=2
 	markers.resolve(hud)
-	assert(markers.goals[-1][0][0]==hud.Task.ORDER and "bell" not in markers.goals)
+	assert(-1 not in markers.goals and "bell" not in markers.goals)
 	assert(markers.goals.record2[0][0]==hud.Task.SIDE and markers.goals.letter[0][0]==hud.Task.SIDE)
-	u.tallies[1]=2
 	u.seal_quest=1
 	markers.resolve(hud)
 	assert(-1 not in markers.goals)
@@ -100,7 +90,7 @@ func check_tracks(hud,server):
 	hud.toggle_tracking(["work",1,4])
 	assert(hud.tracked_entries().size()==1)
 	hud.clear_tracking()
-	u.orders[2]=1
+	u.trust[4]=3
 	assert(server.give(u,46,2))
 	var soup=["work",T.MILL.size()+2,3]
 	var tea=["work",T.MILL.size()+3,5]
@@ -110,18 +100,17 @@ func check_tracks(hud,server):
 	var saved_config=hud.config.encode_to_text()
 	hud.config=ConfigFile.new()
 	assert(hud.config.parse(saved_config)==OK)
-	assert(hud.tracked_entries()==[soup,tea,["order",2,0]])
+	assert(hud.tracked_entries()==[soup,tea])
 	markers.resolve(hud)
-	assert(markers.goals[46]==[[hud.Task.ORDER,2,3],[hud.Task.RECIPE,2,8]])
+	assert(markers.goals[46]==[[hud.Task.RECIPE,2,8]])
 	var tiles={}
 	for repeat in 2: markers.merge_rows(tiles,46,markers.goals[46])
-	assert(tiles=={46:{Vector2i(2,3):[hud.Task.ORDER],Vector2i(2,8):[hud.Task.RECIPE]}})
+	assert(tiles=={46:{Vector2i(2,8):[hud.Task.RECIPE]}})
 	u.stock[46]=3
 	markers.resolve(hud)
-	assert(markers.goals[46]==[[hud.Task.ORDER,2,3],[hud.Task.RECIPE,5,8]])
-	assert(hud.track_count(hud.tracking(),46)==2)
+	assert(markers.goals[46]==[[hud.Task.RECIPE,5,8]])
+	assert(hud.track_count(hud.tracking(),46)==5)
 	u.stock[46]=0
-	u.orders[2]=0
 	hud.toggle_tracking(tea)
 	markers.resolve(hud)
 	assert(markers.goals[46]==[[hud.Task.RECIPE,2,3]] and 47 not in markers.goals)
@@ -152,10 +141,7 @@ func check_tracks(hud,server):
 	assert(markers.goals.keys()==["bench"])
 	preload("res://scripts/test_progress.gd").at_step(u,1)
 	u.quests[1]=1
-	u.orders[1]=1
-	u.requests[1]=-1
-	u.goals[1]=5
-	u.tallies[1]=2
+	u.trust[3]=3
 	u.offer=[14,11,8]
 	hud.toggle_tracking(["forge",14,1])
 	hud.toggle_tracking(["meal",0,1])
@@ -163,13 +149,12 @@ func check_tracks(hud,server):
 	var wolf=server.mobs[0].duplicate()
 	var group=markers.enemy_tiles(hud,wolf,false)
 	assert(group.size()==4 and group.has(19) and group.has(20) and group.has(21))
-	assert(group[-1]=={Vector2i(2,5):[hud.Task.ORDER],Vector2i(1,2):[hud.Task.STORY]})
+	assert(group[-1]=={Vector2i(1,2):[hud.Task.STORY]})
 	wolf.home=R.Hex.MEMORIAL
-	assert(markers.enemy_tiles(hud,wolf,false)[-1]=={Vector2i(2,5):[hud.Task.ORDER]})
+	assert(-1 not in markers.enemy_tiles(hud,wolf,false))
 	wolf.hp=0
 	assert(markers.enemy_tiles(hud,wolf,true).keys()==[19] and not markers.enemy_tiles(hud,wolf,false))
 	u.quests[1]=2
-	u.tallies[1]=5
 	markers.resolve(hud)
 	assert(-1 not in markers.goals and hud.quest_badges(3)[1]==hud.Task.STORY)
 	hud.toggle_tracking(["finish",14,4])
@@ -373,8 +358,6 @@ func _initialize():
 	assert(hud.npc_tasks(0)==[[hud.Task.STORY,"1. Ostatni lot poczty"]])
 	assert(hud.quest_badges(0)==[3,0])
 	for owner in range(1,6): assert(not hud.npc_tasks(owner) and hud.quest_badges(owner)==[0,0])
-	assert(hud.order_type(3)==hud.Task.SIDE)
-	for index in T.CLIENTS: assert(hud.order_type(index)==hud.Task.ORDER)
 	hud.stats=player
 	assert(hud.quest_badges(1)==[2,0] and hud.quest_badges(2)==[2,0])
 	assert(server.give(player,21))
@@ -386,19 +369,16 @@ func _initialize():
 	assert(player.task)
 	server.stop_work(1)
 	body.position=R.POS[1]
-	server.action(1,body,"order",4,1)
-	assert(player.orders[4]==0)
-	server.action(1,body,"order",0,1)
-	assert(player.orders[0]==0 and not R.order_ids(player,1))
+	server.action(1,body,"order",205,0)
+	assert(not player.commissions and not R.order_ids(player,1))
 	player.trust[1]=3
-	server.action(1,body,"order",0,1)
-	assert(hud.order_flags(1)==0 and R.order_ids(player,-1)==[0])
-	assert(server.give(player,54,2))
-	assert(hud.order_flags(1)==2)
-	server.action(1,body,"order",0,1)
-	assert(R.order_ids(player,1)==[0] and hud.order_flags(1)==1)
-	hud.stats=server.users[2]
-	assert(hud.order_flags(1)==0 and not R.order_ids(hud.stats,1))
+	assert(server.give(player,54,16))
+	hud.refresh_orders(player)
+	assert(hud.ready_orders[1]>0 and R.order_ids(player,-1)==[])
+	server.action(1,body,"order",205,0)
+	assert(R.order_ticket(player,205)==1)
+	hud.refresh_orders(server.users[2])
+	assert(not hud.ready_orders)
 	body.free()
 	hud.music.free()
 	hud.free()

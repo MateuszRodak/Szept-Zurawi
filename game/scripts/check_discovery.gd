@@ -1,6 +1,83 @@
 extends SceneTree
 const R=preload("res://scripts/realm.gd")
+func check_materials():
+	var r=R.new()
+	var c=R.C
+	var key=Crypto.new().generate_random_bytes(16).hex_encode()
+	assert(r.add(1,key,"Test") and r.add(2,"other","Druga"))
+	var u=r.users[1]
+	assert(not u.materials and not u.wanted)
+	r.search_material(1,46,true)
+	r.discover(u,[46],"job:2",Vector3.ZERO)
+	assert(not u.materials and not u.wanted)
+	assert(r.give(u,44))
+	assert(u.materials.keys()==["44"])
+	var d=r.manufacture(u,4,1)
+	assert(not d and not u.materials.has("53"))
+	preload("res://scripts/test_progress.gd").learn(u,1)
+	d=r.manufacture(u,4,1)
+	assert(d.materials["53"]==["recipe:4"] and not u.materials.has("53"))
+	u.merge(d,true)
+	r.spawn_loot(1,Vector3.ZERO,[[23,1]],1)
+	assert(not u.materials.has("23"))
+	r.collect(1,Vector3.ZERO,0)
+	assert(u.materials["23"]==["enemy:1"])
+	r.trade(1,"sell",u.bag.find(23),23)
+	assert(23 not in u.bag)
+	for k in [23,53,44,23]: r.search_material(1,k,true)
+	assert(u.wanted==[23,53,44])
+	assert(not r.users[2].materials and not r.users[2].wanted)
+	var again=R.new()
+	assert(again.add(3,key,"Test"))
+	assert(again.users[3].wanted==u.wanted and again.users[3].materials==u.materials)
+	var hud=preload("res://scripts/interface.gd").new()
+	hud.probe=true
+	hud.stats=u
+	var m=preload("res://scripts/quest_markers.gd").new()
+	m.resolve(hud)
+	assert(hud.material_book.requirement(c.RESIN_WOOD)=="Drwalstwo 1")
+	assert(hud.material_book.requirement(c.THICK_FUR)=="Skórowanie 1")
+	assert(m.stations.bench.has(53) and m.sites.has(44) and m.drops_by_variant[1].has(23))
+	for k in [c.RESIN_WOOD,c.THICK_FUR,46]:
+		assert(r.give(u,k))
+		r.search_material(1,k,true)
+	hud.toggle_tracking(["work",R.T.MILL.size()+3,3])
+	m.resolve(hud)
+	assert(m.skins[4].has(c.THICK_FUR) and m.skins[6].has(c.THICK_FUR) and not m.skins[0].has(c.THICK_FUR))
+	assert(m.sites[46].keys()==[46] and m.sites[46][46].size()==2)
+	r.search_material(1,46,false)
+	m.resolve(hud)
+	assert(m.goals[46]==[[hud.Task.RECIPE,1,3]])
+	r.search_material(1,46,true)
+	hud.clear_tracking()
+	m.resolve(hud)
+	assert(m.goals[46]==[[hud.Task.MATERIAL,1,-1]])
+	hud.music.free()
+	hud.free()
+	m.free()
+	var old=JSON.parse_string(FileAccess.get_file_as_string(u.path))
+	for field in ["materials","wanted","commissions"]: old.erase(field)
+	old.version=8
+	old.orders=[0,1,0,2,0,0]
+	old.requests=[0,-1,0,0,0,0]
+	old.tallies=[0,2,0,0,0,0]
+	old.trust[3]=3
+	old.stock[47]=4
+	old.knowledge={str(c.DARK_FISH):{"job:4":["0,0"]},"19":{"skin:0":["0,0"]},"55":{"bench":["0,0"]},"20":{"mob:0":["0,0"]},"48":{"job:2":["0,0"]}}
+	var file=FileAccess.open(u.path,FileAccess.WRITE)
+	file.store_string(JSON.stringify(old))
+	file.close()
+	assert(again.add(4,key,"Test"))
+	var v=again.users[4]
+	assert(v.materials.has_all(["46","47","19","55",str(c.DARK_FISH)]) and not v.materials.has("20") and not v.materials.has("48"))
+	assert(again.order_progress(v,401)==2 and again.add(5,key,"Test") and again.users[5].materials==v.materials)
+	print("PASS book, exact variants, work, enemy, shared markers, persistence, isolation and v8 evidence")
+
 func _initialize():
+	if "--materials" in OS.get_cmdline_user_args():
+		check_materials()
+		quit()
+		return
 	var server=R.new()
 	var key=Crypto.new().generate_random_bytes(20).hex_encode()
 	assert(server.add(1,key,"Mewa"))
@@ -50,23 +127,19 @@ func _initialize():
 	hud.stats=u
 	hud.selected="Mewa"
 	assert(hud.sources_for(46)=="Nieznane")
-	u.orders[2]=1
+	u.trust[4]=3
 	hud.set_tracking(0,["order",2,0])
-	assert(hud.tracking().needs=={46:3})
+	assert(not hud.tracking())
 	assert(server.give(u,46))
 	u.stock[46]=1
 	assert(hud.available(46)==2 and not hud.known_regions(46))
 	server.discover(u,[46],"job:2",Vector3(16,0,8))
 	assert(hud.known_regions(46).size()==1)
-	u.orders[2]=2
 	assert(not hud.tracking())
 	hud.set_tracking(0,["recipe",1,3])
 	assert(hud.tracking().needs=={42:3,41:3})
-	u.requests[1]=-1
-	u.orders[1]=1
-	u.goals[1]=3
 	hud.set_tracking(0,["order",1,0])
-	assert(hud.tracking().needs=={-1:3} and not hud.known_regions(-1))
+	assert(not hud.tracking() and not hud.known_regions(-1))
 	assert(hud.known_regions(-5).size()==1)
 	assert(not hud.known_regions(-2))
 	hud.clear_tracking()

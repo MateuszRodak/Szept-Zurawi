@@ -1,6 +1,6 @@
 # Stan przekazania • 01.01.2027
 
-Gotowanie i łup • Od +4 każda próba u Ruty wymaga dania. Plan i fioletowe znaczniki sumują zależności oraz wspólne zapasy. Trzy typy łowisk dają Rybę I i po jednej odmianie. Serwer odbiera prywatny łup do pojemności torby, skóra pozostaje osobną interakcją. PASS check_temper, check_production, check_interactions i klient Godot z --dishes, a także --quest-targets, --fish i --auto-loot. Ocenę balansu potraw i czytelności podczas gry pozostawiono twórcy zgodnie z AGENTS.md.
+Zlecenia i Księga Materiałów • 27 zleceń u pięciu mieszkańców działa w tle bez zakładek. Odbiór u NPC. Zapis v9 przechowuje liczniki, odkrycia i ręczne poszukiwania. N otwiera księgę, F9 zmienia skrót. PASS check_renewal i check_trades --orders, check_discovery --materials, check_interactions --quest-targets, tools/reaction.sh --orders oraz tools/shared_hp.sh --quest-targets na dwóch klientach. Obejrzano panel Iwa, zwoje, księgę i listę. W zwykłej grze pozostaje ocena wymagań i nagród.
 
 Pas i bestiariusz • Pas wędrowca udostępnia dwie kieszenie. Serwer odsyła jaja z niedostępnych kieszeni do torby albo odrzuca zmianę wyposażenia. Starszy zapis z pełną torbą zachowuje jaja nieaktywne do odzyskania. Oba niedźwiedzie dzielą ataki i efekty, a karty atrybutów nie pokazują przełącznika odmian. PASS 17 testów Godota, echo-belt, catalogue i shared_hp --book na dwóch klientach. Obejrzano kieszenie przed założeniem pasa i po nim, kartę rodzaju oraz katalog.
 

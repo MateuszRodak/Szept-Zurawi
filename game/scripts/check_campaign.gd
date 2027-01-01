@@ -101,8 +101,8 @@ func check_migration():
 		assert(hero.chapter==3 and hero.quests[3]==1 and hero.kit[0]==61)
 		assert(hero.toll==3 and hero.gold==64 and R.passed(hero,15))
 		assert(R.doing(hero,4,"deliver") and R.service(hero,"upgrade"))
-		assert(R.order_ids(hero,-1)==[1,3] and R.contracts(hero,3))
-		assert(hero.tickets[1]==7 and hero.tallies[1]==2 and hero.requests[1]==-1)
+		assert(not R.order_ids(hero,-1) and R.contracts(hero,3))
+		assert(R.order_progress(hero,401)==2)
 		assert(not R.contracts(hero,2))
 	# A finished legacy story may have a pending, separately accepted bell.
 	data.chapter=R.STORY_END
@@ -135,7 +135,7 @@ func check_migration():
 	var smith=resumed.users[6]
 	assert(smith.kit[0]==66 and smith.chapter==9 and smith.gold==data.gold)
 	assert(smith.errands.slice(0,5)==[-1,-1,-1,-1,0] and R.trained_for(smith,0) and not R.side(smith,1))
-	assert(JSON.parse_string(FileAccess.get_file_as_string(path)).version==8)
+	assert(JSON.parse_string(FileAccess.get_file_as_string(path)).version==9)
 	smith.quests[9]=1
 	assert(resumed.save_user(6) and resumed.add(7,key,"Test"))
 	var pending=resumed.users[7]
@@ -151,7 +151,7 @@ func check_migration():
 	assert(resumed.users[8].chapter==10 and resumed.users[8].gold==data.gold+R.MAIN[9][4])
 	print("PASS v6 tools, v8 pending report, save failure, reconnect and replay")
 	DirAccess.remove_absolute(path)
-	print("PASS v5 to v8, partial hunt, prior orders, herbs and single bell payout")
+	print("PASS v5 to v9, partial hunt, prior orders, herbs and single bell payout")
 
 func check_catalog():
 	assert(R.STORY_ORDER.size()+1==R.MAIN.size())
@@ -164,7 +164,7 @@ func check_catalog():
 	for owner in R.LINES.size():
 		var line=R.LINES[owner]
 		assert(line.size()<=R.SIDE_XP.size() and line.size()<=R.SIDE_GOLD.size())
-		assert(T.CLIENTS.keys().any(func(i): return T.ORDERS[i][0]==owner))
+		assert(T.ORDERS.keys().any(func(i): return T.ORDERS[i].owner==owner))
 		var prior=-1
 		for row in line:
 			var index=R.STORY_ORDER.find(row[3])
@@ -211,7 +211,7 @@ func legacy_professions():
 	assert(old.add(3,key,"Test"))
 	old.action(3,body,"errand",1,7)
 	assert(R.trained_for(old.users[3],0) and old.users[3].gold==v.gold)
-	assert(JSON.parse_string(FileAccess.get_file_as_string(path)).version==8)
+	assert(JSON.parse_string(FileAccess.get_file_as_string(path)).version==9)
 	print("PASS v7 to v8, active pick request, XP, tools, stock and replay")
 
 func feather():
@@ -316,11 +316,11 @@ func run():
 		body.position=R.POS[owner]
 		act("errand",owner,0)
 		assert(u.errands[owner]==-1)
-	for i in T.CLIENTS:
-		var owner=T.ORDERS[i][0]
+	for i in T.ORDERS:
+		var owner=T.ORDERS[i].owner
 		body.position=R.POS[owner]
 		act("order",i,owner)
-		assert(u.orders[i]==0)
+		assert(not u.commissions)
 	visit(5)
 	act("seal_quest")
 	assert(not u.seal_quest)
@@ -500,7 +500,7 @@ func run():
 		if owner!=1:
 			assert(u.trust[owner]==2 and not R.order_ids(u,owner))
 			hand_in(owner)
-		assert(u.trust[owner]==3 and R.order_ids(u,owner).size()==1,str(R.resident_name(owner)))
+		assert(u.trust[owner]==3 and R.order_ids(u,owner).size()>1,str(R.resident_name(owner)))
 		for other in R.LINES.size(): assert(R.contracts(u,other)==(other<=owner))
 	assert(server.users[2].chapter==0 and server.users[2].trust==[0,0,0,0,0])
 	for owner in R.LINES.size():

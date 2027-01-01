@@ -17,11 +17,12 @@ var enemies={}
 var health_bars={}
 var hits=[]
 var sites={}
+var stations={}
 var drops_by_variant={}
 var skins={}
 
 func need(key,category,have=0,total=1):
-	if have>=total: return
+	if total>=0 and have>=total: return
 	if not goals.has(key): goals[key]=[]
 	var row=[category,have,total]
 	if row not in goals[key]: goals[key].append(row)
@@ -30,17 +31,18 @@ func resolve(hud):
 	var s=hud.stats
 	var preferences=hud.config.get_value("variants",hud.selected,{})
 	var tracks=hud.tracked_entries()
-	var state=[hud.selected,tracks,s.chapter,s.quests,s.orders,s.requests,s.goals,s.tallies,s.bag,s.qty,s.stock,
+	var state=[hud.selected,tracks,s.chapter,s.quests,s.wanted,s.bag,s.qty,s.stock,
 		s.skills,preferences,s.trust,s.errands,s.kit,s.seal_quest,s.echo_job,s.eggs,s.gear,s.ranks,s.mastered,s.records]
 	if previous==state: return
 	previous=state.duplicate(true)
 	goals.clear()
-	for index in hud.R.order_ids(s,-1):
-		var order=T.order(s,index)
-		if order[1]<0:
-			need(order[1],hud.order_type(index),s.tallies[index],order[2])
-		else:
-			delivery(hud,order[1],order[2],hud.order_type(index),preferences,true)
+	stations.clear()
+	for k in s.wanted:
+		need(k,hud.Task.MATERIAL,C.exact_supply(s,k,true),-1)
+		for index in planner.choices.get(k,[]):
+			var station="foundry" if index==T.REMELT else "bench"
+			if not stations.has(station): stations[station]={}
+			merge_rows(stations[station],k,goals[k])
 	for owner in hud.R.LINES.size():
 		var row=hud.R.side(s,owner)
 		if not row or hud.R.progress(s,owner)<0 or hud.R.ready_side(s,owner): continue
@@ -79,8 +81,8 @@ func resolve(hud):
 		merge_rows(sites[item],item,goals[key])
 	index_loot(hud)
 
-func delivery(hud,item,amount,category,preferences,bag_only=false):
-	var have=hud.count_item(item) if bag_only else hud.available(item)
+func delivery(hud,item,amount,category,preferences):
+	var have=hud.available(item)
 	need(item,category,have,amount)
 	if not planner.choices.has(item) or hud.available(item)>=amount: return
 	if ingredients(hud,{item:amount},category,preferences,item):
@@ -127,9 +129,7 @@ func enemy_tiles(hud,m,remains):
 	var tiles={}
 	if m.hp>0:
 		var hunts=goals.get(-m.kind-1,[])
-		if hunts and not hud.R.hunt_target(m):
-			hunts=hunts.filter(func(row): return row[0]==hud.Task.ORDER)
-		merge_rows(tiles,HUNT,hunts)
+		if hunts and hud.R.hunt_target(m): merge_rows(tiles,HUNT,hunts)
 		if goals.has("ruins") and hud.R.echo_target(m): merge_rows(tiles,HUNT,goals.ruins)
 		for k in drops_by_variant[C.Book.identify(m)]: merge_rows(tiles,k,goals[k])
 	if m.hp>0 or remains:
@@ -162,6 +162,12 @@ func begin_snapshot(hud,terrain):
 				var badges={}
 				merge_rows(badges,key,goals[key])
 				mark(prop[0],badges,prop[1])
+		for key in stations:
+			if not chunk.quest_props.has(key): continue
+			var prop=chunk.quest_props[key]
+			var badges=stations[key].duplicate()
+			if goals.has(key): merge_rows(badges,key,goals[key])
+			mark(prop[0],badges,prop[1])
 		for item in sites:
 			for i in chunk.sites_by_item.get(item,[]):
 				if i in s.spent or i>=chunk.sources.size(): continue
@@ -232,10 +238,13 @@ func swords(hud,center):
 		hud.draw_colored_polygon(points,Color("f7f0db"))
 		hud.draw_line(grip-guard*4,grip+guard*4,hud.GOLD,2.5,true)
 
+func count_label(count):
+	return str(count.x) if count.y<0 else "%d/%d"%[count.x,count.y]
+
 func tile_size(counts):
 	var width=40
 	for count in counts:
-		width=maxi(width,("%d/%d"%[count.x,count.y]).length()*9+12)
+		width=maxi(width,count_label(count).length()*9+12)
 	return Vector2(width,ICON+LINE*counts.size()+5)
 
 func draw_tile(hud,key,counts,box):
@@ -253,7 +262,7 @@ func draw_tile(hud,key,counts,box):
 		var step=14./categories.size()
 		for i in categories.size():
 			hud.draw_rect(Rect2(box.position.x+3,y+i*step,3,step-1),hud.TASK_COLORS[categories[i]])
-		hud.txt("%d/%d"%[count.x,count.y],box.position.x+6,y+12,13,Color.WHITE,box.size.x-8)
+		hud.txt(count_label(count),box.position.x+6,y+12,13,Color.WHITE,box.size.x-8)
 		y+=LINE
 
 # Floating combat text stays independent of marker placement, even on a kill.
@@ -308,6 +317,7 @@ func paint(hud):
 		var pixels=label.pixel_size*label.global_basis.get_scale().y
 		var up=camera.global_basis.y*pixels
 		var scale_px=point.distance_to(transform*camera.unproject_position(label.global_position+up))
+		point+=Vector2(label.offset.x,-label.offset.y)*scale_px
 		var size
 		if label is Sprite3D:
 			size=label.texture.get_size()*scale_px

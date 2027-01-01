@@ -176,7 +176,7 @@ static func smith_tier(u):
 	return 4 if passed(u,3) else 3
 
 # Upgrade a previous route without paying completed chapters a second time.
-static func migrate_campaign(u):
+static func migrate_campaign(u,saved):
 	var old=u.chapter
 	var start=[7 if u.delivery else 0,1,2,3,12,12,STORY_END][old]
 	for step in STORY_ORDER:
@@ -200,10 +200,9 @@ static func migrate_campaign(u):
 	for i in [0,1,2,4]:
 		var owner=[1,3,4,1,2][i]
 		if owner==4 and u.herbal==1: continue
-		if u.tickets[i]>0 or u.requests[i]!=0 or u.orders[i]==2:
+		if saved.get("tickets",[0,0,0,0,0])[i]>0 or saved.get("requests",[0,0,0,0,0])[i]!=0 or saved.get("orders",[0,0,0,0,0])[i]==2:
 			u.trust[owner]=LINES[owner].size()
 			u.errands[owner]=-1
-	if u.orders[3]!=1: u.orders[3]=2
 	if u.trust[4]: u.herbal=2
 	if old>0: u.quests[7]=5
 	elif u.delivery: u.quests[7]=u.trust.filter(func(n): return n>0).size()

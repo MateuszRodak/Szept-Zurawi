@@ -209,8 +209,49 @@ func fishing():
 	assert(u.gold==gold+c.price(c.DARK_FISH))
 	print("PASS 13 schools, 3 fishing areas, rank 0, cap, common and special catches, sale")
 
+func activities():
+	assert(r.add(1,"activity","Test") and r.add(2,"other","Test"))
+	var u=r.users[1]
+	var fixture=preload("res://scripts/test_progress.gd")
+	fixture.at_step(u,5,3)
+	for j in [0,1,4]: fixture.learn(u,j)
+	r.die=1
+	for tree in [false,true]:
+		var n=r.deposits.find_custom(func(site): return site[0]==44 and T.gather_rule(site).tree==tree)
+		p.position=r.deposits[n][1]+Vector3.BACK*1.35
+		perform("gather",n)
+		assert(R.order_progress(u,104)==int(tree))
+		assert(u.materials[str(T.outputs(r.deposits[n])[1])]==["site:"+str(n)])
+	assert(not u.materials.has("44"))
+	p.position=Vector3(12.6,0,3)
+	var shoal=T.school(r.deposits,p.position,T.fishing_water(p.position))
+	perform("gather",shoal)
+	assert(R.order_progress(u,308)==1 and u.materials.has(str(R.C.STRIPED_FISH)))
+	var mine=0
+	var point=r.deposits[mine][1]
+	p.position=point+T.outward(point)*1.41
+	r.hidden_ore.erase(mine)
+	r.veins[mine]=[2,2]
+	r.action(1,p,"gather",mine,1)
+	assert(u.task)
+	for i in 2:
+		r.now+=u.task.duration+.1
+		r.work_tick(1,p,r.routes)
+		assert(R.order_progress(u,208)==i)
+	r.assists[0][1]=r.now
+	r.mobs[0].hp=0
+	r.defeat(0)
+	assert(R.order_progress(u,401)==1 and r.users[2].commissions.is_empty())
+	print("PASS standing tree vs log, fishing, complete ore vein, hunt, exact material sources and isolation")
+
 func run():
 	r.persistent=false
+	if "--orders" in OS.get_cmdline_user_args():
+		activities()
+		p.free()
+		other.free()
+		quit()
+		return
 	if "--fish" in OS.get_cmdline_user_args():
 		fishing()
 		p.free()
@@ -323,17 +364,16 @@ func run():
 	p.position=R.POS[1]
 	u.trust[1]=3
 	var gold=u.gold
-	r.action(1,p,"order",0,1)
-	r.action(1,p,"order",0,1)
-	r.action(1,p,"order",0,1)
-	assert(u.gold==gold+10 and u.orders[0]==0 and u.tickets[0]==1)
+	assert(r.give(u,54,16))
+	for i in 3: r.action(1,p,"order",205,0)
+	assert(u.gold==gold+65 and R.order_ticket(u,205)==1)
 	var key=Crypto.new().generate_random_bytes(20).hex_encode()
 	u.path="user://hero-"+key.sha256_text()+".json"
 	r.persistent=true
 	assert(r.save_user(1))
 	var again=R.new()
 	assert(again.add(1,key,"Próba"))
-	for field in ["bag","qty","skills","kit","orders","gear","gold"]: assert(again.users[1][field]==u[field])
+	for field in ["bag","qty","skills","kit","commissions","gear","gold"]: assert(again.users[1][field]==u[field])
 	DirAccess.remove_absolute(u.path)
 	print("PASS accessible sites, tools, claims, cancellation, cooldown, gathering, skinning, batch, food, order, profile")
 	p.free()

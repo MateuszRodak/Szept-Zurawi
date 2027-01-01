@@ -24,7 +24,7 @@ Rzeczywiste zapisy gracza podlegają ochronie. Jeżeli zmiana wymaga resetu, poi
 
 Sakwa zwiększa wspólną pojemność. Magazyn przy skrzyni przechowuje materiały osobno dla każdej postaci. Rzemiosło korzysta z obu zasobów. Gotowanie odbywa się przy palenisku, a część dań przygotowuje też Malwa w rozmowie. Warsztat i ulepszanie mają oddzielne interfejsy. Blokada pozycji chroni ją przed płatnym odświeżeniem.
 
-Drzewo produkcji rozlicza wspólne zapasy, braki i wydajność półproduktów. Mapa podaje obszary znanych źródeł. Wiedza o łupie nie przyznaje przedmiotu. U NPC złota gwiazda wskazuje fabułę, niebieski romb zadanie poboczne, a stonowana zielona kartka zlecenie. Przy rozmowie rozpoczynającej zadanie gracz widzi kategorię przed interakcją. W ofertach wpisy z `T.CLIENTS` to zlecenia odnawialne, a jednorazowe „Skórzane mocowania” są poboczne. „Serce ze śniegu” ma u Witosza oznaczenie poboczne. Dziennik zachowuje osobną zakładkę rozwoju.
+Drzewo produkcji rozlicza wspólne zapasy, braki i wydajność półproduktów. Mapa podaje obszary znanych źródeł. Wiedza o łupie nie przyznaje przedmiotu. U NPC złota gwiazda wskazuje fabułę, niebieski romb zadanie poboczne, a stonowana zielona kartka zlecenie. Przy rozmowie rozpoczynającej zadanie gracz widzi kategorię przed interakcją. „Skórzane mocowania” i „Serce ze śniegu” są zadaniami pobocznymi. Dziennik zachowuje osobną zakładkę rozwoju.
 
 ## Szlak Kuriera i zaufanie mieszkańców
 
@@ -80,11 +80,11 @@ Jeśli postać ma nieukończone zadania rozwojowe, dziennik otwiera zakładkę *
 
 Zadania poboczne w dzienniku pokazują przyjęte prośby. Dostawy dla mieszkańców korzystają z torby i magazynu. Próbę broni, oględziny, gotowanie, sprzedaż i walkę zalicza czynność po przyjęciu prośby. Wspólne cele fabuły i aktywnych próśb można realizować jednocześnie.
 
-W promieniu 12 m widać do ośmiu grup wskazówek. Pierwszeństwo mają bliższe obiekty z wolnym miejscem nad nimi. Miniatury z ekwipunku zachowują własne kolory. Złoty pasek przy liczniku oznacza fabułę, niebieski prośbę poboczną, zielony zlecenie, fioletowy przepis. Modele zachowują naturalne materiały. Skrzyżowane miecze oznaczają cel polowania, a ikona przedmiotu nad przeciwnikiem wskazuje możliwy łup lub materiał ze skórowania. Po walce znaczniki obejmują pozostałości w prywatnej sakiewce i dostępne szczątki.
+W promieniu 12 m widać do ośmiu grup wskazówek. Pierwszeństwo mają bliższe obiekty z wolnym miejscem nad nimi. Miniatury z ekwipunku zachowują własne kolory. Złoty pasek przy liczniku oznacza fabułę, niebieski prośbę poboczną, fioletowy przepis, turkusowy ręczne poszukiwania. Modele zachowują naturalne materiały. Skrzyżowane miecze oznaczają cel polowania, a ikona przedmiotu nad przeciwnikiem wskazuje możliwy łup lub materiał ze skórowania. Po walce znaczniki obejmują pozostałości w prywatnej sakiewce i dostępne szczątki.
 
 Romb przy nazwie wyróżnia wybrany cel. Nazwa, poziom, pasek HP i miniaturki celów pozostają nad przeciwnikiem podczas ataków. Pasek ma stałą szerokość i cienką ramkę. Czerwone wypełnienie pokazuje pozostałe zdrowie, ciemne tło pokazuje ubytek. Liczby na pasku podają aktualne i maksymalne HP z uwzględnieniem premii przeciwnika. Odliczanie i garda mają osobne miejsce. Liczby obrażeń unoszą się nad miniaturami, a ruch kamery i animacje nie powinny zmieniać odstępów między elementami oznaczenia. Widoczność czerwonego pola zależy od wiedzy w bestiariuszu.
 
-Jeden przedmiot ma jedną ikonę na obiekcie. Różne wymagania mają osobne liczniki, np. 2/3 i 2/5 mięty. Jeśli obie liczby są identyczne, przy wspólnym liczniku widać paski odpowiednich kategorii. Zlecenia dostaw wymagają towaru w torbie. Prośby mieszkańców i przepisy uwzględniają także magazyn. Zadanie wydobycia liczy wykonane czynności, nawet jeśli postać ma już rudę. Po osiągnięciu celu jego licznik znika, a przy niedoborze wraca, dopóki cel jest aktywny. Znacznik odbioru nagrody pozostaje u właściwego NPC.
+Jeden przedmiot ma jedną ikonę na obiekcie. Różne wymagania mają osobne liczniki, np. 2/3 i 2/5 mięty. Jeśli obie liczby są identyczne, przy wspólnym liczniku widać paski odpowiednich kategorii. Ręczne poszukiwania pokazują ilość w torbie bez progu. Prośby mieszkańców i przepisy uwzględniają także magazyn. Zadanie wydobycia liczy wykonane czynności, nawet jeśli postać ma już rudę. Po osiągnięciu celu jego licznik znika, a przy niedoborze wraca, dopóki cel jest aktywny. Znacznik odbioru nagrody pozostaje u właściwego NPC.
 
 Zakładka przy przepisie włącza lub wyłącza śledzenie dla tej postaci. Można wybrać kilka przepisów. Zmiana liczby partii i ponowne kliknięcie zakładki aktualizuje zapotrzebowanie tego przepisu. Panel pod minimapą pokazuje ostatni wybór i liczbę pozostałych. Na mapie przycisk **↻** przełącza cel panelu i drzewa produkcji. **Zakończ śledzenie** wyłącza tylko wybraną zakładkę. Wszystkie aktywne plany działają w terenie jednocześnie, bez dodawania punktów na mapie.
 
@@ -180,11 +180,23 @@ Kuchnię otwiera „Zapas dla Malwy”. Zapotrzebowanie na kolejne potrawy prowa
 
 Jeśli nosisz przedmiot +N i masz już udane łączenie tego modelu do +N, jego projekt w ofercie Ruty daje poziom o jeden niższy (minimum +0). Materiały mnożymy przez 2 do potęgi poziomu wyniku. Opłatę za pracę pobieramy raz. Samo wytwarzanie nie zapisuje osiągnięcia.
 
-### Wydobycie, zlecenia i jakość broni
+### Wydobycie
 
 Jedna interakcja uruchamia wydobywanie do wyczerpania tej samej żyły. Kolejna interakcja lub ruch przerywa pracę. Każdy cykl rozlicza się osobno.
 
-Po oddaniu ostatniej przysługi mieszkaniec losuje zlecenie. Mirost, Ruta, Iwo i Malwa odbierają dostawy z torby. Żelis liczy pokonanych przeciwników po przyjęciu zlecenia zgodnie z zasadami udziału w walce. Nowa oferta zastępuje rozliczoną bez oczekiwania.
+### Zlecenia i Księga Materiałów
+
+Ostatnia przysługa u Mirosta, Ruty, Iwa, Żelisa lub Malwy jednorazowo ogłasza odblokowanie wszystkich zleceń tego mieszkańca. Każda postać zdobywa zaufanie osobno. Wszystkie odblokowane zlecenia działają jednocześnie w tle i wznawiają się bez zwłoki po rozliczeniu. Nie mają przyjmowania, zakładek w dzienniku, wpisów w panelu celów ani znaczników nad źródłami. Nigdy nie włączają poszukiwań ani receptur.
+
+Zielony zwój przy imieniu oznacza dostęp do panelu „Zlecenia”. Zwój z haczykiem nad mieszkańcem oznacza gotowość, a licznik pojawia się od dwóch gotowych zleceń. Znaki fabuły i próśb pozostają widoczne. W rozmowie gotowe pozycje są pierwsze. Nagrodę odbiera się ręcznie u właściwego mieszkańca.
+
+Dostawy uwzględniają aktualny stan torby, także zapasy sprzed odblokowania. Magazyn nie wchodzi do rozliczenia. Sprzedaż, użycie lub przekazanie towaru zmienia wszystkie powiązane wyniki. Dopiero odbiór zużywa wymaganą ilość. Dostawy dają złoto i do 10 PD poznanej profesji do jej limitu. Prace i polowania dają złoto za czynności od odblokowania. Liczą się ścięte stojące drzewa, wyczerpane żyły, udane połowy i zaliczone pokonania odpowiedniej rodziny. Licznik zatrzymuje się na progu. Odbiór zeruje tylko tę pozycję.
+
+Księga Materiałów (domyślnie N, zmiana w F9) zaczyna się pusta. Dostępne filtry to „Wszystko”, „Zbieralnictwo”, „Łupy” i „Obróbka”. Pierwsze zdobycie konkretnego materiału trwale odsłania tylko ten wariant. Karta pokazuje ikonę, opis, tier, ilość w torbie oraz potwierdzone źródła z wymaganiami profesji. Spotkanie przeciwnika, oględziny miejsca i podgląd receptury nie odkrywają wpisu.
+
+„Śledź materiał” wpisuje go na prywatną listę „Poszukiwane materiały”. Można szukać kilku wariantów naraz, bez progu. Liczba zmienia się wraz z torbą. Wybór trwa po ponownym logowaniu, aż do ręcznego wyłączenia w księdze albo przez × na liście. Wspólne miniatury pojawiają się przy pobliskich źródłach, bez odkrywania ich w księdze. Wyłączenie poszukiwań pozostawia liczniki zadań i receptur na miejscu.
+
+### Jakość broni
 
 Jakość egzemplarza broni wynosi od −100% do +100%. Oba końce bazowego zakresu obrażeń są mnożone przez 1 + 0,0015 × jakość i zaokrąglane do liczb całkowitych. Dopiero potem gra dodaje premie. W warsztacie i sklepie przed powstaniem egzemplarza widać wartości bazowe. Ulepszanie zachowuje jakość przedmiotu głównego.
 

@@ -68,4 +68,8 @@ Ruszaj myszą, by obrócić kamerę. Rolka zmienia odległość. W grze kursor j
 
 LPM wykonuje zamach wyposażoną bronią, również w powietrze. Tab tylko zmienia wskazanie przeciwnika. W F9 możesz włączyć opcję „Automatyczny atak”. Domyślnie jest wyłączona. Trafienie ręcznym podstawowym atakiem rozpoczyna serię na trafionym przeciwniku. Samodzielnie wybierasz kierunek i utrzymujesz dystans. Obrócenie się plecami, przeszkoda lub zbyt duża odległość wstrzymują kolejne ciosy. X, Esc lub otwarcie panelu kończy serię. Po śmierci celu kolejna walka wymaga nowego trafienia LPM.
 
-Domyślne skróty to I (torba), C (postać), J (dziennik), K (umiejętności), M (mapa), B (bestiariusz), P (profesje) i F9 (ustawienia). W pobliżu Ruty użyj L do otwarcia odblokowanego warsztatu. Własne przypisania sprawdzisz w ustawieniach.
+Domyślne skróty to I (torba), C (postać), J (dziennik), K (umiejętności), M (mapa), B (bestiariusz), N (Księga Materiałów), P (profesje) i F9 (ustawienia). W pobliżu Ruty użyj L do otwarcia odblokowanego warsztatu. Własne przypisania zmienisz w ustawieniach.
+
+W Księdze Materiałów wybierz odkryty wariant i „Śledź materiał”. Lista „Poszukiwane materiały” pokazuje liczbę sztuk w torbie. Przytrzymaj Alt i kliknij × w wierszu, aby przestać szukać. Możesz też wyłączyć śledzenie w księdze.
+
+Po ostatniej przysłudze dla mieszkańca wszystkie jego zlecenia działają w tle. Zielony zwój z haczykiem sygnalizuje gotową nagrodę. Porozmawiaj z mieszkańcem i wybierz „Zlecenia”. Dostawy pobiera z torby dopiero przy odbiorze. Zlecenia nie zajmują miejsca w dzienniku i nie wskazują źródeł surowców.

@@ -306,7 +306,7 @@ func action(id,body,op,a,b,from_queue=false):
 				note(id,message)
 			return
 		copy.records|=1<<a
-		if a==2 and not give(copy,56,2):
+		if a==2 and not give(copy,56,2,null,"cache"):
 			note(id,"Zwolnij miejsce na dwie sztabki srebra")
 			return
 		var reward=0 if a==2 else 8
@@ -335,8 +335,11 @@ func action(id,body,op,a,b,from_queue=false):
 	if op in ["gather","process"]:
 		start_work(id,body,op,a,b,routes)
 		return
+	if op=="material" and b in [0,1]:
+		search_material(id,a,b==1)
+		return
 	if op=="order":
-		commission(id,body,a,b,POS)
+		commission(id,body,a,b,POS,routes)
 		return
 	if op=="training" and a in [0,1]:
 		u.practice=0.
@@ -626,7 +629,7 @@ func defeat(i):
 		if refund and participant.cd[4]>0:
 			participant.cd[4]=maxf(participant.aura,participant.cd[4]-refund)
 			participant.support_ready=Time.get_unix_time_from_system()+participant.cd[4]
-		count_hunt(users[id],k)
+		count_activity(participant,"hunt",k)
 		gain(id,xp,gold)
 		note(id,"+%d PD"%xp+("   •   +%d zł"%gold if gold else ""))
 		if k in C.SKIN and trained_for(users[id],3) and users[id].kit[3] and (skinner==0 or assists[i][id]>assists[i][skinner]): skinner=id
