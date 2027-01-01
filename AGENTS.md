@@ -26,7 +26,13 @@ Przy zmianach surowców, łupów i receptur stosuj [wspólną tabelę materiał�
 
 Przed zmianami przeczytaj [Zlecenia](docs/GAME_DESIGN.md#zlecenia) oraz [Zapis zleceń i materiałów](docs/ARCHITECTURE.md#zapis-zleceń-i-materiałów). Każdy uprawniony NPC ma najwyżej jedno zlecenie w tle na postać. Używaj wspólnego generatora `commissions.gd` bez list ani preferencji geograficznych NPC. Ogranicz cele do poznanych i dostępnych możliwości postaci. Postęp zasilaj tylko zdarzeniami po aktywacji przez indeks celów. Nie pobieraj przedmiotów. Dopiero ręczny odbiór uruchamia następne losowanie. Nie dodawaj zleceń do dziennika, planów ani znaczników źródeł.
 
-Przed zmianami ksiąg i znaczników przeczytaj [Księga Wiedzy](docs/GAME_DESIGN.md#księga-wiedzy). Pokazuj tylko wiedzę zdobytą przez postać. Ukrywaj puste sekcje. Dla każdej odmiany materiału zapisuj metodę i konkretne źródło dopiero przy odbiorze. Ten sam filtr potwierdzeń obowiązuje kartę i ręczne poszukiwania. Nie ograniczaj nim znaczników zadań ani receptur.
+Przed zmianami ksiąg i znaczników przeczytaj [Księga Wiedzy](docs/GAME_DESIGN.md#księga-wiedzy). Przy potworach i materiałach pokazuj tylko wiedzę zdobytą przez postać. Ukrywaj puste sekcje. Dla każdej odmiany materiału zapisuj metodę i konkretne źródło dopiero przy odbiorze. Ten sam filtr potwierdzeń obowiązuje kartę i ręczne poszukiwania. Nie ograniczaj nim znaczników zadań ani receptur.
+
+Zwoje aktywnych zleceń pokazuj razem z imieniem NPC. Odbiory nagród mają pierwszeństwo i wspólne parametry w `npc_markers.gd`. Zachowuj równoczesne oznaczenia różnych kategorii.
+
+## Umiejętności kuriera
+
+Przed dodaniem umiejętności przeczytaj [zasady biblioteki i nazewnictwa](docs/GAME_DESIGN.md#umiejętności-kuriera), [obsługę przygotowania](docs/ARCHITECTURE.md#przygotowanie-i-przerywanie-umiejętności) i [zasady animacji](docs/ART_DIRECTION.md#umiejętności-kuriera). Dodaj definicję ze stabilnym ID do `player_skills.gd`. Oddziel dostęp do umiejętności od jej karty. Księga umiejętności jest trzecią zakładką Księgi Wiedzy. K służy do przypisywania, B do bestiariusza. Sprawdź wartości po stronie serwera, czas efektu, kartę C i widok obserwatora.
 
 ## Testy podczas rozwoju
 

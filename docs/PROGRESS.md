@@ -1,6 +1,6 @@
 # Stan przekazania • 01.01.2027
 
-Karta C i rozmowy • hero_sheet.gd, hero_stats.gd i atlas_style.gd oddzielają układ, parametry i lokalny styl atlasu. Zlecenie ma osobny widok order. Kuchnia obejmuje również pojedyncze porcje Malwy. PASS tools/reaction.sh z --atlas-card, --orders --dialogue, --provisions --dialogue i --task-list na tymczasowych danych. Sprawdzono podpowiedzi, sprzęt, pasek PD i statystyki. Kierunek wizualny czeka na ocenę twórcy przed użyciem w innych oknach.
+Księga umiejętności • player_skills.gd i catalog.gd oddzielają katalog od wyboru pod K. Ostatni Hamulec jest dostępny testowo od poziomu 1 w slocie I. C korzysta z ciemnej palety, npc_markers.gd steruje odbiorami. PASS check_special --brake, check_keeper --casts, tools/reaction.sh z --brake, --atlas-card i --orders --dialogue oraz tools/shared_hp.sh --brake na dwóch klientach. Wszystkie próby na osobnych danych. Do decyzji w przyszłości pozostaje sposób zdobywania umiejętności. Uruchamiaj zgodne wersje klienta i serwera.
 
 Pas i bestiariusz • Pas wędrowca udostępnia dwie kieszenie. Serwer odsyła jaja z niedostępnych kieszeni do torby albo odrzuca zmianę wyposażenia. Starszy zapis z pełną torbą zachowuje jaja nieaktywne do odzyskania. Oba niedźwiedzie dzielą ataki i efekty, a karty atrybutów nie pokazują przełącznika odmian. PASS 17 testów Godota, echo-belt, catalogue i shared_hp --book na dwóch klientach. Obejrzano kieszenie przed założeniem pasa i po nim, kartę rodzaju oraz katalog.
 

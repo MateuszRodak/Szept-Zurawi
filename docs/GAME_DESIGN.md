@@ -45,7 +45,7 @@ Mapa **M** ukrywa nieodkryte krainy oraz ich liczbę. Odwiedzone oznaczaj wygasz
 - Najpierw wiarygodność z perspektywy gracza. Złoża wyrastają ze skał, rośliny mają siedliska, stanowiska mają gospodarzy lub wyraźne przeznaczenie. Każda przeszkoda blokująca ruch musi być widoczna.
 - Oszczędny HUD. Cele i śledzenie pod minimapą, zanikające powiadomienia z lewej nad czatem. Tooltip ponad kontrolkami, bez ×1. Kontekstowe podpowiedzi po zwłoce. W panelach przewijanie, Wstecz i X.
 - Ręczny atak, opcjonalna seria i kamera według README. Kierunek ciosu przeciwnika zostaje ustalony przy przygotowaniu. Widoczna strefa i rozstrzygnięcie serwera muszą się pokrywać. Animacja czytelna także bez oznaczeń.
-- Poziom 2 daje wybór między Ciężkim atakiem i Zapałem bojowym. Na poziomie 4 dochodzą Kamienny płaszcz lub Drugi oddech oraz niezależny wybór pasywny. Zmiany poza walką zachowują odnowienia.
+- Testowo od poziomu 1 można przypisać Ostatni Hamulec. Na poziomie 2 dochodzą Ciężki atak i Zapał bojowy. Na poziomie 4 dochodzą Kamienny płaszcz lub Drugi oddech oraz niezależny wybór pasywny. Zmiany poza walką zachowują odnowienia.
 - Głód, jedzenie i wielorazowe opatrunki wspierają planowanie wypraw. Najedzenie pokazuj w liczbach całkowitych z zachowaniem precyzji obliczeń.
 
 ## Gospodarka i odkrycia
@@ -250,9 +250,13 @@ Liczą się wyłącznie czynności po aktywacji. Serwer zalicza sztuki zdobyte z
 
 Panel „Zlecenie” otwieraj w rozmowie. Pokazuj wyłącznie bieżące zlecenie rozmówcy, jego trudność, opis, cele z ikonami i licznikami oraz wypłatę. Przycisk powrotu do rozmowy jest stały. Odbiór pokaż dopiero po wykonaniu wszystkich celów. Pomijaj zakładki, nawigację po zadaniach, inne usługi i śledzenie. Odcień zieleni zwoju przy imieniu i ramki odpowiada poziomowi. Po realizacji wszystkich celów pokaż nad NPC zielony zwój z haczykiem obok znaków zadań. Nie wyświetlaj zleceń w dzienniku, HUD celów ani na mapie. Nie generuj wskazówek nad źródłami ani automatycznych poszukiwań.
 
+**Znaczniki odbioru.** Bez zlecenia nie ma zwoju. Mały zwój znika razem z imieniem przy 2,9 m. Kolory od jasnej do ciemnej zieleni wskazują trudność. Po odebraniu nagrody wraca mały zwój nowego zlecenia. Zwykłe oferty zadań widać do 14 m.
+
+Do 25 m pokazuj odbiory z haczykiem, mocnym konturem, delikatnym pulsowaniem i ruchem pionowym. Powiększ je o 60% i umieszczaj obok siebie ponad imieniem. Złoto oznacza fabułę, błękit zadania poboczne i rozwojowe, jasna zieleń gotową wypłatę zlecenia. Odbiory mają pierwszeństwo przed ofertami. Wymagana rozmowa na trasie zadania jest celem pośrednim. Księga Miry też dostaje wyraźny znak, kiedy czeka tam nagroda.
+
 ### Księga Wiedzy
 
-**Księga Wiedzy gromadzi wyłącznie wiedzę zdobytą przez postać podczas eksploracji.** Nowa zawartość świata pojawia się w niej stopniowo. Nie pokazuj pustych działów, zablokowanych informacji, zastępczych ikon, luk w siatce ani liczby niepoznanych źródeł. Dwie główne zakładki są zawsze dostępne. Wewnątrz nich pokazuj tylko grupy, podgrupy i sekcje z odkryciami.
+Księga Wiedzy ma trzy zakładki w kolejności **Katalog potworów**, **Księga materiałów**, **Księga umiejętności**. Pierwsze dwie odsłaniają świat stopniowo, wyłącznie na podstawie odkryć postaci. Ukrywaj puste działy, zablokowane informacje, zastępcze ikony, luki w siatce i liczbę niepoznanych źródeł. Trzecia opisuje dostępny katalog technik kuriera z warunkami użycia. Osobny Bestiariusz pod **B** służy wiedzy o rodzajach stworzeń i stylach walki.
 
 Ikona otwartej książki przywraca ostatnią zakładkę postaci. **Katalog potworów** pokazuje portret, nazwę, poziom, bazowe HP, liczbę zwycięstw nad konkretną odmianą, rodzaj i wszystkie jej odkryte style. Wyświetlaj osobno łup z walki i skórowania, wyłącznie po zdobyciu danego materiału z tego źródła. Nie kopiuj tu kart umiejętności. **Księga materiałów** otwiera się też bezpośrednio pod **N**. Skróty można zmienić w F9. Obie strony przewijają się niezależnie. Przy przełączaniu zachowaj wybór i położenie list.
 
@@ -276,9 +280,19 @@ Witosz mieszka pod wieżą magów w zimowej krainie. W zadaniu „Serce ze śnie
 
 Naturalne odzyskanie 10% maksymalnych HP kosztuje 1 punkt najedzenia.
 
+### Umiejętności kuriera
+
+Wspólna biblioteka obejmuje umiejętności aktywne i pasywne. Wpis opisuje technikę niezależnie od sposobu jej zdobycia. W przyszłości dostęp mogą nadawać rozwój postaci, wyposażenie, przedmiot albo zadanie. Dodanie wpisu do katalogu samo w sobie nie daje prawa użycia. Wyboru dokonujesz poza walką pod K. Techniki potworów pozostają w ich własnym systemie.
+
+W księdze po lewej rozwijaj niepuste grupy z ikonami i wyróżnieniem wybranej techniki. Po prawej pokazuj ilustrację, typ, krótką opowieść, dokładne działanie, właściwe liczby, warunki aktywacji i przerwania. Pomijaj nieistotne koszty, czasy i zera.
+
+**Nazwy mają charakter.** Szukaj krótkiego powiedzonka, ironii, bezczelności lub dosadnego żartu. „Zęby do kieszeni”, „Z buta” czy „Nie dziś, kostucho” to przykłady tonu. Unikaj ogólników w rodzaju „Potężne Uderzenie”. Opis może brzmieć jak komentarz kuriera po bójce. Mechanikę i wartości podawaj precyzyjnie.
+
+**Ostatni Hamulec** testowo zajmuje slot I od poziomu 1. Wymaga broni i 20 WYT. Podczas przygotowania stój w miejscu. Ruch, skok, atak, unik, śmierć lub wylogowanie przerywają przygotowanie. Cios, który przeżyjesz, pozwala je dokończyć. Wspólna odnowa slotu wyklucza kumulowanie z Zapałem bojowym. Krótki zryw zwiększa tempo kosztem ochrony. Zapał daje dłuższą premię bez tej kary. Docelowy sposób zdobycia Ostatniego Hamulca pozostaje otwarty.
+
 ### Efekty postaci
 
-Górny rząd pokazuje wzmocnienia, w tym Zapał bojowy, aurę i aktywne bonusy jaj. Pod nim osobny rząd z czerwonymi ramkami pokazuje krwawienie, Podcięcie i przełamanie gardy. Każdy efekt ma ikonę oraz pozostały czas. Przytrzymaj Alt i najedź na ikonę, aby sprawdzić działanie i wartości. Licznik w rogu pokazuj tylko przy rzeczywistych nałożeniach. Kropla krwi oznacza utratę 2 HP co sekundę przez 3 s. Kolejne ugryzienie odnawia czas. Ikona znika po ostatnim impulsie.
+Górny rząd pokazuje wzmocnienia, w tym Ostatni Hamulec, Zapał bojowy, aurę i aktywne bonusy jaj. Pod nim osobny rząd z czerwonymi ramkami pokazuje krwawienie, Podcięcie i przełamanie gardy. Każdy efekt ma ikonę oraz pozostały czas. Przytrzymaj Alt i najedź na ikonę, aby sprawdzić działanie i wartości. Licznik w rogu pokazuj tylko przy rzeczywistych nałożeniach. Kropla krwi oznacza utratę 2 HP co sekundę przez 3 s. Kolejne ugryzienie odnawia czas. Ikona znika po ostatnim impulsie.
 
 Każde przyszłe wzmocnienie i osłabienie przypisz do odpowiedniego rzędu i opisz na podstawie parametrów walki. Używaj wspólnego układu ikon, czasu i podpowiedzi.
 
@@ -290,6 +304,7 @@ Każda umiejętność z czasem przygotowania po sukcesie otrzymuje pełne odnowi
 |---|---|---|---|---|
 | Opatrywanie ran | 2,5 s | Przywraca 30% maksymalnych HP | 90 s | 27 s |
 | Zapał bojowy | 2 s | +20% obrażeń przez 30 s | 75 s | 22,5 s |
+| Ostatni Hamulec | 1 s | +35% obrażeń fizycznych, +25% szybkości ataku, −25% pancerza przez 10 s | 60 s | 18 s |
 
 Podczas opatrywania zostań w miejscu i unikaj obrażeń. Ruch, skok lub utrata HP natychmiast zatrzymują animację i pasek. Nie otrzymujesz leczenia. Pojawia się komunikat „Przerwano opatrywanie ran”. Użycie ataku, uniku lub bloku również kończy opatrywanie. Zapał bojowy zachowuje dotychczasowe warunki przerwania przez ruch, skok, unik, atak i obrażenia.
 

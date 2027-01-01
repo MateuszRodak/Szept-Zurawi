@@ -211,3 +211,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 - 01.01.2027 • Finały krain wyznaczają limit poziomu. Mapa pokazuje pieczęcie, księga poznane krainy źródeł, a magazyn przewijane grupy. Witosz przyjmuje pieczęć z torby. Mirost nagradza Butami wędrowca I.
 
 - 01.01.2027 • Karta postaci C w stylu atlasu, podpowiedzi ze źródłami statystyk, jedno zlecenie rozmówcy i wspólna lista potraw w Kuchni Malwy.
+
+- 01.01.2027 • Księga umiejętności, Ostatni Hamulec ze wspólną animacją sieciową, grafitowa karta C i wyróżnione odbiory zadań oraz zleceń.

@@ -1,6 +1,69 @@
 extends SceneTree
 const R=preload("res://scripts/realm.gd")
+func check_brake():
+	var ids={}
+	for spec in R.C.Skills.LIBRARY:
+		assert(not ids.has(spec.id) and not R.C.Skills.effect(spec).contains("{"))
+		ids[spec.id]=true
+	var server=R.new()
+	var key=Crypto.new().generate_random_bytes(24).hex_encode()
+	assert(server.add(1,key,"Mewa"))
+	var u=server.users[1]
+	var body=preload("res://scripts/motor.gd").new()
+	body.position=Vector3(0,0,4)
+	var actors={1:body}
+	u.peace=0.
+	u.gear[1]=2
+	server.recalc(u)
+	var armor=u.armor
+	assert(u.level==1 and armor>0 and u.special==0)
+	server.action(1,body,"assign_special",R.C.BRAKE,0)
+	server.action(1,body,"skill",1,0)
+	server.apply_damage(u,1)
+	assert(u.casting=="brake" and u.brake==0. and u.sp==80.)
+	server.tick(1.,actors)
+	assert(u.brake==10. and u.cd[1]==60. and u.speed_bonus==25 and u.armor==armor*.75)
+	assert(R.modified_damage(20,false,u.fervor,u.brake)==27)
+	assert(R.modified_damage(20,false,30.)==24)
+	var base=R.C.build_stats(u.gear,u.ranks.slice(u.bag.size()),4,76,2)
+	var boosted=R.C.build_stats(u.gear,u.ranks.slice(u.bag.size()),4,76,2,0,[],u.brake)
+	assert(boosted.armor==base.armor*.75 and boosted.sacrifice==base.sacrifice)
+	assert(boosted.rate==base.rate and boosted.extra<base.extra)
+	server.action(1,body,"skill",0,0)
+	assert(is_equal_approx(u.cd[0],R.C.WEAPONS[1][2]/1.25))
+	assert(server.add(1,key,"Mewa"))
+	u=server.users[1]
+	assert(u.special==R.C.BRAKE and u.brake>8 and u.cd[1]>58 and u.armor==armor*.75)
+	u.gear[1]=0
+	server.recalc(u)
+	assert(u.armor==0 and u.speed_bonus==25)
+	u.gear[1]=2
+	server.recalc(u)
+	assert(u.armor==armor*.75)
+	for i in 101: server.tick(.1,actors)
+	assert(not u.brake and not u.speed_bonus and u.armor==armor and u.cd[1]>47)
+	u.cd[1]=0.
+	server.action(1,body,"skill",1,0)
+	body.command=Vector2.LEFT
+	server.tick(.1,actors)
+	assert(u.cd[1]==18 and not u.brake and not u.casting)
+	body.command=Vector2.ZERO
+	u.cd[1]=0.
+	server.action(1,body,"skill",1,0)
+	server.tick(1.,actors)
+	assert(u.brake>0.)
+	server.enemy_damage(u,u.hp)
+	assert(not u.brake and not u.speed_bonus and u.armor==armor)
+	assert(server.add(1,key,"Mewa"))
+	assert(not server.users[1].brake and server.users[1].cd[1]>58.)
+	body.free()
+	print("PASS library, assignment, damage, cadence, armor, reload, equipment, expiry, interruption and death")
+
 func _initialize():
+	if "--brake" in OS.get_cmdline_user_args():
+		check_brake()
+		quit()
+		return
 	var server=R.new()
 	var key=Crypto.new().generate_random_bytes(24).hex_encode()
 	assert(server.add(1,key,"Mewa"))
@@ -21,6 +84,7 @@ func _initialize():
 	server.action(1,body,"assign_special",1,0)
 	assert(u.special==0)
 	u.xp=260
+	u.level=2
 	server.recalc(u)
 	u.peace=1.
 	server.action(1,body,"assign_special",1,0)

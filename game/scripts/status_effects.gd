@@ -33,6 +33,8 @@ static func rows_for(s):
 			# Remaining damage pulses are not separate applications.
 			state=state.time+(state.get("left",1)-1)*spec.get("interval",0.)
 		add(rows,spec,state,spec.tip,stacks)
+	if s.get("brake",0.)>0:
+		add(rows,C.Skills.BRAKE,s.brake,C.Skills.effect(C.Skills.BRAKE))
 	if s.fervor>0:
 		var ability=C.SPECIALS[C.FERVOR]
 		add(rows,ability,s.fervor,"Zadajesz o %d%% więcej obrażeń."%ability.bonus)

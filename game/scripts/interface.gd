@@ -450,6 +450,7 @@ func show_page(next):
 	for key in leaves: leaf_offsets[key]=leaves[key].scroll_vertical
 	leaves.clear()
 	knowledge_buttons.clear()
+	skill_picks.clear()
 	errand_button=null
 	report_button=null
 	category_buttons.clear()
@@ -614,19 +615,22 @@ func show_page(next):
 			storage=preload("res://scripts/storage.gd").new()
 			storage.open(self)
 		"skills":
-			var row=0
+			var choices=book_leaf("loadout",Rect2(264,290,754,122))
 			for op in C.ACTIVE_GROUPS:
 				var group=C.ACTIVE_GROUPS[op]
+				var grid=GridContainer.new()
+				grid.columns=mini(3,group.choices.size())
+				grid.add_theme_constant_override("h_separation",6)
+				choices.add_child(grid)
 				for i in group.choices.size():
-					var btn=button("",266+378*i,290+63*row,370,root.send.bind(op,i),false,56)
+					var btn=book_button(grid,"",root.send.bind(op,i),false,56,12)
 					btn.set_meta("group_id",op)
 					btn.set_meta("choice",i)
 					btn.icon=active_icon(group.choices[i].icon)
-					btn.add_theme_constant_override("icon_max_width",40)
+					btn.add_theme_constant_override("icon_max_width",36)
 					btn.add_theme_font_override("font",ThemeDB.fallback_font)
-					btn.add_theme_font_size_override("font_size",12)
+					btn.clip_text=true
 					special_buttons.append(btn)
-				row+=1
 			refresh_specials()
 			var index=0
 			for item in [17]+C.FOOD.keys():
@@ -860,11 +864,9 @@ func objective():
 	if R.MAIN[stats.chapter][0]=="help": return "Pomoc mieszkańcom   "+count(stats.chapter)+"   •   J"
 	return R.MAIN[stats.chapter][6]
 
-func special_icon(i):
-	return preload("res://assets/hud/fervor.svg") if i==C.FERVOR else preload("res://assets/hud/heavy.png")
-
 func active_icon(key):
-	if key=="heavy": return special_icon(0)
+	if key is int: return load(C.file(key,"png"))
+	if key in ["heavy","dodge"]: return load("res://assets/hud/"+key+".png")
 	if not art.has(key): art[key]=load("res://assets/hud/"+key+".svg")
 	return art[key]
 
@@ -875,7 +877,8 @@ func refresh_specials():
 		var spec=group.choices[index]
 		var binding=shortcut(group.key)
 		var selected=stats[group.field]==index
-		var locked=stats.level<spec.level
+		var level=C.REQUIRED_LEVEL[spec.id]
+		var locked=stats.level<level
 		var busy=stats.peace>0 or stats.lock>0 or stats.focus>=0
 		busy=busy or (group.field=="support" and stats.aura>0)
 		var state=[selected,locked,busy,binding]
@@ -884,9 +887,43 @@ func refresh_specials():
 		selected=selected and not locked
 		btn.disabled=selected or locked or busy
 		var status="Na pasku · "+binding if selected else ("Zablokowane" if locked else ("Po walce" if busy else "Przypisz"))
-		btn.text="%s · poz. %d · %s\n%s · %s s odnowy · %d WYT"%[group.label+" • "+spec.title,spec.level,status,C.skill_description(group,index),spec.cooldown,spec.cost]
+		btn.text="%s • %s\n%s"%[group.label,spec.title,status+" · poz. "+str(level)]
 		btn.add_theme_color_override("font_disabled_color",GOLD if selected else DIM)
-		btn.tooltip_text="Ruch i obrażenia przerywają skupienie. Po przerwaniu odnowa trwa %d%% zwykłego czasu."%roundi(100*C.INTERRUPTED_COOLDOWN) if spec.icon=="fervor" else "Wspólny czas odnowienia slotu. Zmiana poza walką."
+		btn.tooltip_text="\n".join(skill_details(spec))
+
+func skill_seconds(seconds):
+	return ("%.2f"%seconds).trim_suffix("0").trim_suffix("0").trim_suffix(".").replace(".",",")
+
+func skill_details(spec):
+	var lines=[C.Skills.effect(spec)]
+	if spec.get("requires",""): lines.append(spec.requires.format(spec))
+	if spec.get("stacking",""): lines.append(spec.stacking)
+	if spec.id==C.Skills.CUT.id and stats.gear[0]:
+		var k=stats.gear[0]
+		var speed=C.belt_stat(C.active_eggs(stats.gear,stats.eggs),3)
+		if stats.brake>0: speed+=C.Skills.BRAKE.speed
+		lines.append("%s • %d WYT • odstęp %s s • zasięg %s m"%[info(k)[0],C.WEAPONS[k][4],skill_seconds(C.interval(k,speed)),skill_seconds(C.WEAPONS[k][1])])
+	if spec.id==C.Skills.GUARD.id and stats.reduction: lines.append("Redukcja obrażeń   %d%%"%stats.reduction)
+	if spec in C.PASSIVE_CHOICES:
+		lines.append("Od poziomu %d • wybierz pasyw pod K poza walką. Działa do zmiany wyboru."%C.PASSIVE_LEVEL)
+	for group in C.ACTIVE_GROUPS.values():
+		if not group.choices.has(spec): continue
+		var condition="Załóż broń." if group.weapon else "Poza strefą bezpieczną."
+		lines.append("Poz. %d • pod K przypisz do slotu %s (%s). %s"%[C.REQUIRED_LEVEL[spec.id],group.label,shortcut(group.key),condition])
+		lines.append("Wspólna odnowa slotu. Zmiana poza walką.")
+	if spec.get("cost",0): lines.append("Koszt   %d WYT"%spec.cost)
+	if spec.get("duration",0): lines.append("Działanie   %s s"%skill_seconds(spec.duration))
+	if spec.get("cooldown",0):
+		var cd=C.cast_cooldown(stats,spec.cooldown) if spec.id in C.CASTS else spec.cooldown
+		lines.append("Odnowienie   %s s"%skill_seconds(cd))
+	if spec.has("time"):
+		var stops=["inna akcja bojowa","wylogowanie"]
+		if spec.movement: stops.push_front("ruch")
+		if spec.damage: stops.push_front("utrata HP")
+		lines.append("Przygotowanie   %s s"%skill_seconds(spec.time))
+		lines.append("Przerywa je %s. Odnowienie po przerwaniu trwa %s s."%[", ".join(stops),skill_seconds(C.cast_cooldown(stats,spec.cooldown,true))])
+	return lines
+
 
 func bind_supply(item):
 	set_quick(item)
@@ -1689,7 +1726,8 @@ func hud():
 		if s.bandage>0:
 			meter(523,600,234,17,100.*(1.-s.bandage/C.CASTS.bandage.time),"327763","Opatrywanie ran")
 		elif s.pose==4 and s.lock>0:
-			meter(523,600,234,17,100.*(1.-s.lock/C.CAST_TIME),"d28e45","Zapał bojowy")
+			var ability=C.SPECIALS[s.special]
+			meter(523,600,234,17,100.*(1.-s.lock/ability.time),"d28e45",ability.title)
 		else: work_hud()
 		var list=nearby()
 		if list.size():
@@ -1938,7 +1976,7 @@ func _input(e):
 				if key=="dodge": learned("done_dodge")
 				if key=="cycle": root.cycle()
 				elif key=="stop": root.send("stop_series")
-				elif key!="heavy" or stats.level>=2: trigger(key)
+				elif key!="heavy" or stats.level>=C.REQUIRED_LEVEL[C.SPECIALS[stats.special].id]: trigger(key)
 				return
 	if mode=="upgrade" and e is InputEventMouseButton and e.pressed and e.button_index==1:
 		var pos=e.position
@@ -2183,10 +2221,8 @@ func strips():
 		panel(pos.x,pos.y,size_px,size_px,Color("177568") if chosen else (Color("965c32") if pressed else (Color("386072") if over else INK)))
 		var pad=6 if pressed else (2 if over else 4)
 		var image_key=entry[1]
-		if entry[0]=="support":
+		if entry[0] in ["support","heavy"]:
 			draw_texture_rect(active_icon(image_key),rect.grow(-pad),false)
-		elif image_key is String and image_key=="fervor":
-			draw_texture_rect(special_icon(C.FERVOR),rect.grow(-pad),false)
 		elif image_key is String and image_key=="bestiary":
 			root.quest_markers.swords(self,rect.get_center())
 		elif image_key is String and image_key=="knowledge":
@@ -2834,18 +2870,23 @@ func task_label(kind,x,y):
 			for offset in [-3,1,5]: ink.draw_line(p+Vector2(-4,offset),p+Vector2(4,offset),color,1.5)
 	txt(TASK_NAMES[kind],x+27,y,15,color)
 
-# Priority per badge (offer, turn-in). A quest chain can coexist with orders.
+# One symbol per category and state, even when multiple reports are ready.
+func npc_marks(owner):
+	var marks=[]
+	var row=R.side(stats,owner)
+	var ready=R.ready_side(stats,owner)
+	ready=ready or (owner==1 and stats.dispatch==1) or (owner==5 and R.seal_ready(stats))
+	if owner==R.story_npc(stats): marks.append([Task.STORY,R.reporter(stats)==owner])
+	if ready: marks.append([Task.SIDE,true])
+	elif (row and R.progress(stats,owner)<0) or (owner==5 and R.service(stats,"gems") and not stats.seal_quest) or (R.doing(stats,0,"talk") and R.side(stats,0)[1]==owner):
+		marks.append([Task.SIDE,false])
+	return marks
+
 func quest_badges(owner):
 	var marks=[Task.NONE,Task.NONE]
-	var row=R.side(stats,owner)
-	if row:
-		if R.progress(stats,owner)<0: marks[0]=Task.SIDE
-		elif R.ready_side(stats,owner): marks[1]=Task.SIDE
-	if R.doing(stats,0,"talk") and R.side(stats,0)[1]==owner: marks[1]=Task.SIDE
-	if owner==1 and stats.dispatch==1: marks[1]=Task.SIDE
-	if owner==5 and R.service(stats,"gems") and not stats.seal_quest: marks[0]=Task.SIDE
-	if owner==5 and R.seal_ready(stats): marks[1]=Task.SIDE
-	if owner==R.story_npc(stats): marks[0 if stats.chapter==0 else 1]=Task.STORY
+	for mark in npc_marks(owner):
+		var idx=int(mark[1])
+		marks[idx]=maxi(marks[idx],mark[0])
 	return marks
 
 func update_orders():
@@ -3266,17 +3307,17 @@ func combat_entries(s):
 	var rows=[]
 	var k=s.gear[0]
 	if k:
-		rows.append(["cut",k,"Cięcie","Seria 3 ciosów",C.WEAPONS[k][2],C.WEAPONS[k][4],0])
+		rows.append(["cut",k,C.Skills.CUT.title,"Seria 3 ciosów",C.WEAPONS[k][2],C.WEAPONS[k][4],0])
 	for group in C.ACTIVE_GROUPS.values():
 		var index=s[group.field]
 		if index<0 or (group.weapon and not k): continue
 		var spec=group.choices[index]
-		if s.level>=spec.level:
+		if s.level>=C.REQUIRED_LEVEL[spec.id]:
 			rows.append([group.key,spec.icon,spec.title,C.skill_description(group,index),spec.cooldown,spec.cost,group.cd])
-	rows.append(["dodge","dodge","Unik","Unikasz ciosu",2.3,16 if s.pathway==2 else 22,2])
-	if s.gear[2]==9: rows.append(["guard",9,"Blok tarczą","Z przodu −%d%%"%s.reduction,0,6 if s.pathway==1 else 10,-1])
+	rows.append(["dodge",C.Skills.DODGE.icon,C.Skills.DODGE.title,"Unikasz ciosu",C.Skills.DODGE.cooldown,C.Skills.dodge_cost(s.pathway),2])
+	if s.gear[2]==9: rows.append(["guard",C.Skills.GUARD.icon,C.Skills.GUARD.title,"Z przodu −%d%%"%s.reduction,0,C.Skills.block_cost(s.pathway),-1])
 	if count_item(quick)>0:
-		rows.append(["drink",quick,info(quick)[0],"30% HP w 2,5 s" if quick==17 else "+%d najedzenia"%C.FOOD[quick],C.cast_cooldown(s,C.CASTS.bandage.cooldown) if quick==17 else 0.,0,3])
+		rows.append(["drink",quick,info(quick)[0],"%d%% HP w %s s"%[C.Skills.BANDAGE.heal,skill_seconds(C.Skills.BANDAGE.time)] if quick==17 else "+%d najedzenia"%C.FOOD[quick],C.cast_cooldown(s,C.CASTS.bandage.cooldown) if quick==17 else 0.,0,3])
 	rows.append(["cycle","hero","Wybór celu","Wskaż kolejnego wroga",0,0,-1])
 	rows.append(["stop","skills","Przerwij serię","Zatrzymaj autoatak",0,0,-1])
 	return rows
@@ -3326,7 +3367,7 @@ func draw_skills():
 		var text=entry[3]
 		if entry[4]: text+=" · odnowa %.2f s"%entry[4]
 		if entry[5]: text+=" · %d WYT"%entry[5]
-		if entry[0]=="guard": text+=" + 4/s"
+		if entry[0]=="guard": text+=" + %d/s"%C.Skills.GUARD.drain
 		txt(text,x+54,y+42,12,WHITE)
 	txt("Przypisz zapas   ·   "+shortcut("drink") if stats.bag.any(func(k): return k==17 or k in C.FOOD) else "Brak zapasów w torbie",260,431,15,GOLD,760)
 	var index=0
@@ -3339,8 +3380,10 @@ func draw_skills():
 const B=R.Book
 const EGG_HINT="Zdobądź jajo z tą cechą jako łup z przeciwnika"
 const CATALOGUE="catalogue"
-const BOOK_TABS={CATALOGUE:"Katalog potworów","materials":"Księga materiałów"}
-const BOOK_VIEWS=["bestiary",CATALOGUE,"materials"]
+const BOOK_TABS={CATALOGUE:"Katalog potworów","materials":"Księga materiałów","abilities":"Księga umiejętności"}
+const BOOK_VIEWS=["bestiary",CATALOGUE,"materials","abilities"]
+var folded_skills={}
+var skill_picks={}
 var combat_tab="family"
 var knowledge_buttons={}
 var leaves={}
@@ -3354,6 +3397,7 @@ func prepare_book():
 	if owner!=book_owner:
 		book_owner=owner
 		book_choices.clear()
+		folded_skills.clear()
 		leaf_offsets.clear()
 		combat_tab="family"
 		book_tab=combat_tab
@@ -3372,17 +3416,19 @@ func open_knowledge():
 		book_tabs(BOOK_TABS,mode)
 	if mode=="materials":
 		material_book.open(self)
+	elif mode=="abilities":
+		skill_pages()
 	else:
 		book_tab=CATALOGUE if mode==CATALOGUE else combat_tab
 		book_controls()
 
 func book_tabs(tabs,current):
-	var x=514
-	var width=538/tabs.size()
+	var x=453
+	var width=618/tabs.size()
 	for key in tabs:
 		var action=show_page.bind(key) if key in BOOK_TABS else select_entry.bind(-1,key)
 		var b=button(tabs[key],x,84,width-10,action,current==key,42)
-		b.add_theme_font_size_override("font_size",19)
+		b.add_theme_font_size_override("font_size",16 if tabs.size()>2 else 19)
 		knowledge_buttons[key]=b
 		x+=width
 
@@ -3401,12 +3447,56 @@ func draw_knowledge():
 		draw_line(Vector2(569,y),Vector2(598,y-4),Color("b69059"),2,true)
 		draw_circle(Vector2(569,y),2,GOLD)
 		draw_circle(Vector2(598,y-4),2,GOLD)
-	if (mode=="materials" and not material_book.item) or (mode!="materials" and not book_ids):
+	if (mode=="materials" and not material_book.item) or (mode in ["bestiary",CATALOGUE] and not book_ids):
 		material_book.symbol(self,Rect2(296,313,126,126))
 		var hint="Zdobądź pierwszy materiał." if mode=="materials" else "Pokonaj pierwszego przeciwnika."
 		txt(hint,605,386,21,GOLD,514,true)
 
-# Both chapters share the same leaves. Remember each list and detail separately.
+func choose_skill(id):
+	book_choices.abilities=id
+	show_page("abilities")
+
+func fold_skills(kind):
+	folded_skills[kind]=not folded_skills.get(kind,false)
+	show_page("abilities")
+
+func skill_pages():
+	var left=book_leaf("abilities",Rect2(168,162,389,439))
+	var selected_id=book_choices.get("abilities",C.Skills.LIBRARY.front().id)
+	var chosen
+	for kind in C.Skills.TYPES:
+		var entries=C.Skills.LIBRARY.filter(func(spec): return spec.type==kind)
+		if entries.is_empty(): continue
+		var closed=folded_skills.get(kind,false)
+		book_button(left,("+   " if closed else "−   ")+C.Skills.TYPES[kind][0],fold_skills.bind(kind))
+		for spec in entries:
+			if spec.id==selected_id: chosen=spec
+			if closed: continue
+			var pick=book_button(left,spec.title,choose_skill.bind(spec.id),spec.id==selected_id,47)
+			pick.icon=active_icon(spec.icon)
+			skill_picks[spec.id]=pick
+	if not chosen: return
+	var right=book_leaf("skill:"+chosen.id,Rect2(612,163,500,438))
+	var header=HBoxContainer.new()
+	header.add_theme_constant_override("separation",18)
+	right.add_child(header)
+	var portrait=TextureRect.new()
+	portrait.texture=active_icon(chosen.icon)
+	portrait.custom_minimum_size=Vector2(94,94)
+	portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	header.add_child(portrait)
+	var title=VBoxContainer.new()
+	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	title.alignment=BoxContainer.ALIGNMENT_CENTER
+	header.add_child(title)
+	book_label(title,chosen.title,24,GOLD)
+	book_label(title,C.Skills.TYPES[chosen.type][1],16)
+	book_label(right,"„"+chosen.flavor+"”",16,DIM)
+	right.add_child(HSeparator.new())
+	for line in skill_details(chosen): book_label(right,line,16)
+
+# All chapters share the same leaves. Remember each list and detail separately.
 func book_leaf(key,rect):
 	var scroll=ScrollContainer.new()
 	scroll.position=rect.position

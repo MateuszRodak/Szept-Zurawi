@@ -31,6 +31,9 @@ static func sources(s,ranks,t):
 	if s.orb:
 		add_source(parts,C.ORBS[s.orb].keys()[0],C.title(s.orb,0),C.gem_value(s.orb,s.orb_xp))
 	add_source(parts,"armor",C.PASSIVES[s.passive],-t.sacrifice)
+	if s.get("brake",0.)>0:
+		add_source(parts,"armor",C.Skills.BRAKE.title,t.armor_delta)
+		add_source(parts,"speed",C.Skills.BRAKE.title,C.Skills.BRAKE.speed)
 	add_source(parts,"damage","Poziom postaci",s.level-1)
 	add_source(parts,"health","Poziom postaci",8*(s.level-1))
 	return parts
@@ -45,7 +48,8 @@ static func explain(parts,key,base,total):
 # caption, value and explanation. No pixel coordinates depend on a stat.
 static func sections(s):
 	var ranks=s.ranks.slice(s.bag.size())
-	var t=C.build_stats(s.gear,ranks,s.level,s.orb,s.passive,s.orb_xp,s.eggs)
+	var brake=s.get("brake",0.)
+	var t=C.build_stats(s.gear,ranks,s.level,s.orb,s.passive,s.orb_xp,s.eggs,brake)
 	var parts=sources(s,ranks,t)
 	var basics=[
 		[Icon.HEART,"Zdrowie","%d / %d"%[s.hp,s.maxhp],explain(parts,"health","Podstawa    120 HP",str(s.maxhp)+" HP")],
@@ -66,12 +70,13 @@ static func sections(s):
 		var hit=C.title(weapon,ranks[0])+"    "+C.span(weapon,0,q)+"\n"+power
 		if t.extra: hit+="\n"+C.PASSIVES[s.passive]+"    śr. +"+decimal(t.extra)
 		if s.fervor>0: hit+="\nZapał bojowy    +%d%%"%C.SPECIALS[C.FERVOR].bonus
-		var span="%d–%d"%[Realm.modified_damage(low,false,s.fervor),Realm.modified_damage(high,false,s.fervor)]
+		if brake>0: hit+="\n%s    +%d%%"%[C.Skills.BRAKE.title,C.Skills.BRAKE.bonus]
+		var span="%d–%d"%[Realm.modified_damage(low,false,s.fervor,brake),Realm.modified_damage(high,false,s.fervor,brake)]
 		var dps=0.
 		var fraction=t.extra-floorf(t.extra)
 		# Average the individually rounded rolls, including fractional passive damage.
 		for roll in range(low,bounds.y+floori(t.extra)+1):
-			dps+=lerpf(Realm.modified_damage(roll,false,s.fervor),Realm.modified_damage(roll+1,false,s.fervor),fraction)
+			dps+=lerpf(Realm.modified_damage(roll,false,s.fervor,brake),Realm.modified_damage(roll+1,false,s.fervor,brake),fraction)
 		dps/=interval*(bounds.y-bounds.x+1)
 		offense=[
 			[Icon.BLADE,"Broń",C.span(weapon,0,q),C.title(weapon,ranks[0])+" • obrażenia broni z uwzględnieniem jakości przed premiami."],
@@ -94,8 +99,8 @@ static func sections(s):
 		armor+=state.plates
 		add_source(parts,"armor",C.TRAITS[2][0],state.plates)
 	var defense=[
-		[Icon.SHIELD,"Pancerz",str(armor),explain(parts,"armor","Zmniejsza obrażenia ciosu o stałą wartość, do minimum 1.",armor)],
-		[Icon.DODGE,"Koszt uniku",("16" if s.pathway==2 else "22")+" WYT","Standardowo 22 WYT. Tropiciel Mgły wykonuje dłuższy unik za 16 WYT."]]
+		[Icon.SHIELD,"Pancerz",decimal(armor),explain(parts,"armor","Zmniejsza obrażenia ciosu o stałą wartość, do minimum 1. Wynik trafienia jest zaokrąglany.",decimal(armor))],
+		[Icon.DODGE,"Koszt uniku",str(C.Skills.dodge_cost(s.pathway))+" WYT",C.Skills.DODGE.requires.format(C.Skills.DODGE)]]
 	if s.reduction: defense.append([Icon.ARMOR,"Blok tarczą",str(s.reduction)+"%",explain(parts,"block","Redukcja przy osłonie od przodu",str(s.reduction)+"%")])
 	if s.aura>0 and s.support==0: defense.append([Icon.EFFECT,"Redukcja",str(C.SUPPORT[0].bonus)+"%",C.SUPPORT[0].title+" • po uwzględnieniu pancerza."])
 	var speed=100+s.movement_bonus

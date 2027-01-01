@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 scenario=${1:---shared-hp}
-[[ "$scenario" == --book || "$scenario" == --shared-hp || "$scenario" == --quest-targets || "$scenario" == --patterns ]] || exit 2
+[[ "$scenario" == --brake || "$scenario" == --book || "$scenario" == --shared-hp || "$scenario" == --quest-targets || "$scenario" == --patterns ]] || exit 2
 ./run_server.sh --probe --gallery "$scenario" >logs/shared-server 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
@@ -15,7 +15,9 @@ for client in a b; do
         grep -q JOIN logs/shared-server
     fi
     options=("$scenario")
-    if [[ "$scenario" == --book ]]; then
+    if [[ "$scenario" == --brake ]]; then
+        if [[ "$client" == a ]]; then options+=(--pair); else options=(--watch-brake); fi
+    elif [[ "$scenario" == --book ]]; then
         if [[ "$client" == a ]]; then options+=(--pair); else options=(--watch-book); fi
     elif [[ "$scenario" == --patterns && "$client" == b ]]; then
         options=(--watch-patterns)
@@ -27,6 +29,11 @@ for client in a b; do
 done
 for client in "${clients[@]}"; do wait "$client"; done
 if grep -E 'ERROR|WARNING' logs/shared-{server,a,b}; then exit 1; fi
+if [[ "$scenario" == --brake ]]; then
+    grep 'PASS skill book' logs/shared-a
+    grep 'PASS observer' logs/shared-b
+    exit 0
+fi
 if [[ "$scenario" == --patterns ]]; then
     first=$(grep '^PASS pattern phases ' logs/shared-a)
     second=$(grep '^PASS pattern phases ' logs/shared-b)

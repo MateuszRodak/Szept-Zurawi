@@ -30,7 +30,7 @@ func _draw():
 	draw_style_box(A.paper(A.PAPER,12,16),Rect2(Vector2.ZERO,size))
 	draw_style_box(A.paper(A.IVORY,8),Rect2(455,99,591,495))
 	draw_texture_rect(QUILL,Rect2(21,15,68,68),false)
-	draw_texture_rect(LANDSCAPE,Rect2(94,103,267,338),false)
+	draw_texture_rect(LANDSCAPE,Rect2(94,103,267,338),false,Color("abb7ad"))
 	draw_line(Vector2(24,93),Vector2(size.x-24,93),A.SAGE)
 	draw_line(Vector2(36,509),Vector2(420,509),A.SAGE)
 	# Uniformly seeded fine paper fibres. Only redrawn with the static sheet.
@@ -53,7 +53,7 @@ func open(owner):
 	header.append(xp)
 	progress=ProgressBar.new()
 	progress.show_percentage=false
-	progress.add_theme_stylebox_override("background",A.paper(A.SAGE.lightened(.48)))
+	progress.add_theme_stylebox_override("background",A.paper(A.SAGE))
 	progress.add_theme_stylebox_override("fill",A.paper(A.FOREST))
 	add_child(progress)
 	place(progress,478,46,481,8)
@@ -131,7 +131,7 @@ func add_slot(parent,i):
 	btn.expand_icon=true
 	btn.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	for state in ["normal","hover","pressed"]:
-		var box=A.paper(A.IVORY if state=="normal" else A.SAGE.lightened(.32),12)
+		var box=A.paper(A.IVORY if state=="normal" else A.SAGE,12)
 		box.set_content_margin_all(4)
 		btn.add_theme_stylebox_override(state,box)
 	btn.gui_input.connect(gear_input.bind(i))

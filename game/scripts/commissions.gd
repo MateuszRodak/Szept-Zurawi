@@ -81,16 +81,20 @@ func configure(mobs,levels,respawns,positions):
 		if not residents.has(key): residents[key]=[]
 		residents[key].append(owner)
 
+const CELL=20.
+const INTEREST=preload("res://scripts/npc_markers.gd").READY_RANGE+2.
+
 static func grid(p):
-	return Vector2i(floori(p.x/20.),floori(p.z/20.))
+	return Vector2i(floori(p.x/CELL),floori(p.z/CELL))
 
 func nearby(u,p,positions):
 	var result={}
 	var center=grid(p)
-	for x in range(-1,2):
-		for z in range(-1,2):
+	var radius=ceili(INTEREST/CELL)
+	for x in range(-radius,radius+1):
+		for z in range(-radius,radius+1):
 			for owner in residents.get(center+Vector2i(x,z),[]):
-				if p.distance_squared_to(positions[owner])<18.*18. and u.order_book.rows.has(owner):
+				if p.distance_squared_to(positions[owner])<INTEREST*INTEREST and u.order_book.rows.has(owner):
 					result[owner]=u.order_book.rows[owner]
 	return result
 

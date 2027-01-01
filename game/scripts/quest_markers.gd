@@ -3,6 +3,7 @@ extends Node3D
 # Client-only. Item IDs, -(kind + 1) for hunts, and interaction keys.
 const T=preload("res://scripts/resources.gd")
 const C=preload("res://scripts/catalog.gd")
+const Signs=preload("res://scripts/npc_markers.gd")
 const RANGE=12.
 const MAX_GROUPS=8
 const BADGE=preload("res://assets/hud/order_new.svg")
@@ -164,7 +165,8 @@ func enemy_tiles(hud,m,remains):
 func mark(node,tiles,height,offset=Vector3.ZERO):
 	if not tiles or not is_instance_valid(node) or not node.is_inside_tree() or not node.is_visible_in_tree(): return
 	var distance=focus.distance_squared_to(node.global_position)
-	if distance>RANGE*RANGE: return
+	var reach=Signs.READY_RANGE if tiles.has("letter") else RANGE
+	if distance>reach*reach: return
 	active[node.get_instance_id()]={"node":node,"tiles":tiles,"offset":offset+Vector3.UP*height,"distance":distance}
 
 func begin_snapshot(hud,terrain):
@@ -353,7 +355,9 @@ func paint(hud):
 			size=font.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,label.font_size)*scale_px
 		reserved.append(Rect2(point-size*.5,size).grow(4))
 	var nearby=active.values()
-	nearby.sort_custom(func(a,b): return a.distance<b.distance)
+	nearby.sort_custom(func(a,b):
+		if a.tiles.has("letter")!=b.tiles.has("letter"): return a.tiles.has("letter")
+		return a.distance<b.distance)
 	for entry in nearby:
 		if shown.size()>=MAX_GROUPS: break
 		if not is_instance_valid(entry.node) or not entry.node.is_inside_tree() or not entry.node.is_visible_in_tree(): continue
@@ -370,7 +374,7 @@ func paint(hud):
 		var size=Vector2(-GAP,0)
 		var dimensions={}
 		for key in entry.tiles:
-			var tile=tile_size(entry.tiles[key])
+			var tile=Vector2.ONE*40*Signs.READY_SCALE if key=="letter" else tile_size(entry.tiles[key])
 			dimensions[key]=tile
 			size.x+=tile.x+GAP
 			size.y=maxf(size.y,tile.y)
@@ -387,7 +391,12 @@ func paint(hud):
 			var x=box.position.x
 			for key in entry.tiles:
 				var tile=dimensions[key]
-				draw_tile(hud,key,entry.tiles[key],Rect2(x,box.end.y-tile.y,tile.x,tile.y))
+				var area=Rect2(x,box.end.y-tile.y,tile.x,tile.y)
+				if key=="letter":
+					var wave=Signs.wave(Time.get_ticks_msec()*.001)
+					area.position.y+=wave*Signs.BOB*80.
+					hud.draw_texture_rect(Signs.READY,area.grow(wave*Signs.PULSE*tile.x*.5),false,hud.TASK_COLORS[hud.Task.SIDE])
+				else: draw_tile(hud,key,entry.tiles[key],area)
 				x+=tile.x+GAP
 			break
 	if hits: paint_damage(hud,camera,transform)

@@ -78,6 +78,8 @@ Pod paskami postaci widać wzmocnienia, a poniżej osłabienia. Przytrzymaj **Al
 
 **B** lub skrzyżowane miecze otwierają Bestiariusz z kartami rodzajów stworzeń i stylów walki. W Katalogu potworów sprawdzisz odkryte odmiany, ich style, liczbę zwycięstw i poznane źródła łupów. Kliknij otwartą książkę, aby wrócić do ostatniej zakładki Księgi Wiedzy.
 
+Trzecia zakładka **Księga umiejętności** opisuje aktywne i pasywne umiejętności kuriera. Aby wypróbować **Ostatni Hamulec**, załóż broń, poza walką otwórz **K**, wybierz go w slocie I i wróć do gry. Stań w miejscu i naciśnij **1** (domyślnie). Przygotowanie trwa sekundę i kosztuje 20 WYT. Po nim przez 10 s zadajesz o 35% więcej obrażeń fizycznych, atakujesz o 25% szybciej i tracisz 25% pancerza. Odnowienie slotu trwa 60 s.
+
 **N** otwiera bezpośrednio Księgę materiałów. Rozwiń grupę po lewej, wybierz ikonę wariantu i kliknij „Śledź materiał”. Ręczne znaczniki pojawią się tylko przy źródłach, z których ta postać już zdobyła ten wariant. Lista „Poszukiwane materiały” pokazuje liczbę sztuk w torbie. Przytrzymaj Alt i kliknij × w wierszu, aby przestać szukać. Możesz też wyłączyć śledzenie w księdze.
 
 Po ostatniej przysłudze u mieszkańca automatycznie rozpoczyna się jedno zlecenie. Wybierz „Zlecenie” w rozmowie, aby sprawdzić cele i nagrodę. Liczą się tylko nowe czynności. Materiały zostają u Ciebie, nawet jeśli odbierzesz zapłatę. Zielony zwój z haczykiem sygnalizuje gotowość. Wróć do tego mieszkańca, żeby odebrać pieniądze i rozpocząć kolejne zlecenie. Nie ma terminu, śledzenia ani globalnej listy. Zlecenia mogą obejmować wszystkie poznane krainy.

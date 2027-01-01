@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 100 100">
+<defs><radialGradient id="coal"><stop stop-color="#f6480d"/><stop offset="1" stop-color="#341225"/></radialGradient>
+<linearGradient id="heat" x2="0" y2="1"><stop stop-color="#fff3a6"/><stop offset=".45" stop-color="#ff9321"/><stop offset="1" stop-color="#cf1b12"/></linearGradient></defs>
+<circle cx="50" cy="50" r="47" fill="url(#coal)" stroke="#ff9b43" stroke-width="3"/>
+<path fill="url(#heat)" d="M56 5Q64 18 51 35L69 25L63 47L80 35Q95 74 52 93Q16 88 17 50L32 62Q20 42 39 22L40 44Q56 24 56 5"/>
+<path fill="#fff5aa" d="M50 86L38 71L51 48L50 66L61 56L59 73Z"/>
+<g fill="none" stroke="#401920" stroke-linecap="round" stroke-width="14"><path id="links" d="M8 65L27 46Q39 35 40 48M34 59L20 73Q12 78 8 65M92 35L75 53Q63 65 62 52M68 41L80 28Q88 22 92 35"/></g>
+<use href="#links" fill="none" stroke-linecap="round" stroke="#ffe0a2" stroke-width="6"/>
+<path d="M49 32L45 44L55 41L48 56L50 46L41 49Z" fill="white"/>
+</svg>

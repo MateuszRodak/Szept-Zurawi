@@ -4,7 +4,7 @@ const Forge=preload("res://scripts/forge.gd")
 const Book=preload("res://scripts/bestiary.gd")
 const Orders=preload("res://scripts/commissions.gd")
 var generator=Orders.new()
-const SAVE_FIELDS=["origins","level","completed","orb_used","trust","errands","imprints","toll","echo_job","records","eggs","support","support_ready","seal_quest","style_lore","charges","orb_xp","passive","orb_open","orb","special","special_ready","fervor_end","species","knowledge","quality","regions","materials","wanted","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
+const SAVE_FIELDS=["origins","level","completed","orb_used","trust","errands","imprints","toll","echo_job","records","eggs","support","support_ready","seal_quest","style_lore","charges","orb_xp","passive","orb_open","orb","special","special_ready","fervor_end","brake_end","species","knowledge","quality","regions","materials","wanted","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
 var characters=preload("res://scripts/character_profiles.gd").new()
 var users={}
 var events=[]
@@ -16,7 +16,7 @@ func note(id,msg):
 
 func add(id,key,title):
 	var path=characters.hero_path(key)
-	var u={"trust":[0,0,0,0,0],"errands":[-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],"toll":0,"echo_job":0,"records":0,"eggs":[0,0],"support":-1,"support_ready":0.,"aura":0.,"riposte":0.,"claw":0.,"evaded":false,"seal_quest":0,"style_lore":{},"passive":0,"orb_open":0,"orb":0,"special":0,"special_ready":0.,"fervor_end":0.,"slow":0.,"fervor":0.,"stock":[],"stock_seq":0,"bestiary":Book.empty(),"dispatch":0,"skills":[-1,-1,-1,-1,-1],"kit":[0,0,0,0,0],"regions":[0],"order_book":Orders.Journal.new(),"order_delta":{},"materials":{},"wanted":[],"task":{},"locks":0,"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[],"chapter":0,"cd":[0.,0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
+	var u={"trust":[0,0,0,0,0],"errands":[-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],"toll":0,"echo_job":0,"records":0,"eggs":[0,0],"support":-1,"support_ready":0.,"aura":0.,"riposte":0.,"claw":0.,"evaded":false,"seal_quest":0,"style_lore":{},"passive":0,"orb_open":0,"orb":0,"special":0,"special_ready":0.,"fervor_end":0.,"brake_end":0.,"brake":0.,"slow":0.,"fervor":0.,"stock":[],"stock_seq":0,"bestiary":Book.empty(),"dispatch":0,"skills":[-1,-1,-1,-1,-1],"kit":[0,0,0,0,0],"regions":[0],"order_book":Orders.Journal.new(),"order_delta":{},"materials":{},"wanted":[],"task":{},"locks":0,"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[],"chapter":0,"cd":[0.,0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
 	for extra in EXTRA_ERRANDS.values():
 		while u.errands.size()<=extra.slot: u.errands.append(-1)
 	u.origins={}
@@ -164,7 +164,7 @@ func add(id,key,title):
 			elif u[field] is Array:
 				for i in mini(u[field].size(),saved[field].size()):
 					u[field][i]=int(saved[field][i])
-			elif field in ["support_ready","special_ready","fervor_end","satiety","ready_at","harvest"]: u[field]=float(saved[field])
+			elif field in ["support_ready","special_ready","fervor_end","brake_end","satiety","ready_at","harvest"]: u[field]=float(saved[field])
 			else: u[field]=str(saved[field]) if field=="title" else int(saved[field])
 		if not saved.has("completed"):
 			u.level=C.saved_level(saved)
@@ -336,12 +336,13 @@ func add(id,key,title):
 	if u.orb or u.charges.any(func(q): return q>0): u.orb_used=1
 	if unlock_regions(u): migrate=true
 	users[id]=u
+	var stamp=Time.get_unix_time_from_system()
+	if u.hp>0: u.brake=clampf(u.brake_end-stamp,0.,C.Skills.BRAKE.duration)
 	recalc(u)
 	if not resumed: u.hp=u.maxhp
 	elif u.hp<=0: u.dead=4.
-	if u.special<0 or u.special>=C.SPECIALS.size() or u.level<C.SPECIALS[u.special].level: u.special=0
-	var stamp=Time.get_unix_time_from_system()
-	if u.support not in range(C.SUPPORT.size()) or u.level<C.SUPPORT[u.support].level: u.support=-1
+	if u.special<0 or u.special>=C.SPECIALS.size() or u.level<C.REQUIRED_LEVEL[C.SPECIALS[u.special].id]: u.special=0
+	if u.support not in range(C.SUPPORT.size()) or u.level<C.REQUIRED_LEVEL[C.SUPPORT[u.support].id]: u.support=-1
 	u.cd[4]=maxf(0,u.support_ready-stamp)
 	u.cd[1]=maxf(0,u.special_ready-stamp)
 	u.fervor=maxf(0,u.fervor_end-stamp)
@@ -370,7 +371,7 @@ func unlock_regions(u):
 
 func recalc(u):
 	u.level=maxi(u.level,mini(u.completed.size(),C.level(u.xp)))
-	var bonuses=C.build_stats(u.gear,u.ranks.slice(u.bag.size()),u.level,u.orb,u.passive,u.orb_xp,u.eggs)
+	var bonuses=C.build_stats(u.gear,u.ranks.slice(u.bag.size()),u.level,u.orb,u.passive,u.orb_xp,u.eggs,u.brake)
 	u.passive_hit=bonuses.extra
 	u.armor=bonuses.armor
 	u.maxhp=bonuses.health
@@ -965,10 +966,14 @@ func finish_cast(id,interrupted=false):
 	if interrupted:
 		note(id,rule.message)
 	elif skill=="bandage":
-		u.hp=mini(u.maxhp,u.hp+roundi(u.maxhp*.3))
+		u.hp=mini(u.maxhp,u.hp+roundi(u.maxhp*C.Skills.BANDAGE.heal*.01))
 	elif skill=="fervor":
 		u.fervor=float(C.SPECIALS[C.FERVOR].duration)
 		u.fervor_end=stamp+u.fervor
+	elif skill=="brake":
+		u.brake=float(rule.duration)
+		u.brake_end=stamp+u.brake
+		recalc(u)
 	save_user(id)
 
 func interrupt_cast(id,reason):
@@ -980,7 +985,12 @@ func interrupt_cast(id,reason):
 func apply_damage(u,amount):
 	if amount<=0 or u.hp<=0: return
 	u.hp=maxi(0,u.hp-amount)
-	if u.casting: interrupt_cast(users.find_key(u),"damage")
+	if u.casting: interrupt_cast(users.find_key(u),"death" if u.hp==0 else "damage")
+	if u.hp==0 and u.brake>0:
+		u.brake=0.
+		u.brake_end=0.
+		recalc(u)
+		save_user(users.find_key(u))
 
 func sustain(id,dt):
 	var u=users[id]

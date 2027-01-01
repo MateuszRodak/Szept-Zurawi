@@ -1,12 +1,13 @@
 extends RefCounted
 
 # Local theme for illustrated sheets. Never replace the project's default theme.
-const PAPER=Color("e9e4d5")
-const IVORY=Color("f5f1e7")
-const INK=Color("303735")
-const FOREST=Color("426554")
-const SAGE=Color("a8b6a1")
-const EARTH=Color("887761")
+const PAPER=Color("202624")
+const IVORY=Color("2b3330")
+const INK=Color("e8e5d9")
+const FOREST=Color("91b69b")
+const SAGE=Color("424d47")
+const EARTH=Color("abb7ad")
+const ACTIVE=Color("c4ddc8")
 const TITLE=preload("res://assets/atlas/NotoSerif-Bold.ttf")
 const TEXT=preload("res://assets/atlas/NotoSans-Regular.ttf")
 const FIGURES=preload("res://assets/atlas/NotoSans-Bold.ttf")
@@ -40,9 +41,9 @@ static func button(parent,text,action):
 	b.add_theme_font_override("font",FIGURES)
 	b.add_theme_font_size_override("font_size",14)
 	for state in ["normal","hover","pressed","disabled"]:
-		var shade={"normal":IVORY,"hover":SAGE.lightened(.36),"pressed":SAGE,"disabled":PAPER}[state]
+		var shade={"normal":IVORY,"hover":SAGE,"pressed":PAPER,"disabled":PAPER}[state]
 		b.add_theme_stylebox_override(state,paper(shade,6))
-		b.add_theme_color_override("font_"+("" if state=="normal" else state+"_")+"color",FOREST if state!="disabled" else EARTH)
+		b.add_theme_color_override("font_"+("" if state=="normal" else state+"_")+"color",EARTH if state=="disabled" else FOREST if state=="normal" else ACTIVE)
 	b.pressed.connect(action)
 	parent.add_child(b)
 	return b
@@ -89,7 +90,7 @@ static func heading(parent,title):
 
 static func stat_line(parent,icon,title):
 	var panel=PanelContainer.new()
-	var on=paper(Color(SAGE,.27))
+	var on=paper(Color(FOREST,.16))
 	var off=StyleBoxEmpty.new()
 	panel.add_theme_stylebox_override("panel",off)
 	panel.mouse_entered.connect(panel.add_theme_stylebox_override.bind("panel",on))

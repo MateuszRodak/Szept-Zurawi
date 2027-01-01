@@ -473,7 +473,12 @@ func join(id):
 		realm.users[id].bestiary[4]=201
 		realm.users[id].xp=480
 		realm.recalc(realm.users[id])
+	elif testing and "--brake" in args:
+		realm.users[id].peace=0.
+		realm.users[id].gear[1]=2
+		realm.recalc(realm.users[id])
 	elif testing and "--fervor" in args:
+		realm.users[id].level=2
 		realm.users[id].xp=260
 		realm.users[id].peace=0.
 		realm.recalc(realm.users[id])
@@ -823,7 +828,7 @@ func _physics_process(delta):
 			states[id] = actors[id].state()
 			var u=realm.users[id]
 			if realm.persistent: terrain.remember_location(u,actors[id])
-			states[id].append_array([u.title,u.pose,u.combo,u.block,u.dead,u.flash,u.gear[0],u.lock,u.gear[2],u.attack.get("wind",0.),PackedByteArray(u.gear),u.look,u.bandage,[] if not u.task else [u.task.job,u.task.tool,(realm.now-u.task.start)/u.task.duration,u.task.point,u.task.serial,u.task.item,u.task.duration],u.aura*(-1 if u.support==0 else 1)])
+			states[id].append_array([u.title,u.pose,u.combo,u.block,u.dead,u.flash,u.gear[0],u.lock,u.gear[2],u.attack.get("wind",0.),PackedByteArray(u.gear),u.look,u.bandage,[] if not u.task else [u.task.job,u.task.tool,(realm.now-u.task.start)/u.task.duration,u.task.point,u.task.serial,u.task.item,u.task.duration],u.aura*(-1 if u.support==0 else 1),-u.lock if u.casting=="brake" else u.brake])
 		if clock%SNAPSHOT_TICKS==0 and not states.is_empty():
 			for id in actors:
 				var data=realm.users[id].duplicate()
@@ -836,7 +841,7 @@ func _physics_process(delta):
 				if private_cache.get(id)!=personal:
 					private_cache[id]=personal.duplicate(true)
 					pack_state.rpc_id(id,var_to_bytes(personal).compress(FileAccess.COMPRESSION_DEFLATE))
-				for field in ["location","casting","speed_bonus","path","attack","dash","guard","rest","stance","chain","roll"]: data.erase(field)
+				for field in ["location","casting","brake_end","speed_bonus","path","attack","dash","guard","rest","stance","chain","roll"]: data.erase(field)
 				var pos=actors[id].position
 				data.obstructed=realm.obstructed_sites(id,pos,realm.routes)
 				data.stations=realm.nearby_stations(pos,realm.routes)
@@ -1079,6 +1084,8 @@ func label3(parent,title,height):
 	tag.modulate=Color("ffe5a7")
 	return tag
 
+const Signs=preload("res://scripts/npc_markers.gd")
+
 func populate(region=0):
 	villagers.resize(Realm.POS.size())
 	for i in Realm.POS.size():
@@ -1088,20 +1095,7 @@ func populate(region=0):
 		model.position=Realm.POS[i]
 		model.rotation.y=PI if i==5 else atan2(-model.position.x,4-model.position.z)
 		model.set_meta("tag",label3(model,Realm.PEOPLE[i],2.42))
-		var badges=[]
-		for kind in ["new","ready"]:
-			var badge=Sprite3D.new()
-			badge.texture=load("res://assets/hud/order_"+kind+".svg")
-			badge.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-			badge.shaded=false
-			badge.visible=false
-			model.add_child(badge)
-			badges.append(badge)
-		model.set_meta("orders",badges)
-		var scroll=badges[0].duplicate()
-		model.add_child(scroll)
-		scroll.modulate=Color("76ee9d")
-		model.set_meta("scroll",scroll)
+		Signs.setup(model)
 		villagers[i]=model
 		model.visible=false
 
@@ -1216,8 +1210,8 @@ func update_realm(s,mobs):
 		if not (snow if i==5 else village): continue
 		var n=villagers[i]
 		n.visible=true
-		var close=n.position.distance_to(me.position)<2.9
-		var distance=n.position.distance_to(me.position)
+		var distance=Realm.POS[i].distance_to(me.position)
+		var close=distance<Signs.NAME_RANGE
 		if distance<nearest:
 			hud.npc=i
 			nearest=distance
@@ -1225,30 +1219,7 @@ func update_realm(s,mobs):
 		if i!=5: n.find_child("ArmR",true,false).rotation.x=(1.1+.3*sin(t*6)) if close else .08*sin(t*2)
 		n.get_meta("tag").text=Realm.PEOPLE[i].split(" •")[0] if close else ""
 		if close: quest_markers.labels.append(n.get_meta("tag"))
-		var marks=hud.quest_badges(i) if distance<14. and hud.mode=="hud" else [0,0]
-		var priority=maxi(marks[0],marks[1])
-		var badges=n.get_meta("orders")
-		for j in 2:
-			var badge=badges[j]
-			badge.visible=priority>0 and marks[j]==priority
-			badge.modulate=UI.TASK_COLORS[priority]
-			if badge.visible:
-				quest_markers.labels.append(badge)
-				badge.pixel_size=clampf(distance*.00065,.005,.009)
-				badge.position.y=(2.91 if n.get_meta("tag").text!="" else 2.45)+(.43*j if marks[0]==marks[1] else 0.)
-		var scroll=n.get_meta("scroll")
-		var order=s.commissions.get(i,{})
-		scroll.visible=hud.mode=="hud" and distance<14. and not order.is_empty()
-		if scroll.visible:
-			var completed=order.ready
-			scroll.texture=badges[int(completed)].texture
-			scroll.modulate=Color("82ee94") if completed else Realm.Orders.COLORS[order.tier-1]
-			scroll.pixel_size=clampf(distance*.0007,.006,.010) if completed else .004
-			var clearance=.54 if priority else 0.
-			if priority and marks[0]==marks[1]: clearance+=.43
-			scroll.position.y=(2.91 if close else 2.45)+clearance if completed else 2.42
-			scroll.offset=Vector2(106 if not completed and (close or priority) else 0,0)
-			quest_markers.labels.append(scroll)
+		update_signs(i,distance,t)
 		if i==3 and s.practice>0:
 			n.find_child("ArmR",true,false).rotation.x=-1.9 if s.practice>.47 else -.35
 	if hud.mode=="gems" and hud.npc!=5: hud.show_page("hud")
@@ -1379,6 +1350,15 @@ func update_realm(s,mobs):
 		last_step=clock
 		var road=absf(me.position.x-.63*sin(me.position.z*.38))<1.6 or me.position.length()<5.4
 		hud.sound("snowstep" if me.position.z>50 else "foot",(1.12 if road else .8)*randf_range(.96,1.04))
+
+func update_signs(i,distance,t):
+	var marks=[]
+	var order={}
+	if hud.mode=="hud" and distance<Signs.READY_RANGE:
+		for mark in hud.npc_marks(i):
+			if mark[1] or distance<Signs.OFFER_RANGE: marks.append([UI.TASK_COLORS[mark[0]],mark[1]])
+		order=hud.stats.commissions.get(i,{})
+	Signs.display(villagers[i],distance,Realm.POS[i].y,marks,order,Realm.Orders.COLORS,quest_markers.labels,t)
 
 func cycle():
 	var found=[]
@@ -1728,7 +1708,7 @@ func gallery():
 		key.pressed=true
 		key.keycode=KEY_N
 		hud._input(key)
-		assert(hud.mode=="materials" and hud.knowledge_buttons.size()==2)
+		assert(hud.mode=="materials" and hud.knowledge_buttons.size()==UI.BOOK_TABS.size())
 		assert(not book.headers.has("group:Ryby"))
 		assert(book.tree[Realm.C.Category.GATHERING]["Drewno"]==[44,Realm.C.RESIN_WOOD])
 		await pointer_press(book.tiles[44])
@@ -2777,6 +2757,21 @@ func gallery():
 			get_tree().quit()
 			return
 		await photo("orders_available")
+		var scroll=villagers[2].get_meta("scroll")
+		assert(scroll.visible and scroll.texture==Signs.READY and scroll.pixel_size>Signs.SMALL)
+		update_signs(2,Signs.READY_RANGE-1.,0.)
+		assert(scroll.visible and scroll.no_depth_test and scroll.modulate==Signs.CLAIM)
+		var marks=[[UI.GOLD,true],[UI.TASK_COLORS[UI.Task.SIDE],true]]
+		var placed=[]
+		Signs.display(villagers[2],20.,Realm.POS[2].y,marks,hud.stats.commissions[2],Realm.Orders.COLORS,placed,0.)
+		assert(placed.size()==3 and placed[2]==scroll)
+		for j in 2:
+			var first_icon=placed[j]
+			var next_icon=placed[j+1]
+			assert(first_icon.texture==Signs.READY)
+			assert((next_icon.offset.x-32)*next_icon.pixel_size>(first_icon.offset.x+32)*first_icon.pixel_size)
+		update_signs(2,Signs.READY_RANGE+1.,0.)
+		assert(not scroll.visible)
 		var key=InputEventKey.new()
 		key.keycode=KEY_E
 		key.pressed=true
@@ -2797,7 +2792,14 @@ func gallery():
 		await pointer_press(back[0])
 		assert(hud.mode=="talk" and hud.npc==2)
 		if "--dialogue" in args:
-			print("PASS one local commission, only back and claim, renewal and return")
+			hud.show_page("hud")
+			await get_tree().create_timer(.25).timeout
+			assert(scroll.visible and scroll.texture==Signs.OFFER and is_equal_approx(scroll.pixel_size,Signs.SMALL))
+			assert(scroll.modulate==Realm.Orders.COLORS[hud.stats.commissions[2].tier-1])
+			villagers[2].get_meta("tag").text=""
+			update_signs(2,Signs.NAME_RANGE+.1,0.)
+			assert(not scroll.visible)
+			print("PASS ready marker, claim, renewal, close scroll color and name visibility")
 			get_tree().quit()
 			return
 		hud.show_page("hud")
@@ -3126,6 +3128,59 @@ func gallery():
 		assert(not Realm.Threat.inside(m.zone,hud.hero))
 		assert(hud.stats.hp==hp and not beasts[index].get_meta("area").visible)
 		print("PASS telegraph and dodge ",m.move_id)
+		get_tree().quit()
+		return
+	if testing and "--watch-brake" in args:
+		enter.rpc_id(1,str(multiplayer.get_unique_id()),"Świadek")
+		while visuals.size()<2: await get_tree().process_frame
+		var other=visuals.values().filter(func(node): return node!=visuals[multiplayer.get_unique_id()]).front()
+		while other.goal[19]>=0: await get_tree().process_frame
+		while other.goal[19]<0: await get_tree().process_frame
+		await get_tree().process_frame
+		assert(other.goal[19]>0 and other.brake and other.brake.light.light_energy>0)
+		assert(not hud.stats.brake and not hud.stats.cd[1])
+		print("PASS observer sees remote cast and burst without personal modifiers")
+		get_tree().quit()
+		return
+	if "--brake" in args:
+		hud.play()
+		if "--pair" in args:
+			while visuals.size()<2: await get_tree().process_frame
+		await get_tree().create_timer(1.5).timeout
+		hud.trigger("bestiary")
+		assert(hud.mode=="bestiary" and not hud.knowledge_buttons.has("abilities"))
+		hud.show_page("catalogue")
+		await pointer_press(hud.knowledge_buttons.abilities)
+		assert(hud.skill_picks.size()==Realm.C.Skills.LIBRARY.size())
+		await pointer_press(hud.skill_picks.brake)
+		await photo("brake_book")
+		hud.fold_skills("active")
+		assert(hud.skill_picks.size()==Realm.C.PASSIVE_CHOICES.size())
+		await pointer_press(hud.knowledge_buttons.materials)
+		await pointer_press(hud.knowledge_buttons.abilities)
+		assert(hud.book_choices.abilities=="brake")
+		hud.show_page("skills")
+		await photo("brake_slot")
+		await pointer_press(hud.special_buttons[Realm.C.BRAKE])
+		await get_tree().create_timer(.3).timeout
+		assert(hud.stats.special==Realm.C.BRAKE)
+		hud.show_page("hud")
+		var key=InputEventKey.new()
+		key.keycode=KEY_1
+		key.pressed=true
+		hud._input(key)
+		var actor=visuals[multiplayer.get_unique_id()]
+		await photo("brake_prepare")
+		assert(actor.brake and actor.goal[19]<0 and not actor.sword.visible)
+		await photo("brake_release")
+		assert(actor.goal[19]>0 and hud.stats.brake>8 and hud.stats.cd[1]>58)
+		assert(hud.effect_rows[0].any(func(effect): return effect.icon=="brake"))
+		hud.trigger("cut")
+		await photo("brake_active")
+		hud.show_page("hero")
+		await photo("brake_stats")
+		assert(hud.hero_sheet.fields["Ofensywa/Pierwszy cios"][0].get_meta("hint").contains("Ostatni Hamulec"))
+		print("PASS skill book, folding, K slot, key 1, windup, release, effects and C")
 		get_tree().quit()
 		return
 	if "--fervor" in args:

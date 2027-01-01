@@ -335,7 +335,7 @@ func action(id,body,op,a,b,from_queue=false):
 		return
 	if op in C.ACTIVE_GROUPS:
 		var group=C.ACTIVE_GROUPS[op]
-		if a<0 or a>=group.choices.size() or u.level<group.choices[a].level or a==u[group.field]: return
+		if a<0 or a>=group.choices.size() or u.level<C.REQUIRED_LEVEL[group.choices[a].id] or a==u[group.field]: return
 		if u.peace>0 or u.lock>0 or u.focus>=0 or u.attack or u.queued>=0: return
 		if group.field=="support" and u.aura>0: return
 		var draft=u.duplicate()
@@ -345,7 +345,7 @@ func action(id,body,op,a,b,from_queue=false):
 	if op=="support":
 		if u.support<0 or u.cd[4]>0 or u.lock>0 or u.broken>0 or u.aura>0 or u.bandage>0 or u.task: return
 		var ability=C.SUPPORT[u.support]
-		if u.level<ability.level or u.sp<ability.cost or routes.safe(body.position): return
+		if u.level<C.REQUIRED_LEVEL[ability.id] or u.sp<ability.cost or routes.safe(body.position): return
 		var draft=u.duplicate(true)
 		draft.sp-=ability.cost
 		if u.support==1: draft.sp=minf(100,draft.sp+ability.bonus)
@@ -465,27 +465,27 @@ func action(id,body,op,a,b,from_queue=false):
 	if op in ["swap","use","discard","split"]: inventory(id,op,a,b)
 	if op=="pickup" and a>=0: collect(id,body.position,a)
 	if op!="skill" or a<0 or a>2 or u.cd[a]>0 or u.broken>0: return
-	if not from_queue and u.focus>=0 and a==1 and u.level>=2:
+	var special=C.SPECIALS[u.special]
+	if not from_queue and u.focus>=0 and a==1 and u.level>=C.REQUIRED_LEVEL[special.id]:
 		u.queued=1
 		return
 	if u.pose==4 and a in [0,2]: interrupt_cast(id,"action")
 	if u.lock>0:
-		if a!=2 or u.focus<0 or u.pose!=1 or u.sp<(16 if u.pathway==2 else 22): return
+		if a!=2 or u.focus<0 or u.pose!=1 or u.sp<C.Skills.dodge_cost(u.pathway): return
 		u.attack={}
 		u.chain=0.
 	if a==2:
 		u.queued=-1
 		u.evaded=false
-	var special=C.SPECIALS[u.special]
-	if a==1 and u.special==C.FERVOR and C.CASTS.fervor.movement and moving(body): return
-	if a==1 and (u.level<special.level or u.fervor>0): return
+	if a==1 and special.get("movement",false) and moving(body): return
+	if a==1 and (u.level<C.REQUIRED_LEVEL[special.id] or u.fervor>0 or u.brake>0): return
 	var k=u.gear[0]
 	var practice=a==0 and (doing(u,3,"practice") or (service(u,"practice") and not u.trained)) and u.practice<=0 and body.position.distance_to(POS[3])<=2.4 and routes.safe(body.position)
 	if not k and a!=2:
 		note(id,"Załóż broń w torbie • I")
 		return
 	var spec=C.WEAPONS.get(k,C.WEAPONS[1])
-	var cost=[spec[4],special.cost,16 if u.pathway==2 else 22][a]
+	var cost=[spec[4],special.cost,C.Skills.dodge_cost(u.pathway)][a]
 	if u.sp<cost:
 		note(id,"Odpocznij • za mało wytrzymałości")
 		return
@@ -497,12 +497,12 @@ func action(id,body,op,a,b,from_queue=false):
 	u.pose=a+1
 	u.block=false
 	var cadence=spec[2]*100./(100+u.speed_bonus)
-	if a==1 and u.special==C.FERVOR:
+	if a==1 and special.id in C.CASTS:
 		u.pose=4
-		begin_cast(u,"fervor")
+		begin_cast(u,special.id)
 		save_user(id)
 		return
-	u.cd[a]=[cadence,special.cooldown,2.3][a]
+	u.cd[a]=[cadence,special.cooldown,C.Skills.DODGE.cooldown][a]
 	if a==1: u.special_ready=Time.get_unix_time_from_system()+special.cooldown
 	u.lock=[cadence-.1,C.heavy_lock(k),.44][a]
 	if a==2:
@@ -511,7 +511,7 @@ func action(id,body,op,a,b,from_queue=false):
 			u.practice=0.
 			save_user(id)
 			note(id,"Żelis • W samą porę. Możesz ruszać na trakt.")
-		u.roll=.32
+		u.roll=C.Skills.DODGE.duration
 		u.dash=body.command.normalized() if body.command.length()>.1 else -Vector2(sin(body.facing),cos(body.facing))
 		return
 	u.combo=(u.combo%3+1) if a==0 and u.chain>0 else 1
@@ -522,8 +522,9 @@ func action(id,body,op,a,b,from_queue=false):
 		"wind":C.heavy_wind(k) if a else spec[3],"target":u.focus if automatic else -1,"dir":body.facing,"weapon":k,"heavy":a==1}
 	body.heading=body.facing
 
-static func modified_damage(base,crit,fervor):
+static func modified_damage(base,crit,fervor,brake=0.):
 	var multiplier=1.+C.SPECIALS[C.FERVOR].bonus*.01 if fervor>0 else 1.
+	if brake>0: multiplier*=1.+C.Skills.BRAKE.bonus*.01
 	return roundi(base*(1.5 if crit else 1.)*multiplier)
 
 # Only the server picks a reference player. Keep one pool until the encounter ends.
@@ -574,7 +575,7 @@ func strike(id,body):
 		base+=floori(u.passive_hit)+int(randf()<fposmod(u.passive_hit,1.))
 	var regain=echo_power(u,82) if crit else 0
 	u.sp=minf(100,u.sp+regain)
-	var dmg=modified_damage(base,crit,u.fervor)
+	var dmg=modified_damage(base,crit,u.fervor,u.brake)
 	var bonus=echo_strike(u,crit)
 	bonus+=strike_traits(u,swing.heavy)
 	if bonus: dmg=roundi(dmg*(100+bonus)*.01)
@@ -643,7 +644,7 @@ func defend_traits(actor,damage,armor):
 		state.plates=mini(3,plates+1)
 		state.shell=now+5.
 	if state: actor.instinct=state
-	damage=maxi(1,damage-armor)
+	damage=maxi(1,roundi(damage-armor))
 	if has_trait(actor,5) and actor.hp*4>max_health(actor)*3:
 		damage=maxi(1,roundi(damage*.8))
 	return damage
@@ -762,6 +763,11 @@ func tick(dt,actors):
 		if u.practice>0:
 			u.practice=maxf(0,u.practice-dt)
 			if u.practice<=0: note(id,"Żelis • Spróbuj ponownie. Unik na złoty sygnał.")
+		if u.brake>0:
+			u.brake=maxf(0.,u.brake-dt)
+			if not u.brake:
+				u.brake_end=0.
+				recalc(u)
 		for field in ["aura","riposte","claw","slow","fervor","lock","chain","roll","flash","dead","rest","broken","stance"]: u[field]=maxf(0,u[field]-dt)
 		for j in u.cd.size(): u.cd[j]=maxf(0,u.cd[j]-dt)
 		if u.has("bleed"): tick_bleed(u,dt)
@@ -794,7 +800,7 @@ func tick(dt,actors):
 		if u.slow>0 and u.roll<=0:
 			var pace=body.override_move if u.block else body.command.limit_length()*(7 if body.sprint else 4)*body.movement_scale
 			body.override_move=pace*Threat.SLOW_FACTOR
-		if u.block: u.sp-=dt*4
+		if u.block: u.sp-=dt*C.Skills.GUARD.drain
 		elif body.sprint and body.command.length()>.1:
 			u.sp-=dt*u.sprint_cost
 			u.rest=.35
@@ -856,7 +862,7 @@ func hurt(m,victim,body):
 	var bonus=strike_traits(m,strong)
 	damage=roundi(damage*(100+bonus)*.01)
 	if victim.gear[2]==9 and victim.block and facing(body.facing,-v,.35):
-		victim.sp=maxf(0,victim.sp-(6 if victim.pathway==1 else 10)+echo_power(victim,86))
+		victim.sp=maxf(0,victim.sp-C.Skills.block_cost(victim.pathway)+echo_power(victim,86))
 		victim.rest=.65
 		if 86 in equipped_eggs(victim) and victim.sp>0: victim.riposte=3.
 		if victim.pathway==1 and 9 in victim.gear:

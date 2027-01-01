@@ -362,16 +362,22 @@ static func belt_stat(eggs,column):
 		if k in effect_owner and k in EGGS and EGGS[k][1]: result+=INNATE[EGGS[k][0]][column]
 	return result
 
-const SUPPORT=[
-	{"title":"Kamienny płaszcz","icon":"mantle","level":4,"cost":15,"duration":6,"cooldown":35.,"bonus":45},
-	{"title":"Drugi oddech","icon":"breath","level":4,"cost":0,"duration":6,"cooldown":35.,"bonus":35}]
+const Skills=preload("res://scripts/player_skills.gd")
+# Assignment is separate from the library. Keep existing loadout indices stable.
+const SUPPORT=[Skills.MANTLE,Skills.BREATH]
+const FERVOR=1
+const BRAKE=2
+const SPECIALS=[Skills.HEAVY,Skills.FERVOR,Skills.BRAKE]
+const REQUIRED_LEVEL={"heavy":2,"fervor":2,"brake":1,"mantle":4,"breath":4}
+
 static func support_description(i):
 	var spec=SUPPORT[i]
 	return ("−%d%% obrażeń przez %d s" if i==0 else "+%d WYT i ×2 regen. przez %d s")%[spec.bonus,spec.duration]
 const SEAL=74
 const ORBS={75:{"health":36},76:{"armor":2},77:{"crit":7}}
 const PASSIVE_LEVEL=4
-const PASSIVES=["Bez pasywu","Potęga witalności","Ofensywne poświęcenie"]
+const PASSIVE_CHOICES=[Skills.VITALITY,Skills.SACRIFICE]
+const PASSIVES=["Bez pasywu",Skills.VITALITY.title,Skills.SACRIFICE.title]
 const LONG_AXE=72
 const TWO_HANDED=[6,LONG_AXE]
 const FOOD={28: 10, 18: 20, 29: 30, 30: 40, 57: 50, 58: 60, 31: 70, 32: 80, 59: 90, 60: 100}
@@ -401,7 +407,7 @@ static func damage_range(k,power=0,combo=1,heavy=false,quality=0):
 	# Apply quality before flat gear, combo and skill bonuses.
 	var base=WEAPONS[k][0]
 	var factor=1.+quality*.0015
-	return Vector2i(roundi(base.x*factor),roundi(base.y*factor))+Vector2i.ONE*(power+(SPECIALS[0].bonus if heavy else [0,2,5][combo-1]))
+	return Vector2i(roundi(base.x*factor),roundi(base.y*factor))+Vector2i.ONE*(power+(SPECIALS[0].bonus if heavy else Skills.CUT.combo[combo-1]))
 
 static func span(k,power=0,quality=0):
 	var v=damage_range(k,power,1,false,quality)
@@ -652,18 +658,19 @@ static func roll_quality():
 			return value
 	return 0
 
-const CAST_TIME=2.0
-const FERVOR=1
-const SPECIALS=[
-	{"title":"Ciężki atak","icon":"heavy","level":2,"cost":24,"duration":0,"cooldown":3.8,"bonus":15},
-	{"title":"Zapał bojowy","icon":"fervor","level":2,"cost":30,"duration":30,"cooldown":75.,"bonus":20}]
-# Cast timers are also the animation clocks sent to clients.
 const INTERRUPTED_COOLDOWN=0.30
-const CASTS={
-	"bandage":{"timer":"bandage","time":2.5,"slot":3,"ready":"ready_at","cooldown":90.,
-		"movement":true,"damage":true,"message":"Przerwano opatrywanie ran"},
-	"fervor":{"timer":"lock","time":CAST_TIME,"slot":1,"ready":"special_ready","cooldown":SPECIALS[FERVOR].cooldown,
-		"movement":true,"damage":true,"message":"Przerwano zapał bojowy"}}
+const CAST_CLOCKS={
+	"special":{"timer":"lock","slot":1,"ready":"special_ready"},
+	"supply":{"timer":"bandage","slot":3,"ready":"ready_at"}}
+static var CASTS=cast_rules()
+
+static func cast_rules():
+	var rules={}
+	var bindings={"special":SPECIALS,"supply":[Skills.BANDAGE]}
+	for channel in bindings:
+		for spec in bindings[channel]:
+			if spec.has("time"): rules[spec.id]=spec.merged(CAST_CLOCKS[channel])
+	return rules
 
 static func cast_cooldown(u,base,interrupted=false):
 	var effective=base*(1.-clampf(u.get("cooldown_reduction",0.),0.,1.))
@@ -678,12 +685,13 @@ static func skill_description(group,index):
 
 static func special_description(index):
 	var spec=SPECIALS[index]
-	if index==FERVOR: return "2 s skupienia · +%d%% przez %d s"%[spec.bonus,spec.duration]
+	if index==FERVOR: return "%d s skupienia · +%d%% przez %d s"%[spec.time,spec.bonus,spec.duration]
+	if index==BRAKE: return "+%d%% obrażeń · +%d%% tempa · %d%% pancerza"%[spec.bonus,spec.speed,spec.armor]
 	return "+%d obrażeń, łamie gardę"%spec.bonus
 
 
 # Resolve once from base values, including hypothetical loadouts for comparisons.
-static func build_stats(gear,ranks,level_value,orb,passive,charge=0,eggs=[]):
+static func build_stats(gear,ranks,level_value,orb,passive,charge=0,eggs=[],brake=0.):
 	var result=totals(gear,ranks)
 	eggs=active_eggs(gear,eggs)
 	result.damage+=belt_stat(eggs,1)
@@ -695,11 +703,16 @@ static func build_stats(gear,ranks,level_value,orb,passive,charge=0,eggs=[]):
 	result.health+=120+8*(level_value-1)
 	result.crit+=6
 	result.damage+=level_value-1
-	result.sacrifice=maxi(1,roundi(result.armor*.2)) if passive==2 and result.armor>0 else 0
+	result.sacrifice=maxi(1,roundi(result.armor*Skills.SACRIFICE.percent*.01)) if passive==2 and result.armor>0 else 0
 	result.armor-=result.sacrifice
 	result.rate=0.
-	if passive==1: result.rate=result.health*.01
-	if passive==2: result.rate=result.sacrifice*1.45
+	if passive==1: result.rate=result.health*Skills.VITALITY.percent*.01
+	if passive==2: result.rate=result.sacrifice*Skills.SACRIFICE.rate
+	result.armor_delta=0
+	if brake>0:
+		result.armor_delta=result.armor*Skills.BRAKE.armor*.01
+		result.armor+=result.armor_delta
+		result.speed+=Skills.BRAKE.speed
 	result.extra=result.rate*interval(gear[0],result.speed) if gear[0] else 0.
 	return result
 

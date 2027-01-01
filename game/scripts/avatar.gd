@@ -164,6 +164,7 @@ func show_support(remaining):
 	tint.a=minf(1.,t)*(.35+.6*bloom)
 	aura_ring.material_override.albedo_color=tint
 
+var brake
 var flare: OmniLight3D
 func _process(delta):
 	if goal.size()<15: return
@@ -198,27 +199,40 @@ func _process(delta):
 	var action=goal[5]
 	var aura=goal[18] if goal.size()>18 else 0.
 	show_support(aura)
-	if action==4 and not flare:
+	var remaining=goal[19] if goal.size()>19 else 0.
+	var charging=remaining<0.
+	if remaining and not brake:
+		brake=preload("res://scripts/last_brake.gd").new()
+		brake.kindle(self)
+	if charging:
+		sword.hide()
+		shield.hide()
+	if action==4 and not charging and not flare:
 		flare=OmniLight3D.new()
 		flare.light_color=Color("ffac4a")
 		flare.omni_range=2.3
 		flare.position=Vector3(0,1.3,.55)
 		add_child(flare)
-	if flare: flare.light_energy=2.6*sin(PI*clampf(goal[11]/Gear.CAST_TIME,0.,1.)) if action==4 else 0.
+	if flare: flare.light_energy=2.6*sin(PI*clampf(goal[11]/Gear.Skills.FERVOR.time,0.,1.)) if action==4 and not charging else 0.
 	drawn=move_toward(drawn,1.,delta*2)
 	shield.rotation.x=lerp_angle(shield.rotation.x,-1.69 if goal[7] else -.35,alpha)
 	shield.rotation.y=lerp_angle(shield.rotation.y,.16 if goal[7] else 1.15,alpha)
 	var wind=goal[13]
 	var spec=preload("res://scripts/catalog.gd").WEAPONS.get(weapon_id,[0,0,.8,.25])
-	var recovery=Gear.heavy_lock(weapon_id)-Gear.heavy_wind(weapon_id) if action==2 else spec[2]-.1-spec[3]
+	var cadence=spec[2]*100./(100.+Gear.Skills.BRAKE.speed) if remaining>0 else spec[2]
+	var recovery=Gear.heavy_lock(weapon_id)-Gear.heavy_wind(weapon_id) if action==2 else cadence-.1-spec[3]
 	var prep=clampf(wind/(Gear.heavy_wind(weapon_id) if action==2 else spec[3]),0,1)
 	var follow=clampf(goal[11]/recovery,0,1)
 	var strike=action in [1,2]
 	trail.emitting=sword.visible and strike and ((wind>0 and wind<.1) or (wind<=0 and follow>.72))
 	var speed=goal[2]
+	if brake and (remaining or brake.previous or brake.burst):
+		brake.update(remaining,delta,self,action==0 and not working and not healing and not goal[7] and goal[9]<=0 and speed<.2 and not goal[3])
+
 	if goal[8]>0: animate("Death",elapsed/.73)
+	elif charging: animate("Idle",.5)
 	elif action==4:
-		var pulse=sin(PI*clampf(1.-goal[11]/Gear.CAST_TIME,0.,1.))
+		var pulse=sin(PI*clampf(1.-goal[11]/Gear.Skills.FERVOR.time,0.,1.))
 		if weapon_id==Gear.LONG_AXE: animate("AxeSmash",.36*pulse)
 		else: animate("Draw",.97-.55*pulse)
 	elif action==3: animate("Dodge",1.-goal[11]/.44)

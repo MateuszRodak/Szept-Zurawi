@@ -61,6 +61,7 @@ func check_casts():
 	u=server.users[1]
 	assert(u.cd[3]>89. and u.cd[3]<=90.)
 	u.xp=260
+	u.completed=[0,1]
 	server.recalc(u)
 	u.special=1
 	body.position=Vector3(26,0,-24)

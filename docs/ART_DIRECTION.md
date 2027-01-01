@@ -7,8 +7,14 @@ W zachodnim lesie ruin plac zgromadzeń ma kamienne siedziska i ciepłe światł
 
 W części przemysłowej kopalni modele CinderBasket, PitchStake i ShiftHearth zawierają emisyjny żar. Węzeł pit_fire.gd wybiera co 0,2 s maksymalnie cztery najbliższe źródła w promieniu 19 m dla płomieni i lokalnego światła bez cieni. Efekty należą do heksagonu. Przy ustawianiu kolejnych obudów zostaw wolny środek toru i sprawdź check_mine.gd. W mieście położenie ognia paleniska Ruty wynika z Resources.FORGE.
 
+## Umiejętności kuriera
+
+Projektuj kulminację czytelną z normalnej odległości kamery. Ruch buduj od nóg przez biodra i tułów do dłoni i głowy. Po napięciu daj chwilę na odczytanie gestu. Wzmocnienie powinno mieć charakterystyczny wygląd aż do wygaśnięcia. Pozostaw odsłonięte sylwetki, pola ataków i interfejs. Sprawdź perspektywę drugiego gracza.
+
+Ostatni Hamulec zaczyna się ugięciem nóg, zaciśnięciem pięści i żarem pod stopami. Wyprost, wyrzut ramion i odchylenie głowy zbiegają się z błyskiem, iskrami i cienką falą po ziemi. Podczas walki pulsują dłonie i przedramiona, za bronią ciągnie się smuga. Pod koniec płomienie gasną, iskry opadają i wraca zwykła postawa. Zachowaj osobny gest skupienia Zapału bojowego.
+
 ## Karta postaci
 
-Eksperyment ograniczamy do panelu **C**. Ilustrowany atlas podróżnika łączy papier w kolorze kości słoniowej (#E9E4D5), ciepłą biel (#F5F1E7), grafit (#303735), leśną zieleń (#426554), szałwię (#A8B6A1) i brąz (#887761). Stosuj delikatne włókna papieru, cienkie linie i oszczędne wyróżnienie wskazanego wiersza. Motywy pióra, lecących żurawi, gór i roślin otaczają model kuriera. Pozostaw miejsce na wartości liczbowe bez ramek wokół każdego parametru.
+Ciemny atlas podróżnika stosuj lokalnie w panelu **C**. Główny grafit #202624, sekcje #2B3330, linie #424D47, tekst #E8E5D9, objaśnienia #ABB7AD, akcenty #91B69B i aktywne elementy #C4DDC8 tworzą leśną paletę bez złotych ramek. Stosuj delikatne włókna papieru, cienkie linie i oszczędne wyróżnienie wskazanego wiersza. Motywy pióra, lecących żurawi, gór i roślin otaczają model kuriera. Pozostaw miejsce na wartości liczbowe bez ramek wokół każdego parametru.
 
 W `game/assets/atlas` trzymamy ilustracje SVG, znaki statystyk oraz lokalne fonty Noto Serif Bold (imię i nagłówki), Noto Sans Regular (etykiety i objaśnienia) i Noto Sans Bold (wartości z cyframi o równej szerokości). Eksportuj także `OFL.txt` z licencją SIL Open Font License 1.1. Ocenę kierunku i decyzję o wykorzystaniu go w innych oknach pozostaw twórcy po rozgrywce.
