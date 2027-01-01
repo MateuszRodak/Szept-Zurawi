@@ -20,7 +20,9 @@ Stosuj [zasady wczesnego rozwoju](docs/GAME_DESIGN.md#wczesny-etap-rozwoju). Pri
 
 Chroń rzeczywiste zapisy postaci. Jeśli zmiana wymaga resetu postępu, poinformuj użytkownika przed resetem. Nie usuwaj zapisów bez jego wyraźnego polecenia.
 
-Przy zmianach surowców, łupów i receptur stosuj [wspólną tabelę materiałów](docs/GAME_DESIGN.md#poziomy-i-naturalne-odmiany-materiałów) i [kontrolę źródeł](docs/ARCHITECTURE.md#stanowiska-profesji-i-tier-wyposażenia). Rozdziel łup z walki i zbiór profesji. Aktualizuj także wcześniejsze przepisy oraz koszty ulepszeń. Sprawdź osiągalność składników, pobieranie i śledzenie. Tier rysuj tylko na przedmiotach. Ikony kategorii pozostaw bez oznaczeń tieru.
+Przy zmianach surowców, łupów i receptur stosuj [wspólną tabelę materiałów](docs/GAME_DESIGN.md#poziomy-i-naturalne-odmiany-materiałów) i [kontrolę źródeł](docs/ARCHITECTURE.md#stanowiska-profesji-i-tier-wyposażenia). Rozdziel łup z walki i zbiór profesji. Aktualizuj także wcześniejsze przepisy oraz koszty ulepszeń. Sprawdź osiągalność składników, pobieranie i śledzenie. Tier rysuj tylko na przedmiotach. Ikony kategorii pozostaw bez oznaczeń tieru i kropelek. Podgląd źródła pokazuje wariant, odkrycie i powiadomienie wymagają odbioru rzeczywistego wyniku. Korzystaj z [wspólnych reguł ikon i pojemności torby](docs/ARCHITECTURE.md#klasyfikacja-przedmiotów-stosy-i-ikony). Dla dedykowanego łupu zadaniowego sprawdzaj aktywny etap i brakujące sztuki przez `QUEST_DROPS`.
+
+Styl panelu C obowiązuje w całej grze. Nowe okna buduj na [wspólnym motywie atlasu](docs/ARCHITECTURE.md#panel-postaci-i-rozmowy) w `game/scripts/atlas_style.gd`. Zachowuj semantyczne kolory gry.
 
 ## Zlecenia i odkrywanie materiałów
 

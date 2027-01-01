@@ -1,6 +1,8 @@
 extends SceneTree
 const R=preload("res://scripts/realm.gd")
 func check_casts():
+	var ui=preload("res://scripts/interface.gd")
+	assert(ui.countdown(59.3)=="60" and ui.countdown(4.21)=="4,3" and ui.countdown(.01)=="0,1")
 	var server=R.new()
 	var key=Crypto.new().generate_random_bytes(24).hex_encode()
 	assert(server.add(1,key,"Próba"))
@@ -24,7 +26,7 @@ func check_casts():
 	assert(server.events.count([1,"Przerwano opatrywanie ran"])==1)
 	assert(server.add(1,key,"Próba"))
 	u=server.users[1]
-	assert(u.cd[3]>26. and u.cd[3]<=27.)
+	assert(u.cd[3]>26. and u.cd[3]<=27. and u.cd_span[3]==27.)
 	body.command=Vector2.ZERO
 	server.sustain(1,3.)
 	assert(u.hp==40)
@@ -59,7 +61,7 @@ func check_casts():
 	assert(u.hp==before+36 and u.cd[3]==90. and not u.bandage)
 	assert(server.add(1,key,"Próba"))
 	u=server.users[1]
-	assert(u.cd[3]>89. and u.cd[3]<=90.)
+	assert(u.cd[3]>89. and u.cd[3]<=90. and u.cd_span[3]==90.)
 	u.xp=260
 	u.completed=[0,1]
 	server.recalc(u)

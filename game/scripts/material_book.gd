@@ -132,12 +132,12 @@ func symbol(h,rect):
 	for side in [-1,1]:
 		var edge=p+Vector2(side*w,0)
 		var points=PackedVector2Array([p+Vector2(0,-w*.58),edge+Vector2(0,-w*.85),edge+Vector2(0,w*.55),p+Vector2(0,w*.8)])
-		h.draw_colored_polygon(points,Color("236064"))
+		h.draw_colored_polygon(points,h.A.SELECTED)
 		points.append(points[0])
-		h.draw_polyline(points,h.GOLD,1.7,true)
+		h.draw_polyline(points,h.ACCENT,1.7,true)
 		for j in 3:
 			var a=p+Vector2(side*w*.24,w*(-.31+j*.25))
-			h.draw_line(a,a+Vector2(side*w*.52,-w*.14),Color("cde6ce"),1.2,true)
+			h.draw_line(a,a+Vector2(side*w*.52,-w*.14),h.A.ACTIVE,1.2,true)
 	h.draw_line(p+Vector2(0,-w*.52),p+Vector2(0,w*.87),ACCENT,2,true)
 
 func build_tree(history):
@@ -204,13 +204,15 @@ func heading(h,parent,title,picture=0,source=false):
 	var b=h.book_button(parent,caption,fold.bind(h,key),false,37 if picture else 29,17 if picture else 15)
 	b.alignment=HORIZONTAL_ALIGNMENT_LEFT
 	for state in ["normal","hover","pressed"]:
-		b.get_theme_stylebox(state).content_margin_left=8 if picture else 17
+		var box=b.get_theme_stylebox(state).duplicate()
+		box.content_margin_left=8 if picture else 17
+		b.add_theme_stylebox_override(state,box)
 	if picture:
 		b.icon=load(C.file(picture,"png"))
-		b.add_theme_color_override("font_color",h.GOLD)
+		b.add_theme_color_override("font_color",h.ACCENT)
 	else:
 		var style=b.get_theme_stylebox("normal")
-		style.bg_color=Color("193940")
+		style.bg_color=h.A.PAPER
 		style.set_border_width_all(0)
 	headers[key]=b
 	return not folded.has(key)
@@ -248,7 +250,7 @@ func draw_tile(h,b,k):
 func draw_card(h,card):
 	h.ink=card
 	h.icon(item,Vector2(2,5),96)
-	h.txt(C.D[item][0],117,25,21,h.GOLD,-1,true)
+	h.txt(C.D[item][0],117,25,21,h.ACCENT,-1,true)
 	card.draw_multiline_string(h.ui,Vector2(117,51),C.D[item][5],HORIZONTAL_ALIGNMENT_LEFT,card.size.x-123,14,2,h.WHITE)
 	var quantity="W torbie   ×%d"%C.exact_supply(h.stats,item,true)
 	if item<h.stats.stock.size(): quantity+="      W magazynie   ×%d"%h.stats.stock[item]
@@ -267,17 +269,17 @@ func hud_list(h,tracked):
 	var pages=ceili(float(list.size())/rows)
 	watch_page=posmod(watch_page,pages)
 	var start=watch_page*rows
-	h.panel(955,y,310,28+32*mini(rows,list.size()-start),Color("09252cee"))
+	h.panel(955,y,310,28+32*mini(rows,list.size()-start),h.A.VEIL)
 	h.txt("Poszukiwane materiały",967,y+20,14,ACCENT)
 	if pages>1:
-		h.txt("%d/%d   ›"%[watch_page+1,pages],1199,y+20,14,h.GOLD)
+		h.txt("%d/%d   ›"%[watch_page+1,pages],1199,y+20,14,h.ACCENT)
 		actions.append([Rect2(1190,y,72,26),0])
 	for j in range(start,mini(start+rows,list.size())):
 		var top=y+27+(j-start)*32
 		var k=list[j]
 		h.icon(k,Vector2(965,top+1),28)
 		h.txt(C.D[k][0],1001,top+20,13,h.WHITE)
-		h.txt("×%d"%C.exact_supply(h.stats,k,true),1176,top+20,13,h.GOLD,58)
+		h.txt("×%d"%C.exact_supply(h.stats,k,true),1176,top+20,13,h.ACCENT,58)
 		h.txt("×",1234,top+21,19,h.DIM,27)
 		actions.append([Rect2(1233,top,29,30),k])
 

@@ -529,6 +529,7 @@ func action(id,body,op,a,b,from_queue=false):
 		save_user(id)
 		return
 	u.cd[a]=[cadence,special.cooldown,C.Skills.DODGE.cooldown][a]
+	u.cd_span[a]=u.cd[a]
 	if a==1: u.special_ready=Time.get_unix_time_from_system()+special.cooldown
 	u.lock=[cadence-.1,C.heavy_lock(k),.44][a]
 	if a==2:

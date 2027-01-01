@@ -2,12 +2,19 @@ extends SceneTree
 const R=preload("res://scripts/realm.gd")
 const C=R.C
 func check_categories():
-	var gather=[19,38,40,41,42,43,44,45,46,47,48,49,50,127,128,C.FUR,C.THICK_FUR,C.SUPPLE_HIDE,C.STRIPED_FISH,C.DARK_FISH]
+	var gather=[C.YOUNG_CAP,C.FLESHY_CAP,C.DRIED_CAP,19,38,40,41,42,43,44,45,46,47,48,49,50,127,128,C.FUR,C.THICK_FUR,C.SUPPLE_HIDE,C.STRIPED_FISH,C.DARK_FISH]
 	var craft=[20,21,C.SILVER_FUR,23,24,25,33,34,35,36,37,51,52,53,54,55,56,73]
 	assert(C.CATEGORIES.size()==C.Category.size() and C.STACK_LIMIT==200)
 	assert(C.MATERIAL_LEVELS.slice(0,5)==["I","II","III","IV","V"])
 	var ui=preload("res://scripts/interface.gd")
 	assert(ui.TIER_COLORS==[Color("d4dce6"),Color("70d88a"),Color("62acff"),Color("be8aff"),Color("ff993f")])
+	for family in [C.WOODS,C.FISHES,C.MUSHROOMS,[C.HIDE,C.SUPPLE_HIDE],[C.FUR,C.THICK_FUR]]:
+		var symbols={}
+		for k in family:
+			var drops=C.VARIANT_DROPS.get(k,0)
+			assert((drops==0)==(k==family.front()) and not symbols.has(drops))
+			symbols[drops]=true
+	assert(C.VARIANT_DROPS[C.WET_WOOD]==2 and C.VARIANT_DROPS[C.RESIN_WOOD]==3)
 	for row in C.CATEGORIES:
 		if row[1]: assert(ResourceLoader.exists(C.file(row[1],"png")))
 	for k in range(1,C.D.size()):
@@ -33,6 +40,15 @@ func check_stacks():
 	server.persistent=false
 	assert(server.add(1,"stacks","Test"))
 	var u=server.users[1]
+	assert(C.bag_stack(u,44)==200 and C.bag_stack(u,23)==200)
+	var probe=u.duplicate(true)
+	probe.passive_values={"material_storage":300}
+	assert(server.give(probe,44,301) and probe.qty[probe.bag.find(44)]==300)
+	assert(C.bag_stack(probe,23)==300 and C.bag_stack(probe,18)==200 and C.stack(44)==200)
+	server.users[2]=probe
+	var slot=probe.bag.find(44)
+	server.inventory(2,"split",C.stack_token(slot,44,300),probe.smith_seq)
+	assert(probe.qty[slot]==150 and C.exact_supply(probe,44)==301)
 	assert(server.give(u,44,199))
 	server.spawn_loot(1,Vector3.ZERO,[[44,2]])
 	server.collect(1,Vector3.ZERO,0)
@@ -98,6 +114,9 @@ func _initialize():
 		return
 	check_rewards()
 	check_stacks()
+	if "--bag" in OS.get_cmdline_user_args():
+		quit()
+		return
 	var server=R.new()
 	var key=Crypto.new().generate_random_bytes(24).hex_encode()
 	var path="user://hero-"+key.sha256_text()+".json"

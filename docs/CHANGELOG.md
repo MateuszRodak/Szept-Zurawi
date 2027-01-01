@@ -217,3 +217,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 - 01.01.2027 • Grzęzawisko połączone z obozem w Dolinie, trzy obozy i patrole Goblinów Tragarzy. Niezależne cechy i bonusy rodzaju, „Nogi za pas”, siedliska w katalogu oraz oznaczenia obrony i ataków zależne od wiedzy obserwatora.
 
 - 01.01.2027 • Węższy trakt na Grzęzawisko, wspólne podłoże i runo, trzy źródła grzybów bagiennych, Grupa według składu patrolu, katalog według rodzaju i kłódki na odkrytych kartach Bestiariusza.
+
+- 01.01.2027 • Magazynowanie materiałów w Księdze umiejętności, filtr łupu Witosza według etapu, podgląd odmiany i szans zbioru, stałe kropelki wariantów, czytelniejsze liczniki i wspólny motyw atlasu w całej grze.

@@ -3,7 +3,7 @@ const A=preload("res://scripts/atlas_style.gd")
 const Stats=preload("res://scripts/hero_stats.gd")
 const C=Stats.C
 const LANDSCAPE=preload("res://assets/atlas/valley.svg")
-const QUILL=preload("res://assets/atlas/quill.svg")
+const QUILL=A.QUILL
 var hud
 var scroll
 var columns=[]
@@ -30,7 +30,7 @@ func _draw():
 	draw_style_box(A.paper(A.PAPER,12,16),Rect2(Vector2.ZERO,size))
 	draw_style_box(A.paper(A.IVORY,8),Rect2(455,99,591,495))
 	draw_texture_rect(QUILL,Rect2(21,15,68,68),false)
-	draw_texture_rect(LANDSCAPE,Rect2(94,103,267,338),false,Color("abb7ad"))
+	draw_texture_rect(LANDSCAPE,Rect2(94,103,267,338),false,A.EARTH)
 	draw_line(Vector2(24,93),Vector2(size.x-24,93),A.SAGE)
 	draw_line(Vector2(36,509),Vector2(420,509),A.SAGE)
 	# Uniformly seeded fine paper fibres. Only redrawn with the static sheet.
@@ -53,8 +53,6 @@ func open(owner):
 	header.append(xp)
 	progress=ProgressBar.new()
 	progress.show_percentage=false
-	progress.add_theme_stylebox_override("background",A.paper(A.SAGE))
-	progress.add_theme_stylebox_override("fill",A.paper(A.FOREST))
 	add_child(progress)
 	place(progress,478,46,481,8)
 	header.append(place(A.label(self,"",A.TEXT,14),478,58,493,23))
@@ -105,11 +103,7 @@ func open(owner):
 	tooltip=PanelContainer.new()
 	tooltip.mouse_filter=MOUSE_FILTER_IGNORE
 	tooltip.z_index=60
-	var style=A.paper(A.IVORY,6,9)
-	style.set_content_margin_all(13)
-	style.border_width_left=3
-	style.border_color=A.FOREST
-	tooltip.add_theme_stylebox_override("panel",style)
+	tooltip.add_theme_stylebox_override("panel",A.tooltip())
 	hud.add_child(tooltip)
 	hint=A.label(tooltip,"",A.TEXT,15)
 	hint.custom_minimum_size.x=293

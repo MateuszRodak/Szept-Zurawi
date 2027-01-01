@@ -25,7 +25,7 @@ func _initialize():
 	assert(buyer.bag.count(78)==2 and not buyer.gold and not buyer.stock[Realm.C.THICK_FUR])
 	assert(server.give(buyer,40,5))
 	var slot=buyer.bag.find(40)
-	var code=(40<<14)|(5<<6)|slot
+	var code=Realm.C.stack_token(slot,40,5)
 	var seq=buyer.smith_seq
 	server.inventory(9,"discard",code-64,seq)
 	assert(buyer.qty[slot]==5)
@@ -34,7 +34,7 @@ func _initialize():
 	assert(server.give(buyer,40,5))
 	server.inventory(9,"discard",code,seq)
 	assert(buyer.qty[slot]==5)
-	server.inventory(9,"discard",(26<<14)|64|buyer.bag.find(26),buyer.smith_seq)
+	server.inventory(9,"discard",Realm.C.stack_token(buyer.bag.find(26),26,1),buyer.smith_seq)
 	assert(26 in buyer.bag)
 	print("PASS shop, fur recipe, storage, discard revision and quest protection")
 	var r=Success.new()

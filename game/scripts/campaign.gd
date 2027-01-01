@@ -108,6 +108,23 @@ static func next_story_step(id,quests,order=STORY_ORDER):
 		if quests[step]<MAIN[step][2]: return step
 	return STORY_END
 
+# Opt in only restricted drops. Quest starters and ordinary items remain free.
+# Each field rule is [quest state field, active stage, units still owed by
+# that stage]. Side deliveries share this budget without listing owners here.
+const QUEST_DROPS={
+	preload("res://scripts/catalog.gd").SEAL:[["seal_quest",1,1]]
+}
+
+static func quest_demand(u,item):
+	var total=0
+	for rule in QUEST_DROPS[item]:
+		if u.get(rule[0])==rule[1]: total+=rule[2]
+	for owner in LINES.size():
+		var row=side(u,owner)
+		if row and row[0]=="deliver" and row[1]==item and progress(u,owner)>=0:
+			total+=row[2]
+	return total
+
 static func seal_ready(u):
 	return u.seal_quest==3 or (u.seal_quest==1 and preload("res://scripts/catalog.gd").SEAL in u.bag)
 

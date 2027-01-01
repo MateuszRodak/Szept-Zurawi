@@ -72,7 +72,9 @@ Domyślne skróty to I (torba), C (postać), J (dziennik), K (umiejętności), M
 
 W drodze z wioski do kopalni skręć w lewo przed sztolnią. Za namiotami i wozem szukaj wąskiej ścieżki wśród drzew. Wilgotne koleiny prowadzą na Grzęzawisko. Wróć tym samym szlakiem. Kraina czeka na swój finał.
 
-Na mapie **M** wskaż odwiedzoną krainę, aby sprawdzić postęp. Złota pieczęć oznacza ukończenie i zwiększa dostępny limit o jeden. **C** pokazuje poziom postaci i limit. Przy pełnym pasku PD na granicy poziomu [ukończ kolejną krainę](docs/GAME_DESIGN.md#ukończenie-krain-i-poziom-postaci). Witosz przyjmuje Pieczęć Białego Kuriera prosto z torby, również zdobytą wcześniej. Osadź Żurawit, aby uruchomić jego moc.
+Na mapie **M** wskaż odwiedzoną krainę, aby sprawdzić postęp. Złota pieczęć oznacza ukończenie i zwiększa dostępny limit o jeden. **C** pokazuje poziom postaci i limit. Przy pełnym pasku PD na granicy poziomu [ukończ kolejną krainę](docs/GAME_DESIGN.md#ukończenie-krain-i-poziom-postaci). Pieczęć Białego Kuriera wypada z bałwanów, gdy brakuje jej w aktywnym zadaniu „Serce ze śniegu”. Witosz przyjmuje również pieczęć zdobytą wcześniej. Osadź Żurawit, aby uruchomić jego moc.
+
+W Księdze umiejętności rozwiń **Pasywne → Magazynowanie → Magazynowanie materiałów**, aby sprawdzić limit stosu materiału w torbie (bazowo 200). Przy źródle zobaczysz możliwą odmianę i szansę zbioru. Rzymska cyfra i ramka oznaczają tier, a kropelki rozróżniają odmiany. Po odbiorze sprawdź ikonę faktycznego wyniku.
 
 W **P** możesz wszędzie przeglądać profesje, składniki i śledzić receptury. Podejdź do [stanowiska wskazanego na przycisku](docs/GAME_DESIGN.md#dostęp-do-stanowisk), aby rozpocząć pracę. Odejście przerywa obróbkę.
 

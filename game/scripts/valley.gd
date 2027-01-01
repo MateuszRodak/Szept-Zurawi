@@ -580,7 +580,8 @@ func join(id):
 		if "--haul" in args: body.position=Vector3(-113,-.1,-22)
 	elif testing and "--living" in args:
 		body.position=Vector3(-35.1,.1,-15)+Realm.Hex.SHIFT
-		if "--pine" in args: body.position=Vector3(-17,.1,12.25)
+		if "--pine" in args:
+			body.position=Vector3(19,.1,16.25) if "--wet" in args else Vector3(-17,.1,12.25)
 		if "--seam" in args:
 			for n in realm.groups[3]:
 				if realm.veins.has(n):
@@ -589,6 +590,7 @@ func join(id):
 		var courier=realm.users[id]
 		Fixture.at_step(courier,3)
 		courier.kit=[61,62,63,64,65]
+		if "--wet" in args: courier.skills[1]=Realm.T.threshold(1,17)
 	elif testing and "--workshop" in args:
 		Fixture.at_step(realm.users[id],1)
 		realm.users[id].kit=[61,0,63,64,65]
@@ -1412,6 +1414,10 @@ func check_item_panels():
 	await photo("stack_bag")
 	if "--categories" not in args:
 		var slot=hud.stats.bag.find(44)
+		hud.list_bar.value=hud.bag_view.find(slot)/6
+		await get_tree().process_frame
+		assert(hud.slot(slot).x>0)
+		await photo("stack_wood")
 		var click=InputEventMouseButton.new()
 		click.button_index=MOUSE_BUTTON_LEFT
 		click.shift_pressed=true
@@ -3248,7 +3254,14 @@ func gallery():
 		await pointer_press(hud.skill_picks.brake)
 		await photo("brake_book")
 		hud.fold_skills("active")
-		assert(hud.skill_picks.size()==Realm.C.PASSIVE_CHOICES.size())
+		assert(hud.skill_picks.size()==Realm.C.Skills.LIBRARY.filter(func(spec): return spec.type==Realm.C.Skills.PASSIVE).size())
+		assert(hud.skill_picks.material_storage.get_parent()!=hud.skill_picks.storage.get_parent())
+		await get_tree().process_frame
+		await pointer_press(hud.skill_picks.material_storage)
+		assert(hud.book_choices.abilities=="material_storage")
+		assert(hud.skill_details(Realm.C.Skills.MATERIAL_STORAGE).back().contains("200"))
+		await photo("material_storage")
+		hud.choose_skill("brake")
 		await pointer_press(hud.knowledge_buttons.materials)
 		await pointer_press(hud.knowledge_buttons.abilities)
 		assert(hud.book_choices.abilities=="brake")
@@ -3327,6 +3340,10 @@ func gallery():
 		var pine="--pine" in args
 		var seam="--seam" in args
 		view.yaw=.78 if pine else -PI/2
+		if "--wet" in args:
+			assert(Realm.T.featured(hud.source_list[hud.closest_source()])==Realm.C.WET_WOOD)
+			await photo("wet_source")
+			assert(not hud.stats.materials.has(str(Realm.C.WET_WOOD)))
 		if seam:
 			view.yaw=.36 if hud.hero.x < -49 else -.36
 			view.zoom=2.7
@@ -3345,7 +3362,10 @@ func gallery():
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../logs/seam_hit.png"))
 			await get_tree().create_timer(4.95).timeout
-			assert(hud.stats.skills[1]==10 if pine else hud.stats.skills[0]>=10)
+			if "--wet" in args:
+				assert(hud.stats.skills[1]==Realm.T.threshold(1,17)+10)
+				assert(hud.gains.any(func(line): return line[4].k in hud.stats.bag and line[4].k in [Realm.C.WOOD,Realm.C.WET_WOOD]))
+			else: assert(hud.stats.skills[1]==10 if pine else hud.stats.skills[0]>=10)
 			if seam: assert(hud.stats.task or visuals[multiplayer.get_unique_id()].last_impact==3)
 			await photo("cut07" if pine else "rock07")
 		else: assert(hud.stats.dispatch==1)

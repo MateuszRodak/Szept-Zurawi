@@ -39,7 +39,7 @@ func dropdown(x,w,entries):
 	var menu=OptionButton.new()
 	menu.position=Vector2(x,149)
 	menu.custom_minimum_size=Vector2(w,36)
-	menu.add_theme_color_override("font_color",hud.GOLD)
+	menu.add_theme_color_override("font_color",hud.ACCENT)
 	for entry in entries: menu.add_item(entry)
 	menu.item_selected.connect(filter_changed)
 	hud.add_child(menu)
@@ -153,7 +153,7 @@ func update_amount(_value=""):
 	if side and not transfer_button.disabled:
 		var space=0
 		for i in hud.stats.bag.size():
-			if hud.stats.bag[i] in [0,selected]: space+=C.stack(selected)-hud.stats.qty[i]
+			if hud.stats.bag[i] in [0,selected]: space+=C.bag_stack(hud.stats,selected)-hud.stats.qty[i]
 		if q>space:
 			transfer_button.disabled=true
 			transfer_button.tooltip_text="W torbie zmieści się %d szt."%space
@@ -217,7 +217,7 @@ func layout_stacks(column,items,counts,bag_stacks):
 	var pool=captions[column]
 	while pool.size()<labels.size():
 		var caption=Label.new()
-		caption.add_theme_color_override("font_color",hud.GOLD)
+		caption.add_theme_color_override("font_color",hud.ACCENT)
 		caption.add_theme_font_size_override("font_size",14)
 		clips[column].add_child(caption)
 		pool.append(caption)
@@ -274,19 +274,19 @@ func render_column(col):
 		b.modulate=Color("92989c") if b.disabled else Color.WHITE
 		b.tooltip_text=C.visible_title(hud.stats.imprints,k)+C.quantity(row[1])+"  •  "+C.category_name(k)
 		b.tooltip_text+="\nTego przedmiotu nie można zdeponować." if b.disabled else "\nTorba %d   /   Magazyn %d"%[quantities[0].get(k,0),quantities[1].get(k,0)]
-		b.get_theme_stylebox("normal").bg_color=Color("29655d") if selected==k and side==col and selected_cell==i else Color("142c3c")
+		b.theme_type_variation="AtlasPrimary" if selected==k and side==col and selected_cell==i else &""
 		b.queue_redraw()
 
 func paint():
-	hud.txt(C.CATEGORIES[hud.category][0],765,214,16,hud.GOLD,232)
+	hud.txt(C.CATEGORIES[hud.category][0],765,214,16,hud.ACCENT,232)
 	for col in 2:
 		var x=273+375*col
 		var items=lists[col]
-		hud.txt("Magazyn" if col else "Torba podróżna",x,246,18,hud.GOLD,-1,true)
+		hud.txt("Magazyn" if col else "Torba podróżna",x,246,18,hud.ACCENT,-1,true)
 		var total=0
 		for k in items: total+=quantities[col][k]
 		hud.txt("%d szt."%total,x+202,246,15,hud.DIM,150)
-		hud.panel(x-5,250,366,235,Color("07141c"))
+		hud.panel(x-5,250,366,235,hud.A.PAPER)
 		if not items: hud.txt("Brak przedmiotów",x,356,16,hud.DIM,355)
 	if selected:
 		hud.icon(selected,Vector2(274,496),47,selected_stack)

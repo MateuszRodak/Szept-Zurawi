@@ -1,13 +1,15 @@
 extends Control
 const R = preload("res://scripts/realm.gd")
+const A=preload("res://scripts/atlas_style.gd")
 const GOLD = Color("ecc37d")
-const WHITE = Color("fff3dc")
-const DIM = Color("a6c1bd")
-const INK = Color("081622e8")
+const ACCENT=A.FOREST
+const WHITE=A.INK
+const DIM=A.EARTH
+const INK=A.VEIL
 const RARE = [WHITE,WHITE,Color("79dc91"),Color("65baff"),Color("d999ff"),Color("ff993d")]
 const ICON = preload("res://assets/crest.svg")
-var serif = SystemFont.new()
-var ui = SystemFont.new()
+var serif=A.TITLE
+var ui=A.TEXT
 var mode = "home"
 var active = false
 var online = false
@@ -50,13 +52,6 @@ func scrollbar(at,height):
 	bar.position=at
 	bar.size=Vector2(16,height)
 	bar.focus_mode=FOCUS_NONE
-	for style in ["scroll","grabber","grabber_highlight","grabber_pressed"]:
-		var skin=StyleBoxFlat.new()
-		skin.bg_color=Color("213a44") if style=="scroll" else (Color("bc935a") if style=="grabber" else GOLD)
-		skin.set_corner_radius_all(5)
-		skin.content_margin_left=6
-		skin.content_margin_top=6
-		bar.add_theme_stylebox_override(style,skin)
 	return bar
 
 func configure_list(count,capacity,top,height):
@@ -147,8 +142,8 @@ func _ready():
 	register_bindings()
 	size=Vector2(1280,720)
 	mouse_filter=MOUSE_FILTER_IGNORE
-	serif.font_names=["URW Palladio L","DejaVu Serif"]
-	ui.font_names=["DejaVu Sans"]
+	get_tree().root.theme=A.game_theme()
+	theme=A.game_theme()
 	if not probe: config.load(root.realm.characters.registry())
 	# Keep legacy meal and tool bookmarks pointing at the same recipes.
 	if config.has_section("tracking"):
@@ -306,26 +301,15 @@ func button(title,x,y,w,callable,primary=false,h=42,parent=null):
 	btn.position=Vector2(x,y)
 	btn.custom_minimum_size=Vector2(w,h)
 	btn.focus_mode=FOCUS_NONE
-	btn.add_theme_font_override("font",serif)
-	btn.add_theme_font_size_override("font_size",21 if primary else 17)
-	btn.add_theme_color_override("font_color",Color("1e2429") if primary else WHITE)
-	btn.add_theme_color_override("font_hover_color",Color("15222a"))
-	for key in ["normal","hover","pressed","disabled"]:
-		var style=StyleBoxFlat.new()
-		style.bg_color=Color("f7d798") if key=="hover" else (Color("dcac60") if primary and key!="disabled" else Color("10252ed4"))
-		style.set_border_width_all(1)
-		style.border_color=GOLD if primary or key=="hover" else Color("99794994")
-		style.corner_radius_top_left=9
-		style.corner_radius_bottom_right=9
-		btn.add_theme_stylebox_override(key,style)
+	if primary: btn.theme_type_variation="AtlasPrimary"
+	if w>0:
+		btn.clip_text=true
+		btn.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	btn.pressed.connect(callable)
 	if parent:
 		parent.add_child(btn)
 		return btn
-	btn.mouse_entered.connect(func():
-		sound("bell")
-		btn.create_tween().tween_property(btn,"position:x",x+5,.12))
-	btn.mouse_exited.connect(func(): btn.create_tween().tween_property(btn,"position:x",float(x),.12))
+	btn.mouse_entered.connect(sound.bind("bell"))
 	add_child(btn)
 	return btn
 
@@ -628,7 +612,6 @@ func show_page(next):
 					btn.set_meta("choice",i)
 					btn.icon=active_icon(group.choices[i].icon)
 					btn.add_theme_constant_override("icon_max_width",36)
-					btn.add_theme_font_override("font",ThemeDB.fallback_font)
 					btn.clip_text=true
 					special_buttons.append(btn)
 			refresh_specials()
@@ -668,7 +651,7 @@ func show_page(next):
 				pin.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
 				pins.append(pin)
 				var work=button("",819,forge_y(i)+20,163,craft_row.bind(i))
-				work.add_theme_color_override("font_disabled_color",Color("83929a"))
+				work.add_theme_color_override("font_disabled_color",DIM)
 				craft_buttons.append(work)
 				var bookmark=button("",246,forge_y(i)+20,31,track_design.bind(i))
 				bookmark.icon=preload("res://assets/hud/bookmark.svg")
@@ -888,7 +871,7 @@ func refresh_specials():
 		btn.disabled=selected or locked or busy
 		var status="Na pasku · "+binding if selected else ("Zablokowane" if locked else ("Po walce" if busy else "Przypisz"))
 		btn.text="%s • %s\n%s"%[group.label,spec.title,status+" · poz. "+str(level)]
-		btn.add_theme_color_override("font_disabled_color",GOLD if selected else DIM)
+		btn.add_theme_color_override("font_disabled_color",ACCENT if selected else DIM)
 		btn.tooltip_text="\n".join(skill_details(spec))
 
 func skill_seconds(seconds):
@@ -896,6 +879,8 @@ func skill_seconds(seconds):
 
 func skill_details(spec):
 	var lines=[C.Skills.effect(spec)]
+	if spec.has("parameter"):
+		lines.append("%s   %d szt."%[spec.parameter,C.Skills.passive_value(stats,spec)])
 	if spec.get("requires",""): lines.append(spec.requires.format(spec))
 	if spec.get("stacking",""): lines.append(spec.stacking)
 	if spec.id==C.Skills.CUT.id and stats.gear[0]:
@@ -1019,19 +1004,7 @@ func _process(dt):
 
 func panel(x,y,w,h,col=INK):
 	if ink==tip_layer: tip_right=x+w-10
-	var rect=Rect2(x,y,w,h)
-	var style=StyleBoxFlat.new()
-	style.bg_color=col
-	style.set_corner_radius_all(7)
-	style.set_border_width_all(1)
-	style.border_color=Color("cba870b0")
-	style.shadow_size=5
-	style.shadow_color=Color("040d1655")
-	ink.draw_style_box(style,rect)
-	if w>280 and h>110:
-		var mid=Vector2(x+w*.5,y)
-		ink.draw_line(mid-Vector2(54,0),mid+Vector2(54,0),GOLD,2)
-		diamond(mid,5,GOLD)
+	ink.draw_style_box(A.surface(col),Rect2(x,y,w,h))
 
 func diamond(p,r,c):
 	ink.draw_colored_polygon(PackedVector2Array([p+Vector2.UP*r,p+Vector2.RIGHT*r,p+Vector2.DOWN*r,p+Vector2.LEFT*r]),c)
@@ -1052,12 +1025,12 @@ func portrait(p,r,key="Courier"):
 		var v=Vector2.from_angle(i*TAU/64)
 		points.append(p+r*v)
 		uv.append(Vector2(.5,.5)+v*.5)
-	ink.draw_circle(p,r+4,Color("07141c"))
-	ink.draw_circle(p,r+2,GOLD)
+	ink.draw_circle(p,r+4,A.PAPER)
+	ink.draw_circle(p,r+2,ACCENT)
 	ink.draw_circle(p,r,Color("22434a"))
 	ink.draw_polygon(points,PackedColorArray([Color.WHITE]),uv,faces[key])
-	ink.draw_arc(p,r+.25,0,TAU,64,GOLD,1.25,true)
-	diamond(p+Vector2.DOWN*(r+1),3,GOLD)
+	ink.draw_arc(p,r+.25,0,TAU,64,ACCENT,1.25,true)
+	diamond(p+Vector2.DOWN*(r+1),3,ACCENT)
 
 func render_card():
 	if card.is_valid():
@@ -1074,29 +1047,31 @@ func _draw():
 	card=Callable()
 	tip_layer.queue_redraw()
 	if active and options[12]:
-		draw_rect(Rect2(1197,2,79,23),Color("06141ace"))
+		draw_rect(Rect2(1197,2,79,23),A.VEIL)
 		txt("%d FPS"%Engine.get_frames_per_second(),1197,19,14,WHITE,79)
 	if not active:
 		for i in 170:
-			draw_rect(Rect2(i*5,0,5,720),Color(.014,.047,.085,clampf(1.17-i*.007,0,1)))
+			draw_rect(Rect2(i*5,0,5,720),Color(A.PAPER,clampf(1.17-i*.007,0,1)))
 		if mode=="home":
 			draw_texture_rect(ICON,Rect2(103,45,286,99),false)
 			txt("Szept Żurawi",0,194,53,WHITE,492,true)
-			txt("D O L I N A   M G I E Ł",0,229,14,GOLD,492)
+			txt("D O L I N A   M G I E Ł",0,229,14,ACCENT,492)
 			txt("Kurier   /   "+selected if selected else "Brak postaci",0,635,16,WHITE,492)
-			diamond(Vector2(50,682),5,Color("67e8b3") if online else GOLD)
+			diamond(Vector2(50,682),5,Color("67e8b3") if online else ACCENT)
 			txt("Serwer lokalny  •  "+("online" if online else "łączenie…"),65,687,14,DIM)
-			txt("v 0.7.0",350,687,14,GOLD)
+			txt("v 0.7.0",350,687,14,ACCENT)
 	if active and not stats.is_empty() and mode in ["hud","chat"]:
 		hud()
 		region_title()
 	if mode not in ["home","hud","chat","hero"]:
-		draw_rect(Rect2(0,0,1280,720),Color(0,.02,.05,.52))
+		draw_rect(Rect2(0,0,1280,720),Color(A.SHADE,.55))
 		if mode in BOOK_VIEWS: draw_knowledge()
-		elif mode=="bag": panel(132,83,1016,554,Color("071722f9"))
-		else: panel(245,83,790,554,Color("071722f9"))
-		if mode!="storage" and mode not in BOOK_VIEWS: draw_line(Vector2(340,155),Vector2(940,155),Color("997647"))
-		txt({"production":"Śledzone receptury","gems":"Szlif Żurawitów","passives":"Umiejętności pasywne","storage":"Magazyn poczty","order":"Zlecenie","trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","remove":"Usuwanie postaci","checking":"Sprawdzanie postaci…","removing":"Usuwanie postaci…","settings":"Ustawienia","credits":"Autorzy","bag":"Ekwipunek","map":Hex.CELLS[Hex.region(hero)].title,"quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
+		elif mode=="bag": panel(132,83,1016,554,A.PAPER)
+		else: panel(245,83,790,554,A.PAPER)
+		if mode!="storage" and mode not in BOOK_VIEWS:
+			draw_line(Vector2(285,155),Vector2(995,155),A.SAGE)
+			draw_texture_rect(A.QUILL,Rect2(278,97,46,46),false)
+		txt({"production":"Śledzone receptury","gems":"Szlif Żurawitów","passives":"Umiejętności pasywne","storage":"Magazyn poczty","order":"Zlecenie","trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","remove":"Usuwanie postaci","checking":"Sprawdzanie postaci…","removing":"Usuwanie postaci…","settings":"Ustawienia","credits":"Autorzy","bag":"Ekwipunek","map":Hex.CELLS[Hex.region(hero)].title,"quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,ACCENT,790,true)
 		match mode:
 			"select":
 				if not profiles: txt("Brak postaci. Stwórz nowego kuriera.",245,291,20,WHITE,790,true)
@@ -1104,7 +1079,7 @@ func _draw():
 				txt(selected+"   ·   Poz. "+str(removal_level),245,219,26,WHITE,790,true)
 				txt("Utracisz bezpowrotnie wszystkie postępy, wyposażenie",245,261,17,Color("ffab91"),790)
 				txt("i zawartość magazynu tej postaci.",245,287,17,Color("ffab91"),790)
-				txt("Aby potwierdzić, wpisz dokładnie imię postaci",245,350,16,GOLD,790)
+				txt("Aby potwierdzić, wpisz dokładnie imię postaci",245,350,16,ACCENT,790)
 				txt("Wielkość liter ma znaczenie.",245,443,14,DIM,790)
 			"order": draw_order(current_order())
 			"trades": draw_trades()
@@ -1128,7 +1103,7 @@ func _draw():
 				for i in talk_tasks.size():
 					var x=282 if i==0 else 732
 					var task=talk_tasks[i]
-					panel(x,198,266,72,Color("102732"))
+					panel(x,198,266,72,A.IVORY)
 					task_label(task[0],x+16,225)
 					txt(task[1],x+16,253,16,WHITE)
 				draw_multiline_string(ui,Vector2(324,310),dialogue(),HORIZONTAL_ALIGNMENT_CENTER,632,17)
@@ -1158,7 +1133,7 @@ func region_title():
 	if time<3.6:
 		var alpha=smoothstep(0.,.55,time)*(1.-smoothstep(2.2,3.6,time))
 		txt(Hex.CELLS[visited].title.to_upper(),1,106,28,Color(0,0,0,alpha),1280,true)
-		txt(Hex.CELLS[visited].title.to_upper(),0,104,28,Color(GOLD,alpha),1280,true)
+		txt(Hex.CELLS[visited].title.to_upper(),0,104,28,Color(ACCENT,alpha),1280,true)
 
 func celebrate_region(data):
 	notify("Ukończono krainę • "+Hex.CELLS[data[0]].title+". Maksymalny poziom postaci wzrósł do %d."%data[1],[],"reward",true)
@@ -1197,18 +1172,18 @@ func atlas(active):
 		if i==active: diamond(c+Vector2(-.49*Hex.R*scale_px,-.38*Hex.H*scale_px),4,Color("5af9df"))
 	for link in Hex.LINKS:
 		if link[0] in stats.regions and link[1] in stats.regions: diamond(origin+link[2]*scale_px,4,DIM)
-	txt("Ukończone krainy  %d    ·    Limit poziomu  %d"%[stats.completed.size(),stats.completed.size()],460,561,15,GOLD,360)
+	txt("Ukończone krainy  %d    ·    Limit poziomu  %d"%[stats.completed.size(),stats.completed.size()],460,561,15,ACCENT,360)
 	if hover>=0:
 		var cell=Hex.CELLS[hover]
 		var done=hover in stats.completed
-		panel(250,425,213,135,Color("071722"))
+		panel(250,425,213,135,A.PAPER)
 		stamp(Vector2(267,442),done)
-		txt(cell.title,281,448,15,GOLD,-1,true)
+		txt(cell.title,281,448,15,ACCENT,-1,true)
 		txt("Ukończona  ·  +1 do limitu" if done else "Odkryta",261,470,14,WHITE)
 		var steps=R.finale_progress(stats,cell)
 		if steps:
 			var count=steps.filter(func(s): return s[0]).size()
-			txt("Postęp  %d/%d"%[count,steps.size()],261,491,14,GOLD)
+			txt("Postęp  %d/%d"%[count,steps.size()],261,491,14,ACCENT)
 			var line=0
 			for step in steps:
 				if not done and step[0]: continue
@@ -1254,8 +1229,8 @@ func tree_layer(id,zoom,r):
 func radar(origin,r,zoom):
 	var id=Hex.region(hero)
 	var p=origin-Hex.center(id)*zoom
-	draw_circle(origin,r+2,GOLD)
-	draw_circle(origin,r,Color("112f32ed"))
+	draw_circle(origin,r+2,ACCENT)
+	draw_circle(origin,r,A.VEIL)
 	var outline=Hex.vertices(id)
 	for j in outline.size(): outline[j]=p+outline[j]*zoom
 	draw_colored_polygon(outline,Hex.CELLS[id].color.darkened(.24))
@@ -1275,12 +1250,12 @@ func radar(origin,r,zoom):
 		var depot=p+Vector2(T.DEPOT.x,T.DEPOT.z)*zoom
 		diamond(depot,5,Color("ffcd75"))
 		if r>100:
-			txt("Magazyn poczty",depot.x-133,depot.y+6,14,GOLD)
-			for i in 5: txt(R.PEOPLE[i],275,452+i*21,13,GOLD)
+			txt("Magazyn poczty",depot.x-133,depot.y+6,14,ACCENT)
+			for i in 5: txt(R.PEOPLE[i],275,452+i*21,13,ACCENT)
 	elif id==1:
 		diamond(p+Hex.SPIRE*zoom,5,GOLD)
 		diamond(p+Vector2(R.POS[5].x,R.POS[5].z)*zoom,4,GOLD)
-		if r>100: txt("Witosz • Czarodziej Szadzi",275,464,14,GOLD)
+		if r>100: txt("Witosz • Czarodziej Szadzi",275,464,14,ACCENT)
 		if r>100: txt("Wieża magów",p.x+Hex.SPIRE.x*zoom+8,p.y+Hex.SPIRE.y*zoom,13,GOLD)
 		draw_line(p+Vector2(0,59)*zoom,p+Vector2(0,84)*zoom,Color("79959e"),6*zoom)
 		draw_circle(p+Vector2(0,70)*zoom,13*zoom,Color("7795a9"))
@@ -1288,12 +1263,12 @@ func radar(origin,r,zoom):
 		draw_line(p+Vector2(0,-59)*zoom,p+Vector2(0,-176)*zoom,Color("d4ba91"),4*zoom)
 		if R.story_target(stats,"bell")==4:
 			var bell=p+Vector2(Hex.MEMORIAL.x,Hex.MEMORIAL.z)*zoom
-			diamond(bell,5,GOLD)
-			if r>100: txt("Dzwon powrotu",bell.x+9,bell.y+15,13,GOLD)
+			diamond(bell,5,ACCENT)
+			if r>100: txt("Dzwon powrotu",bell.x+9,bell.y+15,13,ACCENT)
 		if stats.get("echo_job",0) not in [0,4]:
 			var letter=p+Vector2(Hex.LETTER.x,Hex.LETTER.z)*zoom
 			diamond(letter,4,Color("98e8d0"))
-			if r>100: txt("List Miry",letter.x+8,letter.y-5,13,GOLD)
+			if r>100: txt("List Miry",letter.x+8,letter.y-5,13,ACCENT)
 		for z in [-93,-122,-146]:
 			draw_rect(Rect2(p+Vector2(-9,z-8)*zoom,Vector2(18,16)*zoom),GOLD,false,2)
 	elif id==Hex.BOG:
@@ -1309,7 +1284,7 @@ func radar(origin,r,zoom):
 		draw_circle(square,4*zoom,GOLD)
 		for side in [-1,1]:
 			draw_line(square+Vector2(20*side,-18)*zoom,square+Vector2(20*side,21)*zoom,Color("b1aca4"),2*zoom)
-		if r>100: txt("Fontanna Żurawia",square.x-92,square.y-22,14,GOLD,184)
+		if r>100: txt("Fontanna Żurawia",square.x-92,square.y-22,14,ACCENT,184)
 	elif id==2:
 		for j in range(1,Hex.CROSSCUT.size()):
 			draw_line(p+Hex.CROSSCUT[j-1]*zoom,p+Hex.CROSSCUT[j]*zoom,Color("bd8856"),5*zoom)
@@ -1319,7 +1294,7 @@ func radar(origin,r,zoom):
 		draw_circle(p+Hex.PIT*zoom,6*zoom,Color("967660"))
 		draw_circle(p+Hex.HALL*zoom,10*zoom,Color("854c39"))
 		diamond(p+Vector2(Hex.FURNACE.x,Hex.FURNACE.z)*zoom,5,Color("ffb454"))
-		if r>100: txt("Huta goblinów",p.x+Hex.HALL.x*zoom-75,p.y+Hex.HALL.y*zoom+14,14,GOLD,150)
+		if r>100: txt("Huta goblinów",p.x+Hex.HALL.x*zoom-75,p.y+Hex.HALL.y*zoom+14,14,ACCENT,150)
 		for j in range(1,Hex.WINDING.size()):
 			draw_line(p+Hex.WINDING[j-1]*zoom,p+Hex.WINDING[j]*zoom,Color("a58e78"),5*zoom)
 		for j in range(1,Hex.DRIFT.size()):
@@ -1332,12 +1307,12 @@ func radar(origin,r,zoom):
 		draw_line(lake+Vector2.DOWN*5.*zoom,lake+Vector2.DOWN*12.*zoom,Color("a58e78"),2*zoom)
 		if r>100:
 			txt("Maszynownia",p.x-149*zoom,p.y-60*zoom,13,GOLD)
-			txt("Ciche Oko",lake.x+14,lake.y+4,13,GOLD)
+			txt("Ciche Oko",lake.x+14,lake.y+4,13,ACCENT)
 		var path=[Hex.LINKS[1][2]]+Hex.TRAIL.slice(2)+Hex.GALLERIES
 		for j in range(1,path.size()): draw_line(p+path[j-1]*zoom,p+path[j]*zoom,Color("887772"),5*zoom)
 		draw_line(p+Vector2(-65,-59)*zoom,p+Vector2(-49,-59)*zoom,Color("79bbb6"),4*zoom)
 	if r>100 and stats.get("records",0) in [1,2,3]:
-		txt(["","Odszukaj spis na Placu","Zbadaj maszynownię","Wróć pod żurawia"][stats.records],258,434,14,GOLD)
+		txt(["","Odszukaj spis na Placu","Zbadaj maszynownię","Wróć pod żurawia"][stats.records],258,434,14,ACCENT)
 	for m in mobs:
 		if m.hp>0 and hero.distance_to(m.p)<13: draw_circle(p+Vector2(m.p.x,m.p.z)*zoom,3,Color("ff7662"))
 	var here=p+Vector2(hero.x,hero.z)*zoom
@@ -1348,8 +1323,8 @@ func radar(origin,r,zoom):
 	for direction in [Vector2.LEFT,Vector2.RIGHT,Vector2.DOWN]:
 		var place=origin+direction*(r-12)
 		if direction==Vector2.DOWN: place.x+=22
-		txt("W" if direction.x<0 else ("E" if direction.x>0 else "S"),place.x-5,place.y+5,12,GOLD)
-	txt("N",origin.x-6,origin.y-r+18,14,GOLD)
+		txt("W" if direction.x<0 else ("E" if direction.x>0 else "S"),place.x-5,place.y+5,12,ACCENT)
+	txt("N",origin.x-6,origin.y-r+18,14,ACCENT)
 	if r>100:
 		var layout=atlas(id)
 		var marked={}
@@ -1397,9 +1372,9 @@ func valley_map(p,r,zoom):
 			draw_rect(Rect2(p+Vector2(side*9,z)*zoom-Vector2(2,2)*zoom,Vector2(4,4)*zoom),Color("b66b4c"))
 
 func meter(x,y,w,h,amount,col,title):
-	ink.draw_rect(Rect2(x,y,w,h),Color("030d14"))
+	ink.draw_rect(Rect2(x,y,w,h),A.SHADE)
 	ink.draw_rect(Rect2(x,y,w*clampf(amount/100.,0,1),h),Color(col))
-	ink.draw_rect(Rect2(x,y,w,h),Color("cfb27599"),false,1)
+	ink.draw_rect(Rect2(x,y,w,h),A.SAGE,false,1)
 	if title!="": txt(title,x,y+h-3,12,WHITE,w)
 
 func count(i):
@@ -1415,7 +1390,7 @@ const TIER_COLORS=[Color("d4dce6"),Color("70d88a"),Color("62acff"),Color("be8aff
 const MATERIAL_TINT={C.WET_WOOD:Color("95cced"),C.RESIN_WOOD:Color("ffcb77"),
 	C.STRIPED_FISH:Color("b3eeac"),C.GOLDEN_FISH:Color("ffcc63"),C.DARK_FISH:Color("839ddc"),
 	C.FUR:Color("e5c4a0"),C.THICK_FUR:Color("cb884c"),C.SUPPLE_HIDE:Color("f6dd91")}
-const BADGE_BG=Color("08151ef2")
+const BADGE_BG=Color(A.SHADE,.96)
 
 func button_item(btn,k,amount):
 	var width=minf(btn.size.x,btn.size.y)-6
@@ -1424,32 +1399,45 @@ func button_item(btn,k,amount):
 func icon(k,p,w,amount=-1):
 	draw_item(ink,k,p,w,amount)
 
+func draw_drops(canvas,rect,corner_width,count,tint):
+	var w=rect.size.x
+	var available=maxf(5,w-corner_width-4)
+	var cols=mini(count,maxi(3,int(available/5)))
+	var rows=ceili(float(count)/cols)
+	var pitch=minf(w*.21,minf(available/cols,w*.53/rows))
+	var radius=pitch*.36
+	var start=rect.position+Vector2(w-2-pitch*.5,2+pitch*.68)
+	var plate=Rect2(rect.end.x-2-cols*pitch,rect.position.y+2,cols*pitch,rows*pitch*1.14)
+	canvas.draw_rect(plate,BADGE_BG)
+	for i in count:
+		var center=start+Vector2(-(i%cols),i/cols*1.14)*pitch
+		canvas.draw_circle(center,radius,tint,true,-1,true)
+		var tip=center+Vector2.UP*radius*1.8
+		canvas.draw_colored_polygon(PackedVector2Array([center+Vector2.LEFT*radius,tip,center+Vector2.RIGHT*radius]),tint)
+		if pitch>=8: canvas.draw_circle(center+Vector2(-.3,-.25)*radius,radius*.23,Color.WHITE)
+
 func draw_item(canvas,k,p,w,amount):
 	if not icons.has(k): icons[k]=load(C.file(k,"png"))
 	var rect=Rect2(p,Vector2.ONE*w)
 	var tint=MATERIAL_TINT.get(k,WHITE)
 	canvas.draw_texture_rect(icons[k],rect,false,tint)
-	if k in [C.WET_WOOD,C.RESIN_WOOD]:
-		var center=p+Vector2(.76,.27)*w
-		var radius=w*.1
-		canvas.draw_circle(center,radius*1.35,BADGE_BG)
-		canvas.draw_circle(center,radius,tint)
-		canvas.draw_colored_polygon(PackedVector2Array([center+Vector2.LEFT*radius,center+Vector2.UP*radius*1.8,center+Vector2.RIGHT*radius]),tint)
 	var tier=C.GATHER_TIERS.get(k,0)
 	if tier:
 		var frame=TIER_COLORS[tier-1]
 		var stroke=2 if w>=40 else 1
 		canvas.draw_rect(rect.grow(-stroke*.5),frame,false,stroke)
 		var numeral=C.MATERIAL_LEVELS[tier-1]
-		var font_size=clampi(roundi(w*.29),10,16)
+		var font_size=clampi(roundi(w*.29),8,16)
 		var width=maxf(font_size,serif.get_string_size(numeral,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x+4)
 		var corner=p+Vector2.ONE*stroke
 		canvas.draw_rect(Rect2(corner,Vector2(width,font_size+2)),BADGE_BG)
 		canvas.draw_string(serif,corner+Vector2.DOWN*font_size,numeral,HORIZONTAL_ALIGNMENT_CENTER,width,font_size,frame)
+		if C.VARIANT_DROPS.has(k):
+			draw_drops(canvas,rect,width,C.VARIANT_DROPS[k],MATERIAL_TINT.get(k,Color("afe0da")))
 	if amount>1 or (amount>=0 and tier):
 		var digits=str(amount)
 		if amount>=10000 and w<55: digits="9k+"
-		var font_size=clampi(roundi(w*.29),10,16)
+		var font_size=clampi(roundi(w*.29),8,16)
 		while font_size>9 and ui.get_string_size(digits,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>w-7: font_size-=1
 		var width=ceilf(ui.get_string_size(digits,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x)+4
 		var corner=rect.end-Vector2(width+2,font_size+4)
@@ -1506,14 +1494,14 @@ func weapon_card(k,x,y,rank=0,quality=null):
 	x=clampf(x,10,size.x-486)
 	y=clampf(y,10,size.y-320)
 	var old=stats.gear[0]
-	panel(x,y,476,310,Color("051220fc"))
-	txt("Podstawowy cios",x+13,y+25,15,GOLD)
+	panel(x,y,476,310,A.PAPER)
+	txt("Podstawowy cios",x+13,y+25,15,ACCENT)
 	var labels=["Broń","Poz. / Tier / Rzadk.","Obrażenia broni","Po premiach","Odstęp","Ataki / s","DPS postaci","Zasięg","Wytrzymałość"]
 	for j in labels.size(): txt(labels[j],x+13,y+82+j*20,14,DIM)
 	for col in 2:
 		var id=k if col else old
 		var left=x+149+col*162
-		txt("Oglądana" if col else "Założona",left,y+22,13,GOLD,158)
+		txt("Oglądana" if col else "Założona",left,y+22,13,ACCENT,158)
 		if not id:
 			txt("Brak",left,y+49,14,DIM,158)
 			continue
@@ -1578,7 +1566,7 @@ func market_panel():
 		var y=174+j*58
 		var k=row[0]
 		var focus=Rect2(290,y,700,54).has_point(p)
-		panel(290,y,700,54,Color("214453") if focus else Color("102330"))
+		panel(290,y,700,54,A.HOVER if focus else A.IVORY)
 		icon(k,Vector2(301,y+3),48,row[1])
 		var rank=stats.ranks[row[2]] if mode=="sale" else 0
 		txt(C.visible_title(stats.imprints,k,rank)+C.quantity(row[1]),368,y+22,16,color(k))
@@ -1587,7 +1575,7 @@ func market_panel():
 		txt(C.classification(k)+" • "+(C.gem_text(k,stats.charges[row[2]]) if mode=="sale" and k in C.ORBS else "Nieznana cecha jaja" if C.sealed(stats.imprints,k) else C.detail(k,rank,q if q!=null else 0)),368,y+43,13,DIM)
 		if mode=="loot":
 			txt("Pozostało %d s"%ceili(row[3]-stats.now),739,y+32,13,DIM)
-			txt("Podnieś",896,y+32,16,GOLD)
+			txt("Podnieś",896,y+32,16,ACCENT)
 		else:
 			if not C.material(k): txt("Poz. "+str(info(k)[2]),748,y+33,14,DIM)
 			txt(("Kup  %d zł"%info(k)[4]) if mode=="shop" else ("Sprzedaj  %d zł"%C.price(k)),824,y+33,15,GOLD,153)
@@ -1601,7 +1589,7 @@ func market_panel():
 	elif not confirm and hovered and (info(hovered[0])[1]>=0 or hovered[0] in C.ORBS):
 		card=market_comparison.bind(hovered,p)
 	if confirm:
-		draw_rect(Rect2(255,157,770,403),Color("04101bea"))
+		draw_rect(Rect2(255,157,770,403),A.VEIL)
 		var k=confirm[0]
 		icon(k,Vector2(590,210),100,1)
 		txt("Sprzedać "+C.visible_title(stats.imprints,k,stats.ranks[confirm[2]])+" za %d zł?"%C.price(k),245,350,21,color(k),790)
@@ -1624,15 +1612,15 @@ func enemy_health(index,tag,point):
 	var width=maxf(114.,ceilf(ui.get_string_size(tag.text,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x)+6.)
 	var name_box=Rect2(center-Vector2(width*.5,10),Vector2(width,20))
 	var name_pos=name_box.position+Vector2.DOWN*15
-	draw_string_outline(ui,name_pos,tag.text,HORIZONTAL_ALIGNMENT_CENTER,width,15,4,Color("071220"))
+	draw_string_outline(ui,name_pos,tag.text,HORIZONTAL_ALIGNMENT_CENTER,width,15,4,A.SHADE)
 	draw_string(ui,name_pos,tag.text,HORIZONTAL_ALIGNMENT_CENTER,width,15,tag.modulate)
 	var box=Rect2(center+Vector2(-56,12),Vector2(112,18))
 	var fill=box.size.x*clampf(float(m.hp)/m.max,0.,1.)
 	var text="%d/%d"%[m.hp,m.max]
 	draw_rect(box.grow(2),Color("050910dd"))
-	draw_rect(box,Color("171b27"))
+	draw_rect(box,A.SHADE)
 	draw_rect(Rect2(box.position,Vector2(fill,box.size.y)),Color("b53745"))
-	draw_rect(box.grow(1),Color("d4b88e"),false,1)
+	draw_rect(box.grow(1),A.EARTH,false,1)
 	var baseline=box.position+Vector2(0,14)
 	draw_string_outline(ui,baseline,text,HORIZONTAL_ALIGNMENT_CENTER,box.size.x,13,3,Color("150d14"))
 	draw_string(ui,baseline,text,HORIZONTAL_ALIGNMENT_CENTER,box.size.x,13,WHITE)
@@ -1640,7 +1628,7 @@ func enemy_health(index,tag,point):
 	if index!=target and (R.Threat.warning(m) or m.get("read_guard",false)):
 		var status="!   %.1f s"%m.wind if R.Threat.warning(m) else R.Threat.defense_label(m)
 		var pos=baseline+Vector2.DOWN*17
-		draw_string_outline(ui,pos,status,HORIZONTAL_ALIGNMENT_CENTER,box.size.x,12,3,Color("071220"))
+		draw_string_outline(ui,pos,status,HORIZONTAL_ALIGNMENT_CENTER,box.size.x,12,3,A.SHADE)
 		draw_string(ui,pos,status,HORIZONTAL_ALIGNMENT_CENTER,box.size.x,12,Color("ffcd75") if R.Threat.warning(m) else Color("90cbff"))
 		bounds.size.y+=17
 	return {"box":box,"bounds":bounds,"fill":fill,"text":text}
@@ -1657,30 +1645,30 @@ func draw_effect_rows():
 	var columns=maxi(1,floori(291./BADGE_STEP))
 	for lane in effect_rows.size():
 		var effects=effect_rows[lane]
-		var accent=Color("f18d83") if lane else GOLD
+		var accent=Color("f18d83") if lane else ACCENT
 		for i in effects.size():
 			var effect=effects[i]
 			var p=origin+Vector2((i%columns)*BADGE_STEP,(i/columns)*BADGE_ROW)
 			var box=Rect2(p,Vector2.ONE*BADGE_SIZE)
 			var hover=cursor and box.grow(2).has_point(get_local_mouse_position())
 			var center=box.get_center()
-			draw_circle(center,22,Color("071823ee"))
-			draw_circle(center,20,Color("481c2b") if lane else Color("123341"))
+			draw_circle(center,22,A.PAPER)
+			draw_circle(center,20,Color("481c2b") if lane else A.IVORY)
 			if effect.icon is int: icon(effect.icon,p+Vector2.ONE*2,35)
 			else: draw_texture_rect(active_icon(effect.icon),box,false)
 			draw_arc(center,20.5,0,TAU,48,accent if hover else Color(accent,.78),2. if hover else 1.4,true)
 			if effect.stacks:
 				draw_circle(p+Vector2(35,5),9,INK)
 				txt(str(effect.stacks),p.x+26,p.y+10,13,WHITE,18)
-			var timer="%.1f s"%maxf(.1,effect.time) if effect.time<5 else "%d s"%ceili(effect.time)
-			draw_rect(Rect2(p+Vector2(-1,37),Vector2(41,17)),Color("06151ae6"))
-			txt(timer.replace(".",","),p.x-1,p.y+50,12,accent,41)
+			var timer=countdown(effect.time)+" s"
+			draw_rect(Rect2(p+Vector2(-1,37),Vector2(41,17)),A.VEIL)
+			timer_text(timer,p+Vector2(19.5,45),44,13)
 			if hover: card=effect_tip.bind(effect,accent,origin.y)
 		origin.y+=maxi(1,ceili(float(effects.size())/columns))*BADGE_ROW
 
 func effect_tip(effect,accent,y):
 	var x=BADGE_START.x+291
-	panel(x,y,414,64,Color("071823fa"))
+	panel(x,y,414,64,A.PAPER)
 	txt(effect.title,x+13,y+24,18,accent,-1,true)
 	txt(("%.1f s"%effect.time).replace(".",","),x+341,y+24,15,WHITE,60)
 	txt(effect.tip,x+13,y+48,14,WHITE)
@@ -1692,7 +1680,7 @@ func hud():
 	panel(19,19,291,112)
 	draw_effect_rows()
 	portrait(Vector2(64,65),34)
-	txt(s.title.left(13),112,44,18,GOLD,-1,true)
+	txt(s.title.left(13),112,44,18,ACCENT,-1,true)
 	txt("Poz. "+str(s.level),245,44,13)
 	meter(111,54,183,21,100.*s.hp/s.maxhp,"ac3946","HP   %d / %d"%[s.hp,s.maxhp])
 	meter(111,81,183,17,s.sp,"2f815f","WYT   %d / 100"%s.sp)
@@ -1705,7 +1693,7 @@ func hud():
 		txt("Po walce   +%.1f%% HP/s"%C.regen(s.satiety)+("   •   przerwa" if s.peace>0 else ""),116,188,15)
 	radar(Vector2(1164,110),85,.92)
 	if cursor: panel(1052,204,208,32)
-	if cursor: txt(Hex.CELLS[Hex.BOG].title if Hex.region(hero)==Hex.BOG else tr("TOWN") if s.safe else ("Północny trakt" if hero.z<0 else "Kotlina Szadzi" if hero.z>50 else "Tarnina"),1052,226,16,GOLD,208,true)
+	if cursor: txt(Hex.CELLS[Hex.BOG].title if Hex.region(hero)==Hex.BOG else tr("TOWN") if s.safe else ("Północny trakt" if hero.z<0 else "Kotlina Szadzi" if hero.z>50 else "Tarnina"),1052,226,16,ACCENT,208,true)
 	if s.chapter!=R.STORY_END or cursor or not s.safe:
 		panel(955,254,310,78)
 		txt(R.story_title(idx),966,281,17,GOLD,290,true)
@@ -1716,24 +1704,24 @@ func hud():
 		portrait(Vector2(456,56),32,R.FOES[m.kind])
 		var name_size=17
 		while name_size>12 and ui.get_string_size(enemy_name(m),HORIZONTAL_ALIGNMENT_LEFT,-1,name_size).x>232: name_size-=1
-		txt(enemy_name(m),491,41,name_size,GOLD,232)
+		txt(enemy_name(m),491,41,name_size,ACCENT,232)
 		txt("Poz. "+str(R.LEVEL[m.kind]),727,41,17,level_color(R.LEVEL[m.kind]-s.level,GOLD),68)
 		meter(496,49,288,16,100.*m.hp/m.max,"b53745",str(m.hp)+" / "+str(m.max))
 		if R.Threat.warning(m): meter(496,71,288,16,100.*(1.-m.wind/R.Threat.duration(maxi(m.move_id,0))),"c45824","ATAK")
-		else: txt(R.Threat.defense_label(m) if m.get("read_guard",false) else "%.1f m"%hero.distance_to(m.p),475,85,13,GOLD,330)
+		else: txt(R.Threat.defense_label(m) if m.get("read_guard",false) else "%.1f m"%hero.distance_to(m.p),475,85,13,ACCENT,330)
 	if mode=="chat" or chat_time>0:
-		panel(17,523,327,111,Color("051420ce"))
-		txt("LOKALNY    /    Enter",30,546,13,GOLD)
+		panel(17,523,327,111,A.VEIL)
+		txt("LOKALNY    /    Enter",30,546,13,ACCENT)
 		for j in lines.size(): txt(lines[j],30,568+j*19,13,WHITE)
 	var tracked=tracking()
 	if tracked: draw_tracking(tracked,false)
 	material_book.hud_list(self,tracked)
 	if mode=="hud":
 		if s.bandage>0:
-			meter(523,600,234,17,100.*(1.-s.bandage/C.CASTS.bandage.time),"327763","Opatrywanie ran")
+			cast_bar(C.CASTS.bandage,s.bandage)
 		elif s.pose==4 and s.lock>0:
 			var ability=C.SPECIALS[s.special]
-			meter(523,600,234,17,100.*(1.-s.lock/ability.time),"d28e45",ability.title)
+			cast_bar(ability,s.lock)
 		else: work_hud()
 		var list=nearby()
 		if list.size():
@@ -1746,7 +1734,7 @@ func hud():
 			var tip=guide()
 			if tip!="":
 				panel(336,536,608,46)
-				txt(tip,340,565,16,GOLD,600)
+				txt(tip,340,565,16,ACCENT,600)
 		if s.practice>0 and not lessons.has("skip"):
 			meter(478,496,324,20,100.*s.practice/1.65,"e2a543" if s.practice<.47 else "6c8291","")
 	if cursor:
@@ -1833,9 +1821,9 @@ func food_card(k,x,y,bag=false):
 	x=clampf(x,10,size.x-412)
 	y=clampf(y,10,size.y-224)
 	var meal=C.meal(k,stats.satiety)
-	panel(x,y,402,214,Color("051220fc"))
+	panel(x,y,402,214,A.PAPER)
 	icon(k,Vector2(x+13,y+11),51)
-	txt(C.named(k,count_item(k)) if bag else info(k)[0],x+75,y+30,19,GOLD,-1,true)
+	txt(C.named(k,count_item(k)) if bag else info(k)[0],x+75,y+30,19,ACCENT,-1,true)
 	txt("Przywraca %d najedzenia"%C.FOOD[k],x+75,y+53,15,WHITE)
 	txt("Teraz  %s/100"%C.points(stats.satiety),x+18,y+86,15,DIM)
 	txt("Po posiłku  %s/100"%C.points(meal[1]),x+205,y+86,15,WHITE)
@@ -1849,8 +1837,8 @@ func food_card(k,x,y,bag=false):
 
 func inventory():
 	if mode=="bag":
-		txt(C.CATEGORIES[category][0],635,231,17,GOLD)
-		if category: draw_line(Vector2(635,245),Vector2(1086,245),Color("675942"))
+		txt(C.CATEGORIES[category][0],635,231,17,ACCENT)
+		if category: draw_line(Vector2(635,245),Vector2(1086,245),A.SAGE)
 		for j in 3:
 			var row=first_row+j
 			if row*6>=bag_view.size(): break
@@ -1860,10 +1848,10 @@ func inventory():
 				if not label:
 					var item=stats.bag[bag_view[row*6]]
 					label=(C.group(item) if category else C.category_name(item))+"  ·  cd."
-				txt(label,634,y,15,GOLD)
-				draw_line(Vector2(811,y-5),Vector2(1086,y-5),Color("675942"))
-		txt("Pas",560,280,14,GOLD,62)
-		draw_line(Vector2(554,353),Vector2(560,353),GOLD,3)
+				txt(label,634,y,15,ACCENT)
+				draw_line(Vector2(811,y-5),Vector2(1086,y-5),A.SAGE)
+		txt("Pas",560,280,14,ACCENT,62)
+		draw_line(Vector2(554,353),Vector2(560,353),ACCENT,3)
 		if category==C.Category.TOOLS and bag_view.is_empty():
 			# Profession tools live in the kit. They have no movable bag indices.
 			for j in stats.kit.size():
@@ -1872,8 +1860,8 @@ func inventory():
 				var y=247+91*(j/2)
 				panel(x,y,220,82)
 				icon(tool if tool else 61+j,Vector2(x+6,y+14),50)
-				if not tool: draw_rect(Rect2(x+6,y+14,50,50),Color("0c1d29ad"))
-				txt(T.JOBS[j],x+60,y+26,15,GOLD)
+				if not tool: draw_rect(Rect2(x+6,y+14,50,50),Color(A.SHADE,.7))
+				txt(T.JOBS[j],x+60,y+26,15,ACCENT)
 				if tool: txt(C.classification(tool),x+60,y+71,12,DIM)
 				txt(info(tool)[0] if tool else "Brak",x+60,y+49,13,WHITE if tool else DIM)
 			txt("Wyposażenie profesji • poza torbą",636,534,14,DIM,450)
@@ -1883,11 +1871,11 @@ func inventory():
 		var p=slot(i)
 		if p.x<0: continue
 		var k=all[i]
-		panel(p.x,p.y,62,62,Color("162b36"))
+		panel(p.x,p.y,62,62,A.IVORY)
 		if i>stats.ranks.size() and not k:
 			draw_texture_rect(load(C.file(79,"png")),Rect2(p+Vector2(6,6),Vector2(50,50)),false,Color(.8,.87,1.,.34))
 		elif i==stats.ranks.size() and not k:
-			if not stats.orb_open: draw_texture_rect(LOCKED,Rect2(p+Vector2(15,15),Vector2(32,32)),false,GOLD)
+			if not stats.orb_open: draw_texture_rect(LOCKED,Rect2(p+Vector2(15,15),Vector2(32,32)),false,ACCENT)
 			else:
 				draw_texture_rect(load(C.file(77,"png")),Rect2(p+Vector2(7,7),Vector2(48,48)),false,Color(.7,.82,.95,.32))
 		elif i>=stats.bag.size() and not k:
@@ -1897,22 +1885,22 @@ func inventory():
 		if k:
 			if not C.GATHER_TIERS.has(k): draw_rect(Rect2(p,Vector2(62,62)),color(k),false,2)
 			icon(k,p+Vector2(3,3),56,stats.qty[i] if i<stats.bag.size() else 0)
-			if i<stats.ranks.size() and stats.ranks[i]: txt("+%d"%stats.ranks[i],p.x+39,p.y+56,15,GOLD)
+			if i<stats.ranks.size() and stats.ranks[i]: txt("+%d"%stats.ranks[i],p.x+39,p.y+56,15,ACCENT)
 		if shield_locked(i) or egg_locked(i):
-			draw_rect(Rect2(p,Vector2(62,62)),Color("161a20cc"))
-			draw_texture_rect(LOCKED,Rect2(p+Vector2(16,16),Vector2(30,30)),false,Color("abb2ba"))
+			draw_rect(Rect2(p,Vector2(62,62)),Color(A.SHADE,.8))
+			draw_texture_rect(LOCKED,Rect2(p+Vector2(16,16),Vector2(30,30)),false,DIM)
 			continue
 		if drag>=0 and i>=stats.bag.size() and drag<stats.bag.size():
 			var over=index_at(get_local_mouse_position())==i
 			if fits(all[drag],i):
-				draw_rect(Rect2(p,Vector2(62,62)),Color("ffe08a") if over else Color("58d9ba"),false,4 if over else 2)
-			else: draw_rect(Rect2(p,Vector2(62,62)),Color("030b15bd"))
+				draw_rect(Rect2(p,Vector2(62,62)),A.ACTIVE if over else A.FOREST,false,4 if over else 2)
+			else: draw_rect(Rect2(p,Vector2(62,62)),Color(A.SHADE,.76))
 	txt("%d zł    •    Torba %d / %d"%[stats.gold,stats.bag.size()-stats.bag.count(0),stats.bag.size()],282,553,15,GOLD)
 	txt(hint_once("equip","Dwuklik zakłada kaftan") if 2 in stats.bag and stats.chapter==1 else "",551,550,14,DIM)
 	var p=get_local_mouse_position()
 	var i=index_at(p)
 	if confirm:
-		draw_rect(Rect2(255,215,770,250),Color("04101bfa"))
+		draw_rect(Rect2(255,215,770,250),A.VEIL)
 		icon(confirm[0],Vector2(606,237),68,confirm[1])
 		txt("Wyrzucić „"+confirm[4]+"”?",255,338,19,WHITE,770)
 		txt("Przedmiot zniknie bezpowrotnie.",255,368,15,Color("ff9880"),770)
@@ -1925,12 +1913,12 @@ func inventory():
 	if drag>=0 and all[drag]: icon(all[drag],p-Vector2(26,26),52,stats.qty[drag] if drag<stats.bag.size() else 0)
 	elif i>=0 and all[i]:
 		card=inventory_card.bind(all[i],i,p)
-	elif i>stats.ranks.size(): txt("Kieszeń zablokowana" if egg_locked(i) else "Kieszeń na jajo",246,454,15,GOLD,249)
+	elif i>stats.ranks.size(): txt("Kieszeń zablokowana" if egg_locked(i) else "Kieszeń na jajo",246,454,15,ACCENT,249)
 	elif i==stats.ranks.size():
-		panel(245,471,240,54,Color("051220fc"))
-		txt("Slot Żurawitu" if stats.orb_open else "Pieczęć Białego Kuriera",246,493,15,GOLD,238)
+		panel(245,471,240,54,A.PAPER)
+		txt("Slot Żurawitu" if stats.orb_open else "Pieczęć Białego Kuriera",246,493,15,ACCENT,238)
 		txt("Rzadkie łupy z przeciwników" if stats.orb_open else "Bałwan Śnieżny • Kotlina Szadzi",246,514,13,WHITE,238)
-	elif i>=stats.bag.size(): txt(C.SLOTS[i-stats.bag.size()],490,550,15,GOLD,110)
+	elif i>=stats.bag.size(): txt(C.SLOTS[i-stats.bag.size()],490,550,15,ACCENT,110)
 
 func set_panel_key(key,code):
 	var event=InputEventKey.new()
@@ -2204,14 +2192,33 @@ func buttons():
 		var label=entry[2]+"   ·   "+shortcut(key)+"   ·   "+entry[3]
 		if key=="support" and s.aura>0: label+=" · pozostaje %d s"%ceili(s.aura)
 		if key=="cut": label+="   ·   "+("Seria aktywna" if s.focus>=0 else ("Autoatak po trafieniu" if auto_enabled else "Autoatak wyłączony"))
-		var cooldown=entry[4]
-		var remaining=minf(1.,s.cd[entry[6]]/cooldown) if cooldown>0 else 0.
+		var slot=entry[6]
+		var cooldown=s.get("cd_span",{}).get(slot,entry[4]) if entry[4]>0 else 0.
+		var seconds=s.cd[slot] if cooldown>0 else 0.
+		var remaining=clampf(seconds/cooldown,0.,1.) if cooldown>0 else 0.
 		var amount=count_item(quick) if key=="drink" and quick!=17 else 0
-		options.append([key,entry[1],label,remaining,amount,shortcut(key) if key in ["heavy","drink","support"] else ""])
+		options.append([key,entry[1],label,remaining,amount,shortcut(key) if key in ["heavy","drink","support"] else "",Rect2(),seconds])
 	for i in options.size():
-		options[i].append(Rect2(640-options.size()*30+60*i,638,54,54))
+		options[i][6]=Rect2(640-options.size()*30+60*i,638,54,54)
 	result.append_array(options)
 	return result
+
+static func countdown(seconds):
+	return str(ceili(seconds)) if seconds>=5 else ("%.1f"%(ceili(seconds*10.)*.1)).replace(".",",")
+
+func timer_text(value,center,width,points):
+	var baseline=(center+Vector2(-width*.5,points*.36)).round()
+	draw_string_outline(A.FIGURES,baseline,value,HORIZONTAL_ALIGNMENT_CENTER,width,points,5,Color("080e0c"))
+	draw_string(A.FIGURES,baseline,value,HORIZONTAL_ALIGNMENT_CENTER,width,points,Color("fafcf9"))
+
+func cast_bar(spec,seconds):
+	panel(465,583,350,48)
+	txt(spec.title,480,605,17,WHITE)
+	timer_text(countdown(seconds)+" s",Vector2(760,598),94,20)
+	var track=Rect2(480,613,320,11)
+	draw_rect(track,A.SAGE)
+	track.size.x*=clampf(1.-seconds/spec.time,0.,1.)
+	draw_rect(track,A.ACTIVE)
 
 func strips():
 	var mouse=get_local_mouse_position()
@@ -2224,7 +2231,7 @@ func strips():
 		var pressed=over and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 		var pos=rect.position
 		var size_px=rect.size.x
-		panel(pos.x,pos.y,size_px,size_px,Color("177568") if chosen else (Color("965c32") if pressed else (Color("386072") if over else INK)))
+		panel(pos.x,pos.y,size_px,size_px,A.SELECTED if chosen or pressed else (A.HOVER if over else INK))
 		var pad=6 if pressed else (2 if over else 4)
 		var image_key=entry[1]
 		if entry[0] in ["support","heavy"]:
@@ -2239,17 +2246,16 @@ func strips():
 			if not art.has(image_key): art[image_key]=load("res://assets/hud/"+image_key+".png")
 			draw_texture_rect(art[image_key],rect.grow(-pad),false)
 		if entry[3]>0:
-			draw_rect(Rect2(pos,Vector2(size_px,size_px*clampf(entry[3],0,1))),Color("04091688"))
-			draw_arc(rect.get_center(),size_px*.46,-PI/2,TAU*(1-entry[3])-PI/2,40,GOLD,2,true)
-		if entry[3]>0 and entry[0] in ["drink","heavy"]: txt(str(ceili(stats.cd[3 if entry[0]=="drink" else 1])),pos.x,pos.y+34,17,WHITE,size_px)
-		if entry[0]=="support" and entry[3]>0:
-			txt(str(ceili(stats.aura if stats.aura>0 else stats.cd[4])),pos.x,pos.y+34,17,GOLD if stats.aura>0 else WHITE,size_px)
+			draw_rect(rect.grow(-2),Color("0c1213a8"))
+			draw_rect(Rect2(pos+Vector2.ONE*2,Vector2(size_px-4,(size_px-4)*entry[3])),Color("06090885"))
+			draw_arc(rect.get_center(),size_px*.45,-PI/2,TAU*(1-entry[3])-PI/2,48,A.ACTIVE,2.5,true)
+			timer_text(countdown(entry[7]),rect.get_center()+Vector2.DOWN*2,size_px,21)
 		if entry[4]>1:
-			draw_circle(rect.end-Vector2(7,7),12,Color("061827"))
+			draw_circle(rect.end-Vector2(7,7),12,A.PAPER)
 			txt(entry[4],rect.end.x-19,rect.end.y-2,14,WHITE,24)
 		if entry[5]!="":
 			draw_circle(pos+Vector2(6,7),10,INK)
-			txt(entry[5],pos.x-3,pos.y+12,13,GOLD,18)
+			txt(entry[5],pos.x-3,pos.y+12,13,ACCENT,18)
 		if over:
 			tooltip=entry[2]
 			center=rect.get_center().x
@@ -2259,7 +2265,7 @@ func strips():
 	if tooltip:
 		var w=ui.get_string_size(tooltip,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+32
 		var x=clampf(center-w*.5,8,1272-w)
-		panel(x,587,w,35,Color("031624fb"))
+		panel(x,587,w,35,A.PAPER)
 		txt(tooltip,x,610,14,WHITE,w)
 
 func trigger(key):
@@ -2468,7 +2474,7 @@ func draw_tracking(data,on_map):
 	var more=lines.size()>shown
 	if not on_map: panel(x,y,width,35+shown*36+int(more)*20)
 	var extra=tracked_entries().size()-1
-	txt(data.title,x+6,y+22,15,GOLD,width-12-(42 if extra>0 else 0))
+	txt(data.title,x+6,y+22,15,ACCENT,width-12-(42 if extra>0 else 0))
 	if extra>0: txt("+%d"%extra,x+width-44,y+22,14,TASK_COLORS[Task.RECIPE],40)
 	y+=30
 	for i in shown:
@@ -2500,7 +2506,7 @@ func draw_tracking(data,on_map):
 		else: hint="Nieznane źródło"
 		txt(hint,start,y+29,11,GOLD if complete or row.get("ready",false) else DIM,space-3)
 		y+=36
-	if more: txt("+%d  •  Drzewo produkcji"%[lines.size()-shown],x,y+15,12,GOLD,width)
+	if more: txt("+%d  •  Drzewo produkcji"%[lines.size()-shown],x,y+15,12,ACCENT,width)
 
 var track_buttons=[]
 func track_trade(i):
@@ -2565,7 +2571,7 @@ func update_forge():
 		pins[i].icon=LOCKED if locked else OPEN_LOCK
 		pins[i].tooltip_text="Odblokuj projekt" if locked else "Zachowaj przy odświeżaniu"
 		var tracked=["forge",k,1] in tracked_entries()
-		bookmarks[i].modulate=Color.WHITE if tracked else Color("979da6")
+		bookmarks[i].modulate=Color.WHITE if tracked else DIM
 		bookmarks[i].tooltip_text="Przestań śledzić" if tracked else "Śledź składniki • "+C.title(k,plan[2])
 		work.text="Wykonaj   %d zł"%plan[0]
 		var missing=plan[1].any(func(m): return available(m)<plan[1].count(m)*plan[3])
@@ -2579,8 +2585,8 @@ func update_forge():
 		work.tooltip_text=tip if smith_near("forge") else "Podejdź do Ruty lub warsztatu"
 
 func draw_forge():
-	txt("Losowane projekty",288,191,17,GOLD,-1,true)
-	draw_line(Vector2(482,185),Vector2(992,185),Color("705d40"))
+	txt("Losowane projekty",288,191,17,ACCENT,-1,true)
+	draw_line(Vector2(482,185),Vector2(992,185),A.SAGE)
 	txt("W sakwie   %d zł"%stats.gold,297,597,17,GOLD)
 	var mouse=get_local_mouse_position()
 	var hover=-1
@@ -2590,7 +2596,7 @@ func draw_forge():
 		var plan=Forge.plan(stats,k)
 		var over=forge_pointer and Rect2(280,y,530,82).has_point(mouse)
 		if over: hover=i
-		panel(280,y,720,82,Color("214453") if over else Color("102330"))
+		panel(280,y,720,82,A.HOVER if over else A.IVORY)
 		draw_rect(Rect2(282,y+6,3,70),color(k))
 		icon(k,Vector2(294,y+8),65)
 		txt(C.title(k,plan[2]),370,y+23,18,color(k),-1,true)
@@ -2610,10 +2616,10 @@ func draw_forge():
 			var size=11 if plan[1].size()>2 else 13
 			txt(line,x+26,y+69,size,Color("82d9af") if have>=need else Color("ff9f87"))
 			x+=36+ui.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
-		if stats.locks & (1<<i): draw_rect(Rect2(280,y,720,82),GOLD,false,1.5)
+		if stats.locks & (1<<i): draw_rect(Rect2(280,y,720,82),ACCENT,false,1.5)
 	if tracked_design():
 		var marker=shown_items.find(tracked_design())
-		if marker>=0: draw_rect(Rect2(282,forge_y(marker)+4,5,74),GOLD)
+		if marker>=0: draw_rect(Rect2(282,forge_y(marker)+4,5,74),ACCENT)
 	if hover<0: return
 	var item=shown_items[hover]
 	if item in C.WEAPONS:
@@ -2626,8 +2632,8 @@ func forge_comparison(item,hover):
 	var diff=comparison(item,shown_ranks[hover])
 	var height=67+20*maxi(1,diff.size())
 	var top=clampf(forge_y(hover)+84 if hover<2 else forge_y(hover)-height-2,10,size.y-height-10)
-	panel(305,top,489,height,Color("04111dfc"))
-	txt("Porównanie  ·  "+(C.title(old,stats.ranks[stats.bag.size()+info(item)[1]]) if old else "puste miejsce"),320,top+24,15,GOLD)
+	panel(305,top,489,height,A.PAPER)
+	txt("Porównanie  ·  "+(C.title(old,stats.ranks[stats.bag.size()+info(item)[1]]) if old else "puste miejsce"),320,top+24,15,ACCENT)
 	if diff.is_empty(): txt("Bez zmian statystyk",320,top+47,14,DIM)
 	for j in diff.size():
 		txt(diff[j][0],320,top+47+20*j,14,Color("7be5b0") if diff[j][1] else Color("ff9283"))
@@ -2730,8 +2736,8 @@ func remind(id,label="",key="interact"):
 	var width=maxf(32,ui.get_string_size(code,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+14)
 	var left=640-(width+165)/2
 	panel(left,449,width+165,39)
-	draw_rect(Rect2(left+7,455,width,27),GOLD,false,1.5)
-	txt(code,left+7,474,14,GOLD,width)
+	draw_rect(Rect2(left+7,455,width,27),ACCENT,false,1.5)
+	txt(code,left+7,474,14,ACCENT,width)
 	txt(label,left+width+10,474,15,WHITE,151)
 
 func work_hud():
@@ -2739,15 +2745,16 @@ func work_hud():
 		remind("")
 		var t=stats.task
 		var amount=clampf((stats.now-t.start)/t.duration,0,1)
-		icon(C.FISH if t.job==4 else t.item,Vector2(491,584),42)
+		var preview=t.item if t.job==5 else T.featured([t.item] if t.job==3 else source_list[t.node])
+		icon(preview,Vector2(491,584),42)
 		meter(542,600,206,11,100.*amount,"e4b75f" if t.job!=4 or amount<.74 else "54eac4","")
-		if t.job==4 and amount>=.74: txt("Branie!",557,593,16,GOLD,170)
+		if t.job==4 and amount>=.74: txt("Branie!",557,593,16,ACCENT,170)
 		return
 	if at_foundry():
 		remind("foundry","Przetop złom")
 		panel(441,590,398,43)
 		icon(23,Vector2(453,598),26)
-		txt("Odłamki metalu  %d/2  →  Żelazo"%available(23),490,618,17,GOLD if available(23)>=2 else Color("ef997d"),308,true)
+		txt("Odłamki metalu  %d/2  →  Żelazo"%available(23),490,618,17,ACCENT if available(23)>=2 else Color("ef997d"),308,true)
 		icon(55,Vector2(801,598),26)
 		return
 	if inspection()>=0:
@@ -2758,25 +2765,25 @@ func work_hud():
 	if T.at_depot(hero) and R.service(stats,"storage"):
 		remind("depot","Otwórz magazyn")
 		panel(510,590,260,43)
-		txt("Magazyn poczty",510,618,17,GOLD,260,true)
+		txt("Magazyn poczty",510,618,17,ACCENT,260,true)
 		return
 	var smith=smith_station()
 	if smith!="":
 		var title="Kowadło · Ulepszanie" if smith=="upgrade" else "Warsztat Ruty"
 		remind(smith,title)
 		panel(510,590,260,43)
-		txt(title,510,618,17,GOLD,260,true)
+		txt(title,510,618,17,ACCENT,260,true)
 		return
 	if at_smelter():
 		remind("smelter","Wytop metalu")
 		panel(510,590,260,43)
-		txt(T.STATIONS.smelter.title,510,618,17,GOLD,260,true)
+		txt(T.STATIONS.smelter.title,510,618,17,ACCENT,260,true)
 		return
 	if at_bench():
 		remind("bench","Narzędzia")
 		panel(510,590,260,43)
 		icon(61,Vector2(519,593),36)
-		txt("Stół Ruty",560,617,16,GOLD)
+		txt("Stół Ruty",560,617,16,ACCENT)
 		return
 	if npc>=0:
 		remind("npc%d"%npc,"Porozmawiaj")
@@ -2789,12 +2796,12 @@ func work_hud():
 	if stats.get("ledger",-1)>=0:
 		remind("ledger%d"%stats.ledger,"Uderz w dzwon" if stats.ledger==4 else "Czytaj list Miry" if stats.ledger==3 else "Odbierz srebro" if stats.ledger==2 else "Odczytaj zapiski")
 		panel(496,583,288,50)
-		txt(["Księga szybu","Spis dostaw","Skrzynia ostatniego transportu","List Miry • Echo na pasie","Dzwon powrotu"][stats.ledger],500,614,16,GOLD,280)
+		txt(["Księga szybu","Spis dostaw","Skrzynia ostatniego transportu","List Miry • Echo na pasie","Dzwon powrotu"][stats.ledger],500,614,16,ACCENT,280)
 		return
 	if near_dispatch():
 		remind("dispatch","Odbierz meldunek")
 		panel(496,583,288,50)
-		txt("Skrzynia z pieczęcią poczty",500,614,16,GOLD,280)
+		txt("Skrzynia z pieczęcią poczty",500,614,16,ACCENT,280)
 		return
 	var n=closest_source()
 	if n<0:
@@ -2804,9 +2811,11 @@ func work_hud():
 		return
 	var item=C.SKIN[mobs[n-1000].kind] if n>=1000 else source_list[n][0]
 	var spec=T.TYPES[item]
-	var rule=T.gather_rule(source_list[n] if n<1000 else [item])
+	var site=source_list[n] if n<1000 else [item]
+	var rule=T.gather_rule(site)
+	var preview=T.featured(site)
 	var level=T.rank(stats.skills[spec[0]],spec[0])
-	var name_text=rule.get("name",info(item)[0]) if n<1000 else ("Skórowanie wilka" if item==C.HIDE else "Skórowanie niedźwiedzia")
+	var source=rule.get("name","") if n<1000 else R.NAMES[mobs[n-1000].kind]
 	var status=""
 	if n in stats.busy: status="Zajęte"
 	elif not R.trained_for(stats,spec[0]): status=R.lesson_hint(spec[0])
@@ -2814,9 +2823,9 @@ func work_hud():
 	elif not stats.kit[spec[0]]: status=info(61+spec[0])[0]+" • stół Ruty"
 	if status=="" and not 0 in stats.bag:
 		var room=false
-		var outputs=T.outputs(source_list[n] if n<1000 else [item])
+		var outputs=T.outputs(site)
 		for i in stats.bag.size():
-			if stats.bag[i] in outputs and stats.qty[i]<C.stack(stats.bag[i]): room=true
+			if stats.bag[i] in outputs and stats.qty[i]<C.bag_stack(stats,stats.bag[i]): room=true
 		if not room: status="Brak miejsca w torbie"
 	if status=="" and stats.focus>=0: status="Trwa walka"
 	if status=="" and stats.bandage>0: status="Opatrywanie"
@@ -2824,12 +2833,21 @@ func work_hud():
 	var blocked=status!=""
 	if blocked: remind("")
 	else: remind("site%d"%n,["Wydobywaj","Pozyskaj drewno","Zbierz","Oskóruj","Łów ryby"][spec[0]])
-	panel(460,583,360,50,Color("3c2028ec") if blocked else Color("102330eb"))
-	icon(rule.get("base",item),Vector2(468,585),45)
+	var chance=T.variant_chance(level)
+	var title=info(preview)[0]
+	var detail=source if source else T.JOBS[spec[0]]
 	if blocked:
-		draw_texture(LOCKED,Vector2(789,596))
-		txt(status,520,624,14,Color("ffe0a6"))
-	txt(name_text,520,604 if blocked else 614,16,Color("ff9189") if blocked else GOLD)
+		detail=status
+	elif rule.has("variant"):
+		title+="   ·   %d%%"%chance
+		detail+="   /   %s   %d%%"%[info(rule.base)[0],100-chance]
+	var span=maxf(350,maxf(ui.get_string_size(detail,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x,ui.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x)+90)
+	var left=640-span*.5
+	panel(left,583,span,51,Color("3c2028ec") if blocked else INK)
+	icon(preview,Vector2(left+5,586),45)
+	txt(title,left+61,605,17,WHITE)
+	txt(detail,left+61,625,14,Color("ffb28e") if blocked else DIM)
+	if blocked: draw_texture(LOCKED,Vector2(left+span-27,590))
 
 var order_button
 var order_owner=-1
@@ -2938,7 +2956,7 @@ func trade_controls():
 		var tab=button(TAB_NAMES[i],267+150*column,161,142,open_trade.bind(i,0),false,35)
 		column+=1
 		tab.disabled=trade_tab==i
-		if trade_tab==i: tab.add_theme_color_override("font_disabled_color",GOLD)
+		if trade_tab==i: tab.add_theme_color_override("font_disabled_color",ACCENT)
 	trade_rows=[]
 	simple_meals.clear()
 	if trade_tab==1:
@@ -2967,7 +2985,7 @@ func trade_controls():
 		for i in recipe_ids.size():
 			var btn=button("",854,223+i*63,138,root_trade.bind(trade_index(i)),false,38)
 			btn.add_theme_font_size_override("font_size",15)
-			btn.add_theme_color_override("font_disabled_color",Color("a7b5ba"))
+			btn.add_theme_color_override("font_disabled_color",DIM)
 			trade_actions.append(btn)
 		configure_list(recipe_ids.size(),5,210,315)
 		if trade_tab!=2:
@@ -3007,7 +3025,7 @@ func update_trade_buttons():
 		var entry=trade_entry(i)
 		marker.visible=btn.visible and not entry.is_empty()
 		var active_entry=entry in entries
-		marker.modulate=GOLD if active_entry else Color("92a6ae")
+		marker.modulate=ACCENT if active_entry else DIM
 		marker.tooltip_text="Zakończ śledzenie" if active_entry else "Śledź składniki"
 		if entry and entry[0]=="work" and not active_entry and runs.has(entry[1]):
 			marker.modulate=TASK_COLORS[Task.RECIPE]
@@ -3034,7 +3052,7 @@ func draw_order(row):
 	var shade=Orders.COLORS[row.tier-1]
 	var light=shade.lightened(.55)
 	var box=Rect2(268,172,744,434)
-	draw_rect(box,Color("102a29"))
+	draw_rect(box,A.PAPER)
 	draw_rect(box,shade,false,2)
 	draw_texture_rect(preload("res://assets/hud/order_new.svg"),Rect2(292,191,53,53),false,shade)
 	txt(Orders.TITLES[row.tier-1],358,215,24,WHITE,-1,true)
@@ -3047,7 +3065,7 @@ func draw_order(row):
 		var g=row.goals[i]
 		var y=292+i*59
 		var complete=g.done==g.total
-		draw_rect(Rect2(290,y,700,50),Color("224933") if complete else Color("102128"))
+		draw_rect(Rect2(290,y,700,50),Color("224933") if complete else A.PAPER)
 		draw_rect(Rect2(290,y,4,50),shade)
 		var center=Vector2(325,y+25)
 		match g.event:
@@ -3061,7 +3079,7 @@ func draw_order(row):
 				icon(item,center-Vector2(20,20),40)
 		txt(Orders.label(g),358,y+31,16,light if complete else WHITE)
 		txt("%d / %d"%[g.done,g.total],778,y+23,16,WHITE,134)
-		draw_rect(Rect2(788,y+31,114,6),Color("071611"))
+		draw_rect(Rect2(788,y+31,114,6),A.SHADE)
 		draw_rect(Rect2(788,y+31,114.*g.done/g.total,6),shade)
 		if complete:
 			draw_polyline(PackedVector2Array([Vector2(934,y+25),Vector2(941,y+32),Vector2(956,y+16)]),light,3,true)
@@ -3075,10 +3093,10 @@ func draw_trades():
 			var rank=T.rank(xp,j)
 			panel(275,y,730,60)
 			icon(stats.kit[j] if stats.kit[j] else j+61,Vector2(285,y+3),53)
-			txt(T.JOBS[j]+"   "+str(rank),347,y+23,17,GOLD)
+			txt(T.JOBS[j]+"   "+str(rank),347,y+23,17,ACCENT)
 			if not R.trained_for(stats,j):
 				txt("Wymaga nauki",347,y+46,13,DIM)
-				txt(R.lesson_hint(j),504,y+23,15,GOLD)
+				txt(R.lesson_hint(j),504,y+23,15,ACCENT)
 				txt(info(61+j)[0],504,y+46,13,DIM)
 				continue
 			var capped=rank==T.max_rank(j)
@@ -3092,19 +3110,19 @@ func draw_trades():
 			var benefit="Pełna wydajność"
 			if rank<4: benefit=["Poz. 2 • "+unlock[0],"Poz. 3 • "+unlock[1],"Poz. 4 • dodatkowy zbiór"][rank-1]
 			else: benefit="Dodatkowa sztuka • %.1f%%"%(100*T.extra_chance(rank,stats.kit[j]))
-			if j==1: txt("Odmiana • %d%%"%T.variant_chance(rank),775,y+50,12,DIM)
+			if j in T.variant_jobs(): txt("Odmiana • %d%%"%T.variant_chance(rank),775,y+50,12,DIM)
 			if j==1 and rank+1==T.WINTER_PINE.rank: benefit="Poz. %d • %s"%[T.WINTER_PINE.rank,T.WINTER_PINE.name]
-			txt(benefit,775,y+34,14,GOLD)
+			txt(benefit,775,y+34,14,ACCENT)
 
 		txt("Oddaj zadanie, aby poznać fach. Utracone narzędzie odzyskasz przy stole Ruty.",270,556,15,DIM,740)
 	else:
 		for i in range(first_row,mini(first_row+5,trade_actions.size())):
 			var plan=trade_rows[recipe_ids[i]]
 			var y=210+(i-first_row)*63
-			panel(274,y,732,60,Color("224e49") if recipe_focus==i else Color("102330"))
+			panel(274,y,732,60,A.SELECTED if recipe_focus==i else A.IVORY)
 			icon(plan[0],Vector2(280,y+4),52)
 			var amount=1 if plan[4]<0 else batch
-			txt(C.tier_prefix(plan[0])+C.named(plan[0],amount*plan[3]),341,y+22,15,GOLD)
+			txt(C.tier_prefix(plan[0])+C.named(plan[0],amount*plan[3]),341,y+22,15,ACCENT)
 			txt(C.summary(plan[0]),341,y+45,12,WHITE)
 			var x=569
 			if not plan[1]: txt("Odtworzenie narzędzia",x,y+34,14,DIM)
@@ -3121,7 +3139,7 @@ func draw_trades():
 				txt(label,x+34,y+27,10 if have>=1000 else 12,Color("80deb7") if have>=required else Color("ff9880"))
 				if Rect2(x,y,72,41).has_point(get_local_mouse_position()): material_tip="Torba %d • Magazyn %d"%[count_item(k),available(k)-count_item(k)]
 				x+=72
-			txt(material_tip if material_tip!="" else ("Jedna porcja" if plan[4]<0 else T.JOBS[plan[4]]),568,y+52,12,GOLD if material_tip!="" else DIM)
+			txt(material_tip if material_tip!="" else ("Jedna porcja" if plan[4]<0 else T.JOBS[plan[4]]),568,y+52,12,ACCENT if material_tip!="" else DIM)
 			txt("%d zł"%(plan[2]*amount),788,y+25,14,GOLD)
 			if plan[4]>=0: txt("Poz. "+str(plan[5]),788,y+46,12,DIM)
 		for i in range(first_row,mini(first_row+5,trade_actions.size())):
@@ -3129,7 +3147,7 @@ func draw_trades():
 			if Rect2(274,210+(i-first_row)*63,290,60).has_point(get_local_mouse_position()):
 				if result in C.WEAPONS: weapon_card(result,369,187)
 				elif result in C.FOOD: food_card(result,439,187)
-		if trade_tab!=2: txt(str(batch),328,600,18,GOLD,60)
+		if trade_tab!=2: txt(str(batch),328,600,18,ACCENT,60)
 		var where="Podejdź do wskazanego stanowiska. Śledzenie działa wszędzie."
 		txt(where+"     /     %d zł"%stats.gold,272,550,15,DIM,740)
 		if stats.task: meter(457,559,366,7,100.*(stats.now-stats.task.start)/stats.task.duration,"dbb251","")
@@ -3222,7 +3240,7 @@ func sync_upgrade():
 	if entry:
 		var needs=Forge.costs(entry[1],entry[2])
 		var tracked=entry in tracked_entries()
-		finish_button.modulate=Color.WHITE if tracked else Color("94a8af")
+		finish_button.modulate=Color.WHITE if tracked else DIM
 		finish_button.tooltip_text="Przestań śledzić" if tracked else "Śledź materiały i danie"
 		missing=not Forge.stocked(stats,needs)
 	upgrade_button.disabled=missing or not smith_near("upgrade") or sacrifice<0 or Time.get_ticks_msec()<pending_until or not compatible(stats.bag+stats.gear,sacrifice) or not stats.task.is_empty() or stats.lock>0
@@ -3239,14 +3257,14 @@ func draw_upgrade():
 	if selection_seq!=stats.smith_seq: return
 	var all=stats.bag+stats.gear
 	var mouse=get_local_mouse_position()
-	var hues=[Color("83dfbd"),Color("ff9880"),GOLD]
+	var hues=[Color("83dfbd"),Color("ff9880"),ACCENT]
 	for j in 3:
 		var x=266+252*j
 		panel(x,168,244,138)
 		txt(["Główny · zostaje","Drugi · zużyjesz","Po sukcesie"][j],x,191,16,hues[j],244)
 		var index=sacrifice if j==1 else main_slot
 		if index<0:
-			draw_rect(Rect2(x+99,209,46,46),Color("53616a"),false,1)
+			draw_rect(Rect2(x+99,209,46,46),A.SAGE,false,1)
 			continue
 		var k=all[index]
 		var rank=stats.ranks[index]+int(j==2)
@@ -3263,14 +3281,14 @@ func draw_upgrade():
 		for k in needs:
 			var have=available(k)
 			var enough=have>=needs[k]
-			panel(x,393,326,35,Color("112b33") if enough else Color("45282b"))
+			panel(x,393,326,35,A.IVORY if enough else Color("45282b"))
 			icon(k,Vector2(x+3,394),33,have if C.GATHER_TIERS.has(k) else 0)
 			txt(info(k)[0],x+39,415,14,WHITE,180)
 			var count="%d/%d"%[have,needs[k]]
 			txt(count if enough else "Brak  "+count,x+221,415,14,Color("8ae5b6") if enough else Color("ffac93"),99)
 			if Rect2(x,393,326,35).has_point(mouse): card=material_card.bind(k)
 			x+=332
-	else: txt("Torba",278,419,15,GOLD,724)
+	else: txt("Torba",278,419,15,ACCENT,724)
 	var hover=-1
 	var matches=0
 	var layout=upgrade_layout()
@@ -3279,10 +3297,10 @@ func draw_upgrade():
 		var k=all[i]
 		var match_slot=compatible(all,i)
 		if match_slot: matches+=1
-		draw_rect(rect,Color("18323b"))
+		draw_rect(rect,A.IVORY)
 		if k: icon(k,rect.position+Vector2(2,2),rect.size.x-4)
-		if stats.ranks[i]: txt("+%d"%stats.ranks[i],rect.end.x-20,rect.end.y-2,14,GOLD)
-		var edge=hues[0] if i==main_slot else (hues[1] if i==sacrifice else GOLD if match_slot else Color("425461"))
+		if stats.ranks[i]: txt("+%d"%stats.ranks[i],rect.end.x-20,rect.end.y-2,14,ACCENT)
+		var edge=hues[0] if i==main_slot else (hues[1] if i==sacrifice else GOLD if match_slot else A.SAGE)
 		if rect.has_point(mouse):
 			if k: hover=i
 			edge=WHITE
@@ -3292,7 +3310,7 @@ func draw_upgrade():
 		var rank=stats.ranks[main_slot]
 		line="+%d → +%d   ·   Szansa %d%%"%[rank,rank+1,C.upgrade_chance(rank)]
 		line+="   ·   "+("Kopia i składniki przepadają przy każdej próbie" if sacrifice>=0 else ("Wybierz kopię z torby" if matches else "Brak identycznej kopii w torbie"))
-	txt(line,264,552,15,GOLD,752)
+	txt(line,264,552,15,ACCENT,752)
 	if hover>=0:
 		card=anvil_card.bind(all[hover],hover,mouse)
 
@@ -3301,13 +3319,13 @@ func anvil_card(k,hover,mouse):
 	var x=clampf(mouse.x-142,256,719)
 	var y=mouse.y-85
 	var show_chance=info(k)[1]>=0 and rank<C.CHANCES.size()
-	panel(x,y,300,88 if show_chance else 67,Color("04111dfc"))
-	if show_chance: txt("Do +%d   ·   %d%%"%[rank+1,C.upgrade_chance(rank)],x,y+77,14,GOLD,300)
+	panel(x,y,300,88 if show_chance else 67,A.PAPER)
+	if show_chance: txt("Do +%d   ·   %d%%"%[rank+1,C.upgrade_chance(rank)],x,y+77,14,ACCENT,300)
 	txt(C.tier_prefix(k)+C.title(k,rank)+(" · maksimum" if rank==C.CHANCES.size() else ""),x,y+25,15,color(k),300)
 	var q=stats.quality[hover]
 	txt(C.detail(k,rank,q),x,y+50,13,WHITE,300)
 	if k in C.WEAPONS:
-		panel(x,y+(88 if show_chance else 67),300,25,Color("04111dfc"))
+		panel(x,y+(88 if show_chance else 67),300,25,A.PAPER)
 		txt("Jakość "+grade(q),x,y+(106 if show_chance else 85),14,quality_color(q),300)
 func combat_entries(s):
 	var rows=[]
@@ -3345,15 +3363,15 @@ func draw_passives():
 		var x=282+367*(i-1)
 		var active_slot=i==stats.passive
 		var t=C.build_stats(stats.gear,stats.ranks.slice(stats.bag.size()),stats.level,stats.orb,i,stats.orb_xp,stats.get("eggs",[]))
-		panel(x,207,346,322,Color("193a40") if active_slot else Color("102330"))
-		draw_circle(Vector2(x+173,251),37,Color("051220"))
-		draw_arc(Vector2(x+173,251),37,0,TAU,48,GOLD,1.5,true)
+		panel(x,207,346,322,A.SELECTED if active_slot else A.IVORY)
+		draw_circle(Vector2(x+173,251),37,A.PAPER)
+		draw_arc(Vector2(x+173,251),37,0,TAU,48,ACCENT,1.5,true)
 		icon(74+i,Vector2(x+146,224),54)
 		draw_texture_rect(preload("res://assets/hud/heavy.png"),Rect2(x+185,253,34,34),false)
-		txt(C.PASSIVES[i],x,306,21,GOLD,346,true)
+		txt(C.PASSIVES[i],x,306,21,ACCENT,346,true)
 		txt("1% maks. HP jako obrażenia na sekundę" if i==1 else "Poświęcasz 20% pancerza (min. 1)",x,338,14,WHITE,346)
 		txt("%d maks. HP"%t.health if i==1 else ("−%d pancerza  ·  1,45 DPS za punkt"%t.sacrifice if t.sacrifice else "Brak pancerza  ·  1,45 DPS za punkt"),x,365,14,DIM,346)
-		txt("+%.2f DPS  ·  średnio +%.2f na cios"%[t.rate,t.extra] if stats.gear[0] else "Załóż broń",x,407,16,GOLD,346)
+		txt("+%.2f DPS  ·  średnio +%.2f na cios"%[t.rate,t.extra] if stats.gear[0] else "Załóż broń",x,407,16,ACCENT,346)
 		txt("AKTYWNA" if active_slot else "Podgląd",x,442,14,Color("83dfbd") if active_slot else DIM,346)
 
 func draw_skills():
@@ -3368,14 +3386,14 @@ func draw_skills():
 		else:
 			if not art.has(entry[1]): art[entry[1]]=load("res://assets/hud/"+entry[1]+".png")
 			draw_texture_rect(art[entry[1]],rect,false)
-		txt(entry[2],x+54,y+21,15,GOLD)
+		txt(entry[2],x+54,y+21,15,ACCENT)
 		txt(shortcut(entry[0]),x+293,y+21,14,WHITE,72)
 		var text=entry[3]
 		if entry[4]: text+=" · odnowa %.2f s"%entry[4]
 		if entry[5]: text+=" · %d WYT"%entry[5]
 		if entry[0]=="guard": text+=" + %d/s"%C.Skills.GUARD.drain
 		txt(text,x+54,y+42,12,WHITE)
-	txt("Przypisz zapas   ·   "+shortcut("drink") if stats.bag.any(func(k): return k==17 or k in C.FOOD) else "Brak zapasów w torbie",260,431,15,GOLD,760)
+	txt("Przypisz zapas   ·   "+shortcut("drink") if stats.bag.any(func(k): return k==17 or k in C.FOOD) else "Brak zapasów w torbie",260,431,15,ACCENT,760)
 	var index=0
 	for k in [17]+C.FOOD.keys():
 		if k not in stats.bag: continue
@@ -3440,24 +3458,24 @@ func book_tabs(tabs,current):
 		x+=width
 
 func draw_knowledge():
-	panel(132,66,1016,573,Color("071722fc"))
+	panel(132,66,1016,573,A.PAPER)
 	if mode=="bestiary":
 		root.quest_markers.swords(self,Vector2(185,105))
-		txt("Bestiariusz",222,115,29,GOLD,-1,true)
+		txt("Bestiariusz",222,115,29,ACCENT,-1,true)
 	else:
 		material_book.symbol(self,Rect2(161,82,47,47))
-		txt("Księga Wiedzy",222,115,29,GOLD,-1,true)
+		txt("Księga Wiedzy",222,115,29,ACCENT,-1,true)
 	for rect in [Rect2(151,144,421,475),Rect2(595,144,534,475)]:
-		panel(rect.position.x,rect.position.y,rect.size.x,rect.size.y,Color("102932"))
-		draw_rect(rect.grow(-6),Color("967c5377"),false,1)
+		panel(rect.position.x,rect.position.y,rect.size.x,rect.size.y,A.IVORY)
+		draw_rect(rect.grow(-6),A.SAGE,false,1)
 	for y in range(169,610,32):
-		draw_line(Vector2(569,y),Vector2(598,y-4),Color("b69059"),2,true)
-		draw_circle(Vector2(569,y),2,GOLD)
-		draw_circle(Vector2(598,y-4),2,GOLD)
+		draw_line(Vector2(569,y),Vector2(598,y-4),A.EARTH,2,true)
+		draw_circle(Vector2(569,y),2,ACCENT)
+		draw_circle(Vector2(598,y-4),2,ACCENT)
 	if (mode=="materials" and not material_book.item) or (mode in ["bestiary",CATALOGUE] and not book_ids):
 		material_book.symbol(self,Rect2(296,313,126,126))
 		var hint="Zdobądź pierwszy materiał." if mode=="materials" else "Pokonaj pierwszego przeciwnika."
-		txt(hint,605,386,21,GOLD,514,true)
+		txt(hint,605,386,21,ACCENT,514,true)
 
 func choose_skill(id):
 	book_choices.abilities=id
@@ -3467,21 +3485,34 @@ func fold_skills(kind):
 	folded_skills[kind]=not folded_skills.get(kind,false)
 	show_page("abilities")
 
+func skill_branch(parent,branches,key):
+	for spec in branches.get(key,[]):
+		var pick=book_button(parent,spec.title,choose_skill.bind(spec.id),spec.id==book_choices.get("abilities",C.Skills.LIBRARY.front().id),47)
+		pick.icon=active_icon(spec.icon)
+		skill_picks[spec.id]=pick
+		if branches.has(spec.id):
+			var indent=MarginContainer.new()
+			indent.add_theme_constant_override("margin_left",28)
+			parent.add_child(indent)
+			var children=VBoxContainer.new()
+			indent.add_child(children)
+			skill_branch(children,branches,spec.id)
+
 func skill_pages():
 	var left=book_leaf("abilities",Rect2(168,162,389,439))
 	var selected_id=book_choices.get("abilities",C.Skills.LIBRARY.front().id)
 	var chosen
+	var branches={}
+	for spec in C.Skills.LIBRARY:
+		if spec.id==selected_id: chosen=spec
+		var key=spec.get("parent",spec.type)
+		if not branches.has(key): branches[key]=[]
+		branches[key].append(spec)
 	for kind in C.Skills.TYPES:
-		var entries=C.Skills.LIBRARY.filter(func(spec): return spec.type==kind)
-		if entries.is_empty(): continue
+		if not branches.has(kind): continue
 		var closed=folded_skills.get(kind,false)
 		book_button(left,("+   " if closed else "−   ")+C.Skills.TYPES[kind][0],fold_skills.bind(kind))
-		for spec in entries:
-			if spec.id==selected_id: chosen=spec
-			if closed: continue
-			var pick=book_button(left,spec.title,choose_skill.bind(spec.id),spec.id==selected_id,47)
-			pick.icon=active_icon(spec.icon)
-			skill_picks[spec.id]=pick
+		if not closed: skill_branch(left,branches,kind)
 	if not chosen: return
 	var right=book_leaf("skill:"+chosen.id,Rect2(612,163,500,438))
 	var header=HBoxContainer.new()
@@ -3497,8 +3528,12 @@ func skill_pages():
 	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	title.alignment=BoxContainer.ALIGNMENT_CENTER
 	header.add_child(title)
-	book_label(title,chosen.title,24,GOLD)
-	book_label(title,C.Skills.TYPES[chosen.type][1],16)
+	book_label(title,chosen.title,24,ACCENT)
+	var subtitle=C.Skills.TYPES[chosen.type][1]
+	if chosen.has("parent"):
+		for spec in C.Skills.LIBRARY:
+			if spec.id==chosen.parent: subtitle+="   /   "+spec.title
+	book_label(title,subtitle,16)
 	book_label(right,"„"+chosen.flavor+"”",16,DIM)
 	right.add_child(HSeparator.new())
 	for line in skill_details(chosen): book_label(right,line,16)
@@ -3530,7 +3565,7 @@ func book_button(parent,title,callable,primary=false,height=37,font_size=16):
 func book_label(parent,title,font_size=15,color=WHITE):
 	var line=Label.new()
 	line.text=title
-	line.add_theme_font_override("font",ui)
+	line.add_theme_font_override("font",serif if font_size>=19 else ui)
 	line.add_theme_font_size_override("font_size",font_size)
 	line.add_theme_color_override("font_color",color)
 	line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -3643,7 +3678,7 @@ func book_controls():
 				total+=1
 				if C.imprint_known(stats.imprints,egg): effects+=1
 		progress="Odkryto  %d       Efekty jaj  %d / %d"%[book_ids.size(),effects,total]
-	var footer=book_label(self,progress,15,GOLD)
+	var footer=book_label(self,progress,15,ACCENT)
 	footer.position=Vector2(168,581)
 	footer.size.x=389
 	footer.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -3697,15 +3732,15 @@ func locked_card(parent,title,hint,tier=""):
 	book_canvas(parent,62,draw_locked.bind(title,hint,tier))
 
 func draw_locked(title,hint,tier):
-	panel(2,2,ink.size.x-4,58,Color("162829"))
+	panel(2,2,ink.size.x-4,58,A.PAPER)
 	var center=Vector2(34,31)
-	ink.draw_circle(center,22,Color("0c191d"))
+	ink.draw_circle(center,22,A.PAPER)
 	ink.draw_arc(center+Vector2.UP*3,7,PI,TAU,18,DIM,3,true)
 	ink.draw_rect(Rect2(center+Vector2(-10,-3),Vector2(20,15)),DIM)
-	ink.draw_circle(center+Vector2.DOWN*3,2.4,Color("162829"))
-	ink.draw_line(center+Vector2.DOWN*4,center+Vector2.DOWN*8,Color("162829"),2.)
+	ink.draw_circle(center+Vector2.DOWN*3,2.4,A.PAPER)
+	ink.draw_line(center+Vector2.DOWN*4,center+Vector2.DOWN*8,A.PAPER,2.)
 	txt(title,67,24,16,WHITE)
-	if tier: txt(tier,ink.size.x-155,24,14,GOLD)
+	if tier: txt(tier,ink.size.x-155,24,14,ACCENT)
 	txt(hint,67,46,14,DIM)
 
 func book_canvas(parent,height,paint):
@@ -3724,7 +3759,7 @@ func draw_mastery():
 	var current=B.threshold(rank)
 	var next=B.threshold(rank+1)
 	var capped=rank==B.CAP
-	txt(data.specialty,9,30,22,GOLD,-1,true)
+	txt(data.specialty,9,30,22,ACCENT,-1,true)
 	txt("Poz. %d    •    Zwycięstwa %d"%[rank,B.victories(stats,book_index)],10,59,15,WHITE)
 	var xp_label="Mistrzostwo" if capped else "%d / %d PD"%[mastery*B.XP-current,next-current]
 	meter(10,73,338,19,100. if capped else 100.*(mastery*B.XP-current)/(next-current),"28746b",xp_label)
@@ -3732,7 +3767,7 @@ func draw_mastery():
 	else: ink.draw_texture_rect(book_icon(book_index),Rect2(374,11,96,96),false)
 	txt("Obrażenia  +%.2f%%"%B.percent(book_index,rank),10,125,16,Color("92e1b5"))
 	if not capped: txt("Dalej  +%.2f%%"%B.percent(book_index,rank+1),215,125,15,DIM)
-	ink.draw_line(Vector2(8,145),Vector2(483,145),Color("997647"))
+	ink.draw_line(Vector2(8,145),Vector2(483,145),A.SAGE)
 
 func variant_card(right,id):
 	var kind=B.VARIANTS[id].kind
@@ -3746,14 +3781,14 @@ func variant_card(right,id):
 			labels.append(B.ATTRIBUTES[B.Attribute.PACK].name+" (tylko w patrolu grupowym)")
 		if labels:
 			var heading="Style walki" if category=="style" else B.CATEGORIES[category]
-			book_label(right,heading.to_upper(),13,GOLD)
+			book_label(right,heading.to_upper(),13,ACCENT)
 			book_label(right,"   •   ".join(labels),18)
 	var places=[]
 	for area in stats.knowledge.get("range:"+str(id),[]):
 		var region=int(area)
 		if region in stats.regions: places.append(R.Hex.CELLS[region].title)
 	if places:
-		book_label(right,"WYSTĘPOWANIE",13,GOLD)
+		book_label(right,"WYSTĘPOWANIE",13,ACCENT)
 		book_label(right,"   •   ".join(places),18)
 	# Invert only personal receipts. A kill never reveals a loot table.
 	var drops={}
@@ -3766,7 +3801,7 @@ func variant_card(right,id):
 			if not drops.has(group): drops[group]=[]
 			drops[group].append(item)
 	for group in drops:
-		book_label(right,group.to_upper(),13,GOLD)
+		book_label(right,group.to_upper(),13,ACCENT)
 		var grid=GridContainer.new()
 		grid.columns=8
 		right.add_child(grid)
@@ -3780,15 +3815,15 @@ func variant_card(right,id):
 func draw_variant(id,kind):
 	portrait(Vector2(85,79),70,R.FOES[kind])
 	if B.VARIANTS[id].has("icon"): icon(B.VARIANTS[id].icon,Vector2(116,110),42)
-	txt(B.title(id),167,55,21,GOLD,322,true)
+	txt(B.title(id),167,55,21,ACCENT,322,true)
 	txt("Poz. %d    •    Bazowe HP %d"%[R.LEVEL[kind],R.BASE_HP[kind]],167,86,15,WHITE,322)
 	txt("Pokonano %d"%stats.species[id],167,114,15,WHITE,322)
 
 func draw_effect(egg):
-	panel(2,2,ink.size.x-4,61,Color("153b3a"))
+	panel(2,2,ink.size.x-4,61,A.IVORY)
 	if egg in C.lore_eggs and C.lore_eggs[egg]!=R.Threat.PACK_STRENGTH: draw_footprint(C.lore_eggs[egg],Vector2(35,32))
 	else: icon(C.effect_icon(egg),Vector2(14,11),41)
-	txt(C.imprint_name(egg),69,22,16,GOLD)
+	txt(C.imprint_name(egg),69,22,16,ACCENT)
 	ink.draw_multiline_string(ui,Vector2(69,41),C.imprint_text(egg),HORIZONTAL_ALIGNMENT_LEFT,ink.size.x-80,13)
 
 func draw_footprint(move,center):
@@ -3811,14 +3846,14 @@ func draw_footprint(move,center):
 
 func draw_attack(move):
 	var tier=R.Threat.ATTACKS[book_index].find(move)
-	panel(2,2,ink.size.x-4,51,Color("153b3a"))
+	panel(2,2,ink.size.x-4,51,A.IVORY)
 	draw_footprint(move,Vector2(35,27))
 	txt(B.ATTACK_NAMES[tier],69,22,15,WHITE)
 	txt("Silny na · poz. %d"%R.Threat.mastery_rank(move),328,31,14,DIM)
 	var timing="%.2f s"%R.Threat.duration(move)
 	var phases=R.Threat.PHASES.get(move,1)
 	if phases>1: timing+=" · %d fazy"%phases
-	txt(R.Threat.label(move)+"  •  "+timing,69,42,13,GOLD)
+	txt(R.Threat.label(move)+"  •  "+timing,69,42,13,ACCENT)
 
 func echo_progress(egg):
 	if C.sealed(stats.imprints,egg):
@@ -3882,14 +3917,14 @@ func draw_gems():
 				txt("Zniszczysz",657,190,17,Color("ff9880"))
 				continue
 			idx=-1
-		txt(["Założony • zachowasz","Zniszczysz"][i],x,190,17,GOLD if not i else Color("ff9880"))
-		panel(x,201,57,57,Color("112935"))
+		txt(["Założony • zachowasz","Zniszczysz"][i],x,190,17,ACCENT if not i else Color("ff9880"))
+		panel(x,201,57,57,A.IVORY)
 		if idx>=0:
 			icon(items[idx],Vector2(x+4,205),49)
 			txt(info(items[idx])[0],x+66,223,16,WHITE)
 			txt(C.gem_text(items[idx],gem_xp(idx)),x+66,247,13,DIM)
 	if gem_main<0:
-		txt("Najpierw załóż Żurawit w ekwipunku",268,315,18,GOLD,744)
+		txt("Najpierw załóż Żurawit w ekwipunku",268,315,18,ACCENT,744)
 		return
 	var xp=gem_xp(gem_main)
 	var total=xp
@@ -3897,9 +3932,9 @@ func draw_gems():
 		if gem_feed&(1<<j): total+=10+gem_xp(j)
 	if total>C.GEM_XP.back(): txt("Nadmiar • %d PD"%(total-C.GEM_XP.back()),820,326,14,Color("ff9880"))
 	total=mini(total,C.GEM_XP.back())
-	for data in [[130,Color("172735")],[total,GOLD],[xp,Color("49b5b2")]]:
+	for data in [[130,A.IVORY],[total,ACCENT],[xp,Color("49b5b2")]]:
 		draw_rect(Rect2(292,281,696*data[0]/130.,9),data[1])
-	txt("+%d PD    •    %s"%[total-xp,C.gem_text(items[gem_main],total)],270,325,18,GOLD,740)
+	txt("+%d PD    •    %s"%[total-xp,C.gem_text(items[gem_main],total)],270,325,18,ACCENT,740)
 
 var planner=preload("res://scripts/production.gd").new()
 var production_key=[]
@@ -3983,12 +4018,12 @@ func direct_reason(spec,n):
 		var space=0
 		for i in stats.bag.size():
 			var k=stats.bag[i]
-			if k==0 or k==result: space+=C.stack(result)-stats.qty[i]
+			if k==0 or k==result: space+=C.bag_stack(stats,result)-stats.qty[i]
 		for key in needs:
 			for item in C.ingredients(key):
 				for i in stats.bag.size():
 					if stats.bag[i]!=item or needs[key]<=0: continue
-					if needs[key]>=stats.qty[i]: space+=C.stack(result)
+					if needs[key]>=stats.qty[i]: space+=C.bag_stack(stats,result)
 					needs[key]-=stats.qty[i]
 		if space<output: return "Zwolnij miejsce w torbie"
 	return ""
@@ -4019,7 +4054,7 @@ func direct_make(row):
 
 func draw_runs(row,controls):
 	if controls[0].visible:
-		txt(str(runs_for(direct_spec(row))),controls[0].position.x+29,controls[0].position.y+23,15,GOLD,33)
+		txt(str(runs_for(direct_spec(row))),controls[0].position.x+29,controls[0].position.y+23,15,ACCENT,33)
 
 var production_rows=[]
 var collapsed={}
@@ -4200,7 +4235,7 @@ func draw_production():
 		return
 	draw_runs(-1,goal_controls)
 	if tree_snapshot.product: icon(tree_snapshot.product,Vector2(272,160),45)
-	txt(tree_snapshot.title,326,190,20,GOLD,-1,true)
+	txt(tree_snapshot.title,326,190,20,ACCENT,-1,true)
 	txt("Torba i magazyn",765,189,14,DIM,220)
 	for j in mini(6,production_rows.size()-first_row):
 		var row=production_rows[first_row+j]
@@ -4208,7 +4243,7 @@ func draw_production():
 		var x=310+mini(row.depth,4)*21
 		var ready=row.have==row.required
 		var accent=Color("82ddb2") if ready else Color("f6ae7d")
-		panel(266,y,734,51,Color("113431") if ready else Color("112936"))
+		panel(266,y,734,51,A.SELECTED if ready else A.IVORY)
 		draw_rect(Rect2(x-4,y+6,3,39),accent)
 		icon(row.k,Vector2(x+2,y+5),41,row.have if C.GATHER_TIERS.has(row.k) else 0)
 		txt(info(row.k)[0],x+50,y+21,15,WHITE,540-x)
@@ -4279,9 +4314,9 @@ func journal_controls():
 		var done=R.passed(stats,id)
 		row.add_theme_color_override("font_color",GOLD if active_step else Color("82ddba") if done else DIM)
 		var style=StyleBoxFlat.new()
-		style.bg_color=Color("213a42") if active_step else Color("102732")
+		style.bg_color=A.SELECTED if active_step else A.IVORY
 		style.border_width_left=3
-		style.border_color=GOLD if active_step else Color("579b86") if done else Color("28444e")
+		style.border_color=GOLD if active_step else Color("579b86") if done else A.SAGE
 		style.content_margin_left=12
 		row.add_theme_stylebox_override("normal",style)
 		list.add_child(row)
@@ -4289,26 +4324,26 @@ func journal_controls():
 
 func journal_card(y,title,goal,reward,source,item,done=false):
 	var tint=Color("82ddba") if done else JOURNAL_COLORS[journal_tab]
-	panel(268,y,744,105,Color("102a34"))
+	panel(268,y,744,105,A.IVORY)
 	draw_rect(Rect2(268,y+6,3,93),tint)
 	icon(item,Vector2(283,y+21),63)
 	txt(title,360,y+30,20,tint,-1,true)
 	txt("Ukończono" if done else goal,360,y+58,16,WHITE)
 	txt(source,360,y+86,14,DIM)
-	txt(reward,714,y+86,15,GOLD,284)
+	txt(reward,714,y+86,15,ACCENT,284)
 
 func draw_journal():
 	var i=stats.chapter
 	var y=220
 	match journal_tab:
 		0:
-			panel(268,y,280,331,Color("102732"))
+			panel(268,y,280,331,A.IVORY)
 			var done=R.STORY_ORDER.filter(func(id): return R.passed(stats,id)).size()
-			txt("SZLAK KURIERA    •    %d / %d"%[done,R.STORY_ORDER.size()],268,249,14,GOLD,280)
-			panel(558,y,454,331,Color("102732"))
+			txt("SZLAK KURIERA    •    %d / %d"%[done,R.STORY_ORDER.size()],268,249,14,ACCENT,280)
+			panel(558,y,454,331,A.IVORY)
 			var title=R.story_title(i)
 			if R.MAIN[i][0]=="help": title+="    ·    "+count(i)
-			txt(title,564,265,23,GOLD,442,true)
+			txt(title,564,265,23,ACCENT,442,true)
 			var description=R.MAIN[i][7]
 			if R.reporter(stats)>=0: description=objective()+"\nWróć do zleceniodawcy i wybierz „"+R.report_label(i)+"”."
 			draw_multiline_string(ui,Vector2(578,300),description,HORIZONTAL_ALIGNMENT_CENTER,414,15)
@@ -4320,12 +4355,12 @@ func draw_journal():
 					var top=342+owner*33
 					var helped=stats.trust[owner]>0
 					var status="Pomoc udzielona" if helped else R.READY if R.ready_side(stats,owner) else "W toku" if R.progress(stats,owner)>=0 else "Porozmawiaj"
-					panel(577,top,417,30,Color("173937") if helped else Color("19343f"))
+					panel(577,top,417,30,A.SELECTED if helped else A.IVORY)
 					txt(R.PEOPLE[owner],587,top+21,15,WHITE)
-					txt(status,827,top+21,14,Color("82ddba") if helped else GOLD,158)
+					txt(status,827,top+21,14,Color("82ddba") if helped else ACCENT,158)
 			else:
 				if R.REPORTS.has(i) and R.reporter(stats)<0:
-					txt("Zleceniodawca • "+R.resident_name(R.REPORTS[i][0]),564,379,15,GOLD,442)
+					txt("Zleceniodawca • "+R.resident_name(R.REPORTS[i][0]),564,379,15,ACCENT,442)
 				panel(573,398,424,93)
 				var hunt=R.story_target(stats,"hunt")
 				if hunt>=0: portrait(Vector2(610,445),25,R.FOES[hunt])
@@ -4335,7 +4370,7 @@ func draw_journal():
 			var reward="Nagroda     %d PD    ·    %d zł"%[R.MAIN[i][3],R.MAIN[i][4]]
 			if i==2: reward+="    ·    2 kaftany"
 			if i==4: reward+="    ·    "+info(27)[0]
-			txt(reward,564,526,15,GOLD,442)
+			txt(reward,564,526,15,ACCENT,442)
 		1:
 			for key in development_entries(stats):
 				var done=stats[key]==DEVELOPMENT_END[key]
@@ -4358,7 +4393,7 @@ func draw_journal():
 				if not row or R.progress(stats,owner)<0: continue
 				var n=R.side_stage(stats,owner)
 				var have=mini(row[2],available(row[1])) if row[0]=="deliver" else R.progress(stats,owner)
-				panel(268,y,744,62,Color("173937") if have>=row[2] else Color("102732"))
+				panel(268,y,744,62,A.SELECTED if have>=row[2] else A.IVORY)
 				txt(row[4]+"   ·   "+R.resident_name(owner),285,y+24,17,TASK_COLORS[Task.SIDE])
 				txt(R.READY+" • "+R.resident_name(owner) if have>=row[2] else row[5],285,y+48,15,WHITE)
 				if R.lesson(stats,owner)>=0: icon(61+R.lesson(stats,owner),Vector2(735,y+10),42)
@@ -4383,7 +4418,7 @@ func inventory_card(k,i,p):
 	var pos=card_position(p,455,165+21*changes.size())
 	var x=pos.x
 	var y=pos.y
-	panel(x,y,455,165+21*changes.size(),Color("051220fc"))
+	panel(x,y,455,165+21*changes.size(),A.PAPER)
 	icon(k,Vector2(x+9,y+8),52,stats.qty[i] if i<stats.bag.size() else 0)
 	txt(C.visible_title(stats.imprints,k,rank),x+68,y+26,14 if C.belt_egg(k) or k in C.lore_eggs else 18,color(k),-1,true)
 	var kind="Narzędzie" if dest==-4 else C.imprint_type(k) if k in C.effect_owner or C.belt_egg(k) else "Żurawit" if k in C.ORBS else "Pieczęć" if k==C.SEAL else C.SLOTS[dest] if dest>=0 else ("Żywność" if k in C.FOOD else ("Opatrunek" if k==17 else ("Zadanie" if dest==-3 else C.category_name(k))))
@@ -4392,17 +4427,17 @@ func inventory_card(k,i,p):
 	txt("Źródło • "+(sources_for(k) if C.material(k) else info(k)[6]),x+13,y+101,13,DIM)
 	txt("Sprzedaż  %d zł"%C.price(k) if C.price(k) else "Nie na sprzedaż",x+13,y+123,13,GOLD)
 	if k in C.lore_eggs:
-		txt("Wiedza zostaje po sprzedaży jaja",x+13,y+146,14,GOLD)
+		txt("Wiedza zostaje po sprzedaży jaja",x+13,y+146,14,ACCENT)
 	elif C.belt_egg(k):
-		txt(echo_progress(k),x+13,y+146,14,GOLD)
-	if k==17 and stats.cd[3]>0: txt("Gotowy za %d s"%ceili(stats.cd[3]),x+13,y+146,13,GOLD)
+		txt(echo_progress(k),x+13,y+146,14,ACCENT)
+	if k==17 and stats.cd[3]>0: txt("Gotowy za %s s"%countdown(stats.cd[3]),x+13,y+146,15,WHITE)
 	elif k==C.SEAL and stats.seal_quest==1: txt("Oddaj pieczęć Witoszowi",x+13,y+146,13,GOLD)
-	elif k==C.SEAL and stats.orb_open: txt("Slot już otwarty",x+13,y+146,13,GOLD)
-	elif dest==-1: txt("Kliknij, aby użyć",x+13,y+146,13,GOLD)
+	elif k==C.SEAL and stats.orb_open: txt("Slot już otwarty",x+13,y+146,13,ACCENT)
+	elif dest==-1: txt("Kliknij, aby użyć",x+13,y+146,13,ACCENT)
 	if k in C.ORBS and i<stats.bag.size():
-		txt("Wymaga Pieczęci Białego Kuriera" if not stats.orb_open else "Dwuklik • osadź Żurawit",x+13,y+146,14,GOLD)
+		txt("Wymaga Pieczęci Białego Kuriera" if not stats.orb_open else "Dwuklik • osadź Żurawit",x+13,y+146,14,ACCENT)
 	if dest>=0 and i<stats.bag.size():
-		txt("Względem • "+(C.title(stats.gear[dest],stats.ranks[stats.bag.size()+dest]) if stats.gear[dest] else "pustego miejsca"),x+13,y+146,14,GOLD)
+		txt("Względem • "+(C.title(stats.gear[dest],stats.ranks[stats.bag.size()+dest]) if stats.gear[dest] else "pustego miejsca"),x+13,y+146,14,ACCENT)
 	for j in changes.size():
 		txt(changes[j][0],x+13,y+169+j*21,14,Color("7be5b0") if changes[j][1] else Color("ff9283"))
 
@@ -4411,9 +4446,9 @@ func market_comparison(hovered,p):
 	var dest=info(k)[1]
 	var diff=comparison(k,stats.ranks[hovered[2]] if mode=="sale" else 0,stats.charges[hovered[2]] if mode=="sale" else 0)
 	var x=12 if p.x>640 else 820
-	panel(x,181,445,68+21*diff.size(),Color("04111dfc"))
+	panel(x,181,445,68+21*diff.size(),A.PAPER)
 	var worn=stats.orb if dest<0 else stats.gear[dest]
-	txt("Slot zamknięty • wymaga pieczęci" if dest<0 and not stats.orb_open else "Założono • "+(C.title(worn,0 if dest<0 else stats.ranks[stats.bag.size()+dest]) if worn else "brak"),x+14,207,16,GOLD)
+	txt("Slot zamknięty • wymaga pieczęci" if dest<0 and not stats.orb_open else "Założono • "+(C.title(worn,0 if dest<0 else stats.ranks[stats.bag.size()+dest]) if worn else "brak"),x+14,207,16,ACCENT)
 	if not diff: txt("Bez zmian statystyk",x+14,231,14,DIM)
 	for j in diff.size(): txt(diff[j][0],x+14,232+21*j,14,Color("80deb7") if diff[j][1] else Color("ff9880"))
 
@@ -4466,16 +4501,16 @@ func render_notice(j):
 	if not layer.visible: return
 	var data=layer.get_meta("layout")
 	ink=layer
-	panel(0,0,data[0],data[1],Color("071823ed"))
+	panel(0,0,data[0],data[1],A.VEIL)
 	if data[5]: icon(data[5].k,Vector2(5,data[1]*.5-15),30)
 	elif data[4]:
 		icon(data[4][0],Vector2(5,data[1]*.5-13),26)
 		source_icon(data[4][1],Vector2(data[0]-30,data[1]*.5-12))
 	for i in data[2].size():
-		txt(data[2][i],data[3],21+i*17,13,Color("98e8d0") if data[4] else GOLD)
+		txt(data[2][i],data[3],21+i*17,13,Color("98e8d0") if data[4] else ACCENT)
 	ink=self
 
 func material_card(m):
 	panel(382,313,545,65)
-	txt("Torba: %d   ·   Magazyn: %d"%[count_item(m),available(m)-count_item(m)],396,338,15,GOLD)
+	txt("Torba: %d   ·   Magazyn: %d"%[count_item(m),available(m)-count_item(m)],396,338,15,ACCENT)
 	txt("Źródło: "+sources_for(m),396,362,14,WHITE,518)

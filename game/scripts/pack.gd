@@ -39,6 +39,7 @@ func add(id,key,title):
 	u.species.resize(Book.VARIANTS.size())
 	u.species.fill(0)
 	u.knowledge={}
+	u.cd_span={}
 	u.casting=""
 	u.location={}
 	u.mastered=[]
@@ -62,6 +63,10 @@ func add(id,key,title):
 		if not saved is Dictionary or not saved.has_all(["xp","gold","bag","gear","quests","title"]): return false
 		if not saved.bag is Array or not saved.gear is Array or not saved.quests is Array: return false
 		if saved.get("location") is Dictionary: u.location=saved.location
+		if saved.get("cd_span") is Dictionary:
+			for clock in C.CAST_CLOCKS.values():
+				var duration=saved.cd_span.get(str(clock.slot))
+				if duration is float and duration>0: u.cd_span[clock.slot]=duration
 		var size=saved.bag.size()
 		if size<30 or size>42 or saved.gear.size() not in [2,11,C.SLOTS.size()]: return false
 		resize_pack(u,size)
@@ -297,7 +302,7 @@ func add(id,key,title):
 		for i in u.gear.size():
 			if u.gear[i] and C.D[u.gear[i]][1]!=i: return false
 		for i in u.bag.size():
-			if (u.bag[i]==0)!=(u.qty[i]==0) or u.qty[i]<0 or u.qty[i]>C.stack(u.bag[i]): return false
+			if (u.bag[i]==0)!=(u.qty[i]==0) or u.qty[i]<0 or u.qty[i]>C.bag_stack(u,u.bag[i]): return false
 		if reconcile_story_items(u): migrate=true
 		var silver=u.knowledge.get(str(C.SILVER_FUR),{})
 		if silver is Dictionary:
@@ -470,6 +475,10 @@ func save_user(id,draft=null):
 	var data={"version":10,"hex_map":1,"egg_lore":1}
 	data.commissions=u.order_book.rows if not u.order_delta else u.order_book.rows.merged(u.order_delta,true)
 	if u.hp>0 and u.location: data.location=u.location
+	for clock in C.CAST_CLOCKS.values():
+		if u.cd[clock.slot]>0 and u.cd_span.has(clock.slot):
+			if not data.has("cd_span"): data.cd_span={}
+			data.cd_span[str(clock.slot)]=u.cd_span[clock.slot]
 	for field in SAVE_FIELDS: data[field]=u[field]
 	var file=FileAccess.open(u.path+".tmp",FileAccess.WRITE)
 	if not file:
@@ -488,8 +497,9 @@ func save_user(id,draft=null):
 
 func room_for(u,k):
 	var free=0
+	var limit=C.bag_stack(u,k)
 	for i in u.bag.size():
-		if u.bag[i] in [0,k]: free+=C.stack(k)-u.qty[i]
+		if u.bag[i] in [0,k]: free+=maxi(0,limit-u.qty[i])
 	return free
 
 static func learn_material(u,k,source="",point=null):
@@ -515,11 +525,12 @@ func search_material(id,k,enabled):
 func give(u,k,qty=1,rolled=null,source=""):
 	if qty<=0 or k<=0 or k>=C.D.size() or C.retired_price(k): return false
 	if room_for(u,k)<qty: return false
+	var limit=C.bag_stack(u,k)
 	for pass_id in [k,0]:
 		for i in u.bag.size():
 			if u.bag[i]!=pass_id: continue
-			var n=mini(qty,C.stack(k)-u.qty[i])
-			if n==0: continue
+			var n=mini(qty,limit-u.qty[i])
+			if n<=0: continue
 			if k in C.WEAPONS: u.quality[i]=C.roll_quality() if rolled==null else rolled
 			u.bag[i]=k
 			u.qty[i]+=n
@@ -698,14 +709,25 @@ func discover(u,items,source,point):
 func announce(id,discovery):
 	if discovery: events.append([id,"discovery",discovery])
 
+func eligible_loot(u,item,amount,reserve_ground=false):
+	if not QUEST_DROPS.has(item): return amount
+	var missing=quest_demand(u,item)-C.exact_supply(u,item,true)
+	if reserve_ground:
+		# A full bag must not create another copy at each kill.
+		for pending in u.loot:
+			if pending[1]==item and pending[4]>now: missing-=pending[2]
+	return clampi(missing,0,amount)
+
 func spawn_loot(id,p,items,source_variant=-1,grouped=false):
 	var u=users[id]
 	for entry in items:
 		if C.retired_price(entry[0]): continue
-		next_drop+=1
 		var item=entry[0]
+		var amount=eligible_loot(u,item,entry[1],true)
+		if not amount: continue
+		next_drop+=1
 		var quality=C.roll_quality() if item in C.WEAPONS else 0
-		u.loot.append([p,item,entry[1],next_drop,now+120.,quality,source_variant,grouped])
+		u.loot.append([p,item,amount,next_drop,now+120.,quality,source_variant,grouped])
 
 func item_notice(id,k,amount,rank=0):
 	events.append([id,"item",[k,amount,C.visible_title(users[id].imprints,k,rank)]])
@@ -728,6 +750,8 @@ func collect(id,p,token,fresh_start=-1):
 			left.append(d)
 			continue
 		var item=d[1]
+		d[2]=eligible_loot(draft,item,d[2])
+		if not d[2]: continue
 		var amount=mini(d[2],room_for(draft,item))
 		if amount<=0 or not give(draft,item,amount,d[5]):
 			left.append(d)
@@ -762,7 +786,9 @@ func collect(id,p,token,fresh_start=-1):
 		for item in received: item_notice(id,item,received[item])
 		for discovery in discoveries: announce(id,discovery)
 		for label in effects: events.append([id,"bestiary",label])
-	elif not full: note(id,"Łup wygasł lub jest za daleko")
+	else:
+		u.loot=left
+		if not full: note(id,"Łup wygasł lub jest za daleko")
 	if full: note(id,"Brak miejsca • reszta pozostaje na ziemi")
 	return true
 
@@ -784,11 +810,12 @@ func inventory(id,op,a,b):
 		# Bind confirmation to the original slot, item, stack size and equipment revision.
 		if a<0 or b!=u.smith_seq or u.lock>0 or u.task: return
 		var slot=a&63
-		var amount=(a>>6)&255
-		var k=a>>14
-		if slot>=n or u.bag[slot]!=k or amount!=u.qty[slot] or amount<1: return
+		if slot>=n: return
+		var amount=u.qty[slot]
+		var k=u.bag[slot]
+		if amount<1 or a!=C.stack_token(slot,k,amount): return
 		if op=="split":
-			if amount<2 or C.stack(k)==1: return
+			if amount<2 or C.bag_stack(u,k)==1: return
 			var empty=u.bag.find(0)
 			if empty<0:
 				note(id,"Zwolnij miejsce na drugi stos")
@@ -863,8 +890,8 @@ func inventory(id,op,a,b):
 		return
 	if op=="swap" and a>=0 and b>=0 and a<n+12 and b<n+12 and a!=b:
 		if u.lock>0 or (u.block and n+2 not in [a,b]): return
-		if a<n and b<n and u.bag[a]==u.bag[b] and C.stack(u.bag[a])>1:
-			move_stack(id,u,a,b,mini(u.qty[a],C.stack(u.bag[b])-u.qty[b]))
+		if a<n and b<n and u.bag[a]==u.bag[b] and C.bag_stack(u,u.bag[a])>1:
+			move_stack(id,u,a,b,mini(u.qty[a],C.bag_stack(u,u.bag[b])-u.qty[b]))
 			return
 		if n+2 in [a,b] and u.gear[0] in C.TWO_HANDED:
 			note(id,"Najpierw zdejmij broń dwuręczną")
@@ -970,6 +997,8 @@ func finish_cast(id,interrupted=false):
 	var stamp=Time.get_unix_time_from_system()
 	u.cd[rule.slot]=C.cast_cooldown(u,rule.cooldown,interrupted)
 	u[rule.ready]=stamp+u.cd[rule.slot]
+	# The HUD needs the actual interval, including interruptions and modifiers.
+	u.cd_span[rule.slot]=u.cd[rule.slot]
 	if interrupted:
 		note(id,rule.message)
 	elif skill=="bandage":
@@ -1063,7 +1092,7 @@ func transfer(id,k,amount,seq):
 	var u=users[id]
 	if u.stock_seq!=seq or u.hp<=0 or u.task: return
 	var deposit_all=k==0 and amount==0
-	if not deposit_all and (not C.material(k) or amount==0 or amount>u.bag.size()*C.stack(k) or amount< -u.bag.size()*C.stack(k)): return
+	if not deposit_all and (not C.material(k) or amount==0 or amount>u.bag.size()*C.bag_stack(u,k) or amount< -u.bag.size()*C.bag_stack(u,k)): return
 	var d=u.duplicate(true)
 	var moved=0
 	if amount<0:

@@ -193,6 +193,20 @@ Gatunek określa łowisko. Każdy połów dostarcza jedną z dwóch postaci tego
 | Pstrąg strumieniowy · zakole | 2 | Ryba I | Złocista ryba I |
 | Pstrąg jaskiniowy · kopalnia | 2 | Ryba I | Ciemnogrzbieta ryba I |
 
+Przy podejściu i podczas pracy eksponuj ikonę odmiany przypisanej do źródła. Gdy źródło nie ma odmiany, pokazuj bazę. Przed rozpoczęciem zbioru podaj nazwę wyniku specjalnego, źródło oraz szanse obu wyników dla tej postaci. W razie blokady wyjaśnij przyczynę. Ten podgląd niczego nie odkrywa. Po zbiorze powiadomienie, liczniki i Księga materiałów uwzględniają faktycznie odebrany przedmiot.
+
+Liczba graficznych kropelek identyfikuje odmianę w rodzinie niezależnie od tieru, jakości, mocy, ceny i rzadkości. Baza ma zero kropelek. Przypisanie jest stałe przy zmianach kolejności i rozszerzaniu tabeli. Zachowuj naturalne nazwy, bez przyrostków „+1”.
+
+| Baza | 1 kropla | 2 krople | 3 krople |
+|---|---|---|---|
+| Drewno I | Suche drewno I | Mokre drewno I | Żywiczne drewno I |
+| Grzyb I | Młody grzyb I | Mięsisty grzyb I | Podsuszony grzyb I |
+| Ryba I | Pasiasta ryba I | Ciemnogrzbieta ryba I | Złocista ryba I |
+| Skóra I | Elastyczna skóra I | — | — |
+| Futro I | Grube futro I | — | — |
+
+Krwawnik I, Mięta I, Czarne jagody I, Ruda miedzi I, Ruda żelaza I, Ruda srebra I i Węgiel I mają obecnie tylko postać podstawową.
+
 Po udanej pracy serwer losuje rodzaj całej partii. Szansa odmiany to **min(poziom profesji, 50)%**, reszta przypada bazie (zawsze co najmniej 50%). Poziom 0 wyklucza zbiór. Poziomy 1, 5, 10 i 25 dają 1%, 5%, 10% i 25%. Dla przyszłych poziomów 50, 75 i 100 szansa wyniesie 50%. Limit dotyczy tylko rodzaju łupu. Powodzenie pracy, ilość, dodatkowa sztuka, PD i odnowienie zachowują własne reguły.
 
 Drewno I, suche, mokre i żywiczne sprzedaje się odpowiednio za 2, 5, 3 i 6 zł. Każda odmiana ma osobny stos w torbie i magazynie. Ogólny składnik „Drewno I” przyjmuje dowolną mieszankę, także w zadaniu Ruty. Receptura na dwa trzonki wymaga jednej sztuki suchego drewna. Liczniki i oznaczenia źródeł stosują tę samą regułę. W przyszłości suche drewno może służyć do wypalania węgla drzewnego, mokre do gięcia, a żywiczne do pochodni.
@@ -273,7 +287,7 @@ Księga Materiałów zaczyna się pusta. Pierwsze zdobycie konkretnego wariantu 
 
 Dla każdego wariantu osobno odkrywaj stanowiska zbioru, skórowanie, bezpośredni łup, receptury, handel i nagrody. Każde powiązanie wymaga rzeczywistego odbioru z danego źródła. Przykładowo wydobycie rudy srebra ujawnia złoże. Dopiero odebranie tej rudy po pokonaniu sztygara odsłania go jako źródło łupu. Obserwacja, zwycięstwo, otwarcie sklepu i podgląd przepisu nie wystarczą.
 
-„Śledź materiał” dodaje wariant do prywatnej listy „Poszukiwane materiały”. Możesz szukać kilku wariantów naraz, bez progu. Licznik reaguje na zmiany w torbie. Wybór trwa po ponownym logowaniu aż do wyłączenia w księdze albo przez × na liście. Ręczne miniatury pojawiają się wyłącznie przy poznanych źródłach tego wariantu. Wspólny znacznik zachowuje niezależne liczniki zadań i receptur.
+„Śledź materiał” dodaje wariant do prywatnej listy „Poszukiwane materiały”. Możesz szukać kilku wariantów naraz, bez progu. Licznik reaguje na zmiany w torbie. Wybór trwa po ponownym logowaniu aż do wyłączenia w księdze albo przez × na liście. Ręczne miniatury pojawiają się wyłącznie przy potwierdzonych źródłach dokładnego ID. Szukanie bazy obejmuje wszystkie poznane dla niej źródła niezależnie od ich specjalności. Zbiór bazy nie zwiększa licznika odmiany. Zlecenia nie uruchamiają śledzenia. Wspólny znacznik zachowuje niezależne liczniki zadań i receptur.
 
 ### Jakość broni
 
@@ -283,7 +297,9 @@ Jakość egzemplarza broni wynosi od −100% do +100%. Oba końce bazowego zakre
 
 Od poziomu 4 w zakładce Umiejętności (K) otwórz Pasywne. Jeden wybór można zmieniać lub wyłączać za darmo poza walką. Potęga witalności daje 1% maksymalnego HP jako bazowy DPS. Ofensywne poświęcenie zamienia 20% pancerza (zaokrąglenie do najbliższego punktu, minimum jeden przy dodatnim pancerzu) na 1,45 DPS za punkt. Premia do trafienia to DPS razy odstęp ataków broni. Ułamek określa szansę na dodatkowy punkt. Krytyk, Zapał bojowy i mistrzostwo działają dalej na wynik.
 
-Witosz mieszka pod wieżą magów w zimowej krainie. W zadaniu „Serce ze śniegu” opowie o Pieczęci Białego Kuriera. Każdy Bałwan Śnieżny ma 10% szansy na Pieczęć Białego Kuriera i niezależnie 1,2% na Żurawit Witalności. Oba przedmioty można zdobyć przed przyjęciem zadania. Wystarczy jedna pieczęć. Przy pełnej torbie podnieś ją z ziemi po zwolnieniu miejsca. Z pieczęcią w torbie zgłoś się do Witosza. Przy raporcie odbierze jedną sztukę i otworzy slot. Jeśli pieczęć zużyto wcześniej w zadaniu, wystarczy raport. Użycie pieczęci poza zadaniem nadal otwiera slot bezpośrednio. Dwuklik lub przeciągnięcie wymienia Żurawit. U Witosza można poświęcić zapasowe Żurawity na rozwój wybranego egzemplarza.
+**Łup zadaniowy** przysługuje indywidualnie tylko na aktywnych etapach, do sumy brakujących sztuk. Po oddaniu, porzuceniu lub ukończeniu zadania przelicz zapotrzebowanie pozostałych celów. Po ponownym rozpoczęciu uwzględnij obecny zapas. Zasada dotyczy dedykowanego łupu. Zwykłe materiały, wyposażenie, przedmioty kolekcjonerskie oraz przedmioty rozpoczynające zadanie nadal wypadają według własnych tabel.
+
+Witosz mieszka pod wieżą magów w zimowej krainie. W zadaniu „Serce ze śniegu” opowie o Pieczęci Białego Kuriera. Każdy Bałwan Śnieżny ma 10% szansy na Pieczęć Białego Kuriera tylko podczas poszukiwania jej dla Witosza. Niezależnie od zadania ma 1,2% szansy na Żurawit Witalności. Wcześniejsza pieczęć w torbie spełnia cel i blokuje kolejną. Zachowaj stare kopie, które można wykorzystać lub sprzedać. Wystarczy jedna pieczęć. Przy pełnej torbie podnieś ją z ziemi po zwolnieniu miejsca. Z pieczęcią w torbie zgłoś się do Witosza. Przy raporcie odbierze jedną sztukę i otworzy slot. Jeśli pieczęć zużyto wcześniej w zadaniu, wystarczy raport. Użycie pieczęci poza zadaniem nadal otwiera slot bezpośrednio. Dwuklik lub przeciągnięcie wymienia Żurawit. U Witosza można poświęcić zapasowe Żurawity na rozwój wybranego egzemplarza.
 
 Żurawity można zdobyć wyłącznie w łupach. Witalność wypada z niedźwiedzi i bałwanów, Ochrona ze strażników ruin, tarczowników i sztygara, a Precyzja z goblinów i włóczników.
 
@@ -294,6 +310,8 @@ Naturalne odzyskanie 10% maksymalnych HP kosztuje 1 punkt najedzenia.
 Wspólna biblioteka obejmuje umiejętności aktywne i pasywne. Wpis opisuje technikę niezależnie od sposobu jej zdobycia. W przyszłości dostęp mogą nadawać rozwój postaci, wyposażenie, przedmiot albo zadanie. Dodanie wpisu do katalogu samo w sobie nie daje prawa użycia. Wyboru dokonujesz poza walką pod K. Techniki potworów pozostają w ich własnym systemie.
 
 W księdze po lewej rozwijaj niepuste grupy z ikonami i wyróżnieniem wybranej techniki. Po prawej pokazuj ilustrację, typ, krótką opowieść, dokładne działanie, właściwe liczby, warunki aktywacji i przerwania. Pomijaj nieistotne koszty, czasy i zera.
+
+**Magazynowanie** to nadrzędna umiejętność pasywna wszystkich kurierów. Pierwsza podumiejętność **Magazynowanie materiałów** określa pojemność jednego stosu w torbie. Jej karta pokazuje aktualny limit. Działa od początku także na istniejących postaciach, bez przydzielania do slotu. Szczegóły dalszego rozwoju i źródła przyszłych modyfikatorów pozostają do zaprojektowania. Obecnie brak poziomów, PD i dodatkowych premii Magazynowania.
 
 **Nazwy mają charakter.** Szukaj krótkiego powiedzonka, ironii, bezczelności lub dosadnego żartu. „Zęby do kieszeni”, „Z buta” czy „Nie dziś, kostucho” to przykłady tonu. Unikaj ogólników w rodzaju „Potężne Uderzenie”. Opis może brzmieć jak komentarz kuriera po bójce. Mechanikę i wartości podawaj precyzyjnie.
 
@@ -343,7 +361,7 @@ Ataki rodzaju odkrywasz wyłącznie na podstawie parametru „Silny na” ten ro
 
 ### Karta postaci
 
-Karta pod **C** jest próbą [stylistyki atlasu podróżnika](ART_DIRECTION.md#karta-postaci). Góra pokazuje imię, specjalizację, poziom i jego limit, PD bieżącego poziomu i sumę PD. Po lewej kurier obraca i przybliża model, sprawdza noszone przedmioty, Żurawit, jaja, złoto i torbę. Dwuklik zdejmuje przedmiot. Specjalizację można zmienić na placu od poziomu 2.
+Karta pod **C** wyznacza [styl atlasu podróżnika](ART_DIRECTION.md#karta-postaci) dla wszystkich okien gry. Góra pokazuje imię, specjalizację, poziom i jego limit, PD bieżącego poziomu i sumę PD. Po lewej kurier obraca i przybliża model, sprawdza noszone przedmioty, Żurawit, jaja, złoto i torbę. Dwuklik zdejmuje przedmiot. Specjalizację można zmienić na placu od poziomu 2.
 
 Prawa strona grupuje wartości w przewijanych kolumnach. Kondycja, obrona, mobilność, ofensywa, premie oraz aktywne efekty pojawiają się w miarę dostępności danych. Ukrywaj puste grupy. Każdy parametr ma ikonę, nazwę, wyrównaną do prawej wartość i objaśnienie po wskazaniu. Podawaj jednostki, źródła premii i wpływ efektów. Obrażenia na sekundę odnoszą się do powtarzanego pierwszego ciosu z uwzględnieniem tempa, pasywu i Zapału bojowego. Premie zależne od konkretnego trafienia oraz obrona celu są poza tą prognozą.
 
@@ -371,17 +389,17 @@ Ekwipunek (I) i magazyn poczty mają jeden pasek kategorii. W obu panelach obowi
 - **Materiały** obejmują składniki pozyskiwane z przeciwników, półprodukty oraz materiały po obróbce. Srebrne futro trafia tu jako łup z walki. Odłamki metalu od goblinów pozostają składnikiem przetopu. O klasyfikacji decyduje definicja przedmiotu.
 - **Nieznane** służą do przeglądu przedmiotów o nieustalonej roli lub spoza obecnego podziału.
 
-Oznaczenia tieru dotyczą wyłącznie ikon przedmiotów. Przyciski kategorii w torbie i magazynie pokazują sam symbol bez cyfry i ramki tieru. Na ikonie surowca zbierackiego lewy górny róg pokazuje rzymską cyfrę, a obramowanie odpowiada wyłącznie tierowi. **I – srebrny, II – zielony, III – niebieski, IV – fioletowy, V – pomarańczowy.** W pierwszej lokacji występuje tylko I. Rzadkość i wariant nie zmieniają ramki. Odmiany rozpoznaje się po nazwie i wyglądzie surowca, m.in. niebieskiej kropli wody lub bursztynowej kropli żywicy. Prawy dolny róg stosu pokazuje liczbę sztuk. Przy obróbce ikona składnika zbierackiego pokazuje dostępny zapas z torby i magazynu, obok widać wymaganą ilość.
+Oznaczenia tieru dotyczą wyłącznie ikon przedmiotów. Przyciski kategorii w torbie i magazynie pokazują sam symbol bez cyfry i ramki tieru. Na ikonie surowca zbierackiego lewy górny róg pokazuje rzymską cyfrę, a obramowanie odpowiada wyłącznie tierowi. **I – srebrny, II – zielony, III – niebieski, IV – fioletowy, V – pomarańczowy.** W pierwszej lokacji występuje tylko I. Rzadkość i wariant nie zmieniają ramki. Prawy górny róg mieści [kropelki wariantu](#poziomy-i-naturalne-odmiany-materiałów). Pomijaj je na ikonach kategorii i nagłówkach grup. Prawy dolny róg stosu pokazuje liczbę sztuk. Przy obróbce ikona składnika zbierackiego pokazuje dostępny zapas z torby i magazynu, obok widać wymaganą ilość.
 
 ### Stosy i przenoszenie
 
-Standardowy stos mieści **200 sztuk**. Nowe sztuki uzupełniają stosy tego samego przedmiotu, a nadwyżka zajmuje kolejne wolne miejsca. Odmiany drewna mają odrębne stosy. Broń, wyposażenie, narzędzia, jaja, Żurawity, przedmioty zadaniowe, pieczęć i wielorazowy opatrunek pozostają pojedyncze.
+W torbie bazowy limit **200 sztuk** dla Zbieralnictwa i wszystkich pozostałych materiałów wynika z Magazynowania materiałów. Żywność i magazyn zachowują własny standard 200 sztuk. Nowe sztuki uzupełniają stosy tego samego przedmiotu, a nadwyżka zajmuje kolejne wolne miejsca. Odmiany drewna mają odrębne stosy. Broń, wyposażenie, narzędzia, jaja, Żurawity, przedmioty zadaniowe, pieczęć i wielorazowy opatrunek pozostają pojedyncze.
 
-Shift + LPM w torbie przenosi połowę stosu do wolnej komórki. Przy nieparzystej liczbie sztuk większa część zostaje na miejscu. Przeciągnięcie na identyczny przedmiot uzupełnia docelowy stos do 200, pozostawiając nadwyżkę w źródłowym. W magazynie wpisz liczbę do przeniesienia lub wybierz „Wszystko” dla całego zapasu danego przedmiotu. Magazyn może zawierać wiele stosów po 200. Łączna pojemność magazynu pozostaje bez zmian.
+Shift + LPM w torbie przenosi połowę stosu do wolnej komórki. Przy nieparzystej liczbie sztuk większa część zostaje na miejscu. Przeciągnięcie na identyczny przedmiot uzupełnia docelowy stos do jego limitu, pozostawiając nadwyżkę w źródłowym. W magazynie wpisz liczbę do przeniesienia lub wybierz „Wszystko” dla całego zapasu danego przedmiotu. Magazyn może zawierać wiele stosów po 200. Łączna pojemność magazynu pozostaje bez zmian.
 
 Pas wędrowca daje dwie kieszenie na różne jaja. Zamek oznacza kieszeń niedostępną przy obecnym wyposażeniu. Dwuklik zakłada lub zdejmuje jajo. Można je wymienić przez przeciągnięcie do dostępnej kieszeni. Zdjęcie lub wymiana pasa na model o mniejszej pojemności przenosi jaja z niedostępnych kieszeni do torby. Przy braku miejsca gra blokuje zmianę pasa. W starszym zapisie z przepełnioną torbą jajo w zablokowanej kieszeni można przenieść po zwolnieniu miejsca. Do tego czasu jego efekt jest nieaktywny.
 
-**Odbiór łupu.** Po zwycięstwie każda uprawniona postać automatycznie otrzymuje własny wylosowany łup, również jaja i materiały specjalne. Trafia on najpierw do istniejących stosów do 200 sztuk, potem do wolnych miejsc zgodnie z regułami przedmiotu. Gdy zabraknie miejsca, gracz widzi komunikat i może ręcznie zebrać resztę z prywatnej sakiewki przez 120 sekund od pokonania przeciwnika. Skórowanie i wszystkie pozostałe prace zbierackie nadal wymagają osobnej interakcji.
+**Odbiór łupu.** Po zwycięstwie każda uprawniona postać automatycznie otrzymuje własny wylosowany łup, również jaja i materiały specjalne. Trafia on najpierw do istniejących stosów do ich aktualnego limitu, potem do wolnych miejsc zgodnie z regułami przedmiotu. Gdy zabraknie miejsca, gracz widzi komunikat i może ręcznie zebrać resztę z prywatnej sakiewki przez 120 sekund od pokonania przeciwnika. Skórowanie i wszystkie pozostałe prace zbierackie nadal wymagają osobnej interakcji.
 
 Lista otrzymanych przedmiotów pokazuje ikonę z ekwipunku, nazwę, tier, jeśli występuje, i liczbę sztuk. Do czterech powiadomień płynnie pojawia się i znika, pozostałe czekają w kolejce. Zdobycze tego samego rodzaju w ciągu 1,5 s sumują się i odświeżają czas widoczności. Przedmioty widać przez 4,5 s, komunikaty o PD nadal przez 4 s.
 

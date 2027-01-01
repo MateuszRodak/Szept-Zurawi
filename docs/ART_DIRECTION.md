@@ -27,6 +27,10 @@ Ostatni Hamulec zaczyna się ugięciem nóg, zaciśnięciem pięści i żarem po
 
 ## Karta postaci
 
-Ciemny atlas podróżnika stosuj lokalnie w panelu **C**. Główny grafit #202624, sekcje #2B3330, linie #424D47, tekst #E8E5D9, objaśnienia #ABB7AD, akcenty #91B69B i aktywne elementy #C4DDC8 tworzą leśną paletę bez złotych ramek. Stosuj delikatne włókna papieru, cienkie linie i oszczędne wyróżnienie wskazanego wiersza. Motywy pióra, lecących żurawi, gór i roślin otaczają model kuriera. Pozostaw miejsce na wartości liczbowe bez ramek wokół każdego parametru.
+Ciemny atlas podróżnika z panelu **C** obowiązuje we wszystkich oknach, od wyboru postaci po ustawienia, handel i podpowiedzi. Główny grafit #202624, sekcje #2B3330, linie #424D47, tekst #E8E5D9, objaśnienia #ABB7AD, akcenty #91B69B i aktywne elementy #C4DDC8 tworzą leśną paletę bez złotych ramek. Stosuj delikatne włókna papieru, cienkie linie i oszczędne wyróżnienie wskazanego wiersza. Motywy pióra, lecących żurawi, gór i roślin otaczają model kuriera. Pozostaw miejsce na wartości liczbowe bez ramek wokół każdego parametru.
 
-W `game/assets/atlas` trzymamy ilustracje SVG, znaki statystyk oraz lokalne fonty Noto Serif Bold (imię i nagłówki), Noto Sans Regular (etykiety i objaśnienia) i Noto Sans Bold (wartości z cyframi o równej szerokości). Eksportuj także `OFL.txt` z licencją SIL Open Font License 1.1. Ocenę kierunku i decyzję o wykorzystaniu go w innych oknach pozostaw twórcy po rozgrywce.
+W `game/assets/atlas` trzymamy ilustracje SVG, znaki statystyk oraz lokalne fonty Noto Serif Bold (imię i nagłówki), Noto Sans Regular (etykiety i objaśnienia) i Noto Sans Bold (wartości z cyframi o równej szerokości). Eksportuj także `OFL.txt` z licencją SIL Open Font License 1.1. Nowe okna korzystają z [motywu atlasu](ARCHITECTURE.md#panel-postaci-i-rozmowy). Zachowaj dwie strony ksiąg, geografię mapy i siatki ekwipunku. Oddzielaj sekcje lekką linią, używaj szałwii do wyróżnień, a kolory mechanik pozostaw na przedmiotach, celach, efektach i stanach.
+
+Na ikonie konkretnego surowca umieść cyfrę rzymską u góry z lewej, graficzne krople odmiany z prawej i licznik sztuk na dole z prawej. Ramkę dobierz do tieru. Kategorie i nagłówki zachowują czyste symbole.
+
+Odnowienie pokazuj na przyciemnionej ikonie łukiem i odsłanianiem tła. Wyśrodkuj niemal białe pogrubione cyfry z ciemnym obrysem. Poniżej pięciu sekund pokazuj dziesiąte części sekundy. Podczas przygotowania zestaw licznik z poziomym paskiem postępu.

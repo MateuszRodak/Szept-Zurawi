@@ -44,7 +44,20 @@ const VITALITY={"id":"vitality","type":PASSIVE,"title":"Potęga witalności","ic
 const SACRIFICE={"id":"sacrifice","type":PASSIVE,"title":"Ofensywne poświęcenie","icon":"sacrifice","percent":20,"rate":1.45,
 	"flavor":"Po co nosić stal, skoro można nią przyłożyć?",
 	"effect":"Poświęcasz {percent}% pancerza (co najmniej 1 punkt, jeśli masz pancerz). Każdy punkt daje średnio {rate} obrażeń na sekundę."}
-const LIBRARY=[CUT,HEAVY,FERVOR,BRAKE,BANDAGE,MANTLE,BREATH,DODGE,GUARD,VITALITY,SACRIFICE]
+const STORAGE={"id":"storage","type":PASSIVE,"title":"Magazynowanie","icon":78,
+	"flavor":"W dobrym pakunku nawet powietrze zna swoje miejsce.",
+	"effect":"Umiejętności pakowania określają, ile przedmiotów mieści się w stosach torby."}
+const MATERIAL_STORAGE={"id":"material_storage","parent":STORAGE.id,"type":PASSIVE,"title":"Magazynowanie materiałów","icon":53,
+	"flavor":"Układaj na przemian. Jeszcze się zmieści.",
+	"effect":"Określa, ile sztuk jednego materiału możesz przechowywać w pojedynczym stosie ekwipunku.",
+	"parameter":"Aktualna pojemność stosu","base":200}
+
+# Computed values belong to the character. The definition is also the
+# fallback for old saves and for characters without any modifier sources.
+static func passive_value(character,spec):
+	return character.get("passive_values",{}).get(spec.id,spec.base)
+
+const LIBRARY=[CUT,HEAVY,FERVOR,BRAKE,BANDAGE,MANTLE,BREATH,DODGE,GUARD,VITALITY,SACRIFICE,STORAGE,MATERIAL_STORAGE]
 
 static func dodge_cost(pathway):
 	return DODGE.scout if pathway==2 else DODGE.stamina

@@ -250,7 +250,7 @@ var shown={}
 func frame(color):
 	if not frames.has(color):
 		var style=StyleBoxFlat.new()
-		style.bg_color=Color("091a27d9")
+		style.bg_color=Color(preload("res://scripts/atlas_style.gd").PAPER,.9)
 		style.set_corner_radius_all(6)
 		style.set_border_width_all(1)
 		style.border_color=color
@@ -264,11 +264,11 @@ func swords(hud,center):
 		var blade=Vector2(side,-1)
 		var guard=Vector2(side,1)
 		var grip=center-blade*6
-		hud.draw_line(center-blade*11,grip,hud.GOLD,3,true)
+		hud.draw_line(center-blade*11,grip,hud.ACCENT,3,true)
 		var points=PackedVector2Array([grip-guard*1.6,center+blade*7-guard*1.6,
 			center+blade*12,center+blade*7+guard*1.6,grip+guard*1.6])
 		hud.draw_colored_polygon(points,Color("f7f0db"))
-		hud.draw_line(grip-guard*4,grip+guard*4,hud.GOLD,2.5,true)
+		hud.draw_line(grip-guard*4,grip+guard*4,hud.ACCENT,2.5,true)
 
 func count_label(count):
 	return str(count.x) if count.y<0 else "%d/%d"%[count.x,count.y]

@@ -46,6 +46,31 @@ func check_materials():
 	assert(m.stations.bench.has(53) and m.sites.has(44) and m.drops_by_variant[1].has(23))
 	assert(not m.drops_by_variant[c.Book.MINING_GOBLIN].has(23))
 	assert(not m.site_tiles(44,23))
+	var original=u.materials.duplicate(true)
+	var wet=-1
+	var pine=-1
+	for index in r.deposits.size():
+		var site=r.deposits[index]
+		var outputs=R.T.outputs(site)
+		assert(R.T.featured(site)==outputs.back())
+		assert(c.VARIANT_DROPS.get(outputs.front(),0)==0)
+		if outputs.size()>1: assert(c.VARIANT_DROPS[outputs.back()]>0)
+		if outputs.back()==c.WET_WOOD: wet=index
+		if outputs.back()==c.RESIN_WOOD: pine=index
+	assert(wet>=0 and pine>=0 and u.materials==original)
+	for index in [wet,pine]: r.learn_material(u,c.WOOD,R.T.site_source(index))
+	r.learn_material(u,c.WET_WOOD,R.T.site_source(wet))
+	r.search_material(1,c.WET_WOOD,true)
+	m.resolve(hud)
+	assert(m.site_tiles(44,wet) and m.site_tiles(44,pine))
+	assert(m.site_tiles(c.WET_WOOD,wet) and not m.site_tiles(c.WET_WOOD,pine))
+	assert(r.give(u,c.WOOD))
+	m.resolve(hud)
+	assert(m.goals[c.WET_WOOD]==[[hud.Task.MATERIAL,0,-1]])
+	r.search_material(1,c.WET_WOOD,false)
+	m.resolve(hud)
+	assert(not m.goals.has(c.WET_WOOD) and m.site_tiles(44,wet))
+	u.materials=original
 	for k in [c.RESIN_WOOD,c.THICK_FUR,46]:
 		assert(r.give(u,k))
 		r.search_material(1,k,true)

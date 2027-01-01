@@ -67,6 +67,16 @@ static func outputs(site):
 	var rule=gather_rule(site)
 	return [rule.base,rule.variant] if rule.has("variant") else [site[0]]
 
+# A preview never rolls loot or records a discovery.
+static func featured(site):
+	return outputs(site).back()
+
+static var jobs_with_variants={}
+static func variant_jobs():
+	if not jobs_with_variants:
+		for item in GOODS.VARIANT_DROPS: jobs_with_variants[profession(item)]=true
+	return jobs_with_variants
+
 static func variant_chance(level):
 	return clampi(level*VARIANT_PER_LEVEL,0,VARIANT_CAP)
 

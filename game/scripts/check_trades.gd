@@ -129,20 +129,20 @@ func fur():
 	var u=r.users[1]
 	u.kit[3]=64
 	p.position=Vector3(32,0,-11)
-	var expected={0:[c.HIDE,c.SUPPLE_HIDE],4:[c.FUR,c.THICK_FUR],6:[c.FUR,c.THICK_FUR]}
+	var expected={0:[c.HIDE,c.SUPPLE_HIDE],4:[c.FUR,c.THICK_FUR],6:[c.FUR,c.THICK_FUR],10:[c.FUR,c.THICK_FUR]}
 	assert(c.SKIN.keys()==expected.keys())
 	seed(417)
 	for kind in expected:
 		var pair=expected[kind]
 		var count=0
 		for i in 2000:
-			for drop in c.roll(kind):
+			for drop in c.roll(R.Book.primary[kind]):
 				assert(drop[0] not in pair)
 				if drop[0]==c.SILVER_FUR: count+=1
-		if kind==0: assert(count==0)
+		if kind not in [4,6]: assert(count==0)
 		else: assert(c.DROPS[kind][c.SILVER_FUR]==.12 and count>0 and count<2000)
 		var site=[c.SKIN[kind]]
-		assert(T.outputs(site)==pair)
+		assert(T.outputs(site)==pair and T.featured(site)==pair.back())
 		for level in [1,10,25,30,50,75,100]:
 			var specials=0
 			for roll in range(1,101):
@@ -166,7 +166,7 @@ func fur():
 					assert(diff in [1,2] and u.knowledge[str(k)].has("skin:"+str(kind)))
 				else: assert(diff==0)
 			assert(c.SILVER_FUR not in u.bag and not r.carcasses.has(1000))
-	print("PASS three carcass types, kill loot, locked skinning, actual payouts, 100 rolls per level through cap")
+	print("PASS four carcass types, kill loot, locked skinning, actual payouts, 100 rolls per level through cap")
 
 func mushrooms():
 	var c=R.C

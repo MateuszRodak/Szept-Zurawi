@@ -102,7 +102,7 @@ func check_orders():
 	assert(u.stock[46]==93 and book.rows[4].goals[0].done==0)
 	server.trade(1,"sell",u.bag.find(46),46)
 	var slot=u.bag.find(46)
-	server.inventory(1,"discard",(46<<14)|(u.qty[slot]<<6)|slot,u.smith_seq)
+	server.inventory(1,"discard",server.C.stack_token(slot,46,u.qty[slot]),u.smith_seq)
 	assert(46 not in u.bag)
 	server.spawn_loot(1,Vector3.ZERO,[[46,8]])
 	server.collect(1,Vector3.ZERO,0)

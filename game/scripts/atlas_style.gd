@@ -1,6 +1,6 @@
 extends RefCounted
 
-# Local theme for illustrated sheets. Never replace the project's default theme.
+# Shared atlas for native controls and immediate-mode HUD drawing.
 const PAPER=Color("202624")
 const IVORY=Color("2b3330")
 const INK=Color("e8e5d9")
@@ -23,6 +23,98 @@ static func paper(color,radius=4,shadow=0):
 	style.shadow_offset=Vector2(1,3)
 	return style
 
+const SELECTED=Color("385346")
+const HOVER=Color("435b4c")
+const VEIL=Color(PAPER,.95)
+const SHADE=Color("101713")
+const QUILL=preload("res://assets/atlas/quill.svg")
+static var skins={}
+static var shared: Theme
+
+static func surface(color=PAPER):
+	if not skins.has(color):
+		var skin=paper(color,7,5 if color==PAPER else 0)
+		skin.set_border_width_all(1)
+		skin.border_color=FOREST if color==SELECTED else SAGE
+		skins[color]=skin
+	return skins[color]
+
+static func tooltip():
+	var skin=paper(IVORY,6,9)
+	skin.set_content_margin_all(13)
+	skin.border_width_left=3
+	skin.border_color=FOREST
+	return skin
+
+static func control_box(color,border=SAGE):
+	var skin=paper(color,5)
+	skin.set_border_width_all(1)
+	skin.border_color=border
+	skin.content_margin_left=6
+	skin.content_margin_right=6
+	skin.content_margin_top=2
+	skin.content_margin_bottom=2
+	return skin
+
+static func game_theme():
+	if shared: return shared
+	var t=Theme.new()
+	t.default_font=TEXT
+	t.default_font_size=15
+	for kind in ["Label","Button","LineEdit","OptionButton","PopupMenu","TooltipLabel","ItemList","TabBar","TabContainer","CheckBox","RichTextLabel","Tree"]:
+		t.set_color("font_color",kind,INK)
+		t.set_color("font_disabled_color",kind,Color(EARTH,.68))
+		t.set_color("font_hover_color",kind,ACTIVE)
+		t.set_color("font_hover_pressed_color",kind,ACTIVE)
+		t.set_color("font_pressed_color",kind,ACTIVE)
+		t.set_color("font_selected_color",kind,ACTIVE)
+		t.set_color("font_unselected_color",kind,EARTH)
+	t.set_type_variation("AtlasPrimary","Button")
+	t.set_type_variation("AtlasHeading","Label")
+	t.set_type_variation("AtlasNote","Label")
+	t.set_font("font","AtlasHeading",TITLE)
+	t.set_font_size("font_size","AtlasHeading",19)
+	t.set_color("font_color","AtlasHeading",FOREST)
+	t.set_color("font_color","AtlasNote",EARTH)
+	for kind in ["Button","AtlasPrimary","OptionButton"]:
+		var primary=kind=="AtlasPrimary"
+		t.set_font("font",kind,FIGURES)
+		t.set_font_size("font_size",kind,17 if primary else 15)
+		t.set_stylebox("normal",kind,control_box(SELECTED,FOREST) if primary else control_box(IVORY))
+		t.set_stylebox("hover",kind,control_box(HOVER,ACTIVE))
+		t.set_stylebox("pressed",kind,control_box(SELECTED,FOREST))
+		t.set_stylebox("hover_pressed",kind,control_box(HOVER,ACTIVE))
+		t.set_stylebox("disabled",kind,control_box(PAPER))
+		t.set_stylebox("focus",kind,StyleBoxEmpty.new())
+	for kind in ["Panel","PanelContainer","PopupPanel","PopupMenu","Window","TabContainer","ItemList","Tree"]:
+		t.set_stylebox("panel",kind,surface())
+	t.set_stylebox("panel","TooltipPanel",tooltip())
+	t.set_stylebox("hover","PopupMenu",control_box(HOVER))
+	t.set_stylebox("normal","LineEdit",control_box(SHADE))
+	t.set_stylebox("focus","LineEdit",control_box(SHADE,FOREST))
+	t.set_color("caret_color","LineEdit",ACTIVE)
+	t.set_color("font_placeholder_color","LineEdit",EARTH)
+	t.set_color("selection_color","LineEdit",SELECTED)
+	for kind in ["HSeparator","VSeparator"]:
+		t.set_stylebox("separator",kind,paper(SAGE,0))
+		t.set_constant("separation",kind,1)
+	for kind in ["TabBar","TabContainer"]:
+		t.set_stylebox("tab_selected",kind,control_box(SELECTED,FOREST))
+		t.set_stylebox("tab_unselected",kind,control_box(IVORY))
+		t.set_stylebox("tab_hovered",kind,control_box(HOVER))
+	for kind in ["ItemList","Tree"]:
+		for state in ["selected","selected_focus","selected_focused","hovered"]:
+			t.set_stylebox(state,kind,control_box(HOVER if state=="hovered" else SELECTED))
+	for kind in ["VScrollBar","HScrollBar"]:
+		for key in ["scroll","scroll_focus","grabber","grabber_highlight","grabber_pressed"]:
+			var skin=paper(SHADE if key.begins_with("scroll") else EARTH if key=="grabber" else ACTIVE)
+			skin.set_content_margin_all(4)
+			t.set_stylebox(key,kind,skin)
+	t.set_stylebox("background","ProgressBar",paper(SAGE))
+	t.set_stylebox("fill","ProgressBar",paper(FOREST))
+	shared=t
+	return t
+
 static func label(parent,text,font=TEXT,points=15,tint=INK):
 	var node=Label.new()
 	node.text=text
@@ -40,10 +132,6 @@ static func button(parent,text,action):
 	b.focus_mode=Control.FOCUS_NONE
 	b.add_theme_font_override("font",FIGURES)
 	b.add_theme_font_size_override("font_size",14)
-	for state in ["normal","hover","pressed","disabled"]:
-		var shade={"normal":IVORY,"hover":SAGE,"pressed":PAPER,"disabled":PAPER}[state]
-		b.add_theme_stylebox_override(state,paper(shade,6))
-		b.add_theme_color_override("font_"+("" if state=="normal" else state+"_")+"color",EARTH if state=="disabled" else FOREST if state=="normal" else ACTIVE)
 	b.pressed.connect(action)
 	parent.add_child(b)
 	return b
@@ -55,12 +143,6 @@ static func scroll(parent,rect):
 	pane.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	pane.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
 	parent.add_child(pane)
-	var bar=pane.get_v_scroll_bar()
-	for key in ["scroll","grabber","grabber_hover","grabber_highlight","grabber_pressed"]:
-		var skin=paper(PAPER if key=="scroll" else SAGE if key=="grabber" else FOREST)
-		skin.content_margin_left=4
-		skin.content_margin_top=6
-		bar.add_theme_stylebox_override(key,skin)
 	return pane
 
 static func add_sign(parent,index):

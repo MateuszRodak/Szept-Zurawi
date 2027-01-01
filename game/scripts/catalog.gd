@@ -42,6 +42,13 @@ const GATHER_TIERS={
 	HIDE:1,SUPPLE_HIDE:1,FUR:1,THICK_FUR:1,38:1,40:1,41:1,42:1,43:1,WOOD:1,DRY_WOOD:1,WET_WOOD:1,RESIN_WOOD:1,
 	46:1,MUSHROOM:1,YOUNG_CAP:1,FLESHY_CAP:1,DRIED_CAP:1,48:1,FISH:1,STRIPED_FISH:1,GOLDEN_FISH:1,DARK_FISH:1
 }
+# Persistent visual identifiers within each family, independent of list order.
+const VARIANT_DROPS={
+	DRY_WOOD:1,WET_WOOD:2,RESIN_WOOD:3,
+	YOUNG_CAP:1,FLESHY_CAP:2,DRIED_CAP:3,
+	STRIPED_FISH:1,DARK_FISH:2,GOLDEN_FISH:3,
+	THICK_FUR:1,SUPPLE_HIDE:1
+}
 const TRADE_LOOT=[SILVER_FUR]
 const CRAFT_MATERIALS=[20,21,23,24,25,33,34,35,36,37,51,52,53,54,55,56,73]
 const EMPTY_EGG=126
@@ -552,6 +559,11 @@ static func discardable(k):
 
 static func price(k):
 	return int(D[k][4]/3)
+static func bag_stack(character,k):
+	if material(k): return Skills.passive_value(character,Skills.MATERIAL_STORAGE)
+	return stack(k)
+
+# Standard stack outside the bag (depot) and for non-material goods.
 static func stack(k):
 	return STACK_LIMIT if k>0 and k not in [17,SEAL] and D[k][1] in [-1,-2] else 1
 static func file(k,ext):
@@ -584,7 +596,7 @@ const BONUS_DROPS={
 
 const HEAL_COST=10.
 const EGG_ODDS=[.018,.022,.03,.065,.026,.028,.045,.035,.035,.12,.05,.03]
-# Independent rolls per eligible player, including before the quest starts.
+# Raw odds. Pack applies the player’s active quest requirements before spawning.
 const SNOW_SEAL_CHANCE=.10
 const SNOW_ORB_CHANCE=.012
 const SNOW_DROPS={73:.72,41:.32,25:.12,SEAL:SNOW_SEAL_CHANCE,75:SNOW_ORB_CHANCE}
@@ -624,8 +636,8 @@ static func category_name(k):
 	return CATEGORIES[category(k)][0]
 
 static func stack_token(slot,item,amount):
-	# A bag contains at most 42 slots. Eight quantity bits cover STACK_LIMIT.
-	return (item<<14)|(amount<<6)|slot
+	# Transient RPC token. Keep the high word free for the full stack count.
+	return (amount<<32)|(item<<6)|slot
 
 # A family requirement accepts substitutes. Specific variants and physical
 # inventory operations keep their exact IDs.
