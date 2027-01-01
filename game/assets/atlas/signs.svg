@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1008" height="48" viewBox="0 0 504 24">
+<g fill="none" stroke="#426554" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+<path d="M12 21L4 13C-2 6 6 0 12 7c6-7 14-1 8 6z"/>
+<path transform="translate(24)" d="M14 2L5 14h6l-1 8 9-13h-6z"/>
+<path transform="translate(48)" d="M4 20Q1 3 21 3 22 22 4 20L16 8m-6 6V9m0 5h6"/>
+<path transform="translate(72)" d="M4 21l5-5m-4-4 8 8m-5-6L18 3l3-1-1 5-10 10M2 19l3 3"/>
+<g transform="translate(96)"><circle cx="12" cy="14" r="8"/><path d="M12 14l4-4m-4-5V2m-3 0h6M5 8L3 6"/></g>
+<g transform="translate(120)"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></g>
+<path transform="translate(144)" d="M12 1l2 7 6-4-3 6 6 2-6 2 3 6-6-4-2 7-2-7-6 4 3-6-6-2 6-2-3-6 6 4z"/>
+<path transform="translate(168)" d="M12 2l9 4-2 10-7 6-7-6L3 6zM12 3v18M5 10h14"/>
+<path transform="translate(192)" d="M4 7l7-4h3l6 4v7h-5v7H9v-7H4zM8 11h8m-4 0v5"/>
+<path transform="translate(216)" d="M3 19l4-5 2-8 12-3-5 5h2l-5 5h2l-6 3z"/>
+<path transform="translate(240)" d="M6 4h7v8l7 4v4H3v-6l3-3zM6 7h3m-3 3h3m-6 7h14"/>
+<path transform="translate(264)" d="M2 8h12c6 0 4-8-1-5M4 12h15c5 0 4-6 1-6M2 16h10c6 0 5 7 0 5"/>
+<path transform="translate(288)" d="M3 16l8-8-1 5h5l-1 5 7-8M3 21h16"/>
+<path transform="translate(312)" d="M2 9l5-6h10l5 6-10 13zM2 9h20M12 3L8 9l4 13 4-13z"/>
+<path transform="translate(336)" d="M12 1Q-4 21 12 22 28 21 12 1zM8 11q-3 6 2 7"/>
+<path transform="translate(360)" d="M4 12h16M4 12l5-5m-5 5 5 5m11-5-5-5m5 5-5 5"/>
+<path transform="translate(384)" d="M5 20V12h4v8zm6 0V8h4v12zm6 0V3h4v17z"/>
+<path transform="translate(408)" d="M12 2l4 6 6 2-5 5v6l-5-3-5 3v-6l-5-5 6-2z"/>
+<path transform="translate(432)" d="M6 20l-3-8 4-2 2-7h6l2 7 4 2-3 8zM7 10h10m-9 5h8"/>
+<path transform="translate(456)" d="M12 2v20M2 12h20M4 4l16 16M20 4L4 20M9 5l3 2 3-2M9 19l3-2 3 2"/>
+<path transform="translate(480)" d="M4 3l4 4v5q0 8 8 8h4m-4-4 4 4-4 3M5 10l3-3 4 3"/>
+</g></svg>

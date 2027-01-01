@@ -88,6 +88,7 @@ var auto_enabled=false
 
 var look=0
 var records={}
+var hero_sheet
 var mannequin
 var lens
 var pin=null
@@ -444,7 +445,7 @@ var errand_button: Button
 var report_button: Button
 var talk_state=[]
 func show_page(next):
-	meal_buttons.clear()
+	claim_button=null
 	var turning=(mode in BOOK_TABS and next in BOOK_TABS) or (next=="bestiary" and mode==next)
 	for key in leaves: leaf_offsets[key]=leaves[key].scroll_vertical
 	leaves.clear()
@@ -458,7 +459,7 @@ func show_page(next):
 		tab_history.clear()
 		from_talk=mode=="talk" and next in ["shop","sale","upgrade","forge","trades","gems"]
 	list_bar=null
-	if next!="trades": order_owner=-1
+	if next!="order": order_owner=-1
 	order_button=null
 	assigning=""
 	key_buttons.clear()
@@ -472,6 +473,7 @@ func show_page(next):
 			remove_child(child)
 			child.queue_free()
 
+	hero_sheet=null
 	mannequin=null
 	if next=="quests" and mode!="quests": journal_tab=first_journal_tab(stats)
 	mode=next
@@ -588,33 +590,26 @@ func show_page(next):
 					button("Pokaż otwarty slot" if stats.orb_open else "Przyjmij • Serce ze śniegu",466,511,348,accept_seal)
 				elif R.seal_ready(stats): button("Oddaj pieczęć • Serce ze śniegu" if stats.seal_quest==1 else "Zdaj raport • Serce ze śniegu",454,511,372,accept_seal)
 			if npc==1 and R.service(stats,"smith"):
-				button("Obejrzyj towary",321,460,203,show_page.bind("shop"))
+				button("Kup",321,460,203,show_page.bind("shop"))
 				if R.service(stats,"forge"): button("Warsztat",538,460,203,show_page.bind("forge"))
 				if R.service(stats,"upgrade"): button("Ulepszanie",755,460,203,show_page.bind("upgrade"))
 				if stats.dispatch==1: button("Oddaj meldunek",762,516,212,root.send.bind("dispatch",1))
 				if R.service(stats,"tools"): button("Stół i narzędzia",324,516,245,open_trade.bind(2,0))
 			if npc==4 and R.service(stats,"kitchen"):
-				button("Kup zapasy",291,460,158,show_page.bind("shop"))
-				for i in R.MEALS.size():
-					var k=R.MEALS[i][0]
-					var meal_button=button(["Pieczyste","Gulasz","Zapas"][i]+" +"+str(C.FOOD[k]),453+184*i,460,148,root.send.bind("cook",i))
-					var mark=button("",603+184*i,460,31,track_meal.bind(i))
-					mark.icon=preload("res://assets/hud/bookmark.svg")
-					mark.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
-					var chosen=["meal",i,1] in tracked_entries()
-					mark.modulate=GOLD if chosen else Color("92a6ae")
-					mark.tooltip_text="Zakończ śledzenie" if chosen else "Śledź składniki"
-					meal_buttons.append(meal_button)
-					meal_button.icon=load(C.file(k,"png"))
-					meal_button.add_theme_constant_override("icon_max_width",29)
-					meal_button.tooltip_text=info(k)[0]+"  ·  "+C.summary(k)+"\n"+ingredients(k)+"\n"+T.STATIONS.hearth.title
-				button("Kuchnia",324,516,245,open_trade.bind(3,0))
+				button("Kup",427,460,207,show_page.bind("shop"))
+				button("Kuchnia",648,460,207,open_trade.bind(3,0))
 			if npc==2 and R.service(stats,"trade"):
-				button("Obejrzyj towary",427,460,207,show_page.bind("shop"))
+				button("Kup",427,460,207,show_page.bind("shop"))
 				button("Sprzedaj",648,460,207,show_page.bind("sale"))
-			if npc in stats.commissions: order_button=button("Zlecenie",580,516,172,open_trade.bind(4,0))
+			if npc in stats.commissions: order_button=button("Zlecenie",556,516,172,open_order)
 			update_orders()
 
+		"order":
+			track_buttons.clear()
+			trade_actions.clear()
+			button("Wróć do rozmowy",283,550,205,show_page.bind("talk"))
+			claim_button=button("Odbierz nagrodę",771,550,220,send_order)
+			update_orders()
 		"storage":
 			storage=preload("res://scripts/storage.gd").new()
 			storage.open(self)
@@ -682,9 +677,8 @@ func show_page(next):
 
 			update_forge()
 		"hero":
-			if stats.level>=2 and root.terrain and abs(hero.x)<5 and abs(hero.z)<10:
-				for i in [1,2]:
-					button(R.PATHS[i],272+(i-1)*238,572,220,root.send.bind("pathway",i))
+			hero_sheet=preload("res://scripts/hero_sheet.gd").new()
+			hero_sheet.open(self)
 		"loot","shop","sale":
 			if next=="loot": button("R   Zbierz wszystko",381,572,246,root.send.bind("pickup",0,0),true)
 			if next=="loot": button("Zamknij",650,572,222,show_page.bind("hud"))
@@ -697,13 +691,13 @@ func show_page(next):
 		if from_talk or (next=="trades" and tab_history):
 			button("Wstecz",261,99,110,previous_service,false,40)
 	if next=="bag": bag_filters()
-	if next in ["hero","bag"]:
+	if next=="bag":
 		studio(244,164,227,290)
 		fitting.hide()
 		mannequin.goal[14]=PackedByteArray(stats.gear)
 		mannequin.goal[15]=stats.get("look",0)
 	if next=="shop" and npc>=0: learned("merchant_"+str(npc))
-	if next in ["forge","trades","map"] and not (next=="trades" and trade_tab==4):
+	if next in ["forge","trades","map"]:
 		tree_link=button("",910,101,43,open_tree_view,false,36)
 		tree_link.icon=preload("res://assets/hud/bookmark.svg")
 		tree_link.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -714,8 +708,8 @@ func show_page(next):
 		button("Zakończ śledzenie",823,569,203,clear_tracking,false,38)
 		if tracked_entries().size()>1:
 			button("↻",766,569,45,cycle_tracking,false,38).tooltip_text="Następny śledzony cel"
-	if next in ["select","create","credits","settings","hero","bag","map","quests"]:
-		button("Wróć",773 if next=="hero" else (296 if next=="create" else 535),572,210,show_page.bind("hud") if active and next!="settings" else back)
+	if next in ["select","create","credits","settings","bag","map","quests"]:
+		button("Wróć",296 if next=="create" else 535,572,210,show_page.bind("hud") if active and next!="settings" else back)
 
 func update_face():
 	var value=stats.get("look",0)
@@ -960,9 +954,7 @@ func _process(dt):
 	if mode=="passives": refresh_passives()
 	if mode=="forge": update_forge()
 	if mode=="upgrade": sync_upgrade()
-	if mode in ["talk","trades"]: update_orders()
-	if mode=="talk":
-		for meal in meal_buttons: meal.disabled=not at_station("hearth")
+	if mode in ["talk","order"]: update_orders()
 	if mode=="trades": update_trade_buttons()
 	if active and not stats.is_empty():
 		if not initialized:
@@ -1061,13 +1053,13 @@ func _draw():
 	if active and not stats.is_empty() and mode in ["hud","chat"]:
 		hud()
 		region_title()
-	if mode not in ["home","hud","chat"]:
+	if mode not in ["home","hud","chat","hero"]:
 		draw_rect(Rect2(0,0,1280,720),Color(0,.02,.05,.52))
 		if mode in BOOK_VIEWS: draw_knowledge()
-		elif mode in ["bag","hero"]: panel(132,83,1016,554,Color("071722f9"))
+		elif mode=="bag": panel(132,83,1016,554,Color("071722f9"))
 		else: panel(245,83,790,554,Color("071722f9"))
 		if mode!="storage" and mode not in BOOK_VIEWS: draw_line(Vector2(340,155),Vector2(940,155),Color("997647"))
-		txt({"production":"Śledzone receptury","gems":"Szlif Żurawitów","passives":"Umiejętności pasywne","storage":"Magazyn poczty","trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","remove":"Usuwanie postaci","checking":"Sprawdzanie postaci…","removing":"Usuwanie postaci…","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":Hex.CELLS[Hex.region(hero)].title,"quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
+		txt({"production":"Śledzone receptury","gems":"Szlif Żurawitów","passives":"Umiejętności pasywne","storage":"Magazyn poczty","order":"Zlecenie","trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","remove":"Usuwanie postaci","checking":"Sprawdzanie postaci…","removing":"Usuwanie postaci…","settings":"Ustawienia","credits":"Autorzy","bag":"Ekwipunek","map":Hex.CELLS[Hex.region(hero)].title,"quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
 		match mode:
 			"select":
 				if not profiles: txt("Brak postaci. Stwórz nowego kuriera.",245,291,20,WHITE,790,true)
@@ -1077,6 +1069,7 @@ func _draw():
 				txt("i zawartość magazynu tej postaci.",245,287,17,Color("ffab91"),790)
 				txt("Aby potwierdzić, wpisz dokładnie imię postaci",245,350,16,GOLD,790)
 				txt("Wielkość liter ma znaczenie.",245,443,14,DIM,790)
+			"order": draw_order(current_order())
 			"trades": draw_trades()
 			"production": draw_production()
 			"gems": draw_gems()
@@ -1107,7 +1100,7 @@ func _draw():
 			"upgrade": draw_upgrade()
 			"forge":
 				draw_forge()
-			"hero","bag": inventory()
+			"bag": inventory()
 			"shop","sale","loot": market_panel()
 	layout_notices()
 	if active and not stats.is_empty() and mode not in ["offline","connecting","chat"] and not confirm: strips()
@@ -1755,8 +1748,7 @@ func bonuses(gear,ranks,orb,charge=-1):
 	return {"Miejsca":t.capacity,"Śr. obrażenia":avg,"Zasięg (m)":w[1],"Odstęp (s)":C.interval(gear[0]) if gear[0] else 0.,"Zamach (s)":w[3],"Koszt WYT":w[4],"HP":t.health,"Pancerz":t.armor,"Krytyk (pp.)":t.crit,"Szybkość ruchu (%)":t.movement,"Sprint (WYT/s)":-t.sprint,"Blok (%)":t.block}
 
 func index_at(p):
-	for i in (stats.ranks.size()+(3 if mode=="bag" else 1)):
-		if mode=="hero" and i<stats.bag.size(): continue
+	for i in (stats.ranks.size()+3):
 		if slot(i).x>=0 and Rect2(slot(i),Vector2(62,62)).has_point(p): return i
 	return -1
 
@@ -1843,8 +1835,7 @@ func inventory():
 			txt("Wyposażenie profesji • poza torbą",636,534,14,DIM,450)
 		elif bag_view.is_empty(): txt("Brak przedmiotów",636,380,16,DIM,440)
 	var all=stats.bag+stats.gear+[stats.orb]+stats.eggs
-	for i in (stats.ranks.size()+(3 if mode=="bag" else 1)):
-		if mode=="hero" and i<stats.bag.size(): continue
+	for i in (stats.ranks.size()+3):
 		var p=slot(i)
 		if p.x<0: continue
 		var k=all[i]
@@ -1873,22 +1864,7 @@ func inventory():
 				draw_rect(Rect2(p,Vector2(62,62)),Color("ffe08a") if over else Color("58d9ba"),false,4 if over else 2)
 			else: draw_rect(Rect2(p,Vector2(62,62)),Color("030b15bd"))
 	txt("%d zł    •    Torba %d / %d"%[stats.gold,stats.bag.size()-stats.bag.count(0),stats.bag.size()],282,553,15,GOLD)
-	if mode=="hero":
-		txt(R.PATHS[stats.get("pathway",0)],544,210,22,GOLD,450,true)
-		txt("Strażnik • tańszy blok, tarcza opóźnia kolejny cios" if stats.gear[2]==9 else "Strażnik • wymaga puklerza",540,248,14,WHITE,460)
-		txt("Tropiciel • dalszy unik za 16 WYT",540,271,14,WHITE,460)
-		txt("Zmienisz na placu od poziomu 2",540,298,13,DIM,460)
-		txt(stats.title,560,334,25,GOLD,395,true)
-		var weapon=all[stats.bag.size()]
-		var labels=["Poziom %d/%d    •    %d PD"%[stats.level,stats.completed.size(),stats.xp]+("  ·  Ukończ kolejną krainę" if stats.xp>=C.threshold(stats.level+1) else ""),"Zdrowie   %d / %d"%[stats.hp,stats.maxhp],"Pierwszy cios   %s   ·   %.1f DPS"%[C.span(weapon,stats.power,stats.quality[stats.bag.size()]),C.dps(weapon,stats.power,stats.quality[stats.bag.size()])] if weapon else "Załóż broń","Pancerz   +%d    ·    Ruch   +%d%%"%[stats.armor,stats.movement_bonus],"Krytyk   %d%%"%(stats.crit),"Najedzenie   "+C.points(stats.satiety)+"/100"]
-		var t=C.build_stats(stats.gear,stats.ranks.slice(stats.bag.size()),stats.level,stats.orb,stats.passive,stats.orb_xp,stats.get("eggs",[]))
-		if weapon:
-			labels[2]="Broń %s   ·   poziom i sprzęt +%d"%[C.span(weapon,0,stats.quality[stats.bag.size()]),stats.power]
-			labels.append("Pierwszy cios  %s  ·  %.1f DPS"%[C.build_span(weapon,t,stats.quality[stats.bag.size()]),C.dps(weapon,stats.power,stats.quality[stats.bag.size()],t.speed)+t.rate])
-		labels.append(C.PASSIVES[stats.passive]+("  ·  śr. +%.2f na cios"%t.extra if t.extra else "")+("  ·  −%d pancerza"%t.sacrifice if t.sacrifice else ""))
-		labels.append(info(stats.orb)[0]+"   ·   "+C.gem_text(stats.orb,stats.orb_xp) if stats.orb else "Bez Żurawitu")
-		for i in labels.size(): txt(labels[i],558,361+i*24,15,WHITE,457)
-	else: txt(hint_once("equip","Dwuklik zakłada kaftan") if 2 in stats.bag and stats.chapter==1 else "",551,550,14,DIM)
+	txt(hint_once("equip","Dwuklik zakłada kaftan") if 2 in stats.bag and stats.chapter==1 else "",551,550,14,DIM)
 	var p=get_local_mouse_position()
 	var i=index_at(p)
 	if confirm:
@@ -2118,7 +2094,7 @@ func accept_seal():
 	if stats.seal_quest or C.SEAL not in stats.bag or stats.orb_open: show_page("hud")
 
 func conversation_state():
-	return [stats.chapter,stats.quests,stats.trust,stats.errands,stats.kit,stats.dispatch,stats.seal_quest,R.seal_ready(stats)]
+	return [stats.chapter,stats.quests,stats.trust,stats.errands,stats.kit,stats.dispatch,stats.seal_quest,R.seal_ready(stats),npc in stats.commissions,npc]
 
 func dialogue():
 	if R.reporter(stats)==npc: return R.READY+" • "+R.MAIN[stats.chapter][5]+"\n"+R.REPORTS[stats.chapter][1]
@@ -2164,6 +2140,7 @@ func set_quick(item):
 
 func buttons():
 	var result=[]
+	if mode=="order": return result
 	for nav in NAV:
 		if nav[0]=="forge" and (npc!=1 or not R.service(stats,"forge")): continue
 		var binding=shortcut(nav[0]) if nav[0] in PANEL_KEYS else (OS.get_keycode_string(forge_key) if nav[0]=="forge" else nav[2])
@@ -2484,11 +2461,6 @@ func draw_tracking(data,on_map):
 	if more: txt("+%d  •  Drzewo produkcji"%[lines.size()-shown],x,y+15,12,GOLD,width)
 
 var track_buttons=[]
-func track_meal(i):
-	var entry=["meal",i,1]
-	toggle_tracking(entry)
-	show_page("talk")
-
 func track_trade(i):
 	var entry=trade_entry(i)
 	if entry: toggle_tracking(entry)
@@ -2498,12 +2470,16 @@ func foundry_recipe():
 	return at_foundry() or ("recipe:"+str(T.REMELT)) in material_book.confirmed(T.SCRAP_PLAN[0],stats.materials)
 
 func trade_index(i):
+	if recipe_ids[i] in simple_meals: return planner.meal_start+simple_meals[recipe_ids[i]]
 	if trade_tab==1 and recipe_ids[i]==T.MILL.size(): return T.REMELT
 	return [0,0,T.MILL.size()+T.KITCHEN.size(),T.MILL.size()][trade_tab]+recipe_ids[i]
 
 func trade_entry(i):
-	if trade_tab==4: return []
 	var id=recipe_ids[i]
+	if trade_tab==3:
+		for entry in tracked_entries():
+			if entry[0]=="meal" and T.MEALS[entry[1]][0]==trade_rows[id][0]: return entry
+	if id in simple_meals: return ["meal",simple_meals[id],1]
 	if not trade_rows[id][1]: return []
 	return ["work",trade_index(i),batch]
 
@@ -2619,8 +2595,8 @@ func forge_comparison(item,hover):
 	txt("Materiały   ·   "+", ".join(sources),320,top+height-10,13,DIM)
 
 const T=preload("res://scripts/resources.gd")
-const TAB_NAMES=["Profesje","Obróbka","Narzędzia","Kuchnia","Zlecenie"]
-var meal_buttons=[]
+const TAB_NAMES=["Profesje","Obróbka","Narzędzia","Kuchnia"]
+var simple_meals={}
 var trade_tab=0
 var recipe_ids=[]
 var trade_rows=[]
@@ -2815,6 +2791,12 @@ func work_hud():
 
 var order_button
 var order_owner=-1
+var claim_button: Button
+
+func open_order():
+	if npc not in stats.commissions: return
+	order_owner=npc
+	show_page("order")
 const Orders=R.Orders
 
 func current_order():
@@ -2868,6 +2850,9 @@ func quest_badges(owner):
 
 func update_orders():
 	if mode=="talk":
+		if npc<0:
+			show_page("hud")
+			return
 		if talk_state!=conversation_state():
 			var greeting=talk_tasks.filter(func(row): return row[0]==Task.STORY)
 			show_page("talk")
@@ -2878,19 +2863,19 @@ func update_orders():
 			var have=available(row[1])
 			errand_button.disabled=have<row[2]
 			errand_button.text=("Oddaj krwawniki" if row[1]==R.HERB else "Oddaj • "+C.named(row[1],row[2])) if have>=row[2] else "%s %d/%d"%[info(row[1])[0],have,row[2]]
-	if mode=="trades" and order_owner>=0 and order_owner!=npc:
-		show_page("hud")
-		return
-	if mode=="trades" and trade_tab==4:
-		if not current_order(): show_page("hud")
+	if mode=="order":
+		var row=current_order()
+		if npc!=order_owner or not row:
+			show_page("hud")
+			return
+		claim_button.visible=row.ready
+		claim_button.disabled=not row.ready or not stats.task.is_empty()
 
 func tab_open(tab):
-	return tab==0 or (tab==4 and not current_order().is_empty()) or (tab in [1,2,3] and R.service(stats,["","mill","tools","kitchen"][tab]))
+	return tab==0 or (tab in [1,2,3] and R.service(stats,["","mill","tools","kitchen"][tab]))
 
 func open_trade(tab,_offset=0):
 	recipe_focus=-1
-	if mode=="talk": order_owner=npc
-	elif mode!="trades": order_owner=-1
 	if not tab_open(tab): return
 	if mode=="trades" and tab!=trade_tab: tab_history.append(trade_tab)
 	trade_tab=tab
@@ -2906,15 +2891,26 @@ func trade_controls():
 		var tab=button(TAB_NAMES[i],267+150*column,161,142,open_trade.bind(i,0),false,35)
 		column+=1
 		tab.disabled=trade_tab==i
-		if i==4: order_button=tab
-		if trade_tab==i: tab.add_theme_color_override("font_disabled_color",Color("b8ebaa") if i==4 else GOLD)
+		if trade_tab==i: tab.add_theme_color_override("font_disabled_color",GOLD)
 	trade_rows=[]
+	simple_meals.clear()
 	if trade_tab==1:
 		trade_rows=T.MILL+[T.SCRAP_PLAN] if foundry_recipe() else T.MILL
 	if trade_tab==2:
 		trade_rows=T.tools()
 	if trade_tab==3:
-		trade_rows=T.KITCHEN
+		# Keep recipe IDs stable. Show the single-serving recipe when the
+		# profession version of the same dish is not yet available.
+		trade_rows=T.KITCHEN.duplicate()
+		for i in T.MEALS.size():
+			var plan=planner.recipes[planner.meal_start+i]
+			var j=trade_rows.find_custom(func(row): return row[0]==plan[0])
+			if j<0:
+				j=trade_rows.size()
+				trade_rows.append(plan)
+			elif T.rank(stats.skills[trade_rows[j][4]],trade_rows[j][4])>=trade_rows[j][5]: continue
+			trade_rows[j]=plan
+			simple_meals[j]=i
 	if trade_tab in [1,2,3]:
 		recipe_ids=range(trade_rows.size())
 		if trade_tab==2:
@@ -2930,10 +2926,6 @@ func trade_controls():
 		if trade_tab!=2:
 			button("−",280,575,42,change_batch.bind(-1),false,35)
 			button("+",394,575,42,change_batch.bind(1),false,35)
-	if trade_tab==4:
-		trade_actions.append(button("",769,551,220,send_order,false,42))
-		update_trade_buttons()
-		return
 	for i in trade_actions.size():
 		var marker=button("",242,219,31,track_trade.bind(i),false,38)
 		marker.icon=preload("res://assets/hud/bookmark.svg")
@@ -2942,7 +2934,9 @@ func trade_controls():
 	update_trade_buttons()
 
 func root_trade(index):
-	if station_here(index): root.send("process",index,batch)
+	if not station_here(index): return
+	if index>=planner.meal_start: root.send("cook",index-planner.meal_start)
+	else: root.send("process",index,batch)
 
 func send_order():
 	var row=current_order()
@@ -2962,13 +2956,6 @@ func update_trade_buttons():
 		var btn=trade_actions[i]
 		var row=i-first_row
 		btn.visible=row>=0 and row<5
-		if trade_tab==4:
-			var order=current_order()
-			var ready=order and order.ready
-			btn.text="Odbierz nagrodę" if ready else "W toku"
-			btn.disabled=not ready or npc!=order_owner or not stats.task.is_empty()
-			btn.modulate=Color("adffa5") if ready else WHITE
-			continue
 		var marker=track_buttons[i]
 		var entry=trade_entry(i)
 		marker.visible=btn.visible and not entry.is_empty()
@@ -2985,11 +2972,13 @@ func update_trade_buttons():
 		var index=trade_index(i)
 		var near=station_here(index)
 		var learned_tool=trade_tab==2 and stats.kit[plan[4]]>=plan[0]
-		var eligible=T.rank(stats.skills[plan[4]],plan[4])>=plan[5] and (trade_tab!=2 or (R.trained_for(stats,plan[4]) and (plan[0]<66 or stats.kit[plan[4]]!=0)))
+		var single=plan[4]<0
+		var amount=1 if single else batch
+		var eligible=stats.level>=info(plan[0])[2] if single else T.rank(stats.skills[plan[4]],plan[4])>=plan[5] and (trade_tab!=2 or (R.trained_for(stats,plan[4]) and (plan[0]<66 or stats.kit[plan[4]]!=0)))
 		btn.text="W zestawie" if learned_tool else ("Odzyskaj" if trade_tab==2 and recipe_ids[i]<5 else "Wykonaj")
 		if not near and not learned_tool: btn.text=station_name(index)
-		btn.disabled=learned_tool or not near or not eligible or not stats.task.is_empty() or stats.gold<plan[2]*batch or plan[1].any(func(k): return available(k)<plan[1].count(k)*batch)
-		btn.tooltip_text=T.JOBS[plan[4]]+" • poz. "+str(plan[5])+"   /   "+station_name(index)
+		btn.disabled=learned_tool or not near or not eligible or not stats.task.is_empty() or stats.gold<plan[2]*amount or plan[1].any(func(k): return available(k)<plan[1].count(k)*amount)
+		btn.tooltip_text=("Jedna porcja" if single else T.JOBS[plan[4]]+" • poz. "+str(plan[5]))+"   /   "+station_name(index)
 		if trade_tab==2 and not R.trained_for(stats,plan[4]): btn.tooltip_text=R.lesson_hint(plan[4])
 		elif not near: btn.tooltip_text="Podejdź do stanowiska • "+btn.tooltip_text
 
@@ -2997,18 +2986,19 @@ func draw_order(row):
 	if not row: return
 	var shade=Orders.COLORS[row.tier-1]
 	var light=shade.lightened(.55)
-	var box=Rect2(273,211,734,393)
+	var box=Rect2(268,172,744,434)
 	draw_rect(box,Color("102a29"))
 	draw_rect(box,shade,false,2)
-	draw_texture_rect(preload("res://assets/hud/order_new.svg"),Rect2(292,224,53,53),false,shade)
-	txt(Orders.TITLES[row.tier-1],358,249,24,WHITE,-1,true)
-	txt(R.resident_name(order_owner)+"   ·   "+Orders.TIERS[row.tier-1],358,273,16,light)
-	txt("Gotowe do odbioru" if row.ready else "W toku",781,252,16,light,202)
+	draw_texture_rect(preload("res://assets/hud/order_new.svg"),Rect2(292,191,53,53),false,shade)
+	txt(Orders.TITLES[row.tier-1],358,215,24,WHITE,-1,true)
+	txt(R.resident_name(order_owner)+"   ·   "+Orders.TIERS[row.tier-1],358,239,16,light)
+	txt("Gotowe do odbioru" if row.ready else "W toku",781,220,16,light,202)
 	var hint="Zbadaj różne pola terenu (%d × %d m)."%[Orders.SURVEY_STEP,Orders.SURVEY_STEP] if row.goals.any(func(g): return g.event=="survey") else "Zachowujesz wszystkie zdobyte przedmioty."
-	txt("Liczą się nowe czynności. "+hint,295,301,15,DIM)
+	var intro="Wykonaj wszystkie cele w dowolnej kolejności." if row.goals.size()>1 else "Liczą się tylko nowe czynności."
+	txt(intro+" "+hint,295,273,15,DIM)
 	for i in row.goals.size():
 		var g=row.goals[i]
-		var y=316+i*55
+		var y=292+i*59
 		var complete=g.done==g.total
 		draw_rect(Rect2(290,y,700,50),Color("224933") if complete else Color("102128"))
 		draw_rect(Rect2(290,y,4,50),shade)
@@ -3028,7 +3018,7 @@ func draw_order(row):
 		draw_rect(Rect2(788,y+31,114.*g.done/g.total,6),shade)
 		if complete:
 			draw_polyline(PackedVector2Array([Vector2(934,y+25),Vector2(941,y+32),Vector2(956,y+16)]),light,3,true)
-	txt("Nagroda   ·   %d zł"%row.gold,298,579,20,light,-1,true)
+	txt("Nagroda   ·   %d zł"%row.gold,495,578,20,light,267,true)
 
 func draw_trades():
 	if trade_tab==0:
@@ -3060,15 +3050,14 @@ func draw_trades():
 			txt(benefit,775,y+34,14,GOLD)
 
 		txt("Oddaj zadanie, aby poznać fach. Utracone narzędzie odzyskasz przy stole Ruty.",270,556,15,DIM,740)
-	elif trade_tab==4:
-		draw_order(current_order())
 	else:
 		for i in range(first_row,mini(first_row+5,trade_actions.size())):
 			var plan=trade_rows[recipe_ids[i]]
 			var y=210+(i-first_row)*63
 			panel(274,y,732,60,Color("224e49") if recipe_focus==i else Color("102330"))
 			icon(plan[0],Vector2(280,y+4),52)
-			txt(C.tier_prefix(plan[0])+C.named(plan[0],batch*plan[3]),341,y+22,15,GOLD)
+			var amount=1 if plan[4]<0 else batch
+			txt(C.tier_prefix(plan[0])+C.named(plan[0],amount*plan[3]),341,y+22,15,GOLD)
 			txt(C.summary(plan[0]),341,y+45,12,WHITE)
 			var x=569
 			if not plan[1]: txt("Odtworzenie narzędzia",x,y+34,14,DIM)
@@ -3077,7 +3066,7 @@ func draw_trades():
 			for k in plan[1]:
 				if k in shown: continue
 				shown.append(k)
-				var required=batch*plan[1].count(k)
+				var required=amount*plan[1].count(k)
 				var have=available(k)
 				var gathering=C.GATHER_TIERS.has(k)
 				icon(k,Vector2(x,y+5),32,have if gathering else 0)
@@ -3085,9 +3074,9 @@ func draw_trades():
 				txt(label,x+34,y+27,10 if have>=1000 else 12,Color("80deb7") if have>=required else Color("ff9880"))
 				if Rect2(x,y,72,41).has_point(get_local_mouse_position()): material_tip="Torba %d • Magazyn %d"%[count_item(k),available(k)-count_item(k)]
 				x+=72
-			txt(material_tip if material_tip!="" else T.JOBS[plan[4]],568,y+52,12,GOLD if material_tip!="" else DIM)
-			txt("%d zł"%(plan[2]*batch),788,y+25,14,GOLD)
-			txt("Poz. "+str(plan[5]),788,y+46,12,DIM)
+			txt(material_tip if material_tip!="" else ("Jedna porcja" if plan[4]<0 else T.JOBS[plan[4]]),568,y+52,12,GOLD if material_tip!="" else DIM)
+			txt("%d zł"%(plan[2]*amount),788,y+25,14,GOLD)
+			if plan[4]>=0: txt("Poz. "+str(plan[5]),788,y+46,12,DIM)
 		for i in range(first_row,mini(first_row+5,trade_actions.size())):
 			var result=trade_rows[recipe_ids[i]][0]
 			if Rect2(274,210+(i-first_row)*63,290,60).has_point(get_local_mouse_position()):
@@ -3927,11 +3916,20 @@ func prepare_tree():
 	target_button=button("Cel produkcji",793,566,196,open_target)
 	refresh_production(true)
 
+func focus_meal(i):
+	if not R.service(stats,"kitchen"): return
+	open_trade(3)
+	recipe_focus=recipe_ids.find_custom(func(id): return trade_rows[id][0]==T.MEALS[i][0])
+	list_bar.value=recipe_focus
+
 func open_target():
 	if tracked_design():
 		if smith_near("forge"): show_page("forge")
 		return
 	var entry=focus_entry()
+	if entry and entry[0]=="meal":
+		focus_meal(entry[1])
+		return
 	if not entry or entry[0]!="work": return
 	var index=entry[1]
 	if index==T.REMELT:
@@ -3962,7 +3960,7 @@ func refresh_production(force=false):
 	if not force and (is_same(tree_snapshot,data) or (not data.has("rows") and tree_snapshot==data)): return
 	tree_snapshot=data
 	var entry=focus_entry()
-	target_button.visible=bool(tracked_design()) or (not entry.is_empty() and entry[0]=="work")
+	target_button.visible=bool(tracked_design()) or (not entry.is_empty() and entry[0] in ["work","meal"])
 	target_button.disabled=bool(tracked_design()) and not smith_near("forge")
 	target_button.tooltip_text="Odwiedź Rutę przy kuźni" if target_button.disabled else "Otwórz śledzoną recepturę"
 	production_rows=[]
@@ -3999,7 +3997,7 @@ func update_tree_rows():
 		controls[2].visible=row.index!=T.REMELT or foundry_recipe()
 		controls[2].text="Otwórz • %d"%tree_snapshot.runs.get(row.index,0)
 		controls[2].tooltip_text="Pokaż recepturę i ustaw liczbę partii (do 10 naraz)"
-		controls[2].disabled=not tree_snapshot.runs.has(row.index) or (row.index>=planner.meal_start and npc!=4)
+		controls[2].disabled=not tree_snapshot.runs.has(row.index) or (row.index>=planner.meal_start and not R.service(stats,"kitchen"))
 		sync_direct(j,controls.slice(3))
 
 func fold_row(i):
@@ -4019,7 +4017,7 @@ func change_variant(i):
 func jump_to_recipe(i):
 	var row=production_rows[first_row+i]
 	if row.index>=planner.meal_start:
-		if npc==4: show_page("talk")
+		focus_meal(row.index-planner.meal_start)
 		return
 	var kitchen=row.index>=T.MILL.size()
 	var amount=tree_snapshot.runs[row.index]

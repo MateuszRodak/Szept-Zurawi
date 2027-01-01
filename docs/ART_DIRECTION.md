@@ -6,3 +6,9 @@ Zima ma własną geometrię śniegu i chłodne światło. W ruinach zachowaj kon
 W zachodnim lesie ruin plac zgromadzeń ma kamienne siedziska i ciepłe światło przy dzwonie. Łuk archiwum Miry wyróżniają turkusowa pieczęć i wnęki ze zwojami. Oba place łączy pas płyt z latarniami i powtórzonym motywem złotych kręgów. Zachowaj prześwit między stanowiskami interakcji. Sprawdzaj ujęcia `votive_east` i `votive_west` z kamery postaci.
 
 W części przemysłowej kopalni modele CinderBasket, PitchStake i ShiftHearth zawierają emisyjny żar. Węzeł pit_fire.gd wybiera co 0,2 s maksymalnie cztery najbliższe źródła w promieniu 19 m dla płomieni i lokalnego światła bez cieni. Efekty należą do heksagonu. Przy ustawianiu kolejnych obudów zostaw wolny środek toru i sprawdź check_mine.gd. W mieście położenie ognia paleniska Ruty wynika z Resources.FORGE.
+
+## Karta postaci
+
+Eksperyment ograniczamy do panelu **C**. Ilustrowany atlas podróżnika łączy papier w kolorze kości słoniowej (#E9E4D5), ciepłą biel (#F5F1E7), grafit (#303735), leśną zieleń (#426554), szałwię (#A8B6A1) i brąz (#887761). Stosuj delikatne włókna papieru, cienkie linie i oszczędne wyróżnienie wskazanego wiersza. Motywy pióra, lecących żurawi, gór i roślin otaczają model kuriera. Pozostaw miejsce na wartości liczbowe bez ramek wokół każdego parametru.
+
+W `game/assets/atlas` trzymamy ilustracje SVG, znaki statystyk oraz lokalne fonty Noto Serif Bold (imię i nagłówki), Noto Sans Regular (etykiety i objaśnienia) i Noto Sans Bold (wartości z cyframi o równej szerokości). Eksportuj także `OFL.txt` z licencją SIL Open Font License 1.1. Ocenę kierunku i decyzję o wykorzystaniu go w innych oknach pozostaw twórcy po rozgrywce.

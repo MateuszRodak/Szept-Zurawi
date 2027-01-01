@@ -39,7 +39,7 @@ const LINES=[
 	["hunt",1,2,1,"Bezpieczny trakt","Pokonaj 2 gobliny na południu","Dwie czerwone szarfy widziałem przy tarninie. Oczyść południową drogę, zanim wyślę patrol."]],
 	[["deliver",38,2,0,"Zapas dla Malwy","Oddaj Malwie 2 krwawniki z łąki przy północnej bramie","Na wschód od północnej bramy rośnie krwawnik. Weź dwa zioła ze zbiorów, a przygotuję ci posiłek."],
 	["deliver",46,3,8,"Mięta dla Malwy","Oddaj Malwie 3 gałązki mięty znad stawu","Gorzki napar trudno przełknąć. Weź swój sierp i przynieś trzy gałązki mięty znad stawu."],
-	["cook",0,1,8,"Ciepła strawa","Przygotuj posiłek u Malwy lub w kuchni","Nocna warta czeka na kolację. Przygotuj tu pieczyste z mięsa albo wybierz przepis w kuchni."]]
+	["cook",0,1,8,"Ciepła strawa","Przygotuj posiłek w kuchni Malwy","Nocna warta czeka na kolację. Wybierz Kuchnię i przy moim palenisku przygotuj pieczyste lub inne danie."]]
 ]
 # One side request per gathering profession, independent of the three trust
 # counters. Stable slots: -2 paid, -1 not accepted, >=0 objective progress.

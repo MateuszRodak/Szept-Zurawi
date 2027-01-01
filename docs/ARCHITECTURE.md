@@ -10,6 +10,14 @@ Punktem startu jest game/project.godot → scenes/Valley.tscn → scripts/valley
 | Walka | motor.gd, realm.gd, threat.gd, bestiary.gd. Serwer zamraża wielokąty ostrzeżeń i używa ich do trafień. Serwer wysyła pole ostrzegawcze tylko postaciom znającym dany ruch. |
 | Obraz i UI | view.gd, avatar.gd, atmosphere.gd, village_fx.gd i interface.gd. Przy zmianach własnoręcznie rysowanych kontrolek sprawdź także obszary kliknięć i warstwy. |
 
+## Panel postaci i rozmowy
+
+Widok `hero` w `interface.gd` otwiera `hero_sheet.gd`. Karta korzysta ze wspólnego podglądu modelu, katalogu, ikon wyposażenia i serwerowej operacji `swap`. Styl i komponenty są w `atlas_style.gd`, a dane sekcji w `hero_stats.gd`. Kolejne parametry dodawaj do sekcji wraz z ikoną, jednostką i opisem źródeł. Kontenery ustalają położenie wierszy. Używaj migawki serwera, `C.build_stats`, obliczeń broni i `status_effects.gd`. Uwzględnij pola odświeżające widok po zmianie wartości.
+
+`order` pobiera jeden wpis według ID rozmówcy. Zmiana rozmówcy albo utrata dostępu zamyka widok. Wypłatę weryfikuje serwer według dotychczasowego biletu. Nie dodawaj zleceń do `TAB_NAMES`. W Kuchni zachowaj indeksy `KITCHEN` i `MEALS`. Pojedyncze porcje trafiają do wspólnej listy po ID wyniku. Przy takim samym produkcie pierwszeństwo ma dostępna receptura profesji. Drzewo produkcji otwiera właściwy wiersz Kuchni.
+
+Próby klienta na danych tymczasowych to `tools/reaction.sh --atlas-card`, `tools/reaction.sh --orders --dialogue`, `tools/reaction.sh --provisions --dialogue` oraz `tools/reaction.sh --task-list`.
+
 ## Profile lokalne i usuwanie postaci
 
 Klient i serwer lokalny korzystają z tego samego katalogu danych Godota. `character_profiles.gd` buduje ścieżkę zapisu wyłącznie ze skrótu klucza profilu. Własność w grze lokalnej potwierdza znajomość klucza pasującego do imienia w `display.cfg`. Osoby korzystające z tego samego konta systemowego i katalogu danych mają dostęp do tej samej listy postaci.
@@ -98,7 +106,7 @@ Dla materiałów objętych wariantami podaj w profilu dokładnie jedno `base` i 
 
 Łup po walce losuje `C.roll` z tabel przeciwnika. Osobno `realm.gd::defeat` przydziela szczątki uprawnionej postaci. `C.SKIN` wskazuje bazę, `C.SKIN_VARIANTS` jej jedyną specjalną odmianę. `T.gather_rule` i `T.outputs` dostarczają ten sam zestaw serwerowi i znacznikom. Zachowuj w wiedzy postaci źródło `skin:` tylko dla wylosowanego surowca. Przy wczytaniu usuń dawne wpisy skórowania dla ID 22, zachowując łup i dane z walki. ID 19 pozostaje bazową skórą.
 
-Po zmianie materiałów sprawdź `T.recipe` (obróbka, kuchnia, narzędzia, przetop), `T.MEALS` (rozmowa z Malwą), `Forge.RECIPES` oraz `Forge.costs`. Dla każdej pozycji potwierdź dostępność składników z działających stanowisk, łupów, sklepów lub osiągalnych receptur. Sprawdź liczniki, pobranie z torby i magazynu, znaczniki i teksty. Do kontroli futer służą filtry `-- --fur` w `check_production.gd`, `check_trades.gd` i `check_interactions.gd`. Filtry sprawdzają `check_storage.gd -- --categories` oraz `tools/reaction.sh --storage --categories`.
+Po zmianie materiałów sprawdź `T.recipe` (obróbka, kuchnia, narzędzia, przetop), `T.MEALS` (pojedyncze porcje w Kuchni), `Forge.RECIPES` oraz `Forge.costs`. Dla każdej pozycji potwierdź dostępność składników z działających stanowisk, łupów, sklepów lub osiągalnych receptur. Sprawdź liczniki, pobranie z torby i magazynu, znaczniki i teksty. Do kontroli futer służą filtry `-- --fur` w `check_production.gd`, `check_trades.gd` i `check_interactions.gd`. Filtry sprawdzają `check_storage.gd -- --categories` oraz `tools/reaction.sh --storage --categories`.
 
 `Forge.costs(k,rank)` przyjmuje bieżący stopień i łączy materiał z `FINISH` oraz jedną porcję z `DISHES` dla docelowego +4 do +9. Ten sam koszt zasila listę składników, przycisk, powiadomienie o możliwości ulepszenia i śledzenie. Serwer `pack.gd::upgrade` sprawdza oba egzemplarze i pobiera koszt na kopii stanu przed losowaniem. Po udanym zapisie obowiązuje wynik próby wraz z wydatkiem. [Tabela potraw i progów](GAME_DESIGN.md#ulepszanie-wyposażenia).
 
@@ -144,7 +152,7 @@ W `interface.gd` osobny Bestiariusz pod **B** buduje zakładki rodzajów i styl�
 
 `quest_markers.gd::resolve` przelicza cele po zmianie prywatnego stanu, wyborów receptur lub postaci. Łączy zadania, receptury z półproduktami i ręczne poszukiwania. Wyklucz zlecenia na każdym etapie. Każdy cel zachowuje kategorię, postęp i próg. Wartość −1 oznacza szukanie materiału bez progu. Polowania zadań używają klucza `-(kind + 1)` z filtrami regionu zgodnymi z serwerem. Czynność wydobycia trafia tylko do stanowisk. Zapotrzebowanie na przedmiot trafia do pasujących źródeł, w tym stanowisk produkcji z indeksu receptur.
 
-`interface.gd::recipe_plan` współdzieli wynik `production.gd::build_many` między HUD, drzewem i znacznikami. Przelicza plan po zmianie kosztów, zapasów, dostępu do usług, poziomów profesji lub preferencji postaci. Indeks produktów powstaje z receptur stanowisk, w tym przetopu złomu, oraz dań zamawianych u Malwy. Zachowuj indeksy wyboru wariantu. Brakującą liczbę sztuk dziel przez wydajność z zaokrągleniem w górę. Rozwijaj składniki do liści, przerywając powtórzenie ID na bieżącej ścieżce. Osobno oznacz blokadę receptury, komplet składników i produkt już posiadany.
+`interface.gd::recipe_plan` współdzieli wynik `production.gd::build_many` między HUD, drzewem i znacznikami. Przelicza plan po zmianie kosztów, zapasów, dostępu do usług, poziomów profesji lub preferencji postaci. Indeks produktów powstaje z receptur stanowisk, w tym przetopu złomu, oraz pojedynczych porcji w Kuchni Malwy. Zachowuj indeksy wyboru wariantu. Brakującą liczbę sztuk dziel przez wydajność z zaokrągleniem w górę. Rozwijaj składniki do liści, przerywając powtórzenie ID na bieżącej ścieżce. Osobno oznacz blokadę receptury, komplet składników i produkt już posiadany.
 
 `C.exact_supply` zasila jedną pulę fizycznych sztuk. Jeśli ogólny koszt zużył odmianę wymaganą w innej gałęzi, ponownie rozdziel zapas z rezerwacją ścisłych wymagań. Przenoś planowaną nadwyżkę partii do kolejnych gałęzi bez doliczania jej do ekwipunku. `totals` i `allocated` z całego planu wyznaczają po jednym fioletowym liczniku na składnik. Skrócenie listy w HUD nie ogranicza głębokości obliczeń.
 

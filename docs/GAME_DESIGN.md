@@ -50,7 +50,7 @@ Mapa **M** ukrywa nieodkryte krainy oraz ich liczbę. Odwiedzone oznaczaj wygasz
 
 ## Gospodarka i odkrycia
 
-Sakwa zwiększa wspólną pojemność. Magazyn przy skrzyni przechowuje materiały osobno dla każdej postaci. Rzemiosło korzysta z obu zasobów. Gotowanie odbywa się przy palenisku, a część dań przygotowuje też Malwa w rozmowie. Warsztat i ulepszanie mają oddzielne interfejsy. Blokada pozycji chroni ją przed płatnym odświeżeniem.
+Sakwa zwiększa wspólną pojemność. Magazyn przy skrzyni przechowuje materiały osobno dla każdej postaci. Rzemiosło korzysta z obu zasobów. Gotowanie odbywa się przy palenisku Malwy poprzez usługę „Kuchnia”. Warsztat i ulepszanie mają oddzielne interfejsy. Blokada pozycji chroni ją przed płatnym odświeżeniem.
 
 ### Dostęp do stanowisk
 
@@ -68,6 +68,10 @@ Panel **P** pozwala w dowolnym miejscu przeglądać postępy profesji i poznane 
 Ruta obsługuje też projekty i ulepszenia osobiście przy kuźni. Po pierwszym przetopie złomu poznany przepis z huty pozostaje dostępny do śledzenia w Obróbce.
 
 Drzewo produkcji rozlicza wspólne zapasy, braki i wydajność półproduktów. Mapa podaje obszary znanych źródeł. Wiedza o łupie nie przyznaje przedmiotu. U NPC złota gwiazda wskazuje fabułę, niebieski romb zadanie poboczne, a stonowana zielona kartka zlecenie. Przy rozmowie rozpoczynającej zadanie gracz widzi kategorię przed interakcją. „Skórzane mocowania” i „Serce ze śniegu” są zadaniami pobocznymi. Dziennik zachowuje osobną zakładkę rozwoju.
+
+## Rozmowy z mieszkańcami
+
+W rozmowie pokazuj dialog, dostępne zadania i raporty, odblokowane usługi oraz wyjście. Każda usługa ma jeden punkt wejścia. „Kup” otwiera sklep, „Sprzedaj” otwiera sprzedaż u Iwa, „Kuchnia” u Malwy udostępnia przepisy, „Warsztat” u Ruty służy do wytwarzania wyposażenia, a „Ulepszanie” do łączenia przedmiotów. Skróty pojedynczych zakupów, gotowania i śledzenia składników pozostaw we właściwym widoku usługi.
 
 ## Szlak Kuriera i zaufanie mieszkańców
 
@@ -137,7 +141,7 @@ Wszystkie śledzone przepisy współdzielą zapasy i nadwyżki z partii. Każda 
 
 „List spod skał” rozpoczyna się przy skrzyni górników. W rozmowie z Rutą wybierz „Oddaj meldunek” za 12 zł. Zadania eksploracyjne, zapiski i pieczęć są opcjonalne. Dzwon jest częścią fabuły i nie wymaga przyjmowania osobnego zadania u Mirosta.
 
-„Zapas dla Malwy” przyjmuje się przyciskiem w rozmowie z uzdrowicielką. Po zebraniu dwóch krwawników wybierz „Oddaj krwawniki”. Malwa pobiera je najpierw z torby, potem z magazynu i wydaje jeden Posiłek podróżnika. Jeśli nagroda się nie zmieści, zioła zostają u postaci. Po ukończeniu zadania można ponownie zamawiać posiłki za zioła.
+„Zapas dla Malwy” przyjmuje się przyciskiem w rozmowie z uzdrowicielką. Po zebraniu dwóch krwawników wybierz „Oddaj krwawniki”. Malwa pobiera je najpierw z torby, potem z magazynu i wydaje jeden Posiłek podróżnika. Jeśli nagroda się nie zmieści, zioła zostają u postaci. Po ukończeniu zadania można przygotować kolejne porcje za zioła w Kuchni.
 
 ### Poziomy profesji i źródła surowców
 
@@ -209,7 +213,7 @@ U Ruty każda odmiana skóry nadaje się do podstawowej wyprawy i szycia wyposa�
 
 Ruta łączy dwa identyczne przedmioty o tym samym stopniu. Szanse kolejnych stopni od +1 do +9 wynoszą 50%, 45%, 40%, 35%, 30%, 25%, 20%, 15% i 10%. Główny egzemplarz pozostaje bezpieczny, drugi znika przy każdej próbie. Próby na +1, +2 i +3 zachowują swój koszt. Od próby przejścia z +3 na +4 do każdej pary potrzeba jednej sztuki materiału dobranego do części wyposażenia oraz jednej porcji dania. Materiał może pochodzić z torby lub magazynu, jedzenie z torby. Oba składniki przepadają także przy nieudanym rzucie. Odrzucona próba lub błąd zapisu niczego nie zużywa. Koszt widoczny u Ruty i zakładka śledzenia obejmują oba składniki. Samo łączenie pozostaje bez opłaty w złocie.
 
-Kuchnię otwiera „Zapas dla Malwy”. Zapotrzebowanie na kolejne potrawy prowadzi gracza od wilków i łąki przez staw i las do ruin oraz strumienia. Poniżej podano wymagania paleniska. Pieczyste i gulasz można też zamówić bezpośrednio u Malwy z tych samych składników.
+Kuchnię otwiera „Zapas dla Malwy”. Zapotrzebowanie na kolejne potrawy prowadzi gracza od wilków i łąki przez staw i las do ruin oraz strumienia. Poniżej podano wymagania paleniska. Kuchnia pokazuje każde danie raz. Przed nauką odpowiedniej profesji można nadal przygotować pojedynczą porcję pieczystego lub gulaszu z tych samych składników. Gotowy gulasz sprzedaje Malwa przez „Kup”.
 
 | Cel | Danie | Składniki na partię | Profesja przy palenisku |
 |---|---|---|---|
@@ -220,7 +224,7 @@ Kuchnię otwiera „Zapas dla Malwy”. Zapotrzebowanie na kolejne potrawy prowa
 | +8 | Leśny posiłek | Czarne jagody I, Borowik I, Chleb z ziarnem | Zielarstwo 3 |
 | +9 | Wędzona ryba | Złocista ryba I, Mięta I ×2 | Rybołówstwo 3 |
 | Poza kowadłem | Suszone mięso ×2 | Surowe mięso I, Mięta I | Zielarstwo 1 |
-| Poza kowadłem | Posiłek podróżnika | Krwawnik I ×2 | Rozmowa z Malwą |
+| Poza kowadłem | Posiłek podróżnika | Krwawnik I ×2 | Kuchnia Malwy, pojedyncza porcja |
 
 Jeśli nosisz przedmiot +N i masz już udane łączenie tego modelu do +N, jego projekt w ofercie Ruty daje poziom o jeden niższy (minimum +0). Materiały mnożymy przez 2 do potęgi poziomu wyniku. Opłatę za pracę pobieramy raz. Samo wytwarzanie nie zapisuje osiągnięcia.
 
@@ -244,7 +248,7 @@ Losuj proporcjonalnie do wag wykonalnych poziomów. Przy samych I i II szanse wy
 
 Liczą się wyłącznie czynności po aktywacji. Serwer zalicza sztuki zdobyte z właściwego źródła, wyprodukowane wyroby i ryby, ścięte stojące drzewa, oskórowane zwierzęta oraz zwycięstwa. Gatunek ryby wynika z łowiska niezależnie od wariantu materiału. Zbadanie terenu wymaga przejścia przez różne sektory 12 × 12 m w poznanej krainie. Każdy sektor liczy się raz w danym celu. Jedna czynność może zasilić wiele zleceń. Dawne zapasy, zakup, magazyn i ponowne podniesienie własnego przedmiotu nie dają postępu. Zużycie lub sprzedaż niczego nie cofa. Odbiór nie pobiera przedmiotów.
 
-Panel „Zlecenie” otwieraj w rozmowie. Odcień zieleni zwoju przy imieniu i ramki odpowiada poziomowi. Po realizacji wszystkich celów pokaż nad NPC zielony zwój z haczykiem obok znaków zadań. Nie wyświetlaj zleceń w dzienniku, HUD celów ani na mapie. Nie generuj wskazówek nad źródłami ani automatycznych poszukiwań.
+Panel „Zlecenie” otwieraj w rozmowie. Pokazuj wyłącznie bieżące zlecenie rozmówcy, jego trudność, opis, cele z ikonami i licznikami oraz wypłatę. Przycisk powrotu do rozmowy jest stały. Odbiór pokaż dopiero po wykonaniu wszystkich celów. Pomijaj zakładki, nawigację po zadaniach, inne usługi i śledzenie. Odcień zieleni zwoju przy imieniu i ramki odpowiada poziomowi. Po realizacji wszystkich celów pokaż nad NPC zielony zwój z haczykiem obok znaków zadań. Nie wyświetlaj zleceń w dzienniku, HUD celów ani na mapie. Nie generuj wskazówek nad źródłami ani automatycznych poszukiwań.
 
 ### Księga Wiedzy
 
@@ -310,6 +314,12 @@ Ataki rodzaju odkrywasz wyłącznie na podstawie parametru „Silny na” ten ro
 | Podstawowy | 3 | Zamach łapą | Wierzganie |
 | Średni | 6 | Szarża | Szarża jednorożca |
 | Mocny | 11 | Przygniecenie | Fala polany |
+
+### Karta postaci
+
+Karta pod **C** jest próbą [stylistyki atlasu podróżnika](ART_DIRECTION.md#karta-postaci). Góra pokazuje imię, specjalizację, poziom i jego limit, PD bieżącego poziomu i sumę PD. Po lewej kurier obraca i przybliża model, sprawdza noszone przedmioty, Żurawit, jaja, złoto i torbę. Dwuklik zdejmuje przedmiot. Specjalizację można zmienić na placu od poziomu 2.
+
+Prawa strona grupuje wartości w przewijanych kolumnach. Kondycja, obrona, mobilność, ofensywa, premie oraz aktywne efekty pojawiają się w miarę dostępności danych. Ukrywaj puste grupy. Każdy parametr ma ikonę, nazwę, wyrównaną do prawej wartość i objaśnienie po wskazaniu. Podawaj jednostki, źródła premii i wpływ efektów. Obrażenia na sekundę odnoszą się do powtarzanego pierwszego ciosu z uwzględnieniem tempa, pasywu i Zapału bojowego. Premie zależne od konkretnego trafienia oraz obrona celu są poza tą prognozą.
 
 ### Ekwipunek i jaja echa
 

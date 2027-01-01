@@ -325,6 +325,17 @@ func join(id):
 		realm.recalc(user)
 		realm.give(user,78)
 		user.ranks[user.bag.find(78)]=9
+	elif testing and "--atlas-card" in args:
+		var player=realm.users[id]
+		player.completed=[0,1,3]
+		player.regions=[0,1,3]
+		player.xp=171
+		player.gear=[1,2,9,0,11,Realm.C.WALKER_BOOTS,13,14,0,0,0,0]
+		player.orb=75
+		player.orb_open=1
+		player.eggs=[Realm.C.EMPTY_EGG,0]
+		player.gold=263
+		realm.recalc(player)
 	elif testing and "--keeper" in args:
 		var player=realm.users[id]
 		Fixture.at_step(player,4)
@@ -400,6 +411,7 @@ func join(id):
 		user.satiety=54.
 		realm.recalc(user)
 		for k in [46,46,50,59,28,30,18,31,57]: realm.give(user,k)
+		if "--dialogue" in args: realm.give(user,38,2)
 	elif testing and ("--orders" in args or "--journal-review" in args):
 		Fixture.at_step(realm.users[id],1)
 		body.position=Realm.POS[2]+Vector3(-2.2,.1,0)
@@ -2271,6 +2283,57 @@ func gallery():
 		print("PASS satchel equip, remove, cancel and discard")
 		get_tree().quit()
 		return
+	if "--atlas-card" in args:
+		hud.play()
+		await get_tree().create_timer(1.6).timeout
+		var key=InputEventKey.new()
+		key.keycode=KEY_C
+		key.pressed=true
+		hud._input(key)
+		assert(hud.mode=="hero")
+		var card=hud.hero_sheet
+		await photo("atlas_card")
+		assert(card.header[1].text=="Poziom 2 / 3" and card.progress.value==71)
+		assert(card.progress.get_rect().end.y<=card.header[3].position.y)
+		for font in [card.A.TITLE,card.A.TEXT,card.A.FIGURES]:
+			for ch in "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ": assert(font.has_char(ch.unicode_at(0)))
+		for digit in "123456789":
+			assert(card.A.FIGURES.get_string_size(digit).x==card.A.FIGURES.get_string_size("0").x)
+		assert(card.fields["Kondycja/Zdrowie"][1].text.ends_with(" / 186"))
+		assert(card.fields["Obrona/Pancerz"][1].text=="3" and card.fields["Obrona/Blok tarczą"][1].text=="72%")
+		var hit=card.fields["Ofensywa/Pierwszy cios"][1]
+		assert(hit.text==Realm.C.span(1,hud.stats.power,hud.stats.quality[hud.stats.bag.size()]))
+		var speed=card.fields["Mobilność/Szybkość ruchu"]
+		assert(speed[1].text=="110%" and "Buty wędrowca" in speed[0].get_meta("hint"))
+		hud.warp_mouse(speed[0].get_global_rect().get_center())
+		await photo("atlas_tip")
+		assert(card.tooltip.visible and "Buty wędrowca" in card.hint.text)
+		var click=InputEventMouseButton.new()
+		click.button_index=MOUSE_BUTTON_LEFT
+		click.double_click=true
+		click.pressed=true
+		card.gear_input(click,5)
+		await get_tree().create_timer(.4).timeout
+		assert(speed[1].text=="100%" and not hud.stats.gear[5])
+		var state=hud.stats.duplicate(true)
+		state.fervor=8.
+		state.slow=1.
+		var before=card.fields["Ofensywa/Pierwszy cios"][1].text
+		card.update_view(state)
+		assert(speed[1].text=="65%" and card.fields["Ofensywa/Pierwszy cios"][1].text!=before)
+		assert(card.groups["Aktywne efekty"].visible)
+		state.gear[0]=0
+		state.orb=0
+		state.eggs=[0,0]
+		card.update_view(state)
+		assert(not card.fields["Ofensywa/Pierwszy cios"][0].visible and not card.groups["Premie"].visible)
+		card.update_view(hud.stats)
+		assert(not card.groups["Aktywne efekty"].visible)
+		hud._input(key)
+		assert(hud.mode=="hud")
+		print("PASS character card, cap, equipment totals, sources, unequip, slow and fervor")
+		get_tree().quit()
+		return
 	if "--keeper" in args:
 		hud.play()
 		view.yaw=PI
@@ -2624,6 +2687,33 @@ func gallery():
 	if "--provisions" in args:
 		hud.play()
 		await get_tree().create_timer(1.7).timeout
+		if "--dialogue" in args:
+			hud.show_page("talk")
+			var services={}
+			for child in hud.get_children():
+				if child is Button: services[child.text]=child
+			assert(services.has("Kup") and services.has("Kuchnia"))
+			assert(not services.keys().any(func(k): return k.begins_with("Pieczyste") or k.begins_with("Gulasz") or k.begins_with("Zapas")))
+			await pointer_press(services["Kup"])
+			assert(hud.mode=="shop" and hud.market().any(func(row): return row[0]==31))
+			hud.previous_service()
+			var kitchen=hud.get_children().filter(func(n): return n is Button and n.text=="Kuchnia")
+			await pointer_press(kitchen[0])
+			assert(hud.trade_tab==3 and hud.recipe_ids.size()==8)
+			for item in [30,31,32]: assert(hud.trade_rows.filter(func(r): return r[0]==item).size()==1)
+			hud.focus_meal(2)
+			assert(hud.trade_entry(hud.recipe_focus)==["meal",2,1])
+			assert(not hud.trade_actions[hud.recipe_focus].disabled)
+			hud.track_trade(hud.recipe_focus)
+			assert(hud.tracking().needs=={38:2})
+			hud.track_trade(hud.recipe_focus)
+			assert(not hud.tracking())
+			await pointer_press(hud.trade_actions[hud.recipe_focus])
+			await get_tree().create_timer(.4).timeout
+			assert(32 in hud.stats.bag)
+			print("PASS Malwa services, shop, distinct kitchen recipes, single meal at hearth")
+			get_tree().quit()
+			return
 		var me=visuals[multiplayer.get_unique_id()]
 		assert(me.clip=="AxeIdle")
 		await photo("axe_pose")
@@ -2643,15 +2733,15 @@ func gallery():
 		hud.previous_service()
 		assert(hud.mode=="talk")
 		hud.open_trade(3,0)
-		assert(hud.list_bar.visible and hud.recipe_ids.size()==7)
+		assert(hud.list_bar.visible and hud.recipe_ids.size()==8)
 		var wheel=InputEventMouseButton.new()
 		wheel.button_index=MOUSE_BUTTON_WHEEL_DOWN
 		wheel.pressed=true
 		var zoom=view.zoom
-		for i in 2: hud._input(wheel)
+		for i in 3: hud._input(wheel)
 		await photo("kitchen_new")
-		assert(view.zoom==zoom and hud.first_row==2 and hud.trade_actions[6].visible)
-		hud.trade_actions[6].pressed.emit()
+		assert(view.zoom==zoom and hud.first_row==3 and hud.trade_actions[7].visible)
+		hud.trade_actions[7].pressed.emit()
 		await get_tree().create_timer(2.).timeout
 		assert(60 in hud.stats.bag)
 		hud.open_trade(2,0)
@@ -2696,11 +2786,20 @@ func gallery():
 		assert(hud.current_order().goals.size()==4 and not hud.track_buttons and not hud.tree_link)
 		var payout=hud.stats.gold+hud.current_order().gold
 		await photo("orders_vendor")
-		await pointer_press(hud.trade_actions[0])
+		assert(hud.mode=="order" and hud.order_owner==2 and hud.claim_button.visible)
+		assert(hud.get_children().filter(func(node): return node is Button and node.visible).size()==2)
+		await pointer_press(hud.claim_button)
 		await get_tree().create_timer(.5).timeout
 		assert(hud.stats.gold==payout and hud.current_order().ticket==2 and not hud.tracking())
-		assert(hud.current_order().goals.all(func(g): return g.done==0) and hud.trade_actions[0].disabled)
+		assert(hud.current_order().goals.all(func(g): return g.done==0) and not hud.claim_button.visible)
 		await photo("orders_done")
+		var back=hud.get_children().filter(func(node): return node is Button and node.text=="Wróć do rozmowy")
+		await pointer_press(back[0])
+		assert(hud.mode=="talk" and hud.npc==2)
+		if "--dialogue" in args:
+			print("PASS one local commission, only back and claim, renewal and return")
+			get_tree().quit()
+			return
 		hud.show_page("hud")
 		key.keycode=KEY_N
 		hud._input(key)
