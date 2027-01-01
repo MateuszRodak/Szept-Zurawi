@@ -4,6 +4,7 @@ extends Node3D
 const T=preload("res://scripts/resources.gd")
 const C=preload("res://scripts/catalog.gd")
 const Signs=preload("res://scripts/npc_markers.gd")
+const Barnaba=preload("res://scripts/barnaba.gd")
 const RANGE=12.
 const MAX_GROUPS=8
 const BADGE=preload("res://assets/hud/order_new.svg")
@@ -35,7 +36,7 @@ func resolve(hud):
 	var preferences=hud.config.get_value("variants",hud.selected,{})
 	var tracks=hud.tracked_entries()
 	var state=[hud.selected,tracks,s.chapter,s.quests,s.wanted,s.materials,s.bag,s.qty,s.stock,
-		s.skills,preferences,s.trust,s.errands,s.kit,s.seal_quest,s.echo_job,s.eggs,s.gear,s.ranks,s.mastered,s.records]
+		s.skills,preferences,s.trust,s.errands,s.kit,s.seal_quest,s.echo_job,s.eggs,s.gear,s.ranks,s.mastered,s.records,s.get("barnaba",0),s.get("clues",0)]
 	if previous==state: return
 	previous=state.duplicate(true)
 	goals.clear()
@@ -69,6 +70,15 @@ func resolve(hud):
 			"upgrade": need("anvil",hud.Task.STORY)
 			"bell": need("bell",hud.Task.STORY)
 			"ruins": need("ruins",hud.Task.STORY,done,main[2])
+	match s.get("barnaba",0):
+		Barnaba.SEARCH:
+			for i in range(1,Barnaba.POINTS.size()):
+				if not s.clues & (1<<i): need("wreck"+str(i),hud.Task.SIDE)
+		Barnaba.HUNT:
+			need("wreck0" if C.PARCEL in s.bag else C.PARCEL,hud.Task.SIDE)
+		Barnaba.REPAIR:
+			for k in Barnaba.NEEDS: need(k,hud.Task.SIDE,C.exact_supply(s,k),Barnaba.NEEDS[k])
+			if Barnaba.ready(s): need("wreck0",hud.Task.SIDE)
 	if s.seal_quest==1: need(C.SEAL,hud.Task.SIDE,hud.count_item(C.SEAL))
 	if s.echo_job==1: need("ruins",hud.Task.SIDE)
 	if s.echo_job==2 or (s.echo_job==3 and C.active_eggs(s.gear,s.eggs).any(func(k): return k!=0)):
@@ -128,7 +138,7 @@ func index_loot(hud):
 	if not goals: return
 	for variant in C.Book.VARIANTS.size():
 		var kind=C.Book.VARIANTS[variant].kind
-		var items=C.DROPS[kind].keys()
+		var items=C.loot_table(variant).keys()
 		for row in C.BONUS_DROPS.get(kind,[]): items.append_array(row[1])
 		if C.EGG_ODDS[kind]>0: items.append_array(C.egg_pool(variant))
 		drops_by_variant[variant]={}

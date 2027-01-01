@@ -1,0 +1,12 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+<defs>
+<linearGradient id="gold" x2=".6" y2="1"><stop stop-color="#fff5a2"/><stop offset=".5" stop-color="#c78024"/><stop offset=".83" stop-color="#ffdc6b"/><stop offset="1" stop-color="#ae5d21"/></linearGradient>
+<radialGradient id="face" cx=".35" cy=".2" r=".92"><stop stop-color="#ffe581"/><stop offset=".66" stop-color="#ecaf37"/><stop offset="1" stop-color="#945319"/></radialGradient>
+<path id="crane" d="M16 59L40 46 21 24 43 33 51 44Q56 44 55 35Q53 16 67 22L80 30 66 29Q61 28 62 37Q67 54 51 59L34 74 40 60 22 70 33 57Z"/>
+</defs>
+<path d="M48 3L65 6 80 16 90 30 93 47 91 61 88 64 87 69 75 84 60 91 43 93 27 88 12 76 5 61 3 48 6 31 16 17 30 7Z" stroke="#57321a" stroke-width="4" fill="url(#gold)"/>
+<circle cx="48" cy="47" r="36" fill="url(#face)" stroke="#88521a" stroke-width="3"/>
+<circle cx="48" cy="47" r="32" fill="none" stroke="#ffe592" stroke-width="2" stroke-dasharray="2 6"/>
+<use xlink:href="#crane" transform="translate(0 3)" fill="#fff6ad"/><use xlink:href="#crane" fill="#74421d"/>
+<path d="M12 42Q17 15 43 11M58 84L70 78M74 66l-8 5" fill="none" stroke="#fff5b4" stroke-width="3"/>
+</svg>

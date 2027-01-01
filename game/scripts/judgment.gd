@@ -125,17 +125,19 @@ func mount(hero,anchor,definition,preview_only):
 # Keep the joints for animation and particle anchors, but only one set of
 # surfaces. Never edit shared meshes or the physical item's own materials.
 func bind_model(model):
-	if physical==model: return
+	if physical==model and (model or original_overlays.is_empty()): return
 	for part in original_overlays:
 		if is_instance_valid(part): part.material_overlay=original_overlays[part]
 	original_overlays.clear()
 	physical=model
 	for i in wings.size():
+		var extensions=physical and physical.has_method("spread")
 		var segments=wings[i][0]
 		for j in segments.size():
-			segments[j].mesh=null if physical else plume_model.sections[j]
+			segments[j].mesh=plume_model.sections[j] if extensions else null
 		var tip=wings[i][1]
-		tip.reparent(heart if physical else segments.back(),false)
+		var anchor=segments.back() if extensions else heart
+		if tip.get_parent()!=anchor: tip.reparent(anchor,false)
 		tip.position=ends[i]
 	if not physical: return
 	var parts=physical.find_children("*","MeshInstance3D",true,false)
@@ -149,6 +151,9 @@ func bind_model(model):
 		var bounds=heart.global_transform.affine_inverse()*part.global_transform*part.get_aabb()
 		reach=maxf(reach,maxf(absf(bounds.position.x),absf(bounds.end.x)))
 		height=maxf(height,bounds.end.y)
+	if physical.has_method("spread"):
+		overlay.set_shader_parameter("span",1.82)
+		return
 	overlay.set_shader_parameter("span",reach)
 	for i in wings.size():
 		wings[i][1].position=Vector3((i*2-1)*reach,height*.6,0.)
@@ -217,7 +222,7 @@ func drift(dt):
 
 func update(hero,dt,left,hit_serial,speed,attack,windup,follow,free_pose,in_combat):
 	drift(dt)
-	if left<=0:
+	if left<=0 or not physical:
 		if previous>0 and not preview:
 			scatter(hero,42,.53,1.)
 			dust.restart()
@@ -315,6 +320,8 @@ func update(hero,dt,left,hit_serial,speed,attack,windup,follow,free_pose,in_comb
 		for j in arm.size():
 			var opened=1. if renewal else smoothstep(.38+j*.115,.71+j*.115,age)
 			arm[j].scale=Vector3.ONE*maxf(.001,opened)
+		if physical and physical.has_method("spread"):
+			physical.spread(i,arm,spread*smoothstep(0.,.54,left))
 		wings[i][2].emitting=running>.55 and spread>.64
 	shed_time-=dt
 	if not preview and shed_time<=0 and age>impact:

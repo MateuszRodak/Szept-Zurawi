@@ -225,3 +225,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 - 01.01.2027 • Sąd Ostateczny pod 4 z animowanymi skrzydłami, aureolą i niezależnym odnowieniem. Ostatni Hamulec działa 20 s. Animacja zamachu korzysta z czasu ciosu ustalonego przez serwer.
 
 - 01.01.2027 • Dodano równoczesne wyposażenie fizyczne i duchowe z podglądem pod I i C. Nowy slot skrzydeł obsługuje Sąd Ostateczny i nakładanie jego efektów na fizyczny model. Dotychczasowy sprzęt zachowuje miejsca.
+
+- 01.01.2027 • „Przesyłka zza grobu” na Placu Zamkowym wprowadza Barnabę, Martwego Listonosza i pierwsze fizyczne skrzydła T1 z projektem u Ruty. Sąd Ostateczny wymaga nośnika, po zdjęciu wygasa i zachowuje odnowienie. Kwoty w grze oznacza moneta z żurawiem.

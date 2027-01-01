@@ -31,6 +31,8 @@ const MUSHROOM=47
 const YOUNG_CAP=138
 const FLESHY_CAP=139
 const DRIED_CAP=140
+const COURIER=Equipment.COURIER
+const PARCEL=142
 const MUSHROOMS=[MUSHROOM,YOUNG_CAP,FLESHY_CAP,DRIED_CAP]
 const WALKER_BOOTS=136
 # Appearance uses a skinned shell and its own material palette.
@@ -339,7 +341,9 @@ static func register_egg(key,item):
 	imprint_mask|=Book.egg_bit(item)
 
 static func _static_init():
-	D.resize(DRIED_CAP+1)
+	D.resize(PARCEL+1)
+	D[COURIER]=["Skrzydła Upadłego Kuriera I",Equipment.WINGS,1,2,63,"Ostatni właściciel zapewniał, że są całkowicie bezpieczne. Od pewnego czasu trudno uznać go za wiarygodne źródło.","Barnaba • Przesyłka zza grobu"]
+	D[PARCEL]=["Niedostarczona przesyłka",-3,1,1,0,"Adres częściowo nieczytelny. Napis NIE RZUCAĆ zachował się w idealnym stanie.","Martwy Listonosz"]
 	D[YOUNG_CAP]=["Młody grzyb",-2,1,1,9,"Sprężysty, jeszcze zwinięty kapelusz","Runo leśne"]
 	D[FLESHY_CAP]=["Mięsisty grzyb",-2,1,1,15,"Gruby kapelusz o zwartym miąższu","Runo leśne"]
 	D[DRIED_CAP]=["Podsuszony grzyb",-2,1,1,12,"Pofałdowane brzegi i mocny leśny zapach","Runo leśne"]
@@ -497,6 +501,7 @@ static func title(k,rank):
 
 static func attributes(k,rank):
 	var values=Equipment.attachments.get(k,{}).get("stats",{}).duplicate()
+	if k==COURIER: values.speed+=rank
 	if k==78: values["capacity"]=3+rank
 	if k in WEAPONS: values["damage"]=weapon_bonus(k,rank)
 	if k==11: values["damage"]=STEPS.damage[rank]+1
@@ -523,13 +528,14 @@ static func totals(gear,ranks):
 	return result
 
 static func detail(k,rank,quality=0):
+	if k==PARCEL: return "Przesyłka do rąk własnych • Barnaba"
 	if k in EGGS: return D[k][5] if k>=FIRST_IMPRINT else echo_description(k)
 	if k==78: return "+%d miejsc • torba %d"%[3+rank,33+rank]+(" → %d po ulepszeniu"%(34+rank) if rank<9 else "")
 	if k in FOOD: return summary(k)
 	if k in WEAPONS:
 		var bonus=weapon_bonus(k,rank)
 		return "%s obr. · %.2f s · %.1f DPS"%[span(k,bonus,quality),interval(k),dps(k,bonus,quality)]
-	if not rank: return D[k][5]
+	if not rank and k not in Equipment.attachments: return D[k][5]
 	var parts=[]
 	var labels={"speed":"Tempo ataku +%d%%","movement":"Ruch +%d%%","damage":"Atak +%d","health":"+%d HP","armor":"Pancerz +%d","block":"Blok %d%%","crit":"Krytyk +%d pp.","sprint":"Sprint tańszy o %d WYT/s"}
 	var values=attributes(k,rank)
@@ -538,6 +544,7 @@ static func detail(k,rank,quality=0):
 	return " · ".join(parts)
 
 static func summary(k):
+	if k in Equipment.attachments: return detail(k,0)
 	if k in FOOD: return "+%d najedzenia"%FOOD[k]
 	if not WEAPONS.has(k): return D[k][5]
 	return "%s obr. · %.2f s · %.1f DPS"%[span(k),interval(k),dps(k)]
@@ -570,6 +577,7 @@ static func bag_stack(character,k):
 static func stack(k):
 	return STACK_LIMIT if k>0 and k not in [17,SEAL] and D[k][1] in [-1,-2] else 1
 static func file(k,ext):
+	if k==PARCEL: return "res://assets/items/parcel.svg" if ext=="png" else file(26,ext)
 	if k in Equipment.attachments:
 		var spec=Equipment.attachments[k]
 		return spec.icon if ext=="png" else spec.scene
@@ -608,11 +616,16 @@ const SNOW_ORB_CHANCE=.012
 const SNOW_DROPS={73:.72,41:.32,25:.12,SEAL:SNOW_SEAL_CHANCE,75:SNOW_ORB_CHANCE}
 const DROPS=[{20:.14,21:.35,33:.09,34:.09},{35:.12,23:.2,29:.14,14:.03,77:.009},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05,76:.014},{23:1.,43:1.,76:.03},{SILVER_FUR:.12,21:.68,20:.25,75:.019},SNOW_DROPS,{SILVER_FUR:.12,21:.85,20:.42,25:.15,75:.025},{24:.26,35:.17,36:.14,37:.08,76:.02},{24:.24,35:.1,36:.13,23:.11,77:.02},{28:.45,21:.45},
 	{20:.20,21:.48,33:.12,34:.1},{35:.15,23:.28,29:.14,14:.03,77:.009,WOOD:.25}]
+const ROLE_LOOT={Book.POSTMAN:{PARCEL:1.}}
+static func loot_table(variant):
+	var base=DROPS[Book.VARIANTS[variant].kind]
+	return base.merged(ROLE_LOOT[variant]) if ROLE_LOOT.has(variant) else base
+
 static func roll(variant,grouped=false):
 	var kind=Book.VARIANTS[variant].kind
 	var items=[]
 	if randf()<EGG_ODDS[kind]: items.append([roll_egg(variant,grouped),1])
-	var odds=DROPS[kind]
+	var odds=loot_table(variant)
 	for k in odds:
 		if randf()<odds[k]: items.append([k,2 if k==23 and (kind==3 or randf()<.3) else 1])
 	var die=randf()
@@ -765,7 +778,7 @@ static func build_stats(gear,ranks,level_value,orb,passive,charge=0,eggs=[],brak
 		result.armor_delta=result.armor*Skills.BRAKE.armor*.01
 		result.armor+=result.armor_delta
 		result.speed+=Skills.BRAKE.speed
-	if sources.get("judgment",0.)>0:
+	if sources.get("judgment",0.)>0 and Equipment.compatible(gear,Equipment.VERDICT.carrier):
 		for key in ["speed","movement","crit"]: result[key]+=Skills.JUDGMENT[key]
 	result.extra=result.rate*interval(gear[0],result.speed) if gear[0] else 0.
 	return result

@@ -278,6 +278,7 @@ func render_column(col):
 		b.queue_redraw()
 
 func paint():
+	hud.txt("%d [coin]"%hud.stats.gold,617,590,16,hud.GOLD,178)
 	hud.txt(C.CATEGORIES[hud.category][0],765,214,16,hud.ACCENT,232)
 	for col in 2:
 		var x=273+375*col

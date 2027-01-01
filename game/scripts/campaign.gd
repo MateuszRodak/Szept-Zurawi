@@ -111,7 +111,9 @@ static func next_story_step(id,quests,order=STORY_ORDER):
 # Opt in only restricted drops. Quest starters and ordinary items remain free.
 # Each field rule is [quest state field, active stage, units still owed by
 # that stage]. Side deliveries share this budget without listing owners here.
+const Barnaba=preload("res://scripts/barnaba.gd")
 const QUEST_DROPS={
+	Barnaba.C.PARCEL:[["barnaba",Barnaba.HUNT,1]],
 	preload("res://scripts/catalog.gd").SEAL:[["seal_quest",1,1]]
 }
 

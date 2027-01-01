@@ -190,7 +190,7 @@ func check_combinations():
 		"Wolf":[A.WOLF],"Goblin":[A.GOBLIN],"Bones":[A.UNDEAD,A.WARRIOR],
 		"Foreman":[A.UNDEAD,A.MINER],"Bear":[A.BEAR,A.CLAWS],"RimeBear":[A.BEAR,A.CLAWS],
 		"Snowman":[A.SNOWMAN],"Bulwark":[A.UNDEAD,A.SHIELD],"Pikeman":[A.UNDEAD,A.SPEAR],
-		"Unicorn":[A.UNICORN,A.HOOVES],"RimeWolf":[A.WOLF,A.BITE],"Goblin:miner":[A.GOBLIN,A.MINER],"Porter":[A.GOBLIN]}
+		"Unicorn":[A.UNICORN,A.HOOVES],"RimeWolf":[A.WOLF,A.BITE],"Goblin:miner":[A.GOBLIN,A.MINER],"Porter":[A.GOBLIN],"Bones:postman":[A.UNDEAD,A.WARRIOR]}
 	var roster=[]
 	for id in B.VARIANTS.size():
 		var row=B.VARIANTS[id]

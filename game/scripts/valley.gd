@@ -502,7 +502,13 @@ func join(id):
 		realm.users[id].bestiary[4]=201
 		realm.users[id].xp=480
 		realm.recalc(realm.users[id])
+	elif testing and "--barnaba" in args:
+		body.position=Realm.Barnaba.POINTS[0]+Vector3(0,.15,1.8)
+		for enemy in realm.mobs: enemy.recover=50.
+		profile.gold=125
 	elif testing and "--judgment" in args:
+		realm.users[id].gear[Realm.C.Equipment.WINGS]=Realm.C.COURIER
+		realm.recalc(realm.users[id])
 		body.position=Vector3(slot*3.4,.15,-24)
 		for enemy in realm.mobs: enemy.recover=40.
 		realm.users[id].peace=0.
@@ -878,7 +884,7 @@ func _physics_process(delta):
 			for id in actors:
 				var data=realm.users[id].duplicate()
 				var personal=realm.resource_state(id)
-				for field in ["origins","regions","completed","orb_used","trust","errands","imprints","toll","herbal","echo_job","eggs","records","seal_quest","style_lore","orb_xp","orb_open","orb","passive","support","special","delivery","trained","pathway","dispatch","look","charges","species","knowledge","quality","materials","wanted","mastered","stock","stock_seq","bestiary","ranks","smith_seq","skills","kit","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
+				for field in ["barnaba","clues","origins","regions","completed","orb_used","trust","errands","imprints","toll","herbal","echo_job","eggs","records","seal_quest","style_lore","orb_xp","orb_open","orb","passive","support","special","delivery","trained","pathway","dispatch","look","charges","species","knowledge","quality","materials","wanted","mastered","stock","stock_seq","bestiary","ranks","smith_seq","skills","kit","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
 					personal[field]=data[field]
 					data.erase(field)
 				personal.commissions=realm.generator.nearby(data,actors[id].position,Realm.POS)
@@ -1062,6 +1068,23 @@ func send(op,a=0,b=0):
 func request(op:String,a:int,b:int,angle:float):
 	var id=multiplayer.get_remote_sender_id()
 	if not server or not actors.has(id): return
+	if testing and "--barnaba" in args and op=="repair_trial":
+		var player=realm.users[id]
+		# Move between sites and simulate the last hit, leaving the quest logic intact.
+		if player.barnaba==Realm.Barnaba.SEARCH and a in [1,2,3]:
+			actors[id].position=Realm.Barnaba.POINTS[a]+Vector3(0,.15,1.4)
+		elif player.barnaba==Realm.Barnaba.HUNT:
+			var courier=realm.mobs.find_custom(func(m): return m.get("postman",false))
+			if realm.mobs[courier].hp>0:
+				realm.assists[courier][id]=realm.now
+				realm.mobs[courier].hp=0
+				realm.defeat(courier)
+			actors[id].position=Realm.Barnaba.POINTS[0]+Vector3(0,.15,1.8)
+		elif player.barnaba==Realm.Barnaba.REPAIR:
+			for k in Realm.Barnaba.NEEDS: realm.give(player,k,Realm.Barnaba.NEEDS[k])
+		elif player.barnaba==Realm.Barnaba.DONE:
+			actors[id].position=Realm.POS[1]+Vector3(0,.15,1.8)
+		return
 	if testing and "--judgment" in args and op=="judgment_time" and a in [146,1]:
 		var u=realm.users[id]
 		u.judgment=float(a)
@@ -1198,6 +1221,7 @@ func creature(m,chunk):
 		var joint=BoneAttachment3D.new()
 		rig.add_child(joint)
 		joint.bone_name="ForeR"
+		if m.get("postman",false): preload("res://scripts/wreck.gd").uniform(rig)
 		var weapon=load(Realm.C.file(61 if m.has("miner") else 6 if m.kind==2 else 8,"glb")).instantiate()
 		joint.add_child(weapon)
 		weapon.position.y=.221
@@ -1242,11 +1266,16 @@ func update_realm(s,mobs):
 			if job!=5:
 				var pos=s.task.point+Vector3.UP*.18
 				burst(pos,[Color("c9b8a1"),Color("e1a156"),Color.WHITE,Color.WHITE,Color("88dcea")][job])
+	var summoned=hud.stats.get("barnaba",-1)==Realm.Barnaba.UNSEEN and s.barnaba==Realm.Barnaba.INTRO
 	hud.stats=s
 	hud.effect_rows=hud.Effects.rows_for(s)
 	terrain.refresh_sites(s.spent)
 	hud.mobs=mobs
 	hud.hero=me.position
+	if terrain.chunks.has(4):
+		var wreck=terrain.chunks[4].wreck
+		if is_instance_valid(wreck): wreck.sync(s.barnaba)
+	if summoned and hud.mode=="hud": hud.open_barnaba()
 	quest_markers.begin_snapshot(hud,terrain)
 	hud.remember()
 	hud.yaw=view.yaw
@@ -1651,6 +1680,57 @@ func check_snow_marker():
 	get_tree().quit()
 
 func gallery():
+	if testing and "--barnaba" in args:
+		hud.play()
+		while not hud.active or not terrain.chunks.has(4): await get_tree().process_frame
+		var wreck=terrain.chunks[4].wreck
+		assert(Realm.Barnaba.near(hud.stats,hud.hero)==0)
+		await press_panel_key(KEY_4)
+		assert(not hud.stats.judgment and not hud.stats.cd[Realm.C.JUDGMENT_SLOT])
+		await photo("wreck")
+		await press_panel_key(KEY_E)
+		while hud.mode!="barnaba": await get_tree().process_frame
+		while wreck.opacity<.85: await get_tree().process_frame
+		assert(wreck.ghost)
+		await photo("barnaba")
+		for line in Realm.Barnaba.MEETING: await pointer_press(hud.wreck_reply)
+		while hud.stats.barnaba!=Realm.Barnaba.SEARCH: await get_tree().process_frame
+		hud.show_page("quests")
+		hud.choose_journal(2)
+		await photo("barnaba_journal")
+		hud.show_page("hud")
+		for site in [1,2,3]:
+			send("repair_trial",site)
+			while Realm.Barnaba.near(hud.stats,hud.hero)!=site: await get_tree().process_frame
+			await get_tree().create_timer(.2).timeout
+			await press_panel_key(KEY_E)
+			while not hud.stats.clues & (1<<site): await get_tree().process_frame
+		assert(hud.stats.barnaba==Realm.Barnaba.HUNT)
+		send("repair_trial")
+		while Realm.C.PARCEL not in hud.stats.bag or Realm.Barnaba.near(hud.stats,hud.hero)!=0: await get_tree().process_frame
+		await get_tree().create_timer(.2).timeout
+		await press_panel_key(KEY_E)
+		for line in Realm.Barnaba.DELIVERY: await pointer_press(hud.wreck_reply)
+		while hud.stats.barnaba!=Realm.Barnaba.REPAIR: await get_tree().process_frame
+		assert(Realm.C.PARCEL not in hud.stats.bag)
+		send("repair_trial")
+		while not Realm.Barnaba.ready(hud.stats): await get_tree().process_frame
+		await get_tree().create_timer(.2).timeout
+		await press_panel_key(KEY_E)
+		await pointer_press(hud.wreck_reply)
+		await photo("barnaba_repair")
+		assert(wreck.repair_model)
+		for j in 2: await pointer_press(hud.wreck_reply)
+		while hud.stats.barnaba!=Realm.Barnaba.DONE or is_instance_valid(wreck.ghost): await get_tree().process_frame
+		assert(Realm.C.COURIER in hud.stats.bag)
+		send("repair_trial")
+		while hud.npc!=1: await get_tree().process_frame
+		hud.show_page("forge")
+		assert(Realm.C.COURIER in hud.shown_items)
+		await photo("barnaba_forge")
+		print("PASS Barnaba • E at the bag and all sites, parcel hand-in, journal, coin, repair, fade and forge")
+		get_tree().quit()
+		return
 	if testing and "--snow-marker" in args:
 		await check_snow_marker()
 		return
@@ -2306,7 +2386,7 @@ func gallery():
 			hud.show_page("hud")
 			hud.set_tracking(0,["work",1,3])
 			hud.messages.clear()
-			hud.notify("Wilk mgielny   ·   +12 PD   ·   +3 zł")
+			hud.notify("Wilk mgielny   ·   +12 PD   ·   +3 [coin]")
 			hud.notify("Odkryto źródło • Wilczy kieł",[33,"mob:0"])
 			hud.notify("Skóra wilka ×2")
 			await photo("overlay_hud")
@@ -3316,7 +3396,7 @@ func gallery():
 		await photo("judgment_burst")
 		await photo("judgment_idle")
 		assert(wings.halo.visible and wings.wings.size()==2)
-		assert(hud.combat_entries(hud.stats)[0][4]==Realm.C.interval(1,75))
+		assert(hud.combat_entries(hud.stats)[0][4]==Realm.C.interval(1,78))
 		probe_back=true
 		await photo("judgment_run")
 		assert(wings.running>.5)
@@ -3337,7 +3417,7 @@ func gallery():
 		assert(hud.spirit and hud.hero_sheet.equipment[slot_id].get_meta("hint").contains("Skrzydła Sądu Ostatecznego"))
 		await photo("spirit_sheet")
 		await pointer_press(hud.layer_buttons[0])
-		assert(not hud.spirit and not hud.hero_sheet.equipment[slot_id].get_meta("occupied"))
+		assert(not hud.spirit and hud.hero_sheet.equipment[slot_id].get_meta("occupied"))
 		hud.show_page("hud")
 		await press_panel_key(KEY_I)
 		var bag=hud.stats.bag.duplicate()
@@ -4026,3 +4106,8 @@ func store_material(k:int,amount:int,seq:int):
 func cpu_ticks():
 	var fields=FileAccess.open("/proc/self/stat",FileAccess.READ).get_line().split(" ")
 	return int(fields[13])+int(fields[14])
+
+func repair_wings():
+	if terrain.chunks.has(4):
+		var wreck=terrain.chunks[4].wreck
+		if is_instance_valid(wreck): wreck.repair()

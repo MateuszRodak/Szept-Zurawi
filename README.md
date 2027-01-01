@@ -82,9 +82,11 @@ Pod paskami postaci widać wzmocnienia, a poniżej osłabienia. Przytrzymaj **Al
 
 **B** lub skrzyżowane miecze otwierają Bestiariusz z kartami rodzajów stworzeń i stylów walki. W Katalogu potworów sprawdzisz odkryte odmiany, ich style, liczbę zwycięstw i poznane źródła łupów. Kliknij otwartą książkę, aby wrócić do ostatniej zakładki Księgi Wiedzy.
 
-Trzecia zakładka **Księga umiejętności** opisuje aktywne i pasywne umiejętności kuriera. Na każdej postaci naciśnij **4** lub kliknij ikonę skrzydeł z wciśniętym **Alt**, aby włączyć **Sąd Ostateczny**. Nie wymaga celu ani broni. Licznik przy skrócie pokazuje odnowienie (30 s), a przy portrecie pozostały czas przemiany (3 min). Kolejne użycie odnawia czas bez mnożenia premii.
+Trzecia zakładka **Księga umiejętności** opisuje aktywne i pasywne umiejętności kuriera. Załóż fizyczne skrzydła, potem naciśnij **4** lub kliknij ikonę skrzydeł z wciśniętym **Alt**, aby włączyć **Sąd Ostateczny**. Nie wymaga celu ani broni. Licznik przy skrócie pokazuje odnowienie (30 s), a przy portrecie pozostały czas przemiany (3 min). Kolejne użycie odnawia czas bez mnożenia premii.
 
-**I** i **C** mają zakładki **Fizyczne** oraz **Duchowe**. Przełączanie zmienia tylko podgląd. Po użyciu **4** otwórz **Duchowe** i wskaż skrzydła, żeby sprawdzić źródło, premie i pozostały czas. Skrzydła znikają razem z efektem. Miejsce na fizyczne skrzydła jest już dostępne. W świecie nie ma jeszcze takich przedmiotów.
+**I** i **C** mają zakładki **Fizyczne** oraz **Duchowe**. Przełączanie zmienia tylko podgląd. Po użyciu **4** otwórz **Duchowe** i wskaż skrzydła, żeby sprawdzić źródło, premie i pozostały czas. Zdjęcie fizycznych skrzydeł kończy przemianę. Czas odnowienia nadal biegnie.
+
+**Przesyłka zza grobu**. Za ruinami na Placu Zamkowym poszukaj rozbitego wozu między Fontanną Żurawia a zachodnimi arkadami. Podejdź do starej torby i naciśnij **E**. Wątek Barnaby znajdziesz pod **J → Poboczne**. W nagrodę otrzymasz Skrzydła Upadłego Kuriera I. Załóż je z torby. Kolejną parę wykona Ruta.
 
 Aby wypróbować **Ostatni Hamulec**, załóż broń, poza walką otwórz **K**, wybierz go w slocie I i wróć do gry. Stań w miejscu i naciśnij **1** (domyślnie). Przygotowanie trwa sekundę i kosztuje 20 WYT. Po nim przez 20 s zadajesz o 35% więcej obrażeń fizycznych, atakujesz o 25% szybciej i tracisz 25% pancerza. Odnowienie slotu trwa 60 s.
 

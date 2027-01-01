@@ -72,6 +72,7 @@ func hit_interval(with_buff):
 	body.facing=PI
 	for enemy in server.mobs: enemy.wind=100.
 	if with_buff:
+		u.gear[R.C.Equipment.WINGS]=R.C.COURIER
 		server.action(1,body,"judgment",0,0)
 		u.crit=100 # Force the wing-tip flash event on each successful hit.
 	var hits=[]
@@ -95,7 +96,7 @@ func hit_interval(with_buff):
 func check_judgment():
 	var normal=hit_interval(false)
 	var fast=hit_interval(true)
-	assert(fast[0]<normal[0] and is_equal_approx(normal[1]/fast[1],1.75))
+	assert(fast[0]<normal[0] and is_equal_approx(normal[1]/fast[1],1.78))
 	var server=R.new()
 	var key=Crypto.new().generate_random_bytes(24).hex_encode()
 	assert(server.add(1,key,"Mewa"))
@@ -107,17 +108,20 @@ func check_judgment():
 	u.gear[0]=0
 	u.quality[u.bag.size()]=0
 	server.action(1,body,"judgment",0,0)
+	assert(not u.judgment and not u.cd[slot] and u.sp==100.)
+	u.gear[R.C.Equipment.WINGS]=R.C.COURIER
+	server.action(1,body,"judgment",0,0)
 	assert(u.judgment==180. and u.cd[slot]==30. and u.focus<0 and u.sp==100.)
 	assert(server.add(1,key,"Mewa"))
 	u=server.users[1]
-	assert(u.judgment>179 and u.cd[slot]>29 and u.speed_bonus==75 and u.crit==21)
+	assert(u.judgment>179 and u.cd[slot]>29 and u.speed_bonus==78 and u.crit==21)
 	assert(R.modified_damage(100,true,0.,0.,u.judgment)==195)
 	assert(R.modified_damage(100,false,0.,0.,u.judgment)==100)
 	u.gear[0]=1
 	u.gear[R.C.D[R.C.WALKER_BOOTS][1]]=R.C.WALKER_BOOTS
 	server.recalc(u)
 	server.tick(29.,actors)
-	assert(is_equal_approx(body.movement_scale,1.30))
+	assert(is_equal_approx(body.movement_scale,1.35))
 	var prev=u.judgment
 	server.action(1,body,"judgment",0,0)
 	assert(u.judgment==prev)
@@ -126,17 +130,17 @@ func check_judgment():
 	server.tick(1.,actors)
 	assert(u.judgment>149 and not u.cd[slot])
 	server.action(1,body,"judgment",0,0)
-	assert(u.judgment==180 and u.cd[slot]==30 and u.speed_bonus==75 and u.movement_bonus==30 and u.crit==21)
+	assert(u.judgment==180 and u.cd[slot]==30 and u.speed_bonus==78 and u.movement_bonus==35 and u.crit==21)
 	u.brake=20.
 	server.recalc(u)
-	assert(u.speed_bonus==100 and u.crit==21)
+	assert(u.speed_bonus==103 and u.crit==21)
 	server.tick(20.,actors)
-	assert(u.speed_bonus==75 and not u.brake)
+	assert(u.speed_bonus==78 and not u.brake)
 	server.tick(160.,actors)
-	assert(not u.judgment and not u.speed_bonus and u.movement_bonus==10 and u.crit==6)
+	assert(not u.judgment and u.speed_bonus==3 and u.movement_bonus==15 and u.crit==6)
 	server.action(1,body,"judgment",0,0)
 	server.apply_damage(u,u.hp)
-	assert(not u.judgment and not u.speed_bonus and u.cd[slot]==30.)
+	assert(not u.judgment and u.speed_bonus==3 and u.cd[slot]==30.)
 	assert(server.add(1,key,"Mewa") and not server.users[1].judgment and server.users[1].cd[slot]>29.)
 	body.free()
 	print("PASS judgment duration, save, cooldown, refresh, gear, brake, travel, critical, expiry, death. Hit intervals ",normal," -> ",fast)

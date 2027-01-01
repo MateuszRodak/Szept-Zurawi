@@ -61,7 +61,7 @@ static func section(index):
 		for i in count:
 			var u=float(i)/(count-1)
 			var start=axis*u
-			start.z-=.036*layer+.059*u
+			start.z+=.14-.036*layer-.012*u
 			start.y+=.055*layer
 			var vane=[
 				Vector3(-.015+.105*u,-.51-.30*u,-.09),
@@ -72,11 +72,7 @@ static func section(index):
 			if layer>0: vane.x+=.035
 			var reach=(start.x+[.12,.56,1.08][index])/2.82
 			feather(surface,start,vane,[.108,.133,.153][index]*(1.-layer*.09),reach,i+17*index,layer)
-	# A curved leading edge of short, raised pinions covers the joints.
-	for i in 9:
-		var t=float(i)/9.
-		var p=axis*t+Vector3(0,.085,-.073)
-		feather(surface,p,axis*.45+Vector3(0,.005,-.05),.096,(p.x+[.12,.56,1.08][index])/2.82,i,3)
+	# The leading edge is the physical spar. Keep it visible above the vanes.
 	return surface.commit()
 
 static func feather(surface,start,axis,width,reach,seed_id,layer):

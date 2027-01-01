@@ -2,6 +2,7 @@ extends Control
 const A=preload("res://scripts/atlas_style.gd")
 const Stats=preload("res://scripts/hero_stats.gd")
 const C=Stats.C
+const Currency=preload("res://scripts/currency.gd")
 const LANDSCAPE=preload("res://assets/atlas/valley.svg")
 const QUILL=A.QUILL
 var hud
@@ -79,7 +80,12 @@ func open(owner):
 	line.add_theme_constant_override("separation",10)
 	extras.add_child(line)
 	for j in 1+hud.stats.eggs.size(): add_slot(line,equipment.size())
-	money=place(A.label(self,"",A.FIGURES,16,A.FOREST),230,448,190,25)
+	money=place(A.label(self,"",A.FIGURES,16,A.FOREST),230,448,164,25)
+	var coin=TextureRect.new()
+	coin.texture=Currency.ICON
+	coin.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	add_child(coin)
+	place(coin,399,451,19,19)
 	capacity=place(A.label(self,"",A.TEXT,15),230,473,190,25)
 	for node in [money,capacity]: node.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 	var path_box=place(HBoxContainer.new(),27,546,398,41)
@@ -107,7 +113,14 @@ func open(owner):
 	tooltip.z_index=60
 	tooltip.add_theme_stylebox_override("panel",A.tooltip())
 	hud.add_child(tooltip)
-	hint=A.label(tooltip,"",A.TEXT,15)
+	hint=RichTextLabel.new()
+	hint.fit_content=true
+	hint.scroll_active=false
+	hint.mouse_filter=MOUSE_FILTER_IGNORE
+	hint.add_theme_font_override("normal_font",A.TEXT)
+	hint.add_theme_font_size_override("normal_font_size",15)
+	hint.add_theme_color_override("default_color",A.INK)
+	tooltip.add_child(hint)
 	hint.custom_minimum_size.x=293
 	hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	tooltip.hide()
@@ -177,7 +190,8 @@ func dress(s):
 			elif C.belt_egg(item): text+=hud.echo_progress(item) if C.sealed(s.imprints,item) else C.detail(item,rank)+"\n"+hud.echo_progress(item)
 			elif item in C.WEAPONS: text+=C.WEAPONS[item][5]+"  •  "+C.span(item,0,s.quality[slot])+" obrażeń\n"+C.detail(item,rank)
 			else: text+=C.detail(item,rank)
-			text+="\nŹródło • "+C.D[item][6]+"\nSprzedaż • %d zł\nDwuklik przenosi do torby."%C.price(item)
+			if item==C.COURIER: text+="\n„"+C.D[item][5]+"”"
+			text+="\nŹródło • "+C.D[item][6]+"\nSprzedaż • %d [coin]\nDwuklik przenosi do torby."%C.price(item)
 		elif locked:
 			text+="\n"+("Broń dwuręczna zajmuje obie ręce." if hud.shield_locked(slot) else "Załóż pas z wolną kieszenią." if hud.egg_locked(slot) else "Pieczęć Białego Kuriera • Bałwan Śnieżny")
 		if item and binding: text+="\nPołączono z  ·  "+binding.item.title
@@ -196,7 +210,7 @@ func update_view(s):
 	header[4].text="Wybierz specjalizację" if can_change else "Zmiana specjalizacji na placu od poziomu 2"
 	for i in paths.size():
 		paths[i].disabled=not can_change or s.pathway==i+1
-	money.text="%d zł"%s.gold
+	money.text=str(s.gold)
 	capacity.text="Torba   %d / %d"%[s.bag.size()-s.bag.count(0),s.bag.size()]
 	var worn=[s.gear,s.ranks,s.quality,s.orb,s.orb_open,s.orb_xp,s.eggs,s.imprints,s.bestiary,hud.spirit]
 	for binding in C.Equipment.SOURCES: worn.append(ceili(C.Equipment.remaining(binding,s)))
@@ -248,7 +262,12 @@ func _process(_dt):
 	var text=node.get_meta("hint","") if node and is_ancestor_of(node) else ""
 	tooltip.visible=not text.is_empty()
 	if tooltip.visible:
-		if hint.text!=text:
-			hint.text=text
+		if hint.get_meta("last","")!=text:
+			hint.set_meta("last",text)
+			hint.clear()
+			var pieces=text.split(Currency.MARK)
+			for i in pieces.size():
+				if i: hint.add_image(Currency.ICON,16,16)
+				hint.add_text(pieces[i])
 			tooltip.reset_size()
 		tooltip.position=hud.card_position(hud.get_local_mouse_position(),tooltip.size.x,tooltip.size.y)

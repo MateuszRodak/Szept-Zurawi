@@ -233,7 +233,7 @@ func commission(id,body,owner,ticket,positions,nav):
 	d.order_delta[owner]=generator.draw(generator.options(generator.pool(d)),ticket+1)
 	if save_user(id,d):
 		u.merge(d,true)
-		note(id,"Zlecenie rozliczone • +%d zł"%row.gold)
+		note(id,"Zlecenie rozliczone • +%d [coin]"%row.gold)
 
 func material_roll():
 	return randi_range(1,100)

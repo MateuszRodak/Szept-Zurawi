@@ -50,11 +50,13 @@ const VARIANTS=[
 	{"kind":1,"attributes":[Attribute.GOBLIN,Attribute.MINER],"name":"Goblin górnik","tag":"miner","icon":61},
 	{"kind":9,"attributes":[Attribute.UNICORN,Attribute.HOOVES]},
 	{"kind":10,"attributes":[Attribute.WOLF,Attribute.BITE]},
-	{"kind":11,"attributes":[Attribute.GOBLIN]}
+	{"kind":11,"attributes":[Attribute.GOBLIN]},
+	{"kind":2,"attributes":[Attribute.UNDEAD,Attribute.WARRIOR],"tag":"postman","name":"Martwy Listonosz"}
 ]
 const MINING_GOBLIN=9
 const SNOW_WOLF=11
 const PORTER=12
+const POSTMAN=13
 
 # Optional exclusions on either side of a pair. No implicit limit on styles.
 static func compatible(keys,definitions=ATTRIBUTES):

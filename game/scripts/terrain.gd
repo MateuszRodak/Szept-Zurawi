@@ -1318,7 +1318,11 @@ func winding_house():
 	beacon(winch+Vector3(2.,2.85,0),Color("ffb052"),9.)
 	ledger(0)
 
+var wreck
 func castle_square():
+	wreck=preload("res://scripts/wreck.gd").new()
+	add_child(wreck)
+	wreck.build(self)
 	# Two arcades frame a processional avenue. Keep the centre free for combat.
 	var center=Vector3(0,4.06,-234)
 	place("CourierMonument",center,1.,0.)

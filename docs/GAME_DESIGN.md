@@ -102,7 +102,7 @@ Po osiągnięciu celu w terenie zadanie ma stan **Gotowe do oddania**. Dziennik 
 
 ### Pięć niezależnych linii
 
-Oddanie pierwszej przysługi z tabeli otwiera podstawowe usługi mieszkańca. Malwa najpierw uczy rozpoznawać zioła. Kurier ma już list przy pierwszej rozmowie z Mirostem. Żelis odbiera go przy północnej bramie. Pozostałe prośby przyjmuje się w rozmowie. Kolejne prośby wymagają poprzedniej i wskazanego etapu fabuły. Za trzy stałe przysługi gracz dostaje 10, 20 i 30 PD oraz 3, 9 i 15 zł. Ostatnia otwiera odnawialne zlecenia tylko u tego mieszkańca. Żadne zlecenie nie jest warunkiem fabuły.
+Oddanie pierwszej przysługi z tabeli otwiera podstawowe usługi mieszkańca. Malwa najpierw uczy rozpoznawać zioła. Kurier ma już list przy pierwszej rozmowie z Mirostem. Żelis odbiera go przy północnej bramie. Pozostałe prośby przyjmuje się w rozmowie. Kolejne prośby wymagają poprzedniej i wskazanego etapu fabuły. Za trzy stałe przysługi gracz dostaje 10, 20 i 30 PD oraz 3, 9 i 15 monet. Ostatnia otwiera odnawialne zlecenia tylko u tego mieszkańca. Żadne zlecenie nie jest warunkiem fabuły.
 
 | Osoba | Pierwsza pomoc i usługi | Dalsze prośby | Ostatnia prośba |
 |---|---|---|---|
@@ -114,7 +114,7 @@ Oddanie pierwszej przysługi z tabeli otwiera podstawowe usługi mieszkańca. Ma
 
 ### Nauka profesji zbierackich
 
-Nowa postać zaczyna każdy fach na poziomie **0**. Do zbioru potrzebne są ukończona lekcja, odpowiednie narzędzie i poziom wymagany przez stanowisko. Dotyczy to również krwawnika na łące i skórowania po walce. Samo posiadanie sprzętu nie wystarcza. Przyjęcie lekcji i osiągnięcie celu pozostawiają fach zamknięty. Po powrocie do nauczyciela oddanie prośby daje poziom 1, narzędzie ucznia w zestawie, komunikat o obu nagrodach, 20 PD postaci i 9 zł. Utracone narzędzie ucznia można odtworzyć przy stole Ruty bez powtarzania wypłaty. Narzędzia mistrza nadal wymagają poziomu 3, narzędzia ucznia, materiałów i złota.
+Nowa postać zaczyna każdy fach na poziomie **0**. Do zbioru potrzebne są ukończona lekcja, odpowiednie narzędzie i poziom wymagany przez stanowisko. Dotyczy to również krwawnika na łące i skórowania po walce. Samo posiadanie sprzętu nie wystarcza. Przyjęcie lekcji i osiągnięcie celu pozostawiają fach zamknięty. Po powrocie do nauczyciela oddanie prośby daje poziom 1, narzędzie ucznia w zestawie, komunikat o obu nagrodach, 20 PD postaci i 9 monet. Utracone narzędzie ucznia można odtworzyć przy stole Ruty bez powtarzania wypłaty. Narzędzia mistrza nadal wymagają poziomu 3, narzędzia ucznia, materiałów i złota.
 
 | Profesja | Nauczyciel i prośba | Cel przed powrotem | Narzędzie |
 |---|---|---|---|
@@ -124,7 +124,7 @@ Nowa postać zaczyna każdy fach na poziomie **0**. Do zbioru potrzebne są uko�
 | Skórowanie | Żelis • Ślad na podszyciu | Pokonaj wilka na północy. Nie trzeba skórować. | Nóż garbarski ucznia |
 | Rybołówstwo | Iwo • Przynęta na okonie | Przynieś chleb z ziarnem z Próby warty lub sklepu Iwa. | Wędka ucznia |
 
-Lekcja Malwy następuje po powitaniu, przed „Zapasem dla Malwy”. Dopiero dostawa ziół liczy się do pięciu przysług. Pozostałe lekcje wchodzą między pierwszą a drugą przysługę po raporcie „Pięć par rąk”. W głównym wątku siekiera otwiera drogę do drewna dla Ruty. Odbiór kilofa jednocześnie kończy „Kilof kuriera” (+15 PD i 3 zł). Lekcje Żelisa i Iwa rozwijają ich własne linie. Przy projektowaniu nowych lekcji zapewnij cel możliwy przed nauką fachu i dostępne źródło wymaganych składników.
+Lekcja Malwy następuje po powitaniu, przed „Zapasem dla Malwy”. Dopiero dostawa ziół liczy się do pięciu przysług. Pozostałe lekcje wchodzą między pierwszą a drugą przysługę po raporcie „Pięć par rąk”. W głównym wątku siekiera otwiera drogę do drewna dla Ruty. Odbiór kilofa jednocześnie kończy „Kilof kuriera” (+15 PD i 3 monety). Lekcje Żelisa i Iwa rozwijają ich własne linie. Przy projektowaniu nowych lekcji zapewnij cel możliwy przed nauką fachu i dostępne źródło wymaganych składników.
 
 Jeśli postać ma nieukończone zadania rozwojowe, dziennik otwiera zakładkę **Rozwój**. U góry pozostają zadania w toku oraz gotowe do oddania, aż do odbioru nagrody. Poniżej jest historia ukończonych zadań. W obu grupach obowiązuje kolejność „Echo na pasie”, „Serce ze śniegu”, „List spod skał”. Gdy nie ma już otwartych zadań rozwojowych, dziennik otwiera fabułę. Gracz może w każdej chwili zmienić zakładkę.
 
@@ -142,7 +142,7 @@ Panel i drzewo rozwijają brakujące półprodukty automatycznie. Wcięte skład
 
 Wszystkie śledzone przepisy współdzielą zapasy i nadwyżki z partii. Każda sztuka pokrywa jeden koszt. Wymaganie konkretnej odmiany ma pierwszeństwo przed ogólnym. Fioletowy licznik przy źródle sumuje zapotrzebowanie ze wszystkich gałęzi, także tych poza widoczną częścią panelu. Zadania zachowują własne liczniki. Przykładowo trzy pieczone ryby i pięć zup grzybowych przy dwóch gałązkach mięty dają jeden fioletowy licznik 2/8.
 
-„List spod skał” rozpoczyna się przy skrzyni górników. W rozmowie z Rutą wybierz „Oddaj meldunek” za 12 zł. Zadania eksploracyjne, zapiski i pieczęć są opcjonalne. Dzwon jest częścią fabuły i nie wymaga przyjmowania osobnego zadania u Mirosta.
+„List spod skał” rozpoczyna się przy skrzyni górników. W rozmowie z Rutą wybierz „Oddaj meldunek” za 12 monet. Zadania eksploracyjne, zapiski i pieczęć są opcjonalne. Dzwon jest częścią fabuły i nie wymaga przyjmowania osobnego zadania u Mirosta.
 
 „Zapas dla Malwy” przyjmuje się przyciskiem w rozmowie z uzdrowicielką. Po zebraniu dwóch krwawników wybierz „Oddaj krwawniki”. Malwa pobiera je najpierw z torby, potem z magazynu i wydaje jeden Posiłek podróżnika. Jeśli nagroda się nie zmieści, zioła zostają u postaci. Po ukończeniu zadania można przygotować kolejne porcje za zioła w Kuchni.
 
@@ -211,7 +211,7 @@ Krwawnik I, Mięta I, Czarne jagody I, Ruda miedzi I, Ruda żelaza I, Ruda srebr
 
 Po udanej pracy serwer losuje rodzaj całej partii. Szansa odmiany to **min(poziom profesji, 50)%**, reszta przypada bazie (zawsze co najmniej 50%). Poziom 0 wyklucza zbiór. Poziomy 1, 5, 10 i 25 dają 1%, 5%, 10% i 25%. Dla przyszłych poziomów 50, 75 i 100 szansa wyniesie 50%. Limit dotyczy tylko rodzaju łupu. Powodzenie pracy, ilość, dodatkowa sztuka, PD i odnowienie zachowują własne reguły.
 
-Drewno I, suche, mokre i żywiczne sprzedaje się odpowiednio za 2, 5, 3 i 6 zł. Każda odmiana ma osobny stos w torbie i magazynie. Ogólny składnik „Drewno I” przyjmuje dowolną mieszankę, także w zadaniu Ruty. Receptura na dwa trzonki wymaga jednej sztuki suchego drewna. Liczniki i oznaczenia źródeł stosują tę samą regułę. W przyszłości suche drewno może służyć do wypalania węgla drzewnego, mokre do gięcia, a żywiczne do pochodni.
+Drewno I, suche, mokre i żywiczne sprzedaje się odpowiednio za 2, 5, 3 i 6 monet. Każda odmiana ma osobny stos w torbie i magazynie. Ogólny składnik „Drewno I” przyjmuje dowolną mieszankę, także w zadaniu Ruty. Receptura na dwa trzonki wymaga jednej sztuki suchego drewna. Liczniki i oznaczenia źródeł stosują tę samą regułę. W przyszłości suche drewno może służyć do wypalania węgla drzewnego, mokre do gięcia, a żywiczne do pochodni.
 
 **Receptury korzystają ze wspólnej tabeli surowców.** Przy zmianie materiałów zaktualizuj także istniejące przepisy, koszty ulepszeń, śledzenie i opisy. Sprawdź drogę do każdego składnika od dostępnego źródła przez wymagane profesje i półprodukty. Propozycje przyszłych odmian pozostają poza recepturami. Zachowuj uzasadnione składniki specjalistyczne, w tym odłamki metalu do przetopu.
 
@@ -269,7 +269,7 @@ Każda postać odblokowuje zlecenia niezależnie po oddaniu ostatniej prośby w 
 | II · Średnie | 30% | Jeden dłuższy cel | 110% | `#60AD55` |
 | III · Zaawansowane | 60% | 3–4 różne cele w dowolnej kolejności | 120% | `#347A43` |
 
-Losuj proporcjonalnie do wag wykonalnych poziomów. Przy samych I i II szanse wynoszą 25% i 75%. W III preferuj połączenia walki, zbioru, produkcji i eksploracji. Spośród aktywności jednej profesji wybierz najwyżej jeden cel. Progi zależą od dostępności i czasu odrodzenia źródła, poziomu przeciwnika, biegłości, szansy wariantu, wydajności i kosztów produkcji oraz liczby celów. Podstawą wypłaty jest 100 zł z odchyleniem do 5 zł przed przemnożeniem i zaokrągleniem. Nie sumuj zapłaty za każdą sztukę ani nie doliczaj PD profesji do nagrody.
+Losuj proporcjonalnie do wag wykonalnych poziomów. Przy samych I i II szanse wynoszą 25% i 75%. W III preferuj połączenia walki, zbioru, produkcji i eksploracji. Spośród aktywności jednej profesji wybierz najwyżej jeden cel. Progi zależą od dostępności i czasu odrodzenia źródła, poziomu przeciwnika, biegłości, szansy wariantu, wydajności i kosztów produkcji oraz liczby celów. Podstawą wypłaty jest 100 monet z odchyleniem do 5 monet przed przemnożeniem i zaokrągleniem. Nie sumuj zapłaty za każdą sztukę ani nie doliczaj PD profesji do nagrody.
 
 Liczą się wyłącznie czynności po aktywacji. Serwer zalicza sztuki zdobyte z właściwego źródła, wyprodukowane wyroby i ryby, ścięte stojące drzewa, oskórowane zwierzęta oraz zwycięstwa. Gatunek ryby wynika z łowiska niezależnie od wariantu materiału. Zbadanie terenu wymaga przejścia przez różne sektory 12 × 12 m w poznanej krainie. Każdy sektor liczy się raz w danym celu. Jedna czynność może zasilić wiele zleceń. Dawne zapasy, zakup, magazyn i ponowne podniesienie własnego przedmiotu nie dają postępu. Zużycie lub sprzedaż niczego nie cofa. Odbiór nie pobiera przedmiotów.
 
@@ -317,7 +317,7 @@ W księdze po lewej rozwijaj niepuste grupy z ikonami i wyróżnieniem wybranej 
 
 **Nazwy mają charakter.** Szukaj krótkiego powiedzonka, ironii, bezczelności lub dosadnego żartu. „Zęby do kieszeni”, „Z buta” czy „Nie dziś, kostucho” to przykłady tonu. Unikaj ogólników w rodzaju „Potężne Uderzenie”. Opis może brzmieć jak komentarz kuriera po bójce. Mechanikę i wartości podawaj precyzyjnie.
 
-**Sąd Ostateczny** to natychmiastowe wzmocnienie własnej postaci. Testowo każdy kurier ma oddzielny skrót **4** od początku gry, niezależnie od wyborów pod K. Docelowy sposób zdobycia pozostaje otwarty. Można używać bez broni, celu i kosztu WYT, w ruchu, w walce i na bezpiecznym terenie. Obowiązuje zakaz użycia po śmierci i przy przełamanej gardzie.
+**Sąd Ostateczny** to natychmiastowe wzmocnienie własnej postaci. Testowo każdy kurier ma oddzielny skrót **4** od początku gry, niezależnie od wyborów pod K. Docelowy sposób zdobycia pozostaje otwarty. Wymaga założonych fizycznych skrzydeł. Można używać bez broni, celu i kosztu WYT, w ruchu, w walce i na bezpiecznym terenie. Obowiązuje zakaz użycia po śmierci i przy przełamanej gardzie.
 
 Przez **180 s** Sąd daje +75% szybkości podstawowych ataków, +20% szybkości ruchu, +15 punktów procentowych szansy na trafienie krytyczne i +30% obrażeń trafienia krytycznego (×1,50 → ×1,95 przed dodatkowymi efektami). Premie szybkości sumują się z wyposażeniem i innymi aktywnymi premiami. Odnowienie **30 s** biegnie od aktywacji. Ponowne użycie odnawia pełne 180 s i uruchamia krótszą animację. Obowiązuje jeden zestaw premii. Zmiana krainy zachowuje efekt. Po wylogowaniu czas nadal biegnie. Śmierć kończy przemianę bez zerowania odnowienia. Skrzydła, uniesienie i fala są wizualne, bez lotu i obrażeń obszarowych.
 
@@ -381,12 +381,25 @@ Tier pozostaje niezależny od wymaganego poziomu postaci, rzadkości, jakości, 
 
 Obie warstwy działają równocześnie. Każde miejsce na sprzęt ma ten sam identyfikator w obu widokach. Zakładki **Fizyczne** i **Duchowe** pod I oraz C przełączają wyłącznie podgląd. Statystyki obejmują całą postać. Kurier ma jedną torbę i jeden magazyn. Żurawit i kieszenie pasa pozostają osobnymi mechanikami przy fizycznym wyposażeniu.
 
-- **Fizyczne** przedmioty zachowują własne statystyki, modele i zasady przenoszenia. Nowy slot **Skrzydła** jest zawsze widoczny. Źródła fizycznych skrzydeł zaprojektujemy później.
+- **Fizyczne** przedmioty zachowują własne statystyki, modele i zasady przenoszenia. Nowy slot **Skrzydła** jest zawsze widoczny. Skrzydła Upadłego Kuriera I zapewniają +5% szybkości poruszania się i +3% szybkości ataku. Każde udane ulepszenie dodaje punkt procentowy do premii tempa ataku. Od +4 potrzeba też materiału wykończeniowego i dania. Skrzydła nie zmieniają fizyki poruszania się.
 - **Duchowe** przedmioty zakłada aktywne źródło. Tylko ono określa czas istnienia. Wygaśnięcie zwalnia miejsce. Podgląd pokazuje źródło, działanie, czas i ewentualny połączony przedmiot. Gracz nie może ręcznie zakładać, przeciągać, sprzedawać, wyrzucać ani składować duchowego wyposażenia.
 - **Skrzydła Sądu Ostatecznego** zajmują duchowy slot skrzydeł od aktywacji do zakończenia [Sądu Ostatecznego](#umiejętności-kuriera). Odświeżenie zachowuje jedną parę. Wszystkie cztery premie pochodzą z umiejętności. Kolejnym duchowym przedmiotom można przypisywać własne, niezależne parametry.
-- Puste miejsce w obu warstwach nie daje modelu. Sam fizyczny przedmiot zachowuje swój wygląd. Sam duchowy wyświetla pełną postać przedmiotu. W połączeniu fizyczny dostarcza konstrukcję i materiały, duchowy dodaje animowane efekty. Zdjęcie lub zmiana sprzętu w trakcie działania zachowuje czas i premie źródła.
+- Każdy przedmiot duchowy wymaga kompatybilnego fizycznego nośnika w odpowiadającym mu slocie. Zapas w torbie lub magazynie się nie liczy. Bez nośnika skrót pozostaje przyciemniony i oznaczony. Próba użycia daje komunikat „Wymagane założone skrzydła.” bez kosztu, animacji ani odnowienia. Księga i podpowiedź wskazują stan wymagania. Zwykłe umiejętności zachowują własne warunki.
+- Model fizyczny zapewnia konstrukcję i materiały. Duchowe pióra i energia rozwijają się na tym samym stelażu. Zdjęcie nośnika natychmiast kończy efekt i premie. Odnowienie biegnie dalej. Ponowne założenie wymaga nowej aktywacji. Bezpośrednia wymiana na zgodny model w jednej operacji zachowuje efekt i oba zegary.
 
 Źródłem duchowego wyposażenia może w przyszłości być również pasywna umiejętność, jajo, przedmiot, zestaw, zadanie lub rozwój postaci. Przy kolejnych kombinacjach korzystaj ze [wspólnej reguły slotów](ARCHITECTURE.md#warstwy-wyposażenia).
+
+### Przesyłka zza grobu
+
+Jednorazową przygodę poboczną rozpoczyna odkrycie starej torby przy rozbitym wozie na zachodzie Placu Zamkowego za ruinami. Podpowiedź pojawia się dopiero w pobliżu. Takie obiekty mogą przywoływać przyjazne duchy widoczne zgodnie z osobistym postępem. Duch nie uczestniczy w walce, nie trafia do katalogu i nie otrzymuje usług ani zleceń mieszkańca. Rynek pozostaje niebezpieczny.
+
+1. **Twarde lądowanie**. Barnaba próbuje zdążyć przed zachodem słońca. Przyjmij prośbę o odnalezienie przesyłki.
+2. **Rozgrabiony rynek**. Obejrzyj przewrócony stragan, rozbitą skrzynię i punkt odbioru w dowolnej kolejności. Znaleziska są zapiskami postępu.
+3. **Kurier bez terminu ważności**. Martwy Listonosz (Nieumarły, Wojownik, poziom 5) patroluje południowo-wschodnią część rynku. Po zebraniu trzech tropów zostawia jedną Niedostarczoną przesyłkę uprawnionej postaci. Po utracie paczkę można zdobyć ponownie.
+4. **Przesyłka do rąk własnych**. Wróć do Barnaby i oddaj paczkę. Pieczęć Białego Kuriera i Pióro z pieczęcią pozostają poza tym wątkiem.
+5. **Druga szansa**. Naprawa wymaga dokładnie 20 szt. Drewna I, 3 szt. Żywicznego drewna I, 3 szt. Grubego futra I i 10 Odłamków metalu. Liczą się też wcześniejsze zapasy w torbie i magazynie. Po rozmowie duch odchodzi, wrak zostaje.
+
+Nagroda wynosi 90 PD z uwzględnieniem limitu, 15 monet i Skrzydła Upadłego Kuriera I do torby. Gracz zakłada je sam. Zadanie nie przyznaje umiejętności. U Ruty pozostaje stały projekt odtworzenia pary za 24 monety, 2 Trzonki I, 2 szt. Żywicznego drewna I, 1 Grube futro I i 4 Odłamki metalu. Projekt nie zajmuje miejsca w losowej ofercie.
 
 ### Alternatywne warianty wyposażenia
 
@@ -422,11 +435,11 @@ Lista otrzymanych przedmiotów pokazuje ikonę z ekwipunku, nazwę, tier, jeśli
 
 **Zdobądź jajo z tą cechą jako łup z przeciwnika**. Jajo echa odkrywa jeden efekt i można je nosić na pasie. Jajo wiedzy odkrywa jedną umiejętność stylu i działa już po podniesieniu. Można je sprzedać. Serwer przyznaje odkrycie tylko postaci, która zebrała łup do torby, pojedynczo lub razem z innymi przedmiotami. Gdy brakuje miejsca, jajo czeka na ziemi do wygaśnięcia łupu. Samo zwycięstwo, nagroda od Miry i założenie jaja na pas nie wystarczą. Ponowne zdobycie tego samego efektu nie powiela wpisu. Wiedza pozostaje po utracie jaja i ponownym logowaniu. Wcześniejsze odkrycia zachowanych wpisów pozostają ważne.
 
-**Echo na pasie**. Księga Miry stoi w leśnym archiwum 16 m na wschód od Dzwonu Powrotu. Po pokonaniu nieumarłego w ruinach wróć do księgi po **Puste jajo**. W aktywnej kieszeni założonego pasa daje +10 maks. HP. Zdjęcie jaja lub pasa usuwa premię. Jajo nie leczy, nie ma cechy, umiejętności, rodzaju ani stylu i niczego nie odkrywa w bestiariuszu. Załóż jajo i ponownie przeczytaj list, by odebrać 18 zł. Do zakończenia zadania wystarczy też dowolne inne jajo w aktywnej kieszeni.
+**Echo na pasie**. Księga Miry stoi w leśnym archiwum 16 m na wschód od Dzwonu Powrotu. Po pokonaniu nieumarłego w ruinach wróć do księgi po **Puste jajo**. W aktywnej kieszeni założonego pasa daje +10 maks. HP. Zdjęcie jaja lub pasa usuwa premię. Jajo nie leczy, nie ma cechy, umiejętności, rodzaju ani stylu i niczego nie odkrywa w bestiariuszu. Załóż jajo i ponownie przeczytaj list, by odebrać 18 monet. Do zakończenia zadania wystarczy też dowolne inne jajo w aktywnej kieszeni.
 
 ### Obsługa ekwipunku
 
-Szlif rozwija tylko założony Żurawit. W torbie wybierasz składniki. Sakwa gościńca jest dostępna u Iwa za 39 zł od poziomu 2 i w losowaniu u Ruty (2 wyprawione skóry, Grube futro I, ostry kieł i 7 zł). Broń dwuręczna odkłada tarczę do torby i blokuje jej slot. Brak miejsca przerywa zamianę.
+Szlif rozwija tylko założony Żurawit. W torbie wybierasz składniki. Sakwa gościńca jest dostępna u Iwa za 39 monet od poziomu 2 i w losowaniu u Ruty (2 wyprawione skóry, Grube futro I, ostry kieł i 7 monet). Broń dwuręczna odkłada tarczę do torby i blokuje jej slot. Brak miejsca przerywa zamianę.
 
 PPM w torbie otwiera potwierdzenie trwałego usunięcia całego stosu bez łupu na ziemi. Serwer sprawdza pozycję, typ, ilość i wersję wyposażenia. Chronione są przedmioty zadaniowe, narzędzia profesji, opatrunek, pieczęć oraz ostatnia użyteczna broń przy pustej ręce.
 
@@ -496,7 +509,7 @@ Na drodze z wioski do kopalni skręć na południe przed sztolnią. Miniesz porz
 
 Za przejściem jest mały obóz przeładunkowy z ogniskiem i zadaszeniem. Dalej na południowy zachód trakt prowadzi przez kładkę do wozów obozu transportowego. Na zachodzie za palisadą leży główny skład. Północny skrót i droga południowym brzegiem dają alternatywne podejścia. Patrole i postoje budują wrażenie ruchu towarów. Nie symulujemy gospodarki.
 
-**Goblin Tragarz** ma poziom 4, 225 bazowych HP, moc 17 i szybkość pościgu 3,55 m/s. Dziedziczy trzy ataki Goblina, obie cechy i Zwinność. Styl Grupa daje Siłę stada w obrębie jednej ekipy. Samotny tragarz pozostaje bez stylu Grupa. Trzy ładunki dzielą jeden wpis, licznik i tabelę łupu T1. Zwycięstwo daje 43 PD przed limitem, 65% szansy na 2–6 zł i 3% szansy na jedno jajo spośród trzech efektów u samotnika lub czterech u członka ekipy. Przewożone drewno może wypaść bezpośrednio.
+**Goblin Tragarz** ma poziom 4, 225 bazowych HP, moc 17 i szybkość pościgu 3,55 m/s. Dziedziczy trzy ataki Goblina, obie cechy i Zwinność. Styl Grupa daje Siłę stada w obrębie jednej ekipy. Samotny tragarz pozostaje bez stylu Grupa. Trzy ładunki dzielą jeden wpis, licznik i tabelę łupu T1. Zwycięstwo daje 43 PD przed limitem, 65% szansy na 2–6 monet i 3% szansy na jedno jajo spośród trzech efektów u samotnika lub czterech u członka ekipy. Przewożone drewno może wypaść bezpośrednio.
 
 **Nogi za pas** działa u wszystkich goblinów oraz u kuriera noszącego odpowiednie jajo echa na pasie. „Goblin może nie grzeszy odwagą, ale kiedy robi się gorąco, nagle przypomina sobie, do czego służą nogi.” Mnożnik ruchu 1,25 działa wyłącznie poniżej 30% aktualnego maksymalnego HP. Od 30% znika. Nie kumuluje się, nie przyśpiesza ataków i nie uruchamia ucieczki. Rozpęd i Zwinność pozostają niezależne. Jajo dowolnej odmiany Goblina z tym konkretnym efektem odkrywa go na wspólnej karcie.
 

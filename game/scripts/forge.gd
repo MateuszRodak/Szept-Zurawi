@@ -16,8 +16,26 @@ const RECIPES={
 	71:[26,[55,55,51],4], 39:[32,[25,25,37,37],6]
 }
 
+# Earned plans never occupy a random slot or participate in rerolls.
+const EARNED={
+	C.COURIER:{"field":"barnaba","stage":Campaign.Barnaba.DONE,
+		"recipe":[24,[52,52,C.RESIN_WOOD,C.RESIN_WOOD,C.THICK_FUR,23,23,23,23]]}
+}
+
+static func permanent(u):
+	var items=[]
+	for k in EARNED:
+		var rule=EARNED[k]
+		if u.get(rule.field,0)==rule.stage: items.append(k)
+	return items
+
+static func designs(u):
+	var items=u.get("offer",[]).duplicate() if Campaign.service(u,"forge") else []
+	return items+permanent(u)
+
 # Keep offer IDs stable across equipment changes, including locked rows.
 static func plan(u,k):
+	if k in EARNED: return EARNED[k].recipe+[0,1]
 	var base=RECIPES[k]
 	var slot=C.D[k][1]
 	var worn=u.ranks[u.bag.size()+slot] if u.gear[slot]==k else 0
@@ -76,7 +94,8 @@ const FINISH=[
 	[55,37,43,73,56,25], # ring
 	[37,55,43,36,56,25], # pendant
 	[C.FUR,37,73,36,56,25], # cloak
-	[45,C.FUR,35,37,73,25]] # satchel
+	[45,C.FUR,35,37,73,25], # satchel
+	[C.RESIN_WOOD,C.THICK_FUR,35,55,73,25]] # wings
 
 static func finish(k,rank):
 	var slot=C.D[k][1]

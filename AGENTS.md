@@ -38,7 +38,7 @@ Zwoje aktywnych zleceń pokazuj razem z imieniem NPC. Odbiory nagród mają pier
 
 Przed dodaniem umiejętności przeczytaj [zasady biblioteki i nazewnictwa](docs/GAME_DESIGN.md#umiejętności-kuriera), [obsługę przygotowania](docs/ARCHITECTURE.md#przygotowanie-i-przerywanie-umiejętności) i [zasady animacji](docs/ART_DIRECTION.md#umiejętności-kuriera). Dodaj definicję ze stabilnym ID do `player_skills.gd`. Oddziel dostęp do umiejętności od jej karty. Księga umiejętności jest trzecią zakładką Księgi Wiedzy. K służy do przypisywania, B do bestiariusza. Sprawdź wartości po stronie serwera, czas efektu, kartę C i widok obserwatora.
 
-Przed pracą nad wyposażeniem i wyglądem umiejętności przeczytaj [warstwy wyposażenia](docs/GAME_DESIGN.md#wyposażenie-fizyczne-i-duchowe) oraz [łączenie modeli](docs/ARCHITECTURE.md#warstwy-wyposażenia). Używaj wspólnych ID slotów i zegara źródła. Zachowuj jeden model w slocie, każdą premię naliczaj raz. Sprawdź zmianę sprzętu podczas efektu, odnowienie, wygaśnięcie i starszy zapis.
+Przed pracą nad wyposażeniem i wyglądem umiejętności przeczytaj [warstwy wyposażenia](docs/GAME_DESIGN.md#wyposażenie-fizyczne-i-duchowe) oraz [łączenie modeli](docs/ARCHITECTURE.md#warstwy-wyposażenia). Używaj wspólnych ID slotów i zegara źródła. Każdy przedmiot duchowy wymaga kompatybilnego fizycznego nośnika w tym samym slocie. Sprawdzaj go w UI i na serwerze. Zdjęcie kończy efekt bez resetowania odnowienia, bezpośrednia zgodna zamiana zachowuje efekt. Zachowuj jeden model w slocie, każdą premię naliczaj raz. Sprawdź zmianę sprzętu podczas efektu, odnowienie, wygaśnięcie i starszy zapis.
 
 ## Testy podczas rozwoju
 

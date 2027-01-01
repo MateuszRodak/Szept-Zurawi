@@ -4,7 +4,7 @@ const Forge=preload("res://scripts/forge.gd")
 const Book=preload("res://scripts/bestiary.gd")
 const Orders=preload("res://scripts/commissions.gd")
 var generator=Orders.new()
-const SAVE_FIELDS=["origins","level","completed","orb_used","trust","errands","imprints","toll","echo_job","records","eggs","support","support_ready","seal_quest","style_lore","charges","orb_xp","passive","orb_open","orb","special","special_ready","fervor_end","brake_end","judgment_end","judgment_ready","species","knowledge","quality","regions","materials","wanted","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
+const SAVE_FIELDS=["barnaba","clues","origins","level","completed","orb_used","trust","errands","imprints","toll","echo_job","records","eggs","support","support_ready","seal_quest","style_lore","charges","orb_xp","passive","orb_open","orb","special","special_ready","fervor_end","brake_end","judgment_end","judgment_ready","species","knowledge","quality","regions","materials","wanted","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
 var characters=preload("res://scripts/character_profiles.gd").new()
 var users={}
 var events=[]
@@ -16,7 +16,7 @@ func note(id,msg):
 
 func add(id,key,title):
 	var path=characters.hero_path(key)
-	var u={"trust":[0,0,0,0,0],"errands":[-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],"toll":0,"echo_job":0,"records":0,"eggs":[0,0],"support":-1,"support_ready":0.,"aura":0.,"riposte":0.,"claw":0.,"evaded":false,"seal_quest":0,"style_lore":{},"passive":0,"orb_open":0,"orb":0,"special":0,"special_ready":0.,"fervor_end":0.,"brake_end":0.,"brake":0.,"slow":0.,"fervor":0.,"stock":[],"stock_seq":0,"bestiary":Book.empty(),"dispatch":0,"skills":[-1,-1,-1,-1,-1],"kit":[0,0,0,0,0],"regions":[0],"order_book":Orders.Journal.new(),"order_delta":{},"materials":{},"wanted":[],"task":{},"locks":0,"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[],"chapter":0,"cd":[0.,0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
+	var u={"barnaba":0,"clues":0,"trust":[0,0,0,0,0],"errands":[-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],"toll":0,"echo_job":0,"records":0,"eggs":[0,0],"support":-1,"support_ready":0.,"aura":0.,"riposte":0.,"claw":0.,"evaded":false,"seal_quest":0,"style_lore":{},"passive":0,"orb_open":0,"orb":0,"special":0,"special_ready":0.,"fervor_end":0.,"brake_end":0.,"brake":0.,"slow":0.,"fervor":0.,"stock":[],"stock_seq":0,"bestiary":Book.empty(),"dispatch":0,"skills":[-1,-1,-1,-1,-1],"kit":[0,0,0,0,0],"regions":[0],"order_book":Orders.Journal.new(),"order_delta":{},"materials":{},"wanted":[],"task":{},"locks":0,"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[],"chapter":0,"cd":[0.,0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
 	for extra in EXTRA_ERRANDS.values():
 		while u.errands.size()<=extra.slot: u.errands.append(-1)
 	u.origins={}
@@ -184,6 +184,7 @@ func add(id,key,title):
 					u[field][i]=int(saved[field][i])
 			elif field in ["support_ready","special_ready","fervor_end","brake_end","judgment_end","judgment_ready","satiety","ready_at","harvest"]: u[field]=float(saved[field])
 			else: u[field]=str(saved[field]) if field=="title" else int(saved[field])
+		if u.barnaba<0 or u.barnaba>Barnaba.DONE or u.clues & ~Barnaba.all_clues: return false
 		if not saved.has("completed"):
 			u.level=C.saved_level(saved)
 			migrate=true
@@ -391,6 +392,7 @@ func unlock_regions(u):
 	return added
 
 func recalc(u):
+	C.Equipment.reconcile(u)
 	u.level=maxi(u.level,mini(u.completed.size(),C.level(u.xp)))
 	var bonuses=C.build_stats(u.gear,u.ranks.slice(u.bag.size()),u.level,u.orb,u.passive,u.orb_xp,u.eggs,u.brake,u)
 	u.passive_hit=bonuses.extra
@@ -617,7 +619,7 @@ func advance_story(d,event,target,messages):
 			messages.append(READY+" • "+resident_name(reporter(d)))
 			return
 	var earned=credit(d,row[3],row[4])
-	messages.append("%s • +%d PD • +%d zł"%[story_title(step),earned,row[4]])
+	messages.append("%s • +%d PD • +%d [coin]"%[story_title(step),earned,row[4]])
 	if step==0:
 		d.delivery=1
 		d.errands[0]=0
@@ -655,7 +657,7 @@ func finish_side(d,owner,messages):
 		if not level: messages.append("Odblokowano • "+FIRST_SERVICE[owner])
 		if contracts(d,owner): messages.append("Odblokowano zlecenia • "+resident_name(owner))
 	var earned=credit(d,SIDE_XP[level],SIDE_GOLD[level])
-	messages.append("%s • +%d PD • +%d zł"%[row[4],earned,SIDE_GOLD[level]])
+	messages.append("%s • +%d PD • +%d [coin]"%[row[4],earned,SIDE_GOLD[level]])
 
 func campaign_event(d,event,target):
 	var messages=[]
@@ -676,7 +678,10 @@ func campaign_event(d,event,target):
 	return messages
 
 func commit_event(id,d,event,target):
+	# A craft or purchase can also earn a quest reward in this transaction.
+	var paid=users[id].gold-d.gold
 	var messages=campaign_event(d,event,target)
+	if paid>0: messages.append("Wydano • −%d [coin]"%paid)
 	if event=="hand_in" and contracts(d,target) and not d.order_book.rows.has(target):
 		d.order_delta[target]=generator.draw(generator.options(generator.pool(d)),1)
 	if not save_milestone(id,d): return false
@@ -1073,7 +1078,7 @@ func trade(id,op,a,b):
 		var sold=C.visible_title(u.imprints,b,u.ranks[a])
 		take(u,a)
 		u.gold+=C.price(b)
-		message="Sprzedano %s • +%d zł"%[sold,C.price(b)]
+		message="Sprzedano %s • +%d [coin]"%[sold,C.price(b)]
 	elif op=="buy" and C.SHOP.has(a) and b in shop_items(u,a):
 		if u.level<C.D[b][2]:
 			note(id,"Wymagany poziom %d"%C.D[b][2])
@@ -1086,8 +1091,8 @@ func trade(id,op,a,b):
 	if commit_event(id,u,op,0) and message: note(id,message)
 
 # Only call on a draft. Use carried materials first to release bag space.
-func consume(d,k,bag_only=false):
-	var choices=C.ingredients(k)
+func consume(d,k,bag_only=false,exact=false):
+	var choices=[k] if exact else C.ingredients(k)
 	for item in choices:
 		var slot=d.bag.find(item)
 		if slot>=0:

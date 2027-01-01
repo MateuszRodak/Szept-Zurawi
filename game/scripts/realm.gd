@@ -33,7 +33,8 @@ const SQUAD_SPAWNS={
 	"causeway":{"center":Hex.BOG_TRAILS[0][3],"members":{Book.PORTER:1},"legs":Vector2(8,-8)},
 	"cargo":{"center":Hex.BOG_TRAILS[0][5],"members":{Book.PORTER:2},"legs":Vector2(8,7)},
 	"shortcut":{"center":Vector2(-101,31),"members":{Book.PORTER:1},"legs":Vector2(10,1)},
-	"bank":{"center":Vector2(-131,91),"members":{Book.PORTER:2},"legs":Vector2(9,3.6)}
+	"bank":{"center":Vector2(-131,91),"members":{Book.PORTER:2},"legs":Vector2(9,3.6)},
+	"mail":{"center":Vector2(7,-224),"height":4.06,"members":{Book.POSTMAN:1},"legs":Vector2(6,0)}
 }
 const COLD_ROUTE=[Vector3(-130,0,-65),Vector3(-114,0,-65),Vector3(-130,0,-65),Vector3(-132,0,-60)]
 func foreman_range(m,p):
@@ -99,7 +100,7 @@ func spawn_member(mob,p):
 
 func spawn_squad(id,spec):
 	assert(not squads.has(id))
-	var center=Vector3(spec.center.x,0,spec.center.y)
+	var center=Vector3(spec.center.x,spec.get("height",0.),spec.center.y)
 	var group={"members":[],"center":center,"route":spec}
 	if spec.has("legs"):
 		group.delta=Vector3(spec.legs.x,0,spec.legs.y)
@@ -291,6 +292,9 @@ func near_record(u,point):
 func action(id,body,op,a,b,from_queue=false):
 	var u=users[id]
 	if u.hp<=0: return
+	if op=="barnaba":
+		visit_wreck(id,body.position,a,b)
+		return
 	if op in ["seal_quest","infuse"] and not service(u,"gems"): return
 	if op=="report":
 		if u.task or b!=u.chapter or a<0 or a!=reporter(u): return
@@ -370,6 +374,10 @@ func action(id,body,op,a,b,from_queue=false):
 		return
 	if op=="judgment":
 		var ability=C.Skills.JUDGMENT
+		var required=C.Equipment.requirement(ability.id)
+		if not C.Equipment.compatible(u.gear,required):
+			note(id,required.message)
+			return
 		if u.cd[C.JUDGMENT_SLOT]>0 or u.broken>0: return
 		var draft=u.duplicate(true)
 		var stamp=Time.get_unix_time_from_system()
@@ -415,7 +423,7 @@ func action(id,body,op,a,b,from_queue=false):
 						return
 					copy.echo_job=4
 					copy.gold+=18
-					message="Mira • Teraz wypatruj jaj z cechami w łupach pokonanych stworzeń. +18 zł"
+					message="Mira • Teraz wypatruj jaj z cechami w łupach pokonanych stworzeń. +18 [coin]"
 				2:
 					if not give(copy,C.EMPTY_EGG):
 						note(id,"Zwolnij miejsce na Puste jajo")
@@ -441,7 +449,7 @@ func action(id,body,op,a,b,from_queue=false):
 				return
 			var text="Księga szybu • Sprawdź spis we wschodnich arkadach Placu Zamkowego" if a==0 else "Spis dostaw • Sprawdź księgę w zachodniej maszynowni kopalni"
 			if u.records==3: text="Ostatni transport • Szukaj skrzyni u stóp żurawia na Placu"
-			note(id,text+" • +%d zł"%reward)
+			note(id,text+" • +%d [coin]"%reward)
 		return
 	if op=="dispatch":
 		if a not in [0,1] or dispatch_stage(u)!=a or u.task: return
@@ -453,7 +461,7 @@ func action(id,body,op,a,b,from_queue=false):
 		if a==1: copy.gold+=12
 		if save_user(id,copy):
 			u.merge(copy,true)
-			note(id,"List spod skał • "+(READY+" • Ruta" if a==0 else "+12 zł"))
+			note(id,"List spod skał • "+(READY+" • Ruta" if a==0 else "+12 [coin]"))
 		return
 	if op in ["gather","process"]:
 		start_work(id,body,op,a,b,routes)
@@ -766,7 +774,7 @@ func defeat(i):
 		participant.order_book.record(participant,"family",Book.family(k))
 		participant.order_book.record(participant,"variant",variant)
 		var earned=gain(id,xp,gold)
-		if earned or gold: note(id,("+%d PD"%earned if earned else "")+("   •   " if earned and gold else "")+("+%d zł"%gold if gold else ""))
+		if earned or gold: note(id,("+%d PD"%earned if earned else "")+("   •   " if earned and gold else "")+("+%d [coin]"%gold if gold else ""))
 		if k in C.SKIN and trained_for(users[id],3) and users[id].kit[3] and (skinner==0 or assists[i][id]>assists[i][skinner]): skinner=id
 		var fresh_start=participant.loot.size()
 		var grouped=m.has("group_id")
@@ -1232,16 +1240,17 @@ func smith_access(p,key):
 
 func forge(id,op,item,revision):
 	var u=users[id]
-	if not service(u,"forge") or u.offer.is_empty() or revision!=u.revision: return
+	if revision!=u.revision: return
 	if op=="craft":
 		if item<0: return
 		var expected=item / 1000
 		item=item % 1000
-		if item not in u.offer: return
+		if item not in Forge.designs(u): return
 		var plan=Forge.plan(u,item)
 		if expected!=plan[2]: return
 		produce(id,[item,plan[0],plan[1]],1,"Ruta",plan)
 		return
+	if not service(u,"forge") or u.offer.is_empty(): return
 	if op=="pin_design":
 		var index=u.offer.find(item)
 		if index<0: return
@@ -1262,6 +1271,7 @@ func forge(id,op,item,revision):
 	draft.revision+=1
 	if save_user(id,draft):
 		u.merge(draft,true)
+		note(id,"Odświeżono projekty • −%d [coin]"%cost)
 
 func produce(id,recipe,amount,_owner,plan=[]):
 	var u=users[id]
@@ -1311,3 +1321,46 @@ func observed_mobs(id):
 func sealed_crossing(before,after):
 	# A one-way plane leaves retreat possible even on the respawn tick.
 	return before.z>=Hex.SEAL_Z and after.z<Hex.SEAL_Z and absf(after.x)<9. and (mobs[10].hp>0 or mobs[11].hp>0)
+
+# Only the server advances the private encounter. The stage in each request
+# also prevents a repeated click from confirming the following conversation.
+func visit_wreck(id,point,site,stage):
+	var u=users[id]
+	if u.task or stage!=u.barnaba or site<0 or site!=Barnaba.near(u,point): return
+	if not reachable(routes,point,Barnaba.POINTS[site]): return
+	var d=u.duplicate(true)
+	var messages=[]
+	if site:
+		d.clues|=1<<site
+		messages.append(Barnaba.CLUES[site])
+		if d.clues==Barnaba.all_clues:
+			d.barnaba=Barnaba.HUNT
+			messages.append("Ślady prowadzą do Martwego Listonosza na południowy wschód od fontanny.")
+	else:
+		match stage:
+			Barnaba.UNSEEN: d.barnaba=Barnaba.INTRO
+			Barnaba.INTRO:
+				d.barnaba=Barnaba.SEARCH
+				messages.append(Barnaba.TITLE+" • "+Barnaba.goal(d))
+			Barnaba.HUNT:
+				if C.PARCEL not in d.bag: return
+				clear_quest_item(d,C.PARCEL)
+				d.barnaba=Barnaba.REPAIR
+				messages.append("Druga szansa • Sprawdź materiały w dzienniku zadań.")
+			Barnaba.REPAIR:
+				if not Barnaba.ready(d): return
+				for item in Barnaba.NEEDS:
+					for unit in Barnaba.NEEDS[item]:
+						if not consume(d,item,false,true): return
+				if not give(d,C.COURIER):
+					note(id,"Zwolnij miejsce w torbie na skrzydła.")
+					return
+				d.barnaba=Barnaba.DONE
+				var xp=credit(d,Barnaba.XP,Barnaba.GOLD)
+				messages.append(Barnaba.TITLE+" • +%d PD • +%d [coin]"%[xp,Barnaba.GOLD])
+				messages.append(Barnaba.INTRODUCTION)
+			_: return
+	if not save_user(id,d): return
+	u.merge(d,true)
+	if d.barnaba==Barnaba.DONE: item_notice(id,C.COURIER,1)
+	for message in messages: note(id,message)

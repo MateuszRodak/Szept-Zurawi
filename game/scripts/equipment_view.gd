@@ -31,6 +31,8 @@ func dress(actor,gear):
 # Controllers survive refreshes and finish their own particles on expiry.
 func animate(actor,dt,speed,attack,windup,follow,standing):
 	var state=actor.goal
+	for model in models.values():
+		if model.has_method("rest_pose"): model.rest_pose(dt,speed)
 	var active=Gear.active(state)
 	for slot in active:
 		var binding=active[slot]

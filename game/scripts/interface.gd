@@ -1,5 +1,6 @@
 extends Control
 const R = preload("res://scripts/realm.gd")
+const Currency=preload("res://scripts/currency.gd")
 const A=preload("res://scripts/atlas_style.gd")
 const GOLD = Color("ecc37d")
 const ACCENT=A.FOREST
@@ -483,6 +484,11 @@ func show_page(next):
 		music.play()
 	if next in BOOK_VIEWS: open_knowledge()
 	match next:
+		"barnaba":
+			wreck_reply=button("",345,549,590,reply_barnaba,true)
+			wreck_reply.add_theme_font_size_override("font_size",16)
+			wreck_reply.text=wreck_lines[wreck_line][1]
+			button("×",960,390,42,show_page.bind("hud"))
 		"quests": journal_controls()
 		"production":
 			button("Wstecz",261,99,110,exit_tree_view,false,40)
@@ -584,9 +590,11 @@ func show_page(next):
 				if not stats.seal_quest:
 					button("Pokaż otwarty slot" if stats.orb_open else "Przyjmij • Serce ze śniegu",466,511,348,accept_seal)
 				elif R.seal_ready(stats): button("Oddaj pieczęć • Serce ze śniegu" if stats.seal_quest==1 else "Zdaj raport • Serce ze śniegu",454,511,372,accept_seal)
+			if npc==1 and not R.service(stats,"smith") and forge_access():
+				button("Warsztat",538,460,203,show_page.bind("forge"))
 			if npc==1 and R.service(stats,"smith"):
 				button("Kup",321,460,203,show_page.bind("shop"))
-				if R.service(stats,"forge"): button("Warsztat",538,460,203,show_page.bind("forge"))
+				if forge_access(): button("Warsztat",538,460,203,show_page.bind("forge"))
 				if R.service(stats,"upgrade"): button("Ulepszanie",755,460,203,show_page.bind("upgrade"))
 				if stats.dispatch==1: button("Oddaj meldunek",762,516,212,root.send.bind("dispatch",1))
 			if npc==4 and R.service(stats,"kitchen"):
@@ -656,7 +664,7 @@ func show_page(next):
 			bookmarks.clear()
 			forge_pointer=false
 			pins.clear()
-			for i in Forge.COUNT:
+			for i in Forge.COUNT+Forge.permanent(stats).size():
 				var pin=button("",996,forge_y(i)+20,38,pin_design.bind(i))
 				pin.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
 				pins.append(pin)
@@ -892,8 +900,14 @@ func refresh_specials():
 func skill_seconds(seconds):
 	return ("%.2f"%seconds).trim_suffix("0").trim_suffix("0").trim_suffix(".").replace(".",",")
 
+func carrier_status(key):
+	var rule=C.Equipment.requirement(key)
+	if not rule: return ""
+	return "Wymagane wyposażenie • "+C.SLOTS[rule.slot]+("  (spełnione)" if C.Equipment.compatible(stats.gear,rule) else "  (brak)")
+
 func skill_details(spec):
 	var lines=[C.Skills.effect(spec)]
+	if carrier_status(spec.id): lines.append(carrier_status(spec.id))
 	if spec==C.Skills.JUDGMENT: lines.append("Skrót   "+shortcut(spec.id))
 	if spec.has("parameter"):
 		lines.append("%s   %d szt."%[spec.parameter,C.Skills.passive_value(stats,spec)])
@@ -978,6 +992,8 @@ func guide():
 	return ""
 
 func _process(dt):
+	if mode=="barnaba" and (stats.hp<=0 or Barnaba.near(stats,hero)!=0 or stats.barnaba!=wreck_stage):
+		show_page("hud")
 	if mode=="quests" and journal_tab==0 and journal_step!=stats.chapter: show_page("quests")
 	if tree_link: tree_link.visible=has_tracked_recipe()
 	if mode=="materials": material_book.sync(self)
@@ -1034,6 +1050,9 @@ func txt(s,x,y,n=16,c=WHITE,width=-1,fancy=false):
 	if ink==tip_layer and tip_right>x:
 		var limit=width if width>0 else tip_right-x
 		while n>10 and font.get_string_size(str(s),HORIZONTAL_ALIGNMENT_LEFT,-1,n).x>limit: n-=1
+	if Currency.MARK in str(s):
+		Currency.draw(ink,font,str(s),x,y,n,c,width)
+		return
 	ink.draw_string(font,Vector2(x,y),str(s),HORIZONTAL_ALIGNMENT_CENTER if width>0 else HORIZONTAL_ALIGNMENT_LEFT,width,n,c)
 
 var faces={}
@@ -1083,7 +1102,8 @@ func _draw():
 	if active and not stats.is_empty() and mode in ["hud","chat"]:
 		hud()
 		region_title()
-	if mode not in ["home","hud","chat","hero"]:
+	if mode=="barnaba": draw_barnaba()
+	if mode not in ["home","hud","chat","hero","barnaba"]:
 		draw_rect(Rect2(0,0,1280,720),Color(A.SHADE,.55))
 		if mode in BOOK_VIEWS: draw_knowledge()
 		elif mode=="bag": panel(132,83,1016,554,A.PAPER)
@@ -1126,7 +1146,10 @@ func _draw():
 					panel(x,198,266,72,A.IVORY)
 					task_label(task[0],x+16,225)
 					txt(task[1],x+16,253,16,WHITE)
-				draw_multiline_string(ui,Vector2(324,310),dialogue(),HORIZONTAL_ALIGNMENT_CENTER,632,17)
+				var words=dialogue()
+				if Currency.MARK in words:
+					for j in words.split("\n").size(): txt(words.split("\n")[j],282,310+j*25,16,WHITE,716)
+				else: draw_multiline_string(ui,Vector2(324,310),words,HORIZONTAL_ALIGNMENT_CENTER,632,17)
 			"map": radar(Vector2(640,354),185,2.06)
 			"quests": draw_journal()
 			"upgrade": draw_upgrade()
@@ -1550,7 +1573,7 @@ func weapon_card(k,x,y,rank=0,quality=null):
 			txt(values[j],left,y+82+j*20,14,tint,158)
 	txt("Jakość",x+13,y+262,14,DIM)
 	txt("DPS bez serii, krytyka i obrony celu",x+13,y+282,12,DIM)
-	txt(info(k)[5]+"   ·   "+info(k)[6]+"   ·   Sprzedaż %d zł"%C.price(k),x+13,y+301,13,GOLD)
+	txt(info(k)[5]+"   ·   "+info(k)[6]+"   ·   Sprzedaż %d [coin]"%C.price(k),x+13,y+301,13,GOLD)
 
 var sale_buttons=[]
 func ask_sale(row,discard=false):
@@ -1598,9 +1621,9 @@ func market_panel():
 			txt("Podnieś",896,y+32,16,ACCENT)
 		else:
 			if not C.material(k): txt("Poz. "+str(info(k)[2]),748,y+33,14,DIM)
-			txt(("Kup  %d zł"%info(k)[4]) if mode=="shop" else ("Sprzedaj  %d zł"%C.price(k)),824,y+33,15,GOLD,153)
+			txt(("Kup  %d [coin]"%info(k)[4]) if mode=="shop" else ("Sprzedaj  %d [coin]"%C.price(k)),824,y+33,15,GOLD,153)
 
-	txt("Torba %d/%d    •    %d zł"%[stats.bag.size()-stats.bag.count(0),stats.bag.size(),stats.gold],760,553,14,GOLD)
+	txt("Torba %d/%d    •    %d [coin]"%[stats.bag.size()-stats.bag.count(0),stats.bag.size(),stats.gold],760,553,14,GOLD)
 	var hovered=row_at(p)
 	if not confirm and hovered and hovered[0] in C.FOOD:
 		food_card(hovered[0],14 if p.x>640 else 864,172)
@@ -1612,7 +1635,7 @@ func market_panel():
 		draw_rect(Rect2(255,157,770,403),A.VEIL)
 		var k=confirm[0]
 		icon(k,Vector2(590,210),100,1)
-		txt("Sprzedać "+C.visible_title(stats.imprints,k,stats.ranks[confirm[2]])+" za %d zł?"%C.price(k),245,350,21,color(k),790)
+		txt("Sprzedać "+C.visible_title(stats.imprints,k,stats.ranks[confirm[2]])+" za %d [coin]?"%C.price(k),245,350,21,color(k),790)
 
 
 static func level_color(gap,standard):
@@ -1927,7 +1950,7 @@ func food_card(k,x,y,bag=false):
 	txt("Niewykorzystane: "+C.points(meal[2]) if meal[2]>=.5 else "Pełna wartość posiłku",x+18,y+135,15,Color("ffb28e") if meal[2]>=.5 else DIM)
 	var recipe=ingredients(k)
 	txt(recipe if recipe else sources_for(k),x+18,y+159,13,DIM)
-	txt(("Zakup  %d zł"%info(k)[4]) if mode=="shop" else ("Sprzedaż  %d zł"%C.price(k)),x+18,y+191,14,GOLD)
+	txt(("Zakup  %d [coin]"%info(k)[4]) if mode=="shop" else ("Sprzedaż  %d [coin]"%C.price(k)),x+18,y+191,14,GOLD)
 	if bag: txt("Kliknij, aby zjeść" if meal[0]>0 else "Pełne najedzenie",x+222,y+191,14,WHITE)
 
 func inventory():
@@ -1996,7 +2019,7 @@ func inventory():
 			if fits(all[drag],i):
 				draw_rect(Rect2(p,Vector2(62,62)),A.ACTIVE if over else A.FOREST,false,4 if over else 2)
 			else: draw_rect(Rect2(p,Vector2(62,62)),Color(A.SHADE,.76))
-	txt("%d zł    •    Torba %d / %d"%[stats.gold,stats.bag.size()-stats.bag.count(0),stats.bag.size()],282,553,15,GOLD)
+	txt("%d [coin]    •    Torba %d / %d"%[stats.gold,stats.bag.size()-stats.bag.count(0),stats.bag.size()],282,553,15,GOLD)
 	txt(hint_once("equip","Dwuklik zakłada kaftan") if 2 in stats.bag and stats.chapter==1 else "",551,550,14,DIM)
 	var p=get_local_mouse_position()
 	var i=index_at(p)
@@ -2185,7 +2208,7 @@ func _input(e):
 		var pages={KEY_K:"skills",KEY_F9:"settings",KEY_I:"bag",KEY_J:"quests",KEY_C:"hero",KEY_M:"map",KEY_ENTER:"chat"}
 		for key in PANEL_KEYS:
 			if e.is_action_pressed("courier_"+key): pages[e.keycode]=key
-		if npc==1 and R.service(stats,"forge"): pages[forge_key]="forge"
+		if npc==1 and forge_access(): pages[forge_key]="forge"
 		if pages.has(e.keycode):
 			show_page("hud" if mode==pages[e.keycode] else pages[e.keycode])
 			get_viewport().set_input_as_handled()
@@ -2195,6 +2218,8 @@ func _input(e):
 			hint_used=true
 			if stats.task and stats.task.job==0:
 				root.send("stop_mining",stats.task.node)
+			elif Barnaba.near(stats,hero)>=0:
+				interact_wreck()
 			elif at_foundry():
 				open_station("foundry")
 			elif inspection()>=0:
@@ -2251,7 +2276,7 @@ func dialogue():
 		if row[0]=="inspect": return row[5]+". Podejdź i użyj klawisza "+shortcut("interact")+"."
 		if row[0]=="practice": return "Zamknij rozmowę. Stań dwa kroki ode mnie, spójrz w moją stronę i wykonaj zamach ("+shortcut("cut")+")."
 		return row[5]+"."
-	if npc==1 and R.dispatch_stage(stats)==0: return "Za trzecim łukiem sztolni skręć w prawo. Za meldunek ze skrzyni górników dam 12 zł."
+	if npc==1 and R.dispatch_stage(stats)==0: return "Za trzecim łukiem sztolni skręć w prawo. Za meldunek ze skrzyni górników dam 12 [coin]."
 	return ["Zajrzyj do dziennika. Tam zobaczysz, kto jeszcze potrzebuje pomocy.","Dobra stal ma swój rytm. Oszczędzaj siły na ostatni cios.","Sprzedasz mi znaleziska z traktu. Zanim przekażesz mi towar, sprawdź cenę.","Po zamachu spróbuj uniku, gdy dam ci sygnał. Na trakcie warto mieć opatrunek.","Dziękuję za krwawniki. Przy ogniu zawsze znajdziesz ciepłą strawę."][npc]
 
 var raising=false
@@ -2275,7 +2300,7 @@ func buttons():
 	var result=[]
 	if mode=="order": return result
 	for nav in NAV:
-		if nav[0]=="forge" and (npc!=1 or not R.service(stats,"forge")): continue
+		if nav[0]=="forge" and (npc!=1 or not forge_access()): continue
 		var binding=shortcut(nav[0]) if nav[0] in PANEL_KEYS else (OS.get_keycode_string(forge_key) if nav[0]=="forge" else nav[2])
 		if nav[0]=="knowledge": binding=shortcut("materials")+" · materiały"
 		result.append([nav[0],61 if nav[0]=="trades" else nav[0],nav[1]+("   ·   "+binding if binding else ""),0.,0,""])
@@ -2291,6 +2316,7 @@ func buttons():
 		if key=="support" and s.safe: continue
 		if key not in ["drink","judgment"] and s.safe and s.practice<=0 and not (npc==3 and (R.doing(s,3,"practice") or (R.service(s,"practice") and not s.trained))): continue
 		var label=entry[2]+"   ·   "+shortcut(key)+"   ·   "+entry[3]
+		if carrier_status(key): label+="   ·   "+carrier_status(key)
 		if key=="support" and s.aura>0: label+=" · pozostaje %d s"%ceili(s.aura)
 		if key=="cut": label+="   ·   "+("Seria aktywna" if s.focus>=0 else ("Autoatak po trafieniu" if auto_enabled else "Autoatak wyłączony"))
 		var slot=entry[6]
@@ -2352,6 +2378,12 @@ func strips():
 			draw_rect(Rect2(pos+Vector2.ONE*2,Vector2(size_px-4,(size_px-4)*entry[3])),Color("06090885"))
 			draw_arc(rect.get_center(),size_px*.45,-PI/2,TAU*(1-entry[3])-PI/2,48,A.ACTIVE,2.5,true)
 			timer_text(countdown(entry[7]),rect.get_center()+Vector2.DOWN*2,size_px,21)
+		var rule=C.Equipment.requirement(entry[0])
+		if rule and not C.Equipment.compatible(stats.gear,rule):
+			if not entry[3]: draw_rect(rect.grow(-2),Color("0c1213c9"))
+			draw_texture_rect(LOCKED,Rect2(rect.end-Vector2(21,21),Vector2(20,20)),false,Color("ff9980"))
+		elif rule and C.Equipment.active(stats).has(rule.slot):
+			draw_rect(rect.grow(-1),ACCENT,false,2.)
 		if entry[4]>1:
 			draw_circle(rect.end-Vector2(7,7),12,A.PAPER)
 			txt(entry[4],rect.end.x-19,rect.end.y-2,14,WHITE,24)
@@ -2371,6 +2403,10 @@ func strips():
 		txt(tooltip,x,610,14,WHITE,w)
 
 func trigger(key):
+	var requirement=C.Equipment.requirement(key)
+	if requirement and not C.Equipment.compatible(stats.gear,requirement):
+		notify(requirement.message)
+		return
 	if key=="knowledge":
 		var last=config.get_value("knowledge",profiles.get(selected,selected),CATALOGUE)
 		show_page("hud" if mode in BOOK_TABS else (last if last in BOOK_TABS else CATALOGUE))
@@ -2440,7 +2476,7 @@ func saved_tracks():
 func tracked_entries():
 	return saved_tracks().filter(func(entry):
 		match entry[0]:
-			"forge": return entry[1] in stats.get("offer",[])
+			"forge": return entry[1] in stats.get("offer",[]) or entry[1] in Forge.permanent(stats)
 			"order": return false # Discard old client bookmarks.
 		return true)
 
@@ -2637,11 +2673,14 @@ var refresh: Button
 var craft_buttons=[]
 var shown_items=[]
 var shown_ranks=[]
+func forge_access():
+	return R.service(stats,"forge") or not Forge.permanent(stats).is_empty()
+
 var shown_revision=-1
 var shown_fee=0
 
 func forge_y(i):
-	return 217+i*106
+	return 198+i*90 if Forge.permanent(stats) else 217+i*106
 
 func craft_row(i):
 	if i<shown_items.size() and smith_near("forge"): root.send("craft",shown_items[i]+1000*shown_ranks[i],shown_revision)
@@ -2653,17 +2692,18 @@ func request_offer():
 	root.send("reroll",shown_fee,shown_revision)
 
 func update_forge():
-	shown_items=stats.offer
+	shown_items=Forge.designs(stats)
 	shown_ranks.clear()
 	shown_revision=stats.revision
 	shown_fee=Forge.fee(stats.level)
-	refresh.text="Odśwież   %d zł"%shown_fee
+	Currency.on_button(refresh,"Odśwież",shown_fee)
+	refresh.visible=R.service(stats,"forge")
 	refresh.disabled=stats.gold<shown_fee or stats.offer.is_empty() or stats.locks==Forge.ALL_LOCKED or not smith_near("forge")
 	for i in craft_buttons.size():
 		var work=craft_buttons[i]
 		work.visible=i<shown_items.size()
 		bookmarks[i].visible=work.visible
-		pins[i].visible=work.visible
+		pins[i].visible=work.visible and shown_items[i] not in Forge.EARNED
 		pins[i].disabled=not smith_near("forge")
 		if not work.visible: continue
 		var k=shown_items[i]
@@ -2675,7 +2715,7 @@ func update_forge():
 		var tracked=["forge",k,1] in tracked_entries()
 		bookmarks[i].modulate=Color.WHITE if tracked else DIM
 		bookmarks[i].tooltip_text="Przestań śledzić" if tracked else "Śledź składniki • "+C.title(k,plan[2])
-		work.text="Wykonaj   %d zł"%plan[0]
+		Currency.on_button(work,"Wykonaj",plan[0])
 		var missing=plan[1].any(func(m): return available(m)<plan[1].count(m)*plan[3])
 		work.disabled=missing or stats.gold<plan[0] or stats.level<info(k)[2] or not smith_near("forge")
 		var tip="Brakuje materiałów" if missing else ("Za mało złota" if stats.gold<plan[0] else "Wykonaj • "+C.title(k,plan[2]))
@@ -2687,9 +2727,9 @@ func update_forge():
 		work.tooltip_text=tip if smith_near("forge") else "Podejdź do Ruty lub warsztatu"
 
 func draw_forge():
-	txt("Losowane projekty",288,191,17,ACCENT,-1,true)
+	txt("Projekty Ruty",288,191,17,ACCENT,-1,true)
 	draw_line(Vector2(482,185),Vector2(992,185),A.SAGE)
-	txt("W sakwie   %d zł"%stats.gold,297,597,17,GOLD)
+	txt("W sakwie   %d [coin]"%stats.gold,297,597,17,GOLD)
 	var mouse=get_local_mouse_position()
 	var hover=-1
 	for i in shown_items.size():
@@ -2718,7 +2758,8 @@ func draw_forge():
 			var size=11 if plan[1].size()>2 else 13
 			txt(line,x+26,y+69,size,Color("82d9af") if have>=need else Color("ff9f87"))
 			x+=36+ui.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
-		if stats.locks & (1<<i): draw_rect(Rect2(280,y,720,82),ACCENT,false,1.5)
+		if k in Forge.EARNED: txt("Stały",993,y+46,13,ACCENT)
+		elif stats.locks & (1<<i): draw_rect(Rect2(280,y,720,82),ACCENT,false,1.5)
 	if tracked_design():
 		var marker=shown_items.find(tracked_design())
 		if marker>=0: draw_rect(Rect2(282,forge_y(marker)+4,5,74),ACCENT)
@@ -2740,7 +2781,7 @@ func forge_comparison(item,hover):
 	for j in diff.size():
 		txt(diff[j][0],320,top+47+20*j,14,Color("7be5b0") if diff[j][1] else Color("ff9283"))
 	var sources=[]
-	for m in Forge.RECIPES[item][1]:
+	for m in Forge.plan(stats,item)[1]:
 		if sources_for(m) not in sources: sources.append(sources_for(m))
 	txt("Materiały   ·   "+", ".join(sources),320,top+height-10,13,DIM)
 
@@ -2757,14 +2798,14 @@ func at_station(key):
 	return key in stats.get("stations",[]) and T.in_range(key,hero)
 
 func smith_near(page):
-	return R.service(stats,page) and ((stats.get("by_smith",false) and hero.distance_to(R.POS[1])<2.9) or at_station("workshop" if page=="forge" else "anvil"))
+	return (forge_access() if page=="forge" else R.service(stats,page)) and ((stats.get("by_smith",false) and hero.distance_to(R.POS[1])<2.9) or at_station("workshop" if page=="forge" else "anvil"))
 
 func smith_station():
 	var best=hero.distance_to(R.POS[npc]) if npc>=0 else INF
 	if at_bench(): best=minf(best,hero.distance_to(T.BENCH))
 	var anvil=hero.distance_to(T.ANVIL) if R.service(stats,"upgrade") and at_station("anvil") else INF
 	var table=T.anchor("workshop",hero)
-	if R.service(stats,"forge") and at_station("workshop") and hero.distance_to(table)<minf(best,anvil): return "forge"
+	if forge_access() and at_station("workshop") and hero.distance_to(table)<minf(best,anvil): return "forge"
 	if anvil<best: return "upgrade"
 	return ""
 
@@ -2842,6 +2883,12 @@ func remind(id,label="",key="interact"):
 	txt(label,left+width+10,474,15,WHITE,151)
 
 func work_hud():
+	var wreck_site=Barnaba.near(stats,hero)
+	if wreck_site>=0 and not stats.task:
+		var label="Barnaba • Upadły Kurier" if not wreck_site and stats.barnaba else Barnaba.SITES[wreck_site]
+		panel(441,579,398,49)
+		txt(shortcut("interact")+"   ·   "+label,441,610,18,ACCENT,398,true)
+		return
 	if stats.task:
 		remind("")
 		var t=stats.task
@@ -3171,7 +3218,7 @@ func draw_order(row):
 		draw_rect(Rect2(788,y+31,114.*g.done/g.total,6),shade)
 		if complete:
 			draw_polyline(PackedVector2Array([Vector2(934,y+25),Vector2(941,y+32),Vector2(956,y+16)]),light,3,true)
-	txt("Nagroda   ·   %d zł"%row.gold,495,578,20,light,267,true)
+	txt("Nagroda   ·   %d [coin]"%row.gold,495,578,20,light,267,true)
 
 # The professions view only reads progression. Station recipes and their
 # controls belong to a separate page and never populate this list.
@@ -3286,7 +3333,7 @@ func draw_station():
 			if Rect2(x,y,72,41).has_point(get_local_mouse_position()): material_tip="Torba %d • Magazyn %d"%[count_item(k),available(k)-count_item(k)]
 			x+=72
 		txt(material_tip if material_tip!="" else ("Jedna porcja" if plan[4]<0 else T.JOBS[plan[4]]),568,y+52,12,ACCENT if material_tip!="" else DIM)
-		txt("%d zł"%(plan[2]*amount),788,y+25,14,GOLD)
+		txt("%d [coin]"%(plan[2]*amount),788,y+25,14,GOLD)
 		if plan[4]>=0: txt("Poz. "+str(plan[5]),788,y+46,12,DIM)
 	for i in range(first_row,mini(first_row+5,trade_actions.size())):
 		var result=planner.recipes[recipe_ids[i]][0]
@@ -3295,7 +3342,7 @@ func draw_station():
 			elif result in C.FOOD: food_card(result,439,187)
 	if has_batches(): txt(str(batch),328,600,18,ACCENT,60)
 	var where="Przewiń do narzędzi. Wykonujesz je pojedynczo." if station_key=="bench" and has_batches() else "Zakładką włączysz śledzenie składników."
-	txt(where+"     /     %d zł"%stats.gold,272,550,15,DIM,740)
+	txt(where+"     /     %d [coin]"%stats.gold,272,550,15,DIM,740)
 	if stats.task: meter(457,559,366,7,100.*(stats.now-stats.task.start)/stats.task.duration,"dbb251","")
 
 var main_slot=-1
@@ -3685,7 +3732,8 @@ func skill_pages():
 	book_label(title,subtitle,16)
 	book_label(right,"„"+chosen.flavor+"”",16,DIM)
 	right.add_child(HSeparator.new())
-	for line in skill_details(chosen): book_label(right,line,16)
+	for line in skill_details(chosen):
+		book_label(right,line,16,Color("ffa589") if line.ends_with("(brak)") else ACCENT if line.ends_with("(spełnione)") else WHITE)
 
 # All chapters share the same leaves. Remember each list and detail separately.
 func book_leaf(key,rect):
@@ -4144,7 +4192,7 @@ func direct_reason(spec,n):
 		output=plan[3]*n
 	elif spec[0]=="craft":
 		if not smith_near("forge"): return "Podejdź do Ruty lub warsztatu"
-		if not R.service(stats,"forge") or index not in stats.offer: return "Receptura niedostępna"
+		if index not in Forge.designs(stats): return "Receptura niedostępna"
 		var plan=Forge.plan(stats,index)
 		materials=plan[1]
 		fee=plan[0]
@@ -4500,7 +4548,7 @@ func draw_journal():
 				else: icon(27 if i==5 else 26,Vector2(585,420),51)
 				txt(objective(),640,427,14,WHITE,350)
 				meter(653,446,322,17,100.*stats.quests[i]/R.MAIN[i][2],"28746b",count(i))
-			var reward="Nagroda     %d PD    ·    %d zł"%[R.MAIN[i][3],R.MAIN[i][4]]
+			var reward="Nagroda     %d PD    ·    %d [coin]"%[R.MAIN[i][3],R.MAIN[i][4]]
 			if i==2: reward+="    ·    2 kaftany"
 			if i==4: reward+="    ·    "+info(27)[0]
 			txt(reward,564,526,15,ACCENT,442)
@@ -4512,28 +4560,45 @@ func draw_journal():
 					var goal=R.READY+" • Odbierz jajo w archiwum Miry."
 					if step==1: goal="Pokonaj nieumarłego w Krainie Ruin."
 					if step==3: goal=R.READY+" • Wróć do księgi Miry." if C.active_eggs(stats.gear,stats.eggs).any(func(k): return k!=0) else "Przeciągnij jajo do kieszeni pasa lub kliknij je dwukrotnie."
-					journal_card(y,"Echo na pasie",goal,"Puste jajo   ·   18 zł","Mira   /   Kraina Ruin",C.EMPTY_EGG,done)
+					journal_card(y,"Echo na pasie",goal,"Puste jajo   ·   18 [coin]","Mira   /   Kraina Ruin",C.EMPTY_EGG,done)
 				elif key=="seal_quest":
 					var goal="Zdobądź Pieczęć Białego Kuriera z bałwanów."
 					if done: goal="Żurawit został aktywowany." if stats.orb_used else "Osadź Żurawit w otwartym slocie."
 					journal_card(y,"Serce ze śniegu",R.READY+" • Witosz" if R.seal_ready(stats) else goal,"Slot Żurawitu","Witosz   /   Zimowa kraina",C.SEAL,done)
 				elif key=="dispatch":
-					journal_card(y,"List spod skał",R.READY+" • Oddaj Rucie meldunek ze sztolni.","12 zł","Ruta   /   Kuźnia",26,done)
+					journal_card(y,"List spod skał",R.READY+" • Oddaj Rucie meldunek ze sztolni.","12 [coin]","Ruta   /   Kuźnia",26,done)
 				y+=115
 		2:
-			for owner in R.LINES.size():
+			if stats.barnaba>=Barnaba.SEARCH:
+				var quest_done=stats.barnaba==Barnaba.DONE
+				panel(268,y,744,89,A.IVORY)
+				icon(C.COURIER,Vector2(279,y+10),57)
+				txt(Barnaba.TITLE+"   ·   "+Barnaba.stage_title(stats),344,y+23,16,TASK_COLORS[Task.SIDE])
+				txt("Ukończono • Schemat u Ruty" if quest_done else Barnaba.goal(stats),344,y+46,14,WHITE)
+				txt("Barnaba • Plac Zamkowy",344,y+74,13,DIM)
+				txt("%d PD  ·  %d [coin]"%[Barnaba.XP,Barnaba.GOLD],843,y+23,15,GOLD,155)
+				if stats.barnaba==Barnaba.REPAIR:
+					var x=533
+					for k in Barnaba.NEEDS:
+						var have=C.exact_supply(stats,k)
+						icon(k,Vector2(x,y+54),29)
+						txt("%d/%d"%[have,Barnaba.NEEDS[k]],x+33,y+74,14,ACCENT if have>=Barnaba.NEEDS[k] else Color("ffa589"))
+						x+=112
+				y+=93
+			var owners=range(R.LINES.size()).filter(func(owner): return R.side(stats,owner) and R.progress(stats,owner)>=0)
+			var pitch=mini(67,(567-y)/maxi(1,owners.size()))
+			for owner in owners:
 				var row=R.side(stats,owner)
-				if not row or R.progress(stats,owner)<0: continue
 				var n=R.side_stage(stats,owner)
 				var have=mini(row[2],available(row[1])) if row[0]=="deliver" else R.progress(stats,owner)
-				panel(268,y,744,62,A.SELECTED if have>=row[2] else A.IVORY)
-				txt(row[4]+"   ·   "+R.resident_name(owner),285,y+24,17,TASK_COLORS[Task.SIDE])
-				txt(R.READY+" • "+R.resident_name(owner) if have>=row[2] else row[5],285,y+48,15,WHITE)
-				if R.lesson(stats,owner)>=0: icon(61+R.lesson(stats,owner),Vector2(735,y+10),42)
-				elif R.extra_errand(stats,owner): icon(R.extra_errand(stats,owner).item,Vector2(735,y+10),42)
-				txt("%d / %d"%[have,row[2]],788,y+38,16,WHITE,62)
-				txt("%d PD   ·   %d zł"%[R.SIDE_XP[n],R.SIDE_GOLD[n]],855,y+38,15,GOLD,148)
-				y+=67
+				panel(268,y,744,pitch-4,A.SELECTED if have>=row[2] else A.IVORY)
+				txt(row[4]+"   ·   "+R.resident_name(owner),285,y+18,16,TASK_COLORS[Task.SIDE])
+				txt(R.READY+" • "+R.resident_name(owner) if have>=row[2] else row[5],285,y+38,14,WHITE)
+				if R.lesson(stats,owner)>=0: icon(61+R.lesson(stats,owner),Vector2(735,y+4),37)
+				elif R.extra_errand(stats,owner): icon(R.extra_errand(stats,owner).item,Vector2(735,y+4),37)
+				txt("%d / %d"%[have,row[2]],788,y+30,16,WHITE,62)
+				txt("%d PD   ·   %d [coin]"%[R.SIDE_XP[n],R.SIDE_GOLD[n]],855,y+30,15,GOLD,148)
+				y+=pitch
 	if journal_tab!=0 and y==220: txt("Brak zadań w tej kategorii",268,384,18,DIM,744)
 
 func inventory_card(k,i,p):
@@ -4548,17 +4613,19 @@ func inventory_card(k,i,p):
 	var dest=info(k)[1]
 	var rank=stats.ranks[i] if i<stats.ranks.size() else 0
 	var changes=comparison(k,rank,stats.charges[i]) if i<stats.bag.size() and (dest>=0 or k in C.ORBS) else []
-	var pos=card_position(p,455,165+21*changes.size())
+	var flavor=k in [C.COURIER,C.PARCEL]
+	var height=165+21*changes.size()+(54 if flavor else 0)
+	var pos=card_position(p,455,height)
 	var x=pos.x
 	var y=pos.y
-	panel(x,y,455,165+21*changes.size(),A.PAPER)
+	panel(x,y,455,height,A.PAPER)
 	icon(k,Vector2(x+9,y+8),52,stats.qty[i] if i<stats.bag.size() else 0)
 	txt(C.visible_title(stats.imprints,k,rank),x+68,y+26,14 if C.belt_egg(k) or k in C.lore_eggs else 18,color(k),-1,true)
 	var kind="Narzędzie" if dest==-4 else C.imprint_type(k) if k in C.effect_owner or C.belt_egg(k) else "Żurawit" if k in C.ORBS else "Pieczęć" if k==C.SEAL else C.SLOTS[dest] if dest>=0 else ("Żywność" if k in C.FOOD else ("Opatrunek" if k==17 else ("Zadanie" if dest==-3 else C.category_name(k))))
 	txt(C.classification(k)+"  •  Poz. %d  •  "%info(k)[2]+kind,x+68,y+49,14,DIM)
 	txt(C.gem_text(k,stats.charges[i] if i<stats.bag.size() else stats.orb_xp) if k in C.ORBS else "Nieznana cecha jaja" if C.sealed(stats.imprints,k) else C.detail(k,rank),x+13,y+79,13 if C.belt_egg(k) or k in C.lore_eggs else 14)
 	txt("Źródło • "+(sources_for(k) if C.material(k) else info(k)[6]),x+13,y+101,13,DIM)
-	txt("Sprzedaż  %d zł"%C.price(k) if C.price(k) else "Nie na sprzedaż",x+13,y+123,13,GOLD)
+	txt("Sprzedaż  %d [coin]"%C.price(k) if C.price(k) else "Nie na sprzedaż",x+13,y+123,13,GOLD)
 	if k in C.lore_eggs:
 		txt("Wiedza zostaje po sprzedaży jaja",x+13,y+146,14,ACCENT)
 	elif C.belt_egg(k):
@@ -4573,6 +4640,9 @@ func inventory_card(k,i,p):
 		txt("Względem • "+(C.title(stats.gear[dest],stats.ranks[stats.bag.size()+dest]) if stats.gear[dest] else "pustego miejsca"),x+13,y+146,14,ACCENT)
 	for j in changes.size():
 		txt(changes[j][0],x+13,y+169+j*21,14,Color("7be5b0") if changes[j][1] else Color("ff9283"))
+
+	if flavor:
+		ink.draw_multiline_string(ui,Vector2(x+13,y+169+21*changes.size()),"„"+info(k)[5]+"”",HORIZONTAL_ALIGNMENT_LEFT,429,14,-1,DIM)
 
 func market_comparison(hovered,p):
 	var k=hovered[0]
@@ -4609,7 +4679,7 @@ func layout_notices():
 			var rows=PackedStringArray([""])
 			for word in text.split(" ",false):
 				var joined=(rows[-1]+" "+word).strip_edges()
-				if rows[-1] and ui.get_string_size(joined,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x>width-inset-(36 if discovery else 11):
+				if word!=Currency.MARK and rows[-1] and ui.get_string_size(joined,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x>width-inset-(36 if discovery else 11):
 					rows.append(word)
 				else: rows[-1]=joined
 			var box_height=maxi(38 if gain else 0,15+rows.size()*17)
@@ -4647,3 +4717,40 @@ func material_card(m):
 	panel(382,313,545,65)
 	txt("Torba: %d   ·   Magazyn: %d"%[count_item(m),available(m)-count_item(m)],396,338,15,ACCENT)
 	txt("Źródło: "+sources_for(m),396,362,14,WHITE,518)
+
+const Barnaba=preload("res://scripts/barnaba.gd")
+var wreck_stage=0
+var wreck_line=0
+var wreck_lines=[]
+var wreck_reply
+
+func interact_wreck():
+	var site=Barnaba.near(stats,hero)
+	if site or not stats.barnaba:
+		root.send("barnaba",site,stats.barnaba)
+		return
+	open_barnaba()
+
+func open_barnaba():
+	wreck_stage=stats.barnaba
+	wreck_line=0
+	wreck_lines=Barnaba.dialogue(stats)
+	show_page("barnaba")
+
+func reply_barnaba():
+	if wreck_stage==Barnaba.REPAIR and wreck_lines==Barnaba.FAREWELL and not wreck_line:
+		root.repair_wings()
+	wreck_line+=1
+	if wreck_line<wreck_lines.size():
+		wreck_reply.text=wreck_lines[wreck_line][1]
+		return
+	if wreck_lines.size()>1: root.send("barnaba",0,wreck_stage)
+	show_page("hud")
+
+func draw_barnaba():
+	panel(266,377,748,232,A.VEIL)
+	txt("Barnaba   ·   Upadły Kurier",296,418,21,Color("a7e6dc"),-1,true)
+	var stage=Barnaba.stage_title(stats)
+	txt(stage,657,417,15,DIM,284)
+	draw_line(Vector2(296,434),Vector2(975,434),A.SAGE)
+	draw_multiline_string(ui,Vector2(306,465),wreck_lines[wreck_line][0],HORIZONTAL_ALIGNMENT_LEFT,666,18)
