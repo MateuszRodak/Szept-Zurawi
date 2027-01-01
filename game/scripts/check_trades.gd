@@ -168,6 +168,80 @@ func fur():
 			assert(c.SILVER_FUR not in u.bag and not r.carcasses.has(1000))
 	print("PASS three carcass types, kill loot, locked skinning, actual payouts, 100 rolls per level through cap")
 
+func mushrooms():
+	var c=R.C
+	var world=preload("res://scripts/regions.gd").new()
+	root.add_child(world)
+	world.routes=r.routes
+	world.build(false)
+	r.setup()
+	assert(r.add(1,"caps","Test"))
+	var u=r.users[1]
+	var book=preload("res://scripts/material_book.gd").new()
+	u.regions.append(T.Hex.BOG)
+	var seen={}
+	var total=0
+	for n in r.deposits.size():
+		var site=r.deposits[n]
+		if site[0]!=c.MUSHROOM: continue
+		var rule=T.gather_rule(site)
+		assert(T.outputs(site)==[c.MUSHROOM,rule.variant])
+		if not rule.has("cap"): continue
+		total+=1
+		assert(T.Hex.region(site[1])==T.Hex.BOG and world.connected_floor(site[1],T.Hex.BOG),str(site))
+		if rule.source in seen:
+			assert(T.site_source(n)==seen[rule.source])
+			continue
+		seen[rule.source]=T.site_source(n)
+		for level in [1,10,25,30,50,75,100]:
+			var hits=0
+			for roll in range(1,101):
+				if T.material_for(rule,level,roll)==rule.variant: hits+=1
+			assert(hits==mini(level,50))
+		p.position=site[1]+Vector3.RIGHT*.6
+		u.kit[2]=63
+		if seen.size()==1:
+			r.action(1,p,"gather",n,1)
+			assert(not u.task)
+			preload("res://scripts/test_progress.gd").learn(u,2)
+		if rule.rank>1:
+			u.skills[2]=T.threshold(2,rule.rank-1)
+			r.action(1,p,"gather",n,1)
+			assert(not u.task)
+		u.skills[2]=T.threshold(2,rule.rank)
+		r.die=1
+		perform("gather",n)
+		assert(n in r.depleted and rule.variant in u.bag and u.skills[2]==T.threshold(2,rule.rank)+rule.xp)
+		assert(book.confirmed(rule.variant,u.materials).keys()==[T.site_source(n)])
+		assert(book.source_groups({"stats":u},rule.variant)["Zbieralnictwo"]==[rule.name+"
+Kraina: Grzęzawisko"])
+		r.search_material(1,rule.variant,true)
+		assert(rule.variant in u.wanted)
+		r.action(1,p,"gather",n,1)
+		assert(not u.task)
+		r.now=r.depleted[n]+.1
+		r.expire_resources(r.routes)
+		assert(n not in r.depleted and n in r.patches)
+		assert(is_equal_approx(site[1].y,world.elevation(site[1].x,site[1].z)))
+		p.position=site[1]+Vector3.RIGHT*.5
+		r.die=100
+		perform("gather",n)
+		assert(c.MUSHROOM in u.bag)
+	assert(total==T.CAP_BEDS.size() and seen.size()==T.MARSH_CAPS.size())
+	var count=c.supply(u,c.MUSHROOM)
+	for k in c.MUSHROOMS:
+		assert(c.material_level(k)==1 and c.group(k)=="Grzyby" and c.category(k)==c.Category.GATHERING)
+		assert(ResourceLoader.exists(c.file(k,"png")) and c.stack(k)==c.STACK_LIMIT)
+		r.transfer(1,k,1,u.stock_seq)
+		assert(u.stock[k]==1)
+	assert(c.supply(u,c.MUSHROOM)==count)
+	while c.exact_supply(u,c.MUSHROOM)>0: assert(r.consume(u,c.MUSHROOM))
+	assert(r.give(u,46))
+	var cooked=r.manufacture(u,T.MILL.size()+3,1)
+	assert(cooked and 58 in cooked.bag and c.supply(cooked,c.MUSHROOM)==c.supply(u,c.MUSHROOM)-1)
+	world.free()
+	print("PASS ",total," mushroom beds, rank, variant rolls, XP, depletion, source discovery, tracking and storage")
+
 func fishing():
 	var c=R.C
 	assert(r.add(1,"fish","Test"))
@@ -327,6 +401,12 @@ func stations():
 
 func run():
 	r.persistent=false
+	if "--mushrooms" in OS.get_cmdline_user_args():
+		mushrooms()
+		p.free()
+		other.free()
+		quit()
+		return
 	if "--stations" in OS.get_cmdline_user_args():
 		stations()
 		p.free()

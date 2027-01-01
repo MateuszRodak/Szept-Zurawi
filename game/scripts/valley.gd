@@ -11,7 +11,7 @@ var visuals := {}
 const Realm = preload("res://scripts/realm.gd")
 const UI = preload("res://scripts/interface.gd")
 class BookTrial extends "res://scripts/realm.gd":
-	func roll_loot(variant):
+	func roll_loot(variant,_grouped=false):
 		return [[C.imprint(C.combat_profiles(variant)[0],false),1]]
 
 var realm=BookTrial.new() if "--probe" in args and "--book" in args else Realm.new()
@@ -221,12 +221,17 @@ func join(id):
 	elif testing and "--bog-gate" in args:
 		body.position=Vector3(-49,.1,22)
 	elif testing and "--bog" in args:
-		body.position=Vector3(-67,.14,53)
+		body.position=Vector3(-60,.14,47)
 		var u=realm.users[id]
 		u.regions.append(Realm.Hex.BOG)
 		u.species[Realm.Book.PORTER]=1
+		u.species[1]=1
+		u.knowledge["formation:"+str(Realm.Book.PORTER)]=[true]
+		var bed=realm.deposits.find_custom(func(site): return Realm.T.gather_rule(site).get("source","")=="moss_cap")
+		realm.give(u,Realm.C.YOUNG_CAP,1,null,"site:"+str(bed))
+		u.wanted.append(Realm.C.YOUNG_CAP)
 		u.knowledge["range:"+str(Realm.Book.PORTER)]=[Realm.Hex.BOG]
-		Realm.Book.award(u.bestiary,Realm.Book.PORTER)
+		Realm.Book.award(u.bestiary,Realm.Book.PORTER,true)
 		u.imprints=Realm.Book.learn(u.imprints,Realm.C.imprint(10,false))
 		for ai in realm.senses: ai.timer=60.
 	elif testing and "--pack" in args:
@@ -239,7 +244,8 @@ func join(id):
 		u.level=5
 		realm.recalc(u)
 		u.species[wolf]=1
-		Realm.Book.award(u.bestiary,wolf)
+		Realm.Book.award(u.bestiary,wolf,true)
+		u.knowledge["formation:"+str(wolf)]=[true]
 		for move in [Realm.Threat.DEEP_BITE,Realm.Threat.PACK_STRENGTH]:
 			u.imprints|=Realm.Book.egg_bit(Realm.Threat.STYLE_EGGS[move])
 		realm.give(u,21,1,null,"enemy:"+str(wolf))
@@ -1702,6 +1708,8 @@ func gallery():
 		view.yaw=PI
 		await photo("bog_gate")
 		stage=1
+		while hud.hero.z<27.: await get_tree().physics_frame
+		await photo("bog_bank")
 		while hud.hero.z<36.: await get_tree().physics_frame
 		assert(Realm.Hex.region(hud.hero)==Realm.Hex.BOG and hud.hero.y>-.4)
 		stage=2
@@ -1714,16 +1722,34 @@ func gallery():
 		hud.play()
 		var index=realm.squads.landing.members.front()
 		while not hud.active or not is_instance_valid(beasts[index]): await get_tree().process_frame
-		view.yaw=.27
+		view.yaw=0.
 		view.pitch=-.41
 		await photo("bog")
+		var chunk=terrain.chunks[Realm.Hex.BOG]
+		var beds=chunk.sites_by_item[Realm.C.YOUNG_CAP]
+		var sprout=chunk.sources[beds.front()][0]
+		assert(quest_markers.active[sprout.get_instance_id()].tiles.has(Realm.C.YOUNG_CAP))
+		assert(quest_markers.shown.has(sprout.get_instance_id()))
+		assert(chunk.sites_by_item[Realm.C.MUSHROOM].size()==Realm.T.CAP_BEDS.size())
 		view.yaw=2.38
 		await photo("bog_trail")
 		hud.trigger("knowledge")
-		assert(hud.mode==UI.CATALOGUE and hud.book_ids==[Realm.Book.PORTER])
+		assert(hud.mode==UI.CATALOGUE and hud.book_ids==[1,Realm.Book.PORTER])
+		var family=Realm.Book.Attribute.GOBLIN
+		assert(hud.family_buttons.keys()==[family] and not hud.book_entries.has(Realm.Book.MINING_GOBLIN))
+		await pointer_press(hud.family_buttons[family])
+		assert(hud.book_entries.is_empty())
+		await pointer_press(hud.family_buttons[family])
+		await pointer_press(hud.book_entries[Realm.Book.PORTER])
+		assert(hud.book_index==Realm.Book.PORTER)
 		await photo("bog_entry")
 		hud.show_page("bestiary")
+		await photo("bog_locks")
+		hud.select_attribute_page(1)
 		await photo("bog_trait")
+		hud.select_entry(Realm.Book.Attribute.PACK,"style")
+		assert(hud.style_items.is_empty())
+		await photo("bog_style")
 		hud.show_page("map")
 		await photo("bog_map")
 		print("PASS marsh stream, porter, catalogue, trait and map")

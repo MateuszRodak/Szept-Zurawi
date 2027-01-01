@@ -26,6 +26,11 @@ const FISH=49
 const GOLDEN_FISH=50
 const STRIPED_FISH=132
 const DARK_FISH=133
+const MUSHROOM=47
+const YOUNG_CAP=138
+const FLESHY_CAP=139
+const DRIED_CAP=140
+const MUSHROOMS=[MUSHROOM,YOUNG_CAP,FLESHY_CAP,DRIED_CAP]
 const WALKER_BOOTS=136
 # Appearance uses a skinned shell and its own material palette.
 const ALTERNATE_WEAR={WALKER_BOOTS:{"shell":12,"colors":["aa6336","204e50","d6b065","754023"]}}
@@ -35,7 +40,7 @@ const WOODS=[WOOD,DRY_WOOD,WET_WOOD,RESIN_WOOD]
 # Classification belongs to the item, even if a different source awards it.
 const GATHER_TIERS={
 	HIDE:1,SUPPLE_HIDE:1,FUR:1,THICK_FUR:1,38:1,40:1,41:1,42:1,43:1,WOOD:1,DRY_WOOD:1,WET_WOOD:1,RESIN_WOOD:1,
-	46:1,47:1,48:1,FISH:1,STRIPED_FISH:1,GOLDEN_FISH:1,DARK_FISH:1
+	46:1,MUSHROOM:1,YOUNG_CAP:1,FLESHY_CAP:1,DRIED_CAP:1,48:1,FISH:1,STRIPED_FISH:1,GOLDEN_FISH:1,DARK_FISH:1
 }
 const TRADE_LOOT=[SILVER_FUR]
 const CRAFT_MATERIALS=[20,21,23,24,25,33,34,35,36,37,51,52,53,54,55,56,73]
@@ -103,7 +108,7 @@ static var D=[
 ["Drewno", -2, 1, 0, 6, "Deski i trzonki • pasuje każda odmiana", "Drzewa i powalone pnie"],
 ["Suche drewno", -2, 1, 1, 15, "Dwa trzonki z jednej sztuki", "Powalone pnie na zachodzie"],
 ["Mięta", -2, 1, 0, 3, "Do zupy i ryb", "Brzegi wód"],
-["Borowik", -2, 1, 1, 6, "Do zupy i posiłków", "Zacieniony las"],
+["Grzyb", -2, 1, 1, 6, "Do zupy i posiłków • pasuje każda odmiana", "Runo leśne"],
 ["Czarne jagody", -2, 1, 2, 9, "Leśny posiłek", "Zarośnięte ruiny"],
 ["Ryba", -2, 1, 0, 6, "Do pieczenia i dostaw • pasuje każda odmiana", "Łowiska"],
 ["Złocista ryba", -2, 1, 1, 15, "Tłuste mięso do wędzenia u Malwy", "Pstrągi w strumieniu"],
@@ -245,14 +250,14 @@ static func combat_profiles(variant):
 		profiles.append_array(PROFILES.get(key,[]))
 	return profiles
 
-static func egg_pool(variant):
+static func egg_pool(variant,grouped=false):
 	var items=[]
-	for key in Book.VARIANTS[variant].attributes:
+	for key in Book.encounter(variant,grouped):
 		items.append_array(effect_items.get(key,[]))
 	return items
 
-static func imprint_matches_variant(item,variant):
-	return variant>=0 and variant<Book.VARIANTS.size() and effect_owner.get(item,-1) in Book.VARIANTS[variant].attributes
+static func imprint_matches_variant(item,variant,grouped=false):
+	return variant>=0 and variant<Book.VARIANTS.size() and effect_owner.get(item,-1) in Book.encounter(variant,grouped)
 
 static func effects_known(mask,key):
 	for item in effect_items.get(key,[]):
@@ -304,8 +309,8 @@ static func tier_prefix(item):
 static func classification(item):
 	return tier_prefix(item)+RARITY[D[item][3]]
 
-static func roll_egg(variant):
-	return egg_pool(variant).pick_random()
+static func roll_egg(variant,grouped=false):
+	return egg_pool(variant,grouped).pick_random()
 
 static func egg_icon(k):
 	if k in lore_eggs: return STYLE_ART[Threat.owner(lore_eggs[k])][0]
@@ -326,7 +331,10 @@ static func register_egg(key,item):
 	imprint_mask|=Book.egg_bit(item)
 
 static func _static_init():
-	D.resize(WALKER_BOOTS+1)
+	D.resize(DRIED_CAP+1)
+	D[YOUNG_CAP]=["Młody grzyb",-2,1,1,9,"Sprężysty, jeszcze zwinięty kapelusz","Runo leśne"]
+	D[FLESHY_CAP]=["Mięsisty grzyb",-2,1,1,15,"Gruby kapelusz o zwartym miąższu","Runo leśne"]
+	D[DRIED_CAP]=["Podsuszony grzyb",-2,1,1,12,"Pofałdowane brzegi i mocny leśny zapach","Runo leśne"]
 	D[WALKER_BOOTS]=["Buty wędrowca I",5,1,0,22,"Lekka skóra kuriera • szybkość ruchu +10%","Mirost • Każdy krok ma znaczenie"]
 	D[STRIPED_FISH]=["Pasiasta ryba",-2,1,1,12,"Jędrne mięso do pieczenia","Okonie w stawie"]
 	D[DARK_FISH]=["Ciemnogrzbieta ryba",-2,1,1,18,"Delikatny filet do pieczenia","Pstrągi jaskiniowe"]
@@ -550,6 +558,9 @@ static func file(k,ext):
 	if k in ALTERNATE_WEAR:
 		if ext=="png": return "res://assets/items/i%d.svg"%k
 		k=ALTERNATE_WEAR[k].shell
+	if k in MUSHROOMS and k!=MUSHROOM:
+		if ext=="png": return "res://assets/items/i%d.svg"%k
+		k=MUSHROOM
 	if k==STRIPED_FISH: k=FISH
 	if k==DARK_FISH: k=GOLDEN_FISH
 	if k in [FUR,THICK_FUR]: k=SILVER_FUR
@@ -579,10 +590,10 @@ const SNOW_ORB_CHANCE=.012
 const SNOW_DROPS={73:.72,41:.32,25:.12,SEAL:SNOW_SEAL_CHANCE,75:SNOW_ORB_CHANCE}
 const DROPS=[{20:.14,21:.35,33:.09,34:.09},{35:.12,23:.2,29:.14,14:.03,77:.009},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05,76:.014},{23:1.,43:1.,76:.03},{SILVER_FUR:.12,21:.68,20:.25,75:.019},SNOW_DROPS,{SILVER_FUR:.12,21:.85,20:.42,25:.15,75:.025},{24:.26,35:.17,36:.14,37:.08,76:.02},{24:.24,35:.1,36:.13,23:.11,77:.02},{28:.45,21:.45},
 	{20:.20,21:.48,33:.12,34:.1},{35:.15,23:.28,29:.14,14:.03,77:.009,WOOD:.25}]
-static func roll(variant):
+static func roll(variant,grouped=false):
 	var kind=Book.VARIANTS[variant].kind
 	var items=[]
-	if randf()<EGG_ODDS[kind]: items.append([roll_egg(variant),1])
+	if randf()<EGG_ODDS[kind]: items.append([roll_egg(variant,grouped),1])
 	var odds=DROPS[kind]
 	for k in odds:
 		if randf()<odds[k]: items.append([k,2 if k==23 and (kind==3 or randf()<.3) else 1])
@@ -619,6 +630,7 @@ static func stack_token(slot,item,amount):
 # A family requirement accepts substitutes. Specific variants and physical
 # inventory operations keep their exact IDs.
 static func ingredients(k):
+	if k==MUSHROOM: return MUSHROOMS
 	if k==FISH: return FISHES
 	if k in SKIN_VARIANTS: return [k,SKIN_VARIANTS[k]]
 	return WOODS if k==WOOD else [k]
@@ -643,7 +655,8 @@ static func group(k):
 	if k in [40,42,43]: return "Rudy"
 	if k==41: return "Minerały"
 	if k in [38,46]: return "Zioła"
-	if k in [47,48]: return "Runo leśne"
+	if k in MUSHROOMS: return "Grzyby"
+	if k==48: return "Runo leśne"
 	if k in GATHER_TIERS: return "Pozostałe surowce"
 	if k in [51,52,53]: return "Półprodukty"
 	if k in [54,55,56]: return "Materiały przetworzone"

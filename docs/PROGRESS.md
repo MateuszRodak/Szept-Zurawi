@@ -1,6 +1,6 @@
 # Stan przekazania • 01.01.2027
 
-Grzęzawisko • Szósty plaster bez finału, wejście przez obóz w Dolinie. Trzy obozy, 18 tragarzy i trzy modele ładunku. Goblin ma drugą cechę „Nogi za pas”. Katalog zapisuje krainy zwycięstw. Widoczność obrony i ostrzeżeń zależy od wiedzy obserwatora. PASS check_bestiary --bog, --pack, --book-rules, --style-rules, --exploration, tools/reaction.sh --bog i --bog-gate oraz tools/shared_hp.sh --patterns na dwóch klientach. Do oceny w grze czytelność szlaków i trudność patroli.
+Grzęzawisko • Zwężone przejście bez tablicy, mieszanie podłoża i 12 skupisk grzybów. Grupa tylko dla członków wieloosobowego patrolu. Katalog według rodzaju, pod B kłódki na odkrytych kartach. PASS check_bestiary --bog, --pack, --style-rules, --book-rules, --exploration, check_trades --mushrooms, klient --bog-gate, --bog i --pack oraz shared_hp --patterns na dwóch klientach. W starszych zapisach nie zgaduj składu spotkania. Do oceny w grze czytelność ścieżki i gatunków grzybów.
 
 Pas i bestiariusz • Pas wędrowca udostępnia dwie kieszenie. Serwer odsyła jaja z niedostępnych kieszeni do torby albo odrzuca zmianę wyposażenia. Starszy zapis z pełną torbą zachowuje jaja nieaktywne do odzyskania. Oba niedźwiedzie dzielą ataki i efekty, a karty atrybutów nie pokazują przełącznika odmian. PASS 17 testów Godota, echo-belt, catalogue i shared_hp --book na dwóch klientach. Obejrzano kieszenie przed założeniem pasa i po nim, kartę rodzaju oraz katalog.
 

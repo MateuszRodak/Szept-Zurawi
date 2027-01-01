@@ -89,9 +89,10 @@ func activate(id,paced=false):
 	chunks[id]=chunk
 	chunk.refresh_sites(spent)
 	chunk.update_veins(veins)
-	if id==0 and render_client:
-		flowers.assign(chunk.flowers)
-		for n in patches: chunk.sources[n][0].position=patches[n]
+	if render_client:
+		if id==0: flowers.assign(chunk.flowers)
+		for n in patches:
+			if Hex.region(patches[n])==id: chunk.sources[n][0].position=patches[n]
 
 func stream(body,allow_pacing=true):
 	observer=body
@@ -173,7 +174,8 @@ func update_veins(state):
 
 func patch(n,point):
 	patches[n]=point
-	if chunks.has(0): chunks[0].sources[n][0].position=point
+	var id=Hex.region(point)
+	if chunks.has(id): chunks[id].sources[n][0].position=point
 
 func _exit_tree():
 	for child in waking: child.free()

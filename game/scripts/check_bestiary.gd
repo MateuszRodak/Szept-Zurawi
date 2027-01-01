@@ -8,7 +8,7 @@ const A=B.Attribute
 class Trial extends "res://scripts/realm.gd":
 	var deny=false
 	var drops=[]
-	func roll_loot(_variant):
+	func roll_loot(_variant,_grouped=false):
 		return drops
 	func save_user(id,draft=null):
 		if deny: return false
@@ -190,7 +190,7 @@ func check_combinations():
 		"Wolf":[A.WOLF],"Goblin":[A.GOBLIN],"Bones":[A.UNDEAD,A.WARRIOR],
 		"Foreman":[A.UNDEAD,A.MINER],"Bear":[A.BEAR,A.CLAWS],"RimeBear":[A.BEAR,A.CLAWS],
 		"Snowman":[A.SNOWMAN],"Bulwark":[A.UNDEAD,A.SHIELD],"Pikeman":[A.UNDEAD,A.SPEAR],
-		"Unicorn":[A.UNICORN,A.HOOVES],"RimeWolf":[A.WOLF,A.BITE,A.PACK],"Goblin:miner":[A.GOBLIN,A.MINER],"Porter":[A.GOBLIN,A.PACK]}
+		"Unicorn":[A.UNICORN,A.HOOVES],"RimeWolf":[A.WOLF,A.BITE],"Goblin:miner":[A.GOBLIN,A.MINER],"Porter":[A.GOBLIN]}
 	var roster=[]
 	for id in B.VARIANTS.size():
 		var row=B.VARIANTS[id]
@@ -293,10 +293,11 @@ func check_style_entries():
 		assert(index>=0)
 		var m=server.mobs[index]
 		var variant=B.identify(m)
-		var pool=C.egg_pool(variant)
+		var grouped=m.has("group_id")
+		var pool=C.egg_pool(variant,grouped)
 		var rolled={}
 		for i in 512:
-			var egg=C.roll_egg(variant)
+			var egg=C.roll_egg(variant,grouped)
 			assert(egg in pool)
 			rolled[egg]=true
 			if rolled.size()==pool.size(): break
@@ -313,7 +314,7 @@ func check_style_entries():
 		for item in items:
 			assert(item not in seen and C.imprint_name(item) not in names)
 			assert(C.imprint_type(item)=="Wpis stylu" and C.effect_owner[item]==style)
-			assert(pool.count(item)==1 and C.imprint_matches_variant(item,variant))
+			assert(pool.count(item)==1 and C.imprint_matches_variant(item,variant,grouped))
 			seen.append(item)
 			names.append(C.imprint_name(item))
 			for id in B.VARIANTS.size():
@@ -614,11 +615,11 @@ func check_pack():
 	server.spawn_squad("mixed",second)
 	server.setup()
 	var pair=server.squads.mixed.members
-	assert(server.mobs[pair[0]].max==176 and server.mobs[pair[1]].max==R.BASE_HP[6])
+	assert(server.mobs[pair[0]].max==176 and server.mobs[pair[1]].max==roundi(R.BASE_HP[6]*1.1))
 	var pack=server.squads.frost_patrol
 	var ids=pack.members
 	var variant=B.SNOW_WOLF
-	assert(ids.size()==3 and B.styles[variant]==[A.BITE,A.PACK])
+	assert(ids.size()==3 and B.styles[variant]==[A.BITE] and B.has_style(server.mobs[ids[0]],A.PACK))
 	var actor={"position":Vector3.ZERO,"facing":0.}
 	var actors={1:actor}
 	assert(server.add(1,"a","Test"))
@@ -636,7 +637,7 @@ func check_pack():
 		assert(B.identify(mob)==variant and B.family(mob.kind)==A.WOLF and mob.max==192)
 		assert(R.Hex.region(mob.home)==1 and mob.effect_profiles==[0])
 		assert(C.SKIN[mob.kind]==C.FUR and C.EGG_ODDS[mob.kind]>0)
-		assert(C.egg_pool(variant)==C.egg_pool(0)+C.effect_items[A.BITE]+C.effect_items[A.PACK])
+		assert(C.egg_pool(variant,true)==C.egg_pool(0)+C.effect_items[A.BITE]+C.effect_items[A.PACK])
 	for step in 160:
 		server.now+=.05
 		for i in ids: server.brain(i,.05,actors)
@@ -664,7 +665,7 @@ func check_pack():
 	server.drops=[[21,1],[T.STYLE_EGGS[T.DEEP_BITE],1]]
 	defeat(server,1,ids[0])
 	assert(other.max==176 and other.hp==88 and server.carcasses.has(1000+ids[0]))
-	assert(u.species[variant]==1 and u.species[0]==1 and u.bestiary[A.PACK]==1 and u.bestiary[A.BITE]==1)
+	assert(u.species[variant]==1 and u.species[0]==1 and u.bestiary[A.PACK]==2 and u.bestiary[A.BITE]==1)
 	assert(T.known(u,T.DEEP_BITE) and not T.known(u,T.PACK_STRENGTH))
 	assert(u.materials["21"]==["enemy:"+str(variant)])
 	assert(u.knowledge["21"].has("mob:"+str(target.kind)) and not u.knowledge.has("20"))
@@ -703,7 +704,7 @@ func check_pack():
 	var ranks=B.empty()
 	ranks[A.BITE]=1800
 	ranks[A.PACK]=1800
-	assert(B.damage(100,ranks,variant)==120 and B.damage(100,ranks,0)==100)
+	assert(B.damage(100,ranks,variant,true)==120 and B.damage(100,ranks,variant)==110 and B.damage(100,ranks,0)==100)
 	world.free()
 	print("PASS pack patrol, mixed group isolation, aggro, HP ratios, death, respawn, return, bleed, loot, skin, commissions and mastery")
 	quit()
@@ -760,7 +761,7 @@ func check_marsh():
 		assert(R.Hex.region(m.home)==R.Hex.BOG)
 		assert(world.connected_floor(m.home,R.Hex.BOG),str(m.home))
 		porters.append(i)
-	assert(porters and B.styles[B.PORTER]==[A.PACK])
+	assert(porters and B.styles[B.PORTER].is_empty())
 	for model in B.KINDS[B.VARIANTS[B.PORTER].kind].loads:
 		var avatar=load("res://assets/"+model+".glb").instantiate()
 		var anim=avatar.find_child("AnimationPlayer",true,false)
@@ -774,12 +775,25 @@ func check_marsh():
 			server.brain(i,.05,actors)
 			var m=server.mobs[i]
 			var ai=server.senses[i]
-			var squad=server.squads[ai.squad]
+			var squad=server.squads[ai.patrol]
 			var t=(m.p-squad.center-ai.offset).dot(squad.delta)/squad.delta.length_squared()
 			limits[i]=[minf(t,limits[i][0]),maxf(t,limits[i][1])]
 			assert(server.routes.clear(m.p,m.p,.14),str(m.p))
 	for i in porters:
-		assert(limits[i][0]<-.87 and limits[i][1]>.87,str([server.senses[i].squad,limits[i]]))
+		assert(limits[i][0]<-.87 and limits[i][1]>.87,str([server.senses[i].patrol,limits[i]]))
+	var solo=server.squads.tally.members.front()
+	var solo_mob=server.mobs[solo]
+	assert(not B.has_style(solo_mob,A.PACK) and not solo_mob.has("pack_peers"))
+	server.alert_squad(solo,1)
+	assert(not server.senses[solo].target)
+	var pack_egg=T.STYLE_EGGS[T.PACK_STRENGTH]
+	assert(pack_egg not in C.egg_pool(B.PORTER) and pack_egg in C.egg_pool(B.PORTER,true))
+	assert(server.add(2,Crypto.new().generate_random_bytes(24).hex_encode(),"Solo"))
+	defeat(server,2,solo)
+	actors[2]={"position":Vector3.ZERO}
+	var lone=server.users[2]
+	assert(not B.discovered(lone,A.PACK) and lone.knowledge["formation:"+str(B.PORTER)]==[false])
+	assert(B.families(lone.species)=={A.GOBLIN:[B.PORTER]})
 	var duo=server.squads.landing.members
 	actors[1].position=server.mobs[duo[0]].p+Vector3.RIGHT
 	server.brain(duo[0],.05,actors)
@@ -805,7 +819,8 @@ func check_marsh():
 	var hunter=u.duplicate(true)
 	hunter.level=4
 	assert(server.generator.pool(hunter).any(func(o): return o.event=="variant" and o.target==B.PORTER))
-	assert(server.mobs[duo[1]].pack_peers==0)
+	assert(server.mobs[duo[1]].pack_peers==0 and B.has_style(server.mobs[duo[1]],A.PACK))
+	assert(B.discovered(u,A.PACK) and u.knowledge["formation:"+str(B.PORTER)]==[true])
 	server.senses[duo[0]].respawn=0.
 	server.brain(duo[0],.05,actors)
 	assert(server.mobs[duo[0]].hp>0 and server.mobs[duo[1]].pack_peers==1)
@@ -817,6 +832,7 @@ func check_marsh():
 	assert(again.add(1,key,"Próba"))
 	var restored=again.users[1]
 	assert(restored.imprints==u.imprints and restored.species==u.species and restored.completed==cap)
+	assert(restored.knowledge["formation:"+str(B.PORTER)]==[true] and B.discovered(restored,A.PACK))
 	body.position=Vector3.ZERO
 	assert(world.restore_location(restored,body,again))
 	assert(body.position.distance_to(Vector3(-101,0,77))<.2)

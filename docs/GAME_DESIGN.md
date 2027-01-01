@@ -156,7 +156,7 @@ Po zwykłej sośnie (poziom 1, 10 PD), dębie (poziom 2, 12 PD) i możliwości w
 
 Poziom sklasyfikowanego materiału zapisujemy cyfrą rzymską na końcu nazwy. Cała pierwsza lokacja, w tym kopalnia, ruiny i Zimowa kraina, dostarcza poziomu I dla wyposażenia T1. Kolejne lokacje wprowadzą poziomy II, III, IV i dalsze. Poziom jest niezależny od progu profesji, rzadkości i wariantu. W obrębie poziomu planujemy bazę i początkowo trzy rzadsze odmiany każdego materiału. Nazwa opisuje właściwość surowca. Unikaj numeracji odmian, plusów, stopni jakości i ogólników typu „doskonały”.
 
-Obecnie warianty mają drewno, skóra, futro i ryby. Każde źródło z wariantami ma bazę i **jeden** stały wynik specjalny. Wygląd i siedlisko pomagają rozpoznać źródło. Nowy gatunek może korzystać z istniejącej pary. Zimowe sosny dają drewno żywiczne, bez dodatkowego rodzaju drewna zimowego.
+Obecnie warianty mają drewno, skóra, futro, ryby i grzyby. Każde źródło z wariantami ma bazę i **jeden** stały wynik specjalny. Wygląd i siedlisko pomagają rozpoznać źródło. Nowy gatunek może korzystać z istniejącej pary. Zimowe sosny dają drewno żywiczne, bez dodatkowego rodzaju drewna zimowego.
 
 | Źródło | Liczba | Drwalstwo | Baza | Odmiana specjalna |
 |---|---:|---:|---|---|
@@ -166,6 +166,15 @@ Obecnie warianty mają drewno, skóra, futro i ryby. Każde źródło z warianta
 | Sosna nad wodą | 2 | 1 | Drewno I | Mokre drewno I |
 | Stojąca sosna na zachodzie | 4 | 1 | Drewno I | Żywiczne drewno I |
 | Sosna szadziowa | 6 | 4 | Drewno I | Żywiczne drewno I |
+
+**Grzyby** zbieramy sierpem po nauce zielarstwa. Każde skupisko daje Grzyb I albo przypisaną odmianę. Nazwa gatunku oznacza źródło. Starsze zapasy Borowika I stają się Grzybem I. Zupa grzybowa i Leśny posiłek przyjmują dowolny wariant. Liczba sztuk i losowanie korzystają ze wspólnych zasad zbioru.
+
+| Źródło | Kraina | Skupiska | Zielarstwo | Wariant | PD | Odnowienie |
+|---|---|---:|---:|---|---:|---:|
+| Borowik | Dolina Mgieł | 7 | 2 | Mięsisty grzyb I | 12 | 185 s |
+| Błotniak | Grzęzawisko | 4 | 1 | Mięsisty grzyb I | 10 | 150 s |
+| Mszak | Grzęzawisko | 4 | 2 | Młody grzyb I | 12 | 185 s |
+| Bagiennik | Grzęzawisko | 4 | 3 | Podsuszony grzyb I | 16 | 225 s |
 
 **Łup z walki i pozyskiwanie surowców są niezależne.** Tabela przeciwnika określa zawartość sakiewki bez względu na profesję i narzędzie. Oba niedźwiedzie mają po 12% szansy na Srebrne futro, specjalny łup handlowy bez tieru. Skórowanie dostępnych szczątków wymaga nauki u Żelisa i noża. Nowe stworzenia mogą korzystać z tych samych rodzin materiałów.
 
@@ -200,7 +209,6 @@ U Ruty każda odmiana skóry nadaje się do podstawowej wyprawy i szycia wyposa�
 | Skóra I | Gruba skóra I, Futrzasta skóra I | osłony, pasy, podszewki |
 | Ruda żelaza I | Magnetyczna ruda żelaza I, Krystaliczna ruda żelaza I, Siarczkowa ruda żelaza I | igły kompasów, inkrustacje, prażenie |
 | Krwawnik I | pączkujący, kwitnący, nasienny | maści, okłady, wysiew |
-| Borowik I | młody, mięsisty, podsuszony | marynaty, zupy, susz |
 | Czarne jagody I | cierpkie, soczyste, przejrzałe | sosy, soki, fermentacja |
 | Surowe mięso I | chude, tłuste, żylaste | suszenie, wytapianie, wywary |
 | Węgiel I | brunatny, smolisty, włóknisty | opał, smoła, filtracja |
@@ -221,8 +229,8 @@ Kuchnię otwiera „Zapas dla Malwy”. Zapotrzebowanie na kolejne potrawy prowa
 | +4 | Pieczyste | Surowe mięso I | Skórowanie 1 |
 | +5 | Gulasz z ziołami | Surowe mięso I, Krwawnik I | Zielarstwo 1 |
 | +6 | Pieczona ryba | Ryba I dowolnej odmiany, Mięta I | Rybołówstwo 1 |
-| +7 | Zupa grzybowa | Borowik I, Mięta I | Zielarstwo 2 |
-| +8 | Leśny posiłek | Czarne jagody I, Borowik I, Chleb z ziarnem | Zielarstwo 3 |
+| +7 | Zupa grzybowa | Grzyb I, Mięta I | Zielarstwo 2 |
+| +8 | Leśny posiłek | Czarne jagody I, Grzyb I, Chleb z ziarnem | Zielarstwo 3 |
 | +9 | Wędzona ryba | Złocista ryba I, Mięta I ×2 | Rybołówstwo 3 |
 | Poza kowadłem | Suszone mięso ×2 | Surowe mięso I, Mięta I | Zielarstwo 1 |
 | Poza kowadłem | Posiłek podróżnika | Krwawnik I ×2 | Kuchnia Malwy, pojedyncza porcja |
@@ -259,7 +267,7 @@ Do 25 m pokazuj odbiory z haczykiem, mocnym konturem, delikatnym pulsowaniem i r
 
 Księga Wiedzy ma trzy zakładki w kolejności **Katalog potworów**, **Księga materiałów**, **Księga umiejętności**. Pierwsze dwie odsłaniają świat stopniowo, wyłącznie na podstawie odkryć postaci. Ukrywaj puste działy, zablokowane informacje, zastępcze ikony, luki w siatce i liczbę niepoznanych źródeł. Trzecia opisuje dostępny katalog technik kuriera z warunkami użycia. Osobny Bestiariusz pod **B** służy wiedzy o rodzajach stworzeń i stylach walki.
 
-Ikona otwartej książki przywraca ostatnią zakładkę postaci. **Katalog potworów** pokazuje portret, nazwę, poziom, bazowe HP, liczbę zwycięstw nad konkretną odmianą, rodzaj, wszystkie jej odkryte style i odwiedzone krainy potwierdzone zwycięstwem nad daną odmianą. Wyświetlaj osobno łup z walki i skórowania, wyłącznie po zdobyciu danego materiału z tego źródła. Nie kopiuj tu kart umiejętności. **Księga materiałów** otwiera się też bezpośrednio pod **N**. Skróty można zmienić w F9. Obie strony przewijają się niezależnie. Przy przełączaniu zachowaj wybór i położenie list.
+Ikona otwartej książki przywraca ostatnią zakładkę postaci. **Katalog potworów** grupuje wyłącznie pokonane odmiany w zwijane działy według rodzaju z jego portretem. Liczby mówią tylko o odkrytych odmianach. Pomijaj puste działy. Prawa strona pokazuje portret, nazwę, poziom, bazowe HP, liczbę zwycięstw nad konkretną odmianą, rodzaj, wszystkie jej odkryte style i odwiedzone krainy potwierdzone zwycięstwem nad daną odmianą. Wyświetlaj osobno łup z walki i skórowania, wyłącznie po zdobyciu danego materiału z tego źródła. Nie kopiuj tu kart umiejętności. **Księga materiałów** otwiera się też bezpośrednio pod **N**. Skróty można zmienić w F9. Obie strony przewijają się niezależnie. Przy przełączaniu zachowaj wybór i położenie list.
 
 Księga Materiałów zaczyna się pusta. Pierwsze zdobycie konkretnego wariantu dodaje go na stałe, także po sprzedaży, zużyciu lub utracie. Po lewej rozwijaj kategorie ekwipunku i grupy surowców. Siatka pokazuje ikony z tierem przedmiotu, nazwą po najechaniu i zakładką dla poszukiwanych wariantów. Po prawej podaj zastosowanie i dokładne ilości w torbie i magazynie. Przy każdym rodzaju źródła grupuj potwierdzone miejsca pozyskania według odkrytych krain. Nie powtarzaj poszczególnych drzew ani nie przypisuj lokalizacji na podstawie samego posiadania materiału. Wymagany poziom profesji pokazuj przy interakcji w świecie.
 
@@ -313,11 +321,11 @@ Projektując kolejną umiejętność, określ osobno jej podatność na ruch i n
 
 ### Odkrywanie bestiariusza
 
-Klawisz **B** lub ikona skrzyżowanych mieczy otwiera osobny Bestiariusz. Dwie zakładki służą rozwijaniu wiedzy bojowej. Wewnętrzne zakładki pojawiają się wraz z pierwszym odkrytym wpisem. Licznik „Odkryto” dotyczy bieżącej zakładki. Efekty jaj mają osobny licznik. Na karcie wyświetlaj tylko poznane ataki oraz efekty i wyłącznie podstrony, które mają już treść.
+Klawisz **B** lub ikona skrzyżowanych mieczy otwiera osobny Bestiariusz. Dwie zakładki służą rozwijaniu wiedzy bojowej. Wewnętrzne zakładki pojawiają się wraz z pierwszym odkrytym wpisem. Licznik „Odkryto” dotyczy bieżącej zakładki. Efekty jaj mają osobny licznik. Odkrycie karty odsłania miejsca wszystkich jej mechanik. Każde niepoznane miejsce ma neutralny kafelek z kłódką i warunkiem odblokowania. Dla ataku podaj jego stopień i aktualny oraz wymagany poziom „Silny na”. Dla cechy, bonusu lub atrybutu stylu wskaż zdobycie odpowiedniego jaja z przeciwnika. Ukryj właściwą nazwę, grafikę, działanie, liczby, geometrię i zdradzające je porady. Kłódka nie zmienia wiedzy bojowej ani ostrzeżeń.
 
-**Eksploracja i samodzielne odkrywanie świata są podstawą gry.** Pierwsze zwycięstwo zaliczone danej postaci przez serwer odsłania pokonaną odmianę, jej rodzaj i wszystkie jej style. Inne odmiany nadal trzeba pokonać osobno. Nieznane karty są całkowicie ukryte, bez pustych wierszy i zastępczych nazw. Samo spotkanie, rozpoczęcie walki ani posiadanie efektu jaja nie odkrywają karty. Ta sama reguła obowiązuje po aktualizacji świata na istniejących zapisach. Nowy przeciwnik pozostaje niespodzianką.
+**Eksploracja i samodzielne odkrywanie świata są podstawą gry.** Pierwsze zwycięstwo zaliczone danej postaci przez serwer odsłania pokonaną odmianę, jej rodzaj i style faktycznie przypisane pokonanemu osobnikowi. Inne odmiany nadal trzeba pokonać osobno. Nieznane karty są całkowicie ukryte, bez pustych wierszy i zastępczych nazw. Samo spotkanie, rozpoczęcie walki ani posiadanie efektu jaja nie odkrywają karty. Ta sama reguła obowiązuje po aktualizacji świata na istniejących zapisach. Nowy przeciwnik pozostaje niespodzianką.
 
-- **Rodzaj stworzenia** ma nazwę, ilustrację, opis i trzy podstrony. „Ataki” zawierają dokładnie trzy ruchy. „Cechy” i „Bonusy pasywne” to niezależne listy dowolnej długości. Każdy efekt ma własne ID, ikonę, nazwę, opis, parametry i odkrycie po zdobyciu odpowiedniego jaja. Do tego czasu ukrywaj całą pozycję. Odmiany tego samego rodzaju współdzielą kartę, mistrzostwo i odkrycia.
+- **Rodzaj stworzenia** ma nazwę, ilustrację, opis i trzy podstrony. „Ataki” zawierają dokładnie trzy ruchy. „Cechy” i „Bonusy pasywne” to niezależne listy dowolnej długości. Każdy efekt ma własne ID, ikonę, nazwę, opis, parametry i odkrycie po zdobyciu odpowiedniego jaja. Do tego czasu wyświetlaj w jego miejscu kłódkę. Odmiany tego samego rodzaju współdzielą kartę, mistrzostwo i odkrycia.
 - **Styl walki** ma obecnie dokładnie jeden unikatowy atrybut na jednej liście bez podziału na siłę ataku, cechy i bonusy. Ta reguła obowiązuje też nowe style, dopóki właściciel gry wyraźnie nie zdecyduje o rozszerzeniu. Zwycięstwo odsłania kartę stylu. Atrybut poznajesz po zebraniu odpowiedniego jaja wiedzy z łupu. Mistrzostwo stylu nadal daje premię do obrażeń.
 - Odmiany mają osobne liczniki w [Księdze Wiedzy](#księga-wiedzy). Pokonanie Wilka mgielnego nie odsłania Wilka śnieżnego ani jego stylów.
 
@@ -359,7 +367,7 @@ Korzystaj ze wspólnych grup typów przedmiotów w torbie, magazynie i księdze.
 
 Ekwipunek (I) i magazyn poczty mają jeden pasek kategorii. W obu panelach obowiązują te same ikony i kolejność od „Wszystkich” przez broń, wyposażenie, żywność, materiały, narzędzia, Żurawity, jaja, przedmioty zadaniowe i użytkowe po „Zbieralnictwo” i „Nieznane”. W magazynie zachowano dodatkowy filtr grup materiałów, wyszukiwanie i sortowanie. Wyszarzone przedmioty w torbie nie podlegają depozytowi. Narzędzia profesji pozostają w swoim zestawie.
 
-- **Zbieralnictwo** obejmuje surowce profesji, również kiedy dostaniemy je z innego źródła. Należą tu skóra i futro wraz z odmianami, krwawnik, rudy miedzi, żelaza i srebra, węgiel, wszystkie cztery odmiany drewna, mięta, borowik, czarne jagody i wszystkie cztery odmiany ryby.
+- **Zbieralnictwo** obejmuje surowce profesji, również kiedy dostaniemy je z innego źródła. Należą tu skóra i futro wraz z odmianami, krwawnik, rudy miedzi, żelaza i srebra, węgiel, wszystkie cztery odmiany drewna, mięta, cztery odmiany grzybów, czarne jagody i wszystkie cztery odmiany ryby.
 - **Materiały** obejmują składniki pozyskiwane z przeciwników, półprodukty oraz materiały po obróbce. Srebrne futro trafia tu jako łup z walki. Odłamki metalu od goblinów pozostają składnikiem przetopu. O klasyfikacji decyduje definicja przedmiotu.
 - **Nieznane** służą do przeglądu przedmiotów o nieustalonej roli lub spoza obecnego podziału.
 
@@ -435,6 +443,10 @@ Przeciwnik łączy właściwości jednego rodzaju z dowolną liczbą zgodnych st
 | Gryzienie | Głębokie ugryzienie | Z bliska od drugiego ataku co cztery ataki. Obrażenia ×1,2 oraz krwawienie po 2 HP co sekundę przez 3 s. Kolejne ugryzienie odnawia czas bez kumulacji obrażeń okresowych. |
 | Grupa | Siła stada | +10% maksymalnego HP za każdego innego żywego członka własnej grupy. |
 
+### Członkostwo w grupie
+
+Styl Grupa wynika z przypisania osobnika do zorganizowanej ekipy przynajmniej dwóch członków w chwili utworzenia. Dopuszczamy różne odmiany w jednej ekipie. Wspólna kraina, sąsiedztwo i samotne patrolowanie nie nadają stylu. Każda ekipa osobno reaguje na zagrożenie. Ostatni żywy członek nadal ma styl, ale zero premii do HP. Samotnik nie daje mistrzostwa ani jaja Grupy. Katalog łączy zwycięstwa w jednej karcie odmiany. Pokazuje Grupę z zastrzeżeniem, że dotyczy wystąpienia grupowego, dopiero po pokonaniu członka ekipy tej odmiany.
+
 ### Wataha w zimowym biomie
 
 Trzy Wilki śnieżne na poziomie 5 wspólnie patrolują polanę. Każdy dziedziczy Ugryzienie, Skok, Rozszarpanie, Zasadzkę i Łowcę od rodzaju Wilk. Gryzienie dodaje osobny atak z sekundą przygotowania i stożkiem 94° o zasięgu 3,35 m. Tylko jajo Głębokiego ugryzienia odsłania pole tego ataku. Grupa dodaje efekt pasywny. Wiedza gracza o efekcie nie warunkuje jego działania.
@@ -445,11 +457,11 @@ Pokonanie wilka daje 42 PD. Przy 5% szansy na jajo losowany jest jeden efekt spo
 
 ### Grzęzawisko
 
-Na drodze z wioski do kopalni skręć na południe przed sztolnią. Miniesz porzucony wóz i namioty. Drogowskaz wskazuje przejście między kamiennymi słupami. Wrócisz tą samą drogą. Woda jest płytka i bezpieczna. Bagna nie zatruwają i nie ograniczają ruchu.
+Na drodze z wioski do kopalni skręć na południe przed sztolnią. Miniesz porzucony wóz i namioty. Wąska ścieżka wśród drzew, paproci i pni stopniowo przechodzi w błotnisty trakt. Wrócisz tą samą drogą. Woda jest płytka i bezpieczna. Bagna nie zatruwają i nie ograniczają ruchu.
 
 Za przejściem jest mały obóz przeładunkowy z ogniskiem i zadaszeniem. Dalej na południowy zachód trakt prowadzi przez kładkę do wozów obozu transportowego. Na zachodzie za palisadą leży główny skład. Północny skrót i droga południowym brzegiem dają alternatywne podejścia. Patrole i postoje budują wrażenie ruchu towarów. Nie symulujemy gospodarki.
 
-**Goblin Tragarz** ma poziom 4, 225 bazowych HP, moc 17 i szybkość pościgu 3,55 m/s. Dziedziczy trzy ataki Goblina, obie cechy i Zwinność. Styl Grupa daje Siłę stada w obrębie jednej ekipy. Samotny tragarz pozostaje bez premii. Trzy ładunki dzielą jeden wpis, licznik i tabelę łupu T1. Zwycięstwo daje 43 PD przed limitem, 65% szansy na 2–6 zł i 3% szansy na jedno jajo spośród czterech efektów. Przewożone drewno może wypaść bezpośrednio.
+**Goblin Tragarz** ma poziom 4, 225 bazowych HP, moc 17 i szybkość pościgu 3,55 m/s. Dziedziczy trzy ataki Goblina, obie cechy i Zwinność. Styl Grupa daje Siłę stada w obrębie jednej ekipy. Samotny tragarz pozostaje bez stylu Grupa. Trzy ładunki dzielą jeden wpis, licznik i tabelę łupu T1. Zwycięstwo daje 43 PD przed limitem, 65% szansy na 2–6 zł i 3% szansy na jedno jajo spośród trzech efektów u samotnika lub czterech u członka ekipy. Przewożone drewno może wypaść bezpośrednio.
 
 **Nogi za pas** działa u wszystkich goblinów oraz u kuriera noszącego odpowiednie jajo echa na pasie. „Goblin może nie grzeszy odwagą, ale kiedy robi się gorąco, nagle przypomina sobie, do czego służą nogi.” Mnożnik ruchu 1,25 działa wyłącznie poniżej 30% aktualnego maksymalnego HP. Od 30% znika. Nie kumuluje się, nie przyśpiesza ataków i nie uruchamia ucieczki. Rozpęd i Zwinność pozostają niezależne. Jajo dowolnej odmiany Goblina z tym konkretnym efektem odkrywa go na wspólnej karcie.
 

@@ -83,7 +83,7 @@ func resolve(hud):
 	known_sites.clear()
 	for key in goals:
 		var item=main[1] if key is String and key=="gather" else key
-		if item not in T.TYPES and item not in C.WOODS and item not in C.FISHES: continue
+		if not item is int or T.profession(item)<0: continue
 		if not sites.has(item):
 			sites[item]={}
 			known_sites[item]={}
@@ -156,6 +156,9 @@ func enemy_tiles(hud,m,remains):
 		if hunts and hud.R.hunt_target(m): merge_rows(tiles,HUNT,hunts)
 		if goals.has("ruins") and hud.R.echo_target(m): merge_rows(tiles,HUNT,goals.ruins)
 		tiles.merge(drops_by_variant[C.Book.identify(m)])
+		if m.has("group_id") and C.EGG_ODDS[m.kind]>0:
+			for k in C.effect_items[C.Book.Attribute.PACK]:
+				if goals.has(k): merge_rows(tiles,k,goals[k])
 	if m.hp>0 or remains:
 		for k in skins.get(m.kind,{}):
 			# The same item can be known through either method or both.
@@ -374,7 +377,7 @@ func paint(hud):
 		var size=Vector2(-GAP,0)
 		var dimensions={}
 		for key in entry.tiles:
-			var tile=Vector2.ONE*40*Signs.READY_SCALE if key=="letter" else tile_size(entry.tiles[key])
+			var tile=Vector2.ONE*40*Signs.READY_SCALE if key is String and key=="letter" else tile_size(entry.tiles[key])
 			dimensions[key]=tile
 			size.x+=tile.x+GAP
 			size.y=maxf(size.y,tile.y)
@@ -392,7 +395,7 @@ func paint(hud):
 			for key in entry.tiles:
 				var tile=dimensions[key]
 				var area=Rect2(x,box.end.y-tile.y,tile.x,tile.y)
-				if key=="letter":
+				if key is String and key=="letter":
 					var wave=Signs.wave(Time.get_ticks_msec()*.001)
 					area.position.y+=wave*Signs.BOB*80.
 					hud.draw_texture_rect(Signs.READY,area.grow(wave*Signs.PULSE*tile.x*.5),false,hud.TASK_COLORS[hud.Task.SIDE])

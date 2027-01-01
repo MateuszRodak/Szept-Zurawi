@@ -108,6 +108,7 @@ func build(render: bool,id=0):
 	if paced: await get_tree().process_frame
 	if region==Hex.BOG:
 		await Marsh.new().build(self)
+		await valley_trails()
 		return
 	if region==4:
 		await castle_square()
@@ -463,6 +464,7 @@ func meadow():
 			return mix(slab*(1.-joint*.55),vec3(.06,.082,.064)*(.5+n),moss);
 		}
 		void fragment()""")
+	if region==0: Marsh.blend_bank(earth,"p")
 	land.material_override=earth
 	if region!=0: return
 	if paced: await get_tree().process_frame
@@ -601,6 +603,7 @@ func winter_trunk(tree):
 		tree.add_child(binding)
 
 func valley_trails():
+	var cap_meshes={}
 	for i in sites.size():
 		if paced and i%6==0: await get_tree().process_frame
 		var point=sites[i][1]
@@ -636,7 +639,7 @@ func valley_trails():
 					if stone: stone.scale.y*=1.43
 					barrier(flank+Vector3.UP*1.13,Vector3(2.12,2.3,2.25))
 			barrier(point-normal*.94+Vector3.UP*height*.5,Vector3(2.1,height,2.1))
-		if sites[i][0] in [44,45,47]:
+		if region==0 and sites[i][0] in [44,45,47]:
 			# Place deadwood and fungi in the shelter of the stand, off the track.
 			var grove=point+Vector3(-1.65 if point.x< -49 or point.x>23 else 1.65,0,1.52)
 			if abs(grove.x+49)>2. and abs(grove.x-23.)>2.7 and elevation(grove.x,grove.z)<.25 and not protected_grove(grove):
@@ -659,6 +662,16 @@ func valley_trails():
 					var dive=fish.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
 					dive.tween_property(fish,"position:y",-.125 if j else -.104,1.2+.22*j)
 					dive.tween_property(fish,"position:y",fish.position.y,1.6)
+			elif job==2 and T.gather_rule(sites[i]).has("cap"):
+				var rule=T.gather_rule(sites[i])
+				if rule.source not in cap_meshes:
+					cap_meshes[rule.source]=Marsh.Art.new().make("caps",rule.cap)
+				resource=MeshInstance3D.new()
+				resource.mesh=cap_meshes[rule.source]
+				resource.position=point
+				resource.rotation.y=angle
+				resource.scale=Vector3.ONE*1.35
+				add_child(resource)
 			elif job==2:
 				resource=Node3D.new()
 				add_child(resource)
@@ -679,7 +692,7 @@ func valley_trails():
 					if point==T.WOOD_SAMPLE: quest_prop("sample",site,1.4)
 					place("Fern",point+Vector3(.87,0,.39).rotated(Vector3.UP,angle),.64,angle)
 			sources.append([resource,remnant])
-	if region==1: return
+	if region in [1,Hex.BOG]: return
 	if region==2:
 		offset=Hex.SHIFT
 		deep_gallery()
@@ -824,7 +837,15 @@ func rim():
 				if distance>=link[3]: continue
 				opening=true
 				if region==link[0] and distance>link[4]:
-					crag(Vector3(v.x,elevation(v.x,v.y),v.y),j)
+					if link[1]==Hex.BOG:
+						# Low, mossy shoulders break up the straight rock rim.
+						var base=Vector3(v.x,elevation(v.x,v.y),v.y)
+						var factor=1.6+.12*sin(j*4.)
+						var stone=place("Stone",base,factor,j*1.42)
+						if stone: stone.scale.y*=1.+.25*cos(3.*j)
+						barrier(base+Vector3.UP*.94,Vector3(2.5,2.1,2.5))
+						place("Alder" if j%2 else "Fir",base,1.+.19*sin(j),j*2.7)
+					else: crag(Vector3(v.x,elevation(v.x,v.y),v.y),j)
 				break
 			if opening: continue
 			var normal=(v-Hex.center(region)).normalized()

@@ -21,6 +21,8 @@ func regrow(n,nav):
 			else:
 				var bank=absf(candidate.x-23.-sin(candidate.z*.46))
 				if bank<1.6 or bank>3.1: continue
+		if T.Hex.region(candidate)!=T.Hex.region(origin): continue
+		if T.Hex.region(origin)==T.Hex.BOG: candidate.y=T.Marsh.height(Vector2(candidate.x,candidate.z))
 		if deposits.any(func(pair): return pair[1].distance_to(candidate)<.92): continue
 		patches[n]=candidate
 		deposits[n][1]=candidate
@@ -57,7 +59,9 @@ func load_world():
 			var coords=times.patches[key]
 			if n<0 or n>=beds.size() or beds[n][0] not in [46,47,48]: continue
 			var point=Vector3(coords[0],0,coords[1])
-			if point.distance_to(beds[n][1])<=1.26:
+			if T.Hex.region(point)!=T.Hex.region(beds[n][1]): continue
+			if Vector2(point.x,point.z).distance_to(Vector2(beds[n][1].x,beds[n][1].z))<=1.26:
+				if T.Hex.region(point)==T.Hex.BOG: point.y=T.Marsh.height(Vector2(point.x,point.z))
 				patches[n]=point
 				deposits[n][1]=point
 		for key in times:

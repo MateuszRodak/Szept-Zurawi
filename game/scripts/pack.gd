@@ -698,14 +698,14 @@ func discover(u,items,source,point):
 func announce(id,discovery):
 	if discovery: events.append([id,"discovery",discovery])
 
-func spawn_loot(id,p,items,source_variant=-1):
+func spawn_loot(id,p,items,source_variant=-1,grouped=false):
 	var u=users[id]
 	for entry in items:
 		if C.retired_price(entry[0]): continue
 		next_drop+=1
 		var item=entry[0]
 		var quality=C.roll_quality() if item in C.WEAPONS else 0
-		u.loot.append([p,item,entry[1],next_drop,now+120.,quality,source_variant])
+		u.loot.append([p,item,entry[1],next_drop,now+120.,quality,source_variant,grouped])
 
 func item_notice(id,k,amount,rank=0):
 	events.append([id,"item",[k,amount,C.visible_title(users[id].imprints,k,rank)]])
@@ -748,7 +748,7 @@ func collect(id,p,token,fresh_start=-1):
 			learn_material(draft,item,"meadow")
 			draft.order_book.record(draft,"gather",item,amount,"",d[3])
 		received[item]=received.get(item,0)+amount
-		if C.sealed(draft.imprints,item) and C.imprint_matches_variant(item,d[6]):
+		if C.sealed(draft.imprints,item) and C.imprint_matches_variant(item,d[6],d.size()>7 and d[7]):
 			draft.imprints=Book.learn(draft.imprints,item)
 			var effect=C.imprint_type(item)
 			var label="Nowa cecha" if effect=="Cecha" else "Nowy "+effect.to_lower()

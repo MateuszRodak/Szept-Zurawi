@@ -21,7 +21,7 @@ const CELLS=[
 	{"axial":Vector2i(-1,1),"title":"Grzęzawisko","color":Color("516444"),"assets":["Stone","Fern","Porter","Porter1","Porter2"]}
 ]
 # Endpoints, shared gate in XZ, setback for peaks, traversable half-width.
-const LINKS=[[0,1,Vector2(0,H),14.5,8.],[0,2,Vector2(-49,-2.*H+49.*sqrt(3.)),10.,7.2],[0,3,Vector2(0,-H),8.,3.],[3,4,Vector2(0,-3*H),8.,2.8],[0,BOG,BOG_GATE,16.,10.]]
+const LINKS=[[0,1,Vector2(0,H),14.5,8.],[0,2,Vector2(-49,-2.*H+49.*sqrt(3.)),10.,7.2],[0,3,Vector2(0,-H),8.,3.],[3,4,Vector2(0,-3*H),8.,2.8],[0,BOG,BOG_GATE,16.,5.2]]
 const SPIRE=Vector2(19,128)
 const UNICORN_GROVE=Vector2(29,-30)
 const FROST_PATROL=Vector2(-13,116)

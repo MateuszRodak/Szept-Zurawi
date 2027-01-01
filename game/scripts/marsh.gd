@@ -30,6 +30,31 @@ static func height(p,lane=-1.):
 		if d<90.: noise-=.72*(1.-d/90.)
 	return maxf(-.11,noise+.11)*inland*smoothstep(1.55,3.8,lane)
 
+# Both meshes sample the same damp track in world coordinates. At the seam
+# the contribution of either biome's native ground is zero across the opening.
+static func blend_bank(mat,coords):
+	var fragment="""
+		vec2 bank_pos=BANK_COORDS-crossing;
+		float dist=length(bank_pos);
+		if(dist<17.0){
+			float along=dot(bank_pos,vec2(-.8660254,.5));
+			float fleck=noise(bank_pos*1.41)*.37+noise(bank_pos*6.8)*.21+noise(bank_pos*.38)*.42;
+			float soil=smoothstep(-7.,9.,along+5.*(fleck-.5));
+			float lane=abs(bank_pos.x+smoothstep(-2.,4.,bank_pos.y)*bank_pos.y*1.14+.43*sin(bank_pos.y*.67));
+			float tread=1.-smoothstep(.48,1.66,lane+.95*(fleck-.5));
+			vec3 mossy=mix(vec3(.135,.234,.071),vec3(.09,.13,.039),soil);
+			vec3 loam=mix(vec3(.34,.21,.115),vec3(.164,.089,.036),soil);
+			vec3 bank=mix(mossy,loam,tread)*(.46+fleck);
+			float pool=smoothstep(.57,.74,noise(bank_pos*vec2(.81,.57))+.25*(fleck-.5))*smoothstep(-5.,3.,along);
+			bank=mix(bank,vec3(.033,.117,.092)*(.65+.47*fleck),pool);
+			float fade=1.-smoothstep(6.,16.,dist+2.*(fleck-.5));
+			ALBEDO=mix(ALBEDO,bank,fade);
+			ROUGHNESS=mix(ROUGHNESS,.92-.26*soil-.44*pool,fade);
+		}
+	}"""
+	mat.shader.code=mat.shader.code.trim_suffix("}").replace("void fragment()", "uniform vec2 crossing;\nvoid fragment()")+fragment.replace("BANK_COORDS",coords)
+	mat.set_shader_parameter("crossing",Hex.BOG_GATE)
+
 static func ground():
 	var mat=ShaderMaterial.new()
 	mat.shader=Shader.new()
@@ -53,6 +78,7 @@ static func ground():
 		ALBEDO=mix(mix(soil,mud,path),pool,wet);
 		ROUGHNESS=mix(.92,.26,wet);
 	}"""
+	blend_bank(mat,"p.xz")
 	return mat
 
 func prop(kind,p,angle=0.,scale=1.,size=Vector3.ZERO,dy=0.):
@@ -81,19 +107,31 @@ func approach(terrain):
 	chunk=terrain
 	prop("cart",Vector2(-45,22),.12,1.,Vector3(1.94,1.64,2.7))
 	prop("pile",Vector2(-45,19),0.,.78,Vector3(2.,2.,1.))
-	prop("post",Vector2(-47,26),PI,1.,Vector3(.32,2.64,.32))
-	for i in 12:
-		prop("reeds",Vector2(-49.+(2.4+.3*sin(i))*(-1 if i%2 else 1),29.+i*.48),i,.72)
-	if chunk.visible_world:
-		var label=Label3D.new()
-		label.text="Grzęzawisko ↑"
-		label.font_size=40
-		label.pixel_size=.005
-		label.position=Vector3(-47,2.12,25.89)
-		label.rotation=Vector3(0,PI,.05)
-		label.modulate=Color("f1ddac")
-		label.visibility_range_end=13.
-		chunk.add_child(label)
+	# Keep the old camp, then let the track tighten between the trunks.
+	for row in [[-52.5,24.6],[-46.7,25.9],[-51.6,29.3],[-46.9,31.8],[-44.9,35.8]]:
+		var p=Vector2(row[0],row[1])
+		prop("tree" if p.y>28. else "snag",p,p.y,.92,Vector3(1.,4.,1.))
+	prop("log",Vector2(-45.8,30.9),0.,.77,Vector3(3.7,.69,.58))
+	prop("rock",Vector2(-50.65,29.9),0.,.87,Vector3(1.37,.68,1.25))
+	banks()
+
+func banks():
+	# Continue both understoreys through the crossing. Sample the same bank
+	# on either side, with each patch owned by exactly one streamed hex.
+	if not chunk.visible_world: return
+	var rng=RandomNumberGenerator.new()
+	rng.seed=4178
+	for i in 180:
+		var y=rng.randf_range(-10.,7.5)
+		var x=(1 if i%2 else -1)*rng.randf_range(1.38,6.)-maxf(0.,y)*1.14
+		var p=Hex.BOG_GATE+Vector2(x,y)
+		var scale=rng.randf_range(.6,1.24)
+		if Hex.region(Vector3(p.x,0,p.y))!=chunk.region: continue
+		if i%6==1:
+			var h=height(p) if chunk.region==Hex.BOG else 0.
+			chunk.place("Fern",Vector3(p.x,h,p.y),scale,i)
+		else:
+			prop("reeds" if y> -4. and i%3==0 else "grass",p,i,scale)
 
 func camp(index):
 	var c=Hex.BOG_CAMPS[index]
@@ -125,6 +163,11 @@ func camp(index):
 
 func build(terrain):
 	chunk=terrain
+	banks()
+	for row in [[-51.2,32.4],[-46.8,38.2],[-54.9,34.2],[-52.,40.2]]:
+		prop("tree",Vector2(row[0],row[1]),row[1],1.,Vector3(1.,4.,1.))
+	prop("rock",Vector2(-47.5,36.4),0.,1.22,Vector3(1.3,.65,1.26))
+	prop("log",Vector2(-53.,32.),0.,.84,Vector3(3.7,.69,.58))
 	for i in Hex.BOG_CAMPS.size(): camp(i)
 	for span in DECKS:
 		for j in range(-span[2],span[2]+1):
@@ -136,7 +179,7 @@ func build(terrain):
 	var rng=RandomNumberGenerator.new()
 	rng.seed=57327
 	var border=Hex.vertices(Hex.BOG)
-	var obstacles=[]
+	var obstacles=chunk.sites.filter(func(site): return Hex.region(site[1])==Hex.BOG).map(func(site): return Vector2(site[1].x,site[1].z))
 	for j in 2450:
 		if chunk.paced and j%250==0: await chunk.get_tree().process_frame
 		var p=Hex.center(Hex.BOG)+Vector2(rng.randf_range(-63,63),rng.randf_range(-55,55))
@@ -157,7 +200,7 @@ func build(terrain):
 		elif chunk.visible_world:
 			if y<=-.109 and j%3==0: prop("pads",p,angle,scale)
 			elif y<-.036 or j%4==0: prop("reeds",p,angle,scale)
-			elif j%7==0: prop("caps",p,angle,scale)
+			elif j%7==0: prop("grass",p,angle,scale)
 			else:
 				chunk.place("Fern",Vector3(p.x,y,p.y),scale,angle)
 				prop("grass",p,angle,scale)

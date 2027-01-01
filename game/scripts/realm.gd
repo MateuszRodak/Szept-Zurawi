@@ -94,7 +94,7 @@ func spawn_member(mob,p):
 	mob.merge({"effect_profiles":effects,"p":p,"home":p,"hp":hp,"max":hp,"yaw":0.,"walk":false,"wind":0.,"recover":0.,"move_id":-1,"serial":0,"zone":[],"guard":false,"hit":0.,"fade":0.})
 	mobs.append(mob)
 	assists.append({})
-	senses.append({"lost":0.,"heal":0.,"timer":0.,"target":0,"return":false,"respawn":0.,"alert":0.,"retreat":0.,"used":false,"holds":0.,"idle":0.})
+	senses.append({"lost":0.,"heal":0.,"timer":0.,"target":0,"return":false,"respawn":0.,"retreat":0.,"used":false,"holds":0.,"idle":0.})
 	return mobs.size()-1
 
 func spawn_squad(id,spec):
@@ -114,6 +114,9 @@ func spawn_squad(id,spec):
 			var angle=TAU*group.members.size()/size
 			var mob={"kind":row.kind}
 			if row.has("tag"): mob[row.tag]=true
+			if size>1:
+				assert(Book.compatible(Book.encounter(variant,true)))
+				mob.group_id=id
 			var offset=forward(angle)*maxf(1.85,size*.36) if size>1 else Vector3.ZERO
 			if spec.has("legs") and size==2:
 				offset=group.delta.cross(Vector3.UP).normalized()*(1.15 if n==0 else -1.15)
@@ -121,7 +124,7 @@ func spawn_squad(id,spec):
 			if loads: mob.load_id=mobs.size()%loads.size()
 			var i=spawn_member(mob,center+offset)
 			group.members.append(i)
-			senses[i].squad=id
+			senses[i].patrol=id
 			senses[i].angle=angle
 			senses[i].offset=offset
 	refresh_squad(id)
@@ -139,8 +142,8 @@ func refresh_squad(id):
 		m.hp=clampi(roundi(ratio*m.max),1,m.max)
 
 func alert_squad(i,target):
-	if not senses[i].has("squad"): return
-	for j in squads[senses[i].squad].members:
+	if not mobs[i].has("group_id"): return
+	for j in squads[mobs[i].group_id].members:
 		if mobs[j].hp<=0: continue
 		var ai=senses[j]
 		ai.target=target
@@ -150,7 +153,7 @@ func alert_squad(i,target):
 		scale_health(j,target,true)
 
 func patrol_goal(ai):
-	var group=squads[ai.squad]
+	var group=squads[ai.patrol]
 	if group.has("delta"):
 		var leg=group.duration+group.route.get("pause",2.4)
 		var elapsed=fposmod(now+group.phase,2.*leg)
@@ -164,7 +167,7 @@ func separate(i,goal):
 	var ai=senses[i]
 	var p=mobs[i].p
 	var push=Vector3.ZERO
-	for j in squads[ai.squad].members:
+	for j in squads[mobs[i].group_id].members:
 		if i==j or not mobs[j].hp: continue
 		var away=p-mobs[j].p
 		away.y=0
@@ -178,7 +181,7 @@ func setup():
 		var m=mobs[i]
 		var c=routes.free_cell(m.home)
 		m.home=Vector3(c.x,0,c.y)
-		if Hex.region(m.home) in [2,3,4] or senses[i].has("squad"): m.home.y=preload("res://scripts/terrain.gd").elevation(c.x,c.y)
+		if Hex.region(m.home) in [2,3,4] or senses[i].has("patrol"): m.home.y=preload("res://scripts/terrain.gd").elevation(c.x,c.y)
 		m.p=m.home
 
 func forward(angle):
@@ -620,7 +623,7 @@ func strike(id,body):
 		else:
 			dmg=maxi(1,dmg/4)
 			if Threat.known(u,Threat.GUARD): note(id,"Garda • obejdź cel lub użyj ciężkiego ciosu")
-	dmg=Book.damage(dmg,u.bestiary,Book.identify(m))
+	dmg=Book.damage(dmg,u.bestiary,Book.identify(m),m.has("group_id"))
 	u.peace=5.
 	dmg=defend_traits(m,dmg,C.innate_stat(m.effect_profiles,2))
 	m.hp=maxi(0,m.hp-dmg)
@@ -700,8 +703,8 @@ static func hunt_target(m):
 static func echo_target(m):
 	return Hex.region(m.home)==3 and Book.family(m.kind)==Book.Attribute.UNDEAD and C.EGG_ODDS[m.kind]>0.
 
-func roll_loot(variant):
-	return C.roll(variant)
+func roll_loot(variant,grouped=false):
+	return C.roll(variant,grouped)
 
 func defeat(i):
 	var m=mobs[i]
@@ -715,7 +718,7 @@ func defeat(i):
 	ai.holds=0.
 	m.erase("raising")
 	m.erase("counter")
-	if ai.has("squad"): refresh_squad(ai.squad)
+	if m.has("group_id"): refresh_squad(m.group_id)
 	ai.respawn=randf_range(RESPAWN[k][0],RESPAWN[k][1])
 	m.fade=1.
 	m.zone=[]
@@ -748,20 +751,24 @@ func defeat(i):
 		if earned or gold: note(id,("+%d PD"%earned if earned else "")+("   •   " if earned and gold else "")+("+%d zł"%gold if gold else ""))
 		if k in C.SKIN and trained_for(users[id],3) and users[id].kit[3] and (skinner==0 or assists[i][id]>assists[i][skinner]): skinner=id
 		var fresh_start=participant.loot.size()
-		var drops=roll_loot(variant)
-		spawn_loot(id,m.p,drops,variant)
+		var grouped=m.has("group_id")
+		var drops=roll_loot(variant,grouped)
+		spawn_loot(id,m.p,drops,variant,grouped)
 		var messages=[]
 		if echo_target(m): messages=campaign_event(participant,"ruins",3)
 		elif hunt_target(m): messages=campaign_event(participant,"hunt",k)
 		participant.species[variant]+=1
 		var counts=users[id].bestiary
-		for message in Book.award(counts,variant).split("\n"): note(id,message)
+		for message in Book.award(counts,variant,grouped).split("\n"): note(id,message)
 		# A hunt records habitat even when the roll produced no item.
 		var habitat="habitat:"+str(k)
 		var sector=survey_sector(m.home)
 		var book=users[id].knowledge
 		if not book.has(habitat): book[habitat]=[]
 		if sector not in book[habitat]: book[habitat].append(sector)
+		var formation="formation:"+str(variant)
+		if formation not in book: book[formation]=[]
+		if grouped not in book[formation]: book[formation].append(grouped)
 		var location="range:"+str(variant)
 		var region=Hex.region(m.home)
 		if not book.has(location): book[location]=[]
@@ -996,7 +1003,7 @@ func brain(i,dt,actors):
 	var ai=senses[i]
 	var k=m.kind
 	var styles=Book.styles[Book.identify(m)]
-	for field in ["timer","alert","retreat","holds"]: ai[field]=maxf(0,ai[field]-dt)
+	for field in ["timer","retreat","holds"]: ai[field]=maxf(0,ai[field]-dt)
 	m.hit=maxf(0,m.hit-dt)
 	m.walk=false
 	if m.has("miner"): m.working=false
@@ -1011,9 +1018,9 @@ func brain(i,dt,actors):
 			ai.level_bonus=0
 			m.max=monster_hp(m)
 			m.hp=m.max
-			if ai.has("squad"):
-				refresh_squad(ai.squad)
-				for j in squads[ai.squad].members:
+			if m.has("group_id"):
+				refresh_squad(m.group_id)
+				for j in squads[m.group_id].members:
 					if senses[j].target and users.has(senses[j].target):
 						alert_squad(i,senses[j].target)
 						break
@@ -1041,7 +1048,7 @@ func brain(i,dt,actors):
 	if m.get("counter",false) and m.guard: return
 	var supervised=not ai.has("overseer") or mobs[ai.overseer].hp>0
 	var previous=ai.target
-	var home=squads[ai.squad].center if ai.has("squad") else m.home
+	var home=squads[ai.patrol].center if ai.has("patrol") else m.home
 	ai.target=0
 	var best=0.
 	var nearest=0
@@ -1057,7 +1064,7 @@ func brain(i,dt,actors):
 			if k==UNICORN_KIND and id!=previous and now-assists[i].get(id,-100.)>12.: continue
 			if not supervised and now-assists[i].get(id,-100.)>5.: continue
 			if users[id].hp<=0 or routes.safe(p) or (k!=3 and p.distance_to(home)>14): continue
-			var seen=id==previous or now-assists[i].get(id,-100.)<4. or ai.alert>0
+			var seen=id==previous or now-assists[i].get(id,-100.)<4.
 			if m.has("miner") and not seen and d>3.2: continue
 			if not seen and (d>DETECTION[k] or not routes.clear(m.p,p)): continue
 			var score=18-d+(3 if id==previous else 0)+(5 if assists[i].has(id) else 0)
@@ -1099,7 +1106,7 @@ func brain(i,dt,actors):
 			if m.hp==m.max:
 				ai.erase("hp_locked")
 				scale_health(i,nearest,false)
-			if ai.has("squad"):
+			if ai.has("patrol"):
 				goal=patrol_goal(ai)
 				speed=1.6
 			elif k==UNICORN_KIND:
@@ -1149,11 +1156,9 @@ func brain(i,dt,actors):
 			ai.ward=now+8.5
 			m.raising=.64
 			return
-		if k==1 and m.hp<m.max*.48 and not ai.used and not ai.has("squad"):
+		if k==1 and m.hp<m.max*.48 and not ai.used and not m.has("group_id"):
 			ai.used=true
 			ai.retreat=.78
-			for j in mobs.size():
-				if mobs[j].kind==1 and j!=i and not senses[j].has("squad") and mobs[j].p.distance_to(m.p)<13: senses[j].alert=2.
 		if ai.retreat>0:
 			goal=m.p-v.normalized()*2+Vector3(v.z,0,-v.x).normalized()*1.5
 		elif Book.Attribute.SPEAR in styles and d<2.8 and ai.timer>.42:
@@ -1163,7 +1168,7 @@ func brain(i,dt,actors):
 			# Slide sideways after impact to set up a new firing angle.
 			goal=m.p+Vector3(v.z,0,-v.x).normalized()*(1. if m.serial%2 else -1.)-v.normalized()*.4
 			speed=2.15
-		elif ai.has("squad") and (ai.timer>0 or d>=Threat.ENGAGE[move]-.14):
+		elif m.has("group_id") and (ai.timer>0 or d>=Threat.ENGAGE[move]-.14):
 			# Approach a distinct flank, even while waiting for the next swing.
 			var flank=goal+forward(ai.angle)*1.78
 			if routes.clear(goal,flank,.35): goal=flank
@@ -1181,12 +1186,11 @@ func brain(i,dt,actors):
 				speed=1.4
 			else: return
 			if m.wind>0: return
-	if ai.has("squad"):
-		goal=separate(i,goal)
-		if squads[ai.squad].has("delta"): goal.y=m.p.y
+	if m.has("group_id"): goal=separate(i,goal)
+	if ai.has("patrol") and squads[ai.patrol].has("delta"): goal.y=m.p.y
 	if goal.distance_to(m.p)<.09: return
 	var next=routes.step(Vector3(m.p.x,0,m.p.z),goal,dt*speed*C.movement_factor(m))
-	if ai.has("squad") or (k in [1,2,7,8] and Hex.region(m.home)!=0):
+	if ai.has("patrol") or (k in [1,2,7,8] and Hex.region(m.home)!=0):
 		if Hex.region(next)!=Hex.region(home): return
 		next.y=preload("res://scripts/terrain.gd").elevation(next.x,next.z)
 	if k in [5,6] and Hex.region(next)!=1: return

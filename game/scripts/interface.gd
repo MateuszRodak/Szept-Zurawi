@@ -3404,6 +3404,7 @@ func prepare_book():
 		book_owner=owner
 		book_choices.clear()
 		folded_skills.clear()
+		folded_families.clear()
 		leaf_offsets.clear()
 		combat_tab="family"
 		book_tab=combat_tab
@@ -3571,7 +3572,37 @@ func book_icon(key):
 	texture.region=Rect2(data.icon*96,0,96,96)
 	return texture
 
+var folded_families={}
+var family_buttons={}
+
+func fold_family(key):
+	folded_families[key]=not folded_families.get(key,false)
+	show_page(CATALOGUE)
+
+func variant_list(left):
+	var groups=B.families(stats.species)
+	for key in groups:
+		var family=groups[key]
+		var closed=folded_families.get(key,false)
+		var heading=("+   " if closed else "−   ")+B.ATTRIBUTES[key].name.to_upper()+"    ·    "+str(family.size())
+		var toggle=book_button(left,heading,fold_family.bind(key),closed and book_index in family,39,15)
+		family_buttons[key]=toggle
+		toggle.icon=book_icon(key)
+		toggle.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		if closed: continue
+		var inset=MarginContainer.new()
+		inset.add_theme_constant_override("margin_left",23)
+		left.add_child(inset)
+		var rows=VBoxContainer.new()
+		inset.add_child(rows)
+		for id in family:
+			var pick=book_button(rows,B.title(id),select_entry.bind(id,CATALOGUE),id==book_index,45,16)
+			pick.icon=load("res://assets/faces/"+R.FOES[B.VARIANTS[id].kind]+".png")
+			pick.alignment=HORIZONTAL_ALIGNMENT_LEFT
+			book_entries[id]=pick
+
 func book_controls():
+	family_buttons.clear()
 	style_items.clear()
 	book_entries.clear()
 	book_snapshot=book_state().duplicate(true)
@@ -3597,19 +3628,21 @@ func book_controls():
 	if book_index not in book_ids: book_index=book_ids.front()
 	book_choices[book_tab]=book_index
 	var left=book_leaf("list:"+book_tab,Rect2(168,162,389,403))
-	for key in book_ids:
-		var title=B.title(key) if catalogue else B.ATTRIBUTES[key].name
-		var pick=book_button(left,title,select_entry.bind(key,book_tab),key==book_index,49,17)
-		pick.icon=load("res://assets/faces/"+R.FOES[B.VARIANTS[key].kind]+".png") if catalogue else book_icon(key)
-		pick.alignment=HORIZONTAL_ALIGNMENT_LEFT
-		book_entries[key]=pick
-	var total=B.VARIANTS.size() if catalogue else B.attributes(book_tab).size()
-	var progress="Odkryto  %d / %d"%[book_ids.size(),total]
-	if not catalogue:
+	var progress="Odkryte odmiany   ·   %d"%book_ids.size()
+	if catalogue:
+		variant_list(left)
+	else:
 		var effects=0
-		for egg in C.effect_owner:
-			if C.imprint_known(stats.imprints,egg): effects+=1
-		progress+="       Efekty jaj  %d / %d"%[effects,C.effect_owner.size()]
+		var total=0
+		for key in book_ids:
+			var pick=book_button(left,B.ATTRIBUTES[key].name,select_entry.bind(key,book_tab),key==book_index,49,17)
+			pick.icon=book_icon(key)
+			pick.alignment=HORIZONTAL_ALIGNMENT_LEFT
+			book_entries[key]=pick
+			for egg in C.effect_items[key]:
+				total+=1
+				if C.imprint_known(stats.imprints,egg): effects+=1
+		progress="Odkryto  %d       Efekty jaj  %d / %d"%[book_ids.size(),effects,total]
 	var footer=book_label(self,progress,15,GOLD)
 	footer.position=Vector2(168,581)
 	footer.size.x=389
@@ -3619,40 +3652,61 @@ func book_controls():
 		variant_card(right,book_index)
 		return
 	book_canvas(right,150,draw_mastery)
-	book_label(right,B.ATTRIBUTES[book_index].tip,15).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var effects=C.effect_items[book_index]
+	var learned=effects.all(func(egg): return C.imprint_known(stats.imprints,egg))
 	if book_tab=="style":
-		for egg in C.effect_items[book_index]:
-			if C.imprint_known(stats.imprints,egg): style_items.append(egg)
-		for egg in style_items: book_canvas(right,66,draw_effect.bind(egg))
-		if style_items.size()<C.effect_items[book_index].size():
-			book_label(right,"Zdobądź jajo wiedzy tego stylu jako łup z przeciwnika.",14,GOLD)
+		if learned: book_label(right,B.ATTRIBUTES[book_index].tip,15).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		for egg in effects:
+			if C.imprint_known(stats.imprints,egg):
+				style_items.append(egg)
+				book_canvas(right,66,draw_effect.bind(egg))
+			else:
+				locked_card(right,"Nieodkryty atrybut","Zdobądź jajo z tym atrybutem jako łup z przeciwnika.")
 	elif book_tab=="family":
-		var pages={}
-		for move in R.Threat.ATTACKS[book_index]:
-			if R.Threat.known(stats,move):
-				if not pages.has(0): pages[0]=[]
-				pages[0].append(move)
-		for egg in C.effect_items[book_index]:
-			if not C.imprint_known(stats.imprints,egg): continue
+		var pages={0:R.Threat.ATTACKS[book_index]}
+		if learned and pages[0].all(func(move): return R.Threat.known(stats,move)):
+			book_label(right,B.ATTRIBUTES[book_index].tip,15).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		for egg in effects:
 			var page=2 if C.EGGS[egg][1] else 1
 			if not pages.has(page): pages[page]=[]
 			pages[page].append(egg)
-		var unlocked=pages.get(0,[]).size()
-		if unlocked<B.UNLOCK.size():
-			var rank=B.level(stats.bestiary[book_index])
-			book_label(right,"%s   ·   Silny na  %d / %d"%[B.ATTACK_NAMES[unlocked],rank,B.UNLOCK[unlocked]],14,GOLD)
-		if not pages: return
 		if attribute_page not in pages: attribute_page=pages.keys()[0]
 		var row=HBoxContainer.new()
 		right.add_child(row)
 		for page in pages:
 			book_button(row,ATTRIBUTE_PAGES[page],select_attribute_page.bind(page),attribute_page==page,34,15)
 		for entry in pages[attribute_page]:
-			if attribute_page==0: book_canvas(right,55,draw_attack.bind(entry))
+			if attribute_page==0:
+				if R.Threat.known(stats,entry):
+					book_canvas(right,55,draw_attack.bind(entry))
+				else:
+					var tier=B.ATTACK_NAMES[pages[0].find(entry)]
+					var rank=B.level(stats.bestiary[book_index])
+					locked_card(right,"Nieodkryta umiejętność",B.ATTRIBUTES[book_index].specialty+"   %d / %d"%[rank,R.Threat.mastery_rank(entry)],tier)
+			elif not C.imprint_known(stats.imprints,entry):
+				var passive=attribute_page==2
+				locked_card(right,"Nieodkryty bonus pasywny" if passive else "Nieodkryta cecha",
+					"Zdobądź jajo z "+("tym bonusem" if passive else "tą cechą")+" jako łup z przeciwnika.")
 			else:
 				book_canvas(right,66,draw_effect.bind(entry))
 				var flavor=C.effect_story(entry)
 				if flavor: book_label(right,flavor,14,DIM)
+
+func locked_card(parent,title,hint,tier=""):
+	# No attack, effect or icon ID reaches the locked renderer.
+	book_canvas(parent,62,draw_locked.bind(title,hint,tier))
+
+func draw_locked(title,hint,tier):
+	panel(2,2,ink.size.x-4,58,Color("162829"))
+	var center=Vector2(34,31)
+	ink.draw_circle(center,22,Color("0c191d"))
+	ink.draw_arc(center+Vector2.UP*3,7,PI,TAU,18,DIM,3,true)
+	ink.draw_rect(Rect2(center+Vector2(-10,-3),Vector2(20,15)),DIM)
+	ink.draw_circle(center+Vector2.DOWN*3,2.4,Color("162829"))
+	ink.draw_line(center+Vector2.DOWN*4,center+Vector2.DOWN*8,Color("162829"),2.)
+	txt(title,67,24,16,WHITE)
+	if tier: txt(tier,ink.size.x-155,24,14,GOLD)
+	txt(hint,67,46,14,DIM)
 
 func book_canvas(parent,height,paint):
 	var canvas=Control.new()
@@ -3688,6 +3742,8 @@ func variant_card(right,id):
 		for key in B.VARIANTS[id].attributes:
 			if B.ATTRIBUTES[key].category==category and book_entry_known(key):
 				labels.append(B.ATTRIBUTES[key].name)
+		if category=="style" and true in stats.knowledge.get("formation:"+str(id),[]) and book_entry_known(B.Attribute.PACK):
+			labels.append(B.ATTRIBUTES[B.Attribute.PACK].name+" (tylko w patrolu grupowym)")
 		if labels:
 			var heading="Style walki" if category=="style" else B.CATEGORIES[category]
 			book_label(right,heading.to_upper(),13,GOLD)

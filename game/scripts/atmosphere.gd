@@ -49,7 +49,11 @@ func update(hud,dt):
 	var hex=preload("res://scripts/hex.gd")
 	var region=hex.region(hud.hero)
 	var mine=region==2
-	var marsh=smoothstep(0.,10.,Vector2(hud.hero.x,hud.hero.z).distance_to(hex.BOG_GATE)) if region==hex.BOG else 0.
+	var edge=Vector2(hud.hero.x,hud.hero.z)-hex.BOG_GATE
+	var marsh=1. if region==hex.BOG else 0.
+	if edge.length()<20.:
+		var wet=smoothstep(-7.,9.,edge.dot(hex.center(hex.BOG).normalized()))
+		marsh=lerpf(wet,marsh,smoothstep(12.,20.,edge.length()))
 	var distance=Vector2(hud.hero.x,hud.hero.z).distance_to(preload("res://scripts/hex.gd").VAULT)
 	if not in_choir and mine and distance<8.8:
 		in_choir=true

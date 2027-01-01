@@ -49,8 +49,8 @@ const VARIANTS=[
 	{"kind":8,"clips":{"Strike":"Arc","Pierce":"Thrust","Sweep":"Arc"},"attributes":[Attribute.UNDEAD,Attribute.SPEAR]},
 	{"kind":1,"attributes":[Attribute.GOBLIN,Attribute.MINER],"name":"Goblin górnik","tag":"miner","icon":61},
 	{"kind":9,"attributes":[Attribute.UNICORN,Attribute.HOOVES]},
-	{"kind":10,"attributes":[Attribute.WOLF,Attribute.BITE,Attribute.PACK]},
-	{"kind":11,"attributes":[Attribute.GOBLIN,Attribute.PACK]}
+	{"kind":10,"attributes":[Attribute.WOLF,Attribute.BITE]},
+	{"kind":11,"attributes":[Attribute.GOBLIN]}
 ]
 const MINING_GOBLIN=9
 const SNOW_WOLF=11
@@ -77,7 +77,7 @@ static var tagged={}
 static func _static_init():
 	for id in VARIANTS.size():
 		var entry=VARIANTS[id]
-		assert(compatible(entry.attributes))
+		assert(compatible(entry.attributes) and Attribute.PACK not in entry.attributes)
 		styles.append(entry.attributes.filter(func(key): return ATTRIBUTES[key].category=="style"))
 		if entry.has("tag"):
 			if not tagged.has(entry.kind): tagged[entry.kind]={}
@@ -102,8 +102,22 @@ static func attribute(id,category):
 static func family(kind):
 	return attribute(primary[kind],"family")
 
+# Membership is fixed at spawn. Living peers only change the health multiplier.
+static func encounter(id,grouped):
+	var base=VARIANTS[id].attributes
+	return base+[Attribute.PACK] if grouped else base
+
 static func has_style(mob,key):
+	if key==Attribute.PACK: return mob.has("group_id")
 	return key in styles[identify(mob)]
+
+static func families(counts):
+	var groups={}
+	for id in members(counts):
+		var key=attribute(id,"family")
+		if key not in groups: groups[key]=[]
+		groups[key].append(id)
+	return groups
 
 static func members(counts,key=-1):
 	var ids=[]
@@ -164,9 +178,9 @@ static func level(kills):
 static func bonus(rank):
 	return mini(rank,CAP)-1
 
-static func award(counts,id):
+static func award(counts,id,grouped=false):
 	var messages=[]
-	for key in VARIANTS[id].attributes:
+	for key in encounter(id,grouped):
 		messages.append(award_group(counts,key))
 	return "\n".join(messages)
 
@@ -186,9 +200,10 @@ static func award_group(counts,f):
 	if ATTRIBUTES[f].category=="family" and rank in UNLOCK: msg+="  •  "+ATTACK_NAMES[UNLOCK.find(rank)]
 	return msg
 
-static func damage(base,counts,id):
+static func damage(base,counts,id,grouped=false):
 	# Stochastic rounding preserves small bonuses on low-damage attacks.
 	var points=3*bonus(level(counts[attribute(id,"family")]))
 	for key in styles[id]: points+=bonus(level(counts[key]))
+	if grouped: points+=bonus(level(counts[Attribute.PACK]))
 	var units=base*points
 	return base+units/300+int(units%300>0 and randi_range(1,300)<=units%300)

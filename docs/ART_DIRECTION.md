@@ -7,7 +7,13 @@ W zachodnim lesie ruin plac zgromadzeń ma kamienne siedziska i ciepłe światł
 
 W części przemysłowej kopalni modele CinderBasket, PitchStake i ShiftHearth zawierają emisyjny żar. Węzeł pit_fire.gd wybiera co 0,2 s maksymalnie cztery najbliższe źródła w promieniu 19 m dla płomieni i lokalnego światła bez cieni. Efekty należą do heksagonu. Przy ustawianiu kolejnych obudów zostaw wolny środek toru i sprawdź check_mine.gd. W mieście położenie ognia paleniska Ruty wynika z Resources.FORGE.
 
+## Granice biomów
+
+Plaster to techniczny podział świata. Projektuj przejście po obu stronach wspólnej granicy. Poprowadź ścieżkę zgodnie z ukształtowaniem terenu. Zwęź ją pniami, skałami i zaroślami, zostawiając miejsce na ruch w obie strony. Przeplataj roślinność sąsiadujących krain. Zmieniaj stopniowo barwę i wilgotność gruntu, gęstość runa, światło i mgłę. Łącz materiały nieregularnymi plamami we wspólnych współrzędnych świata. Sprawdź zbliżenie i powrót z kamery gracza. Drogowskaz wymaga uzasadnienia w fabule lub działalności mieszkańców.
+
 ## Grzęzawisko
+
+Od wozu ścieżka przechodzi między omszałymi skałami, powalonymi pniami i korzeniami. Paprocie i pierwsze trzciny wchodzą do Doliny. Błotniaki mają pękate rdzawe kapelusze, Mszaki drobne żółtozielone główki, Bagienniki płaskie ceglaste kapelusze na wysokich trzonach. Pozostaw do nich dojście.
 
 W bagiennym lesie używaj oliwkowych koron ze zwisającymi gałęziami, korzeni wystających z błota, omszałych pni i kamieni, paproci oraz ciepłych kapeluszy grzybów. Turkusowe rozlewiska z trzciną i liśćmi wodnymi przecinają suche wyspy. Szarozielona mgła zostawia czytelny pierwszy plan. Koleiny i kładki prowadzą pomiędzy obozami. Ciepłe płótno, skrzynie i ogień odcinają się od mokrego lasu.
 

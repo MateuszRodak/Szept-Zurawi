@@ -70,7 +70,7 @@ LPM wykonuje zamach wyposażoną bronią, również w powietrze. Tab tylko zmien
 
 Domyślne skróty to I (torba), C (postać), J (dziennik), K (umiejętności), M (mapa), B (bestiariusz), N (Księga Materiałów), P (profesje) i F9 (ustawienia). W pobliżu Ruty użyj L do otwarcia odblokowanego warsztatu. Własne przypisania zmienisz w ustawieniach.
 
-W drodze z wioski do kopalni skręć w lewo przed sztolnią. Za namiotami i wozem drogowskaz prowadzi przez kamienne słupy na Grzęzawisko. Wróć tym samym szlakiem. Kraina czeka na swój finał.
+W drodze z wioski do kopalni skręć w lewo przed sztolnią. Za namiotami i wozem szukaj wąskiej ścieżki wśród drzew. Wilgotne koleiny prowadzą na Grzęzawisko. Wróć tym samym szlakiem. Kraina czeka na swój finał.
 
 Na mapie **M** wskaż odwiedzoną krainę, aby sprawdzić postęp. Złota pieczęć oznacza ukończenie i zwiększa dostępny limit o jeden. **C** pokazuje poziom postaci i limit. Przy pełnym pasku PD na granicy poziomu [ukończ kolejną krainę](docs/GAME_DESIGN.md#ukończenie-krain-i-poziom-postaci). Witosz przyjmuje Pieczęć Białego Kuriera prosto z torby, również zdobytą wcześniej. Osadź Żurawit, aby uruchomić jego moc.
 

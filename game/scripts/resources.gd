@@ -23,6 +23,16 @@ const BANK_PINE={"source":"bank_pine","tree":true,"name":"Sosna nad wodą","base
 const PERCH={"source":"perch","species":0,"name":"Ławica okoni","base":GOODS.FISH,"variant":GOODS.STRIPED_FISH}
 const TROUT={"source":"trout","species":1,"name":"Pstrągi strumieniowe","base":GOODS.FISH,"variant":GOODS.GOLDEN_FISH}
 const CAVE_TROUT={"source":"cave_trout","species":2,"name":"Pstrągi jaskiniowe","base":GOODS.FISH,"variant":GOODS.DARK_FISH}
+const BOLETE={"source":"bolete","name":"Borowik","base":GOODS.MUSHROOM,"variant":GOODS.FLESHY_CAP}
+# Append-only order for depletion IDs. Geometry belongs to the source.
+const Marsh=preload("res://scripts/marsh.gd")
+const MARSH_CAPS=[
+	{"source":"mudcap","name":"Błotniak","base":GOODS.MUSHROOM,"variant":GOODS.FLESHY_CAP,"rank":1,"xp":10,"seconds":1.8,"regrow":150,"cap":["d26028",.21,.11,.93]},
+	{"source":"moss_cap","name":"Mszak","base":GOODS.MUSHROOM,"variant":GOODS.YOUNG_CAP,"rank":2,"xp":12,"seconds":2.,"regrow":185,"cap":["c4b65b",.116,.13,.86]},
+	{"source":"bog_cap","name":"Bagiennik","base":GOODS.MUSHROOM,"variant":GOODS.DRIED_CAP,"rank":3,"xp":16,"seconds":2.4,"regrow":225,"cap":["a95544",.214,.052,1.35]}]
+const CAP_BEDS=[
+	[-57,35,0],[-60,43,1],[-74,32,1],[-81,51,0],[-97,35,2],[-112,26,1],
+	[-123,39,2],[-113,61,0],[-91,69,1],[-106,91,2],[-50.7,36.55,0],[-148,69,2]]
 const VARIANT_PER_LEVEL=1
 const VARIANT_CAP=50
 const WINTER_PINE={"source":"winter_pine","name":"Sosna szadziowa","tree":true,"base":GOODS.WOOD,"variant":GOODS.RESIN_WOOD,"rank":4,"xp":22,"seconds":5.6,"regrow":300,"amount":2}
@@ -30,6 +40,7 @@ const WINTER_GROVES=[Vector2(-10,97),Vector2(12,104),Vector2(-26,113),Vector2(-1
 static func gather_rule(site):
 	var spec=TYPES[site[0]]
 	var rule={"rank":spec[1],"xp":8+2*spec[1],"seconds":spec[2],"regrow":spec[3]}
+	if site[0]==GOODS.MUSHROOM: rule.merge(BOLETE)
 	if spec[0]==4:
 		rule.merge(PERCH if site[0]==49 else TROUT)
 	if site[0] in GOODS.SKIN_VARIANTS:
@@ -97,6 +108,7 @@ const HEARTH=Vector3(-5,0,2)
 const FISH_SPECIES=["Okoń","Pstrąg strumieniowy","Pstrąg jaskiniowy"]
 
 static func profession(k):
+	if k in GOODS.MUSHROOMS: return HERBALISM
 	if k in GOODS.FISHES: return 4
 	if k in GOODS.WOODS: return 1
 	if k in GOODS.SKIN_VARIANTS.values(): return 3
@@ -172,6 +184,9 @@ static func sites(legacy=false):
 	for x in [-148,-145]: list.append([42,Vector3(x,-1.,-43)])
 	for p in WINTER_GROVES:
 		list.append([44,Vector3(p.x,Hex.snow_height(p.x,p.y),p.y),WINTER_PINE])
+	for bed in CAP_BEDS:
+		var pos=Vector2(bed[0],bed[1])
+		list.append([GOODS.MUSHROOM,Vector3(pos.x,Marsh.height(pos),pos.y),MARSH_CAPS[bed[2]]])
 	return list
 
 # Stable recipe indices. Apprentice plans replace missing tools after training.

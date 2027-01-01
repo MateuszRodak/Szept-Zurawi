@@ -117,7 +117,7 @@ func cart():
 	crate(Vector3(0,1.34,-.6))
 	sack(Vector3(.18,1.25,.44))
 
-func make(kind):
+func make(kind,cap_shape=["d26028",.16,.09,1.]):
 	rng.seed=1234
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	surface.set_smooth_group(-1)
@@ -165,19 +165,15 @@ func make(kind):
 		"caps":
 			for j in 6:
 				var p=Vector3.RIGHT.rotated(Vector3.UP,2.4*j)*(.08*j)
-				var cap=p+Vector3.UP*(.15+.04*j)
+				var cap=p+Vector3.UP*(.15+.04*j)*cap_shape[3]
 				tube(p,cap,.05,.038,CORD,5)
-				bulb(cap,Vector3(.16,.09,.16),"d26028")
+				bulb(cap,Vector3(cap_shape[1],cap_shape[2],cap_shape[1]),cap_shape[0])
 		"fire":
 			for j in 8:
 				var p=Vector3.RIGHT.rotated(Vector3.UP,j*.785)
 				bulb(p*.68,Vector3(.28,.26,.25),"5e5547")
 				tube(p*.46,p*.33+Vector3.UP*.47,.11,.08,BARK)
 				tube(p*.18,p*.11+Vector3.UP*rng.randf_range(.44,.94),.19,.01,"ff8122")
-		"post":
-			tube(Vector3.ZERO,Vector3.UP*2.66,.114,.11,POLE)
-			box(Vector3(0,2.12,0),Vector3(2.45,.54,.13),BARK,.05)
-			for x in [-1.,1.]: tube(Vector3(x,1.9,0),Vector3(x,2.36,0),.089,.09,CORD)
 	var material=StandardMaterial3D.new()
 	material.cull_mode=BaseMaterial3D.CULL_DISABLED
 	material.vertex_color_use_as_albedo=true
