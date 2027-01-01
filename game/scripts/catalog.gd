@@ -1,6 +1,7 @@
 extends RefCounted
 
-const SLOTS=["Broń","Kaftan","Tarcza","Głowa","Dłonie","Stopy","Nogi","Pas","Pierścień","Naszyjnik","Peleryna","Sakwa"]
+const Equipment=preload("res://scripts/equipment.gd")
+const SLOTS=Equipment.SLOTS
 const BELT_SLOT=7
 const MAX_EGG_SLOTS=2
 const STACK_LIMIT=200
@@ -495,7 +496,7 @@ static func title(k,rank):
 	return D[k][0]+(" +%d"%rank if rank else "")
 
 static func attributes(k,rank):
-	var values={}
+	var values=Equipment.attachments.get(k,{}).get("stats",{}).duplicate()
 	if k==78: values["capacity"]=3+rank
 	if k in WEAPONS: values["damage"]=weapon_bonus(k,rank)
 	if k==11: values["damage"]=STEPS.damage[rank]+1
@@ -514,7 +515,7 @@ static func attributes(k,rank):
 	return values
 
 static func totals(gear,ranks):
-	var result={"movement":0,"capacity":0,"damage":0,"health":0,"armor":0,"crit":0,"block":0,"sprint":0}
+	var result={"speed":0,"movement":0,"capacity":0,"damage":0,"health":0,"armor":0,"crit":0,"block":0,"sprint":0}
 	for i in gear.size():
 		if not gear[i]: continue
 		var part=attributes(gear[i],ranks[i])
@@ -530,7 +531,7 @@ static func detail(k,rank,quality=0):
 		return "%s obr. · %.2f s · %.1f DPS"%[span(k,bonus,quality),interval(k),dps(k,bonus,quality)]
 	if not rank: return D[k][5]
 	var parts=[]
-	var labels={"movement":"Ruch +%d%%","damage":"Atak +%d","health":"+%d HP","armor":"Pancerz +%d","block":"Blok %d%%","crit":"Krytyk +%d pp.","sprint":"Sprint tańszy o %d WYT/s"}
+	var labels={"speed":"Tempo ataku +%d%%","movement":"Ruch +%d%%","damage":"Atak +%d","health":"+%d HP","armor":"Pancerz +%d","block":"Blok %d%%","crit":"Krytyk +%d pp.","sprint":"Sprint tańszy o %d WYT/s"}
 	var values=attributes(k,rank)
 	for key in values:
 		if values[key]: parts.append(labels[key]%values[key])
@@ -569,6 +570,9 @@ static func bag_stack(character,k):
 static func stack(k):
 	return STACK_LIMIT if k>0 and k not in [17,SEAL] and D[k][1] in [-1,-2] else 1
 static func file(k,ext):
+	if k in Equipment.attachments:
+		var spec=Equipment.attachments[k]
+		return spec.icon if ext=="png" else spec.scene
 	if k in ALTERNATE_WEAR:
 		if ext=="png": return "res://assets/items/i%d.svg"%k
 		k=ALTERNATE_WEAR[k].shell
@@ -738,12 +742,13 @@ static func special_description(index):
 
 
 # Resolve once from base values, including hypothetical loadouts for comparisons.
-static func build_stats(gear,ranks,level_value,orb,passive,charge=0,eggs=[],brake=0.,judgment=0.):
+static func build_stats(gear,ranks,level_value,orb,passive,charge=0,eggs=[],brake=0.,sources={}):
 	var result=totals(gear,ranks)
 	eggs=active_eggs(gear,eggs)
 	result.damage+=belt_stat(eggs,1)
 	result.armor+=belt_stat(eggs,2)
-	result.speed=belt_stat(eggs,3)
+	result.speed+=belt_stat(eggs,3)
+	Equipment.add_stats(result,sources)
 	result.health+=belt_stat(eggs,4)
 	if EMPTY_EGG in eggs: result.health+=EMPTY_EGG_HP
 	for key in ORBS.get(orb,{}): result[key]+=gem_value(orb,charge)
@@ -760,7 +765,7 @@ static func build_stats(gear,ranks,level_value,orb,passive,charge=0,eggs=[],brak
 		result.armor_delta=result.armor*Skills.BRAKE.armor*.01
 		result.armor+=result.armor_delta
 		result.speed+=Skills.BRAKE.speed
-	if judgment>0:
+	if sources.get("judgment",0.)>0:
 		for key in ["speed","movement","crit"]: result[key]+=Skills.JUDGMENT[key]
 	result.extra=result.rate*interval(gear[0],result.speed) if gear[0] else 0.
 	return result

@@ -81,6 +81,13 @@ var look=0
 var records={}
 var hero_sheet
 var mannequin
+var preview_frame
+var spirit=false
+var layer_buttons=[]
+var wide_preview=false
+const Equipment=C.Equipment
+const WING_SLOT_ICON=preload("res://assets/hud/wing_slot.svg")
+const SPIRIT_TINT=Color("a7dedf")
 var lens
 var pin=null
 var fitting
@@ -457,6 +464,10 @@ func show_page(next):
 			child.queue_free()
 
 	hero_sheet=null
+	spirit=false
+	wide_preview=false
+	layer_buttons.clear()
+	preview_frame=null
 	mannequin=null
 	if next=="quests" and mode!="quests": journal_tab=first_journal_tab(stats)
 	mode=next
@@ -678,8 +689,9 @@ func show_page(next):
 		button("×",974,99,44,show_page.bind("hud"),false,40).tooltip_text="Zamknij"
 		if from_talk:
 			button("Wstecz",261,99,110,previous_service,false,40)
-	if next=="bag": bag_filters()
 	if next=="bag":
+		bag_filters()
+		equipment_tabs(self,160,103,135)
 		studio(244,164,227,290)
 		fitting.hide()
 		mannequin.goal[14]=PackedByteArray(stats.gear)
@@ -789,6 +801,7 @@ func inspect_profile(title):
 
 func studio(x,y,w,h):
 	var frame=SubViewportContainer.new()
+	preview_frame=frame
 	frame.position=Vector2(x,y)
 	frame.size=Vector2(w,h)
 	add_child(frame)
@@ -809,6 +822,7 @@ func studio(x,y,w,h):
 		stage.add_child(light)
 	mannequin=preload("res://scripts/avatar.gd").new()
 	stage.add_child(mannequin)
+	mannequin.outfit.preview=true
 	mannequin.spawn(0,[Vector3.ZERO,-.26,0,false,"",0,0,false,0,0,0,0,0,0,PackedByteArray(),0],true)
 	fitting=Label.new()
 	fitting.position=Vector2(x,y+h)
@@ -820,8 +834,8 @@ func studio(x,y,w,h):
 	frame.gui_input.connect(func(e):
 		if e is InputEventMouseMotion and e.button_mask&MOUSE_BUTTON_MASK_LEFT: mannequin.goal[1]+=e.relative.x*.015
 		if e is InputEventMouseButton and e.pressed and e.button_index in [4,5]:
-			lens.size=clampf(lens.size+(.22 if e.button_index==5 else -.22),.64,2.4)
-			lens.position.y=1.+(2.27-lens.size)*.4)
+			lens.size=clampf(lens.size+(.22 if e.button_index==5 else -.22),.64,7. if wide_preview else 2.4)
+			lens.position.y=1.+(2.27-minf(lens.size,2.27))*.4)
 
 var lessons={}
 var tip_key=""
@@ -998,7 +1012,7 @@ func _process(dt):
 			if stats.pose==1 and not stats.safe: learned("attack")
 			if stats.cd[3]>0: learned("done_bandage")
 
-	if mannequin and mode in ["bag","hero"]: mannequin.goal[14]=PackedByteArray(stats.gear)
+	if mannequin and mode in ["bag","hero"]: preview_equipment()
 	if mannequin and mannequin.goal[14].size()>=3:
 		mannequin.goal[10]=mannequin.goal[14][0]
 		mannequin.goal[12]=mannequin.goal[14][2]
@@ -1076,7 +1090,7 @@ func _draw():
 		else: panel(245,83,790,554,A.PAPER)
 		if mode!="storage" and mode not in BOOK_VIEWS:
 			draw_line(Vector2(285,155),Vector2(995,155),A.SAGE)
-			draw_texture_rect(A.QUILL,Rect2(278,97,46,46),false)
+			draw_texture_rect(A.QUILL,Rect2(1090 if mode=="bag" else 278,97,46,46),false)
 		txt({"production":"Śledzone receptury","gems":"Szlif Żurawitów","passives":"Umiejętności pasywne","storage":"Magazyn poczty","order":"Zlecenie","trades":"Profesje","station":T.STATIONS.get(station_key,{}).get("title",""),"skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","remove":"Usuwanie postaci","checking":"Sprawdzanie postaci…","removing":"Usuwanie postaci…","settings":"Ustawienia","credits":"Autorzy","bag":"Ekwipunek","map":Hex.CELLS[Hex.region(hero)].title,"quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,ACCENT,790,true)
 		match mode:
 			"select":
@@ -1764,13 +1778,83 @@ func slot(i):
 		if row<0 or row>=18: return Vector2(-500,-500)
 		return Vector2(633+78*(row%6),272+98*(row/6))
 	i-=stats.bag.size()
-	if i==11: return Vector2(408,467)
+	if i==Equipment.SATCHEL: return Vector2(408,467)
+	if i==Equipment.WINGS: return Vector2(560,176)
 	if i in [0,2]: return Vector2(248+40*i,467)
 	var left=[3,1,4,6,5]
 	var right=[9,10,7,8]
 	return Vector2(161,176+73*left.find(i)) if i in left else Vector2(492,176+73*right.find(i))
 
 const GHOST=[1,2,9,10,11,12,13,14,15,16,4,78]
+func ghost_icon(i):
+	if i==Equipment.WINGS: return WING_SLOT_ICON
+	var key=GHOST[i] if i<GHOST.size() else 77 if i==stats.gear.size() else 79
+	if not icons.has(key): icons[key]=load(C.file(key,"png"))
+	return icons[key]
+
+func equipment_tabs(parent,x,y,w):
+	for index in 2:
+		var tab=button(["Fizyczne","Duchowe"][index],x+index*(w+6),y,w,choose_layer.bind(index==1),false,34,parent)
+		tab.toggle_mode=true
+		tab.set_pressed_no_signal(index==0)
+		tab.add_theme_stylebox_override("pressed",A.surface(A.SELECTED))
+		layer_buttons.append(tab)
+
+func choose_layer(value):
+	drag=-1
+	spirit=value
+	for i in layer_buttons.size(): layer_buttons[i].set_pressed_no_signal(spirit==(i==1))
+	preview_frame.modulate=Color(.67,.92,1.,.72) if spirit else Color.WHITE
+	preview_equipment()
+	if hero_sheet: hero_sheet.dress(stats)
+	queue_redraw()
+
+func preview_equipment():
+	var state=mannequin.goal
+	state[14]=PackedByteArray(stats.gear)
+	if state.size()==16: state.append_array([0.,[],0.,0.,0.,0,0.,0.,false])
+	for binding in Equipment.SOURCES:
+		state[binding.snapshot]=Equipment.remaining(binding,stats) if spirit else 0.
+	var wide=stats.gear[Equipment.WINGS]!=0 or (spirit and Equipment.active(stats).has(Equipment.WINGS))
+	if wide!=wide_preview:
+		wide_preview=wide
+		lens.size=6.9 if wide else 2.27
+		lens.position.y=1.2 if wide else 1.
+
+func spirit_hint(i):
+	var binding=Equipment.active(stats).get(i)
+	if not binding: return C.SLOTS[i]+"  ·  Puste miejsce duchowe"
+	var item=binding.item
+	var text=item.title+"\nPrzedmiot duchowy  ·  "+C.SLOTS[i]
+	text+="\nŹródło  ·  "+binding.source.title
+	if binding.source.has("effect"): text+="\n\n"+C.Skills.effect(binding.source)
+	text+="\nPozostały czas  ·  "+effect_time(Equipment.remaining(binding,stats))
+	if stats.gear[i]: text+="\nPołączono z  ·  "+C.title(stats.gear[i],stats.ranks[stats.bag.size()+i])
+	return text+"\n\n„"+item.flavor+"”"
+
+func layer_tip(i,p):
+	var lines=spirit_hint(i).split("\n") if spirit else PackedStringArray(["Skrzydła  ·  Miejsce na fizyczne skrzydła"])
+	var h=24+lines.size()*22
+	var pos=card_position(p+Vector2(24,0),408,h)
+	panel(pos.x,pos.y,408,h,A.PAPER)
+	for row in lines.size():
+		txt(lines[row],pos.x+12,pos.y+26+row*22,17 if not row else 15,SPIRIT_TINT if not row else WHITE,-1,not row)
+
+func draw_spirit_slot(i,p,binding):
+	var box=Rect2(p,Vector2(62,62))
+	panel(p.x,p.y,62,62,A.IVORY)
+	if binding and not icons.has(binding.item.id): icons[binding.item.id]=load(binding.item.icon)
+	var texture=icons[binding.item.id] if binding else ghost_icon(i)
+	draw_texture_rect(texture,box.grow(-5),false,Color.WHITE if binding else Color(SPIRIT_TINT,.33))
+	if binding:
+		var timer=effect_time(Equipment.remaining(binding,stats))
+		draw_rect(Rect2(p+Vector2(7,40),Vector2(48,18)),A.VEIL)
+		txt(timer,p.x+7,p.y+54,13,WHITE,48)
+	if binding or box.has_point(get_local_mouse_position()):
+		draw_rect(box.grow(-1),SPIRIT_TINT,false,2)
+	if drag<0 and not confirm and box.has_point(get_local_mouse_position()):
+		card=layer_tip.bind(i,get_local_mouse_position())
+
 func shield_locked(i):
 	return i==stats.bag.size()+2 and stats.gear[0] in C.TWO_HANDED
 
@@ -1778,6 +1862,7 @@ func egg_locked(i):
 	return i>stats.ranks.size() and i-stats.ranks.size()-1>=C.egg_slots(stats.gear)
 
 func fits(k,i):
+	if spirit and i>=stats.bag.size(): return false
 	if shield_locked(i) or egg_locked(i): return false
 	if i>stats.ranks.size(): return C.belt_egg(k) and k not in stats.eggs
 	if i==stats.ranks.size(): return stats.orb_open and k in C.ORBS
@@ -1790,7 +1875,7 @@ func bonuses(gear,ranks,orb,charge=-1):
 	return {"Miejsca":t.capacity,"Śr. obrażenia":avg,"Zasięg (m)":w[1],"Odstęp (s)":C.interval(gear[0]) if gear[0] else 0.,"Zamach (s)":w[3],"Koszt WYT":w[4],"HP":t.health,"Pancerz":t.armor,"Krytyk (pp.)":t.crit,"Szybkość ruchu (%)":t.movement,"Sprint (WYT/s)":-t.sprint,"Blok (%)":t.block}
 
 func index_at(p):
-	for i in (stats.ranks.size()+3):
+	for i in (stats.bag.size() if spirit else stats.ranks.size()+3):
 		if slot(i).x>=0 and Rect2(slot(i),Vector2(62,62)).has_point(p): return i
 	return -1
 
@@ -1860,8 +1945,9 @@ func inventory():
 					label=(C.group(item) if category else C.category_name(item))+"  ·  cd."
 				txt(label,634,y,15,ACCENT)
 				draw_line(Vector2(811,y-5),Vector2(1086,y-5),A.SAGE)
-		txt("Pas",560,280,14,ACCENT,62)
-		draw_line(Vector2(554,353),Vector2(560,353),ACCENT,3)
+		if not spirit:
+			txt("Pas",560,280,14,ACCENT,62)
+			draw_line(Vector2(554,353),Vector2(560,353),ACCENT,3)
 		if category==C.Category.TOOLS and bag_view.is_empty():
 			# Profession tools live in the kit. They have no movable bag indices.
 			for j in stats.kit.size():
@@ -1877,9 +1963,16 @@ func inventory():
 			txt("Wyposażenie profesji • poza torbą",636,534,14,DIM,450)
 		elif bag_view.is_empty(): txt("Brak przedmiotów",636,380,16,DIM,440)
 	var all=stats.bag+stats.gear+[stats.orb]+stats.eggs
-	for i in (stats.ranks.size()+3):
+	var spirits=Equipment.active(stats) if spirit else {}
+	if spirit and wide_preview and spirits.size()==1 and spirits.has(Equipment.WINGS):
+		txt(spirits[Equipment.WINGS].item.title,227,409,15,SPIRIT_TINT,261,true)
+	for i in (stats.ranks.size() if spirit else all.size()):
 		var p=slot(i)
 		if p.x<0: continue
+		if spirit and i>=stats.bag.size():
+			var index=i-stats.bag.size()
+			draw_spirit_slot(index,p,spirits.get(index))
+			continue
 		var k=all[i]
 		panel(p.x,p.y,62,62,A.IVORY)
 		if i>stats.ranks.size() and not k:
@@ -1889,9 +1982,7 @@ func inventory():
 			else:
 				draw_texture_rect(load(C.file(77,"png")),Rect2(p+Vector2(7,7),Vector2(48,48)),false,Color(.7,.82,.95,.32))
 		elif i>=stats.bag.size() and not k:
-			var ghost=GHOST[i-stats.bag.size()]
-			if not icons.has(ghost): icons[ghost]=load(C.file(ghost,"png"))
-			draw_texture_rect(icons[ghost],Rect2(p+Vector2(5,5),Vector2(52,52)),false,Color(.78,.87,.96,.46))
+			draw_texture_rect(ghost_icon(i-stats.bag.size()),Rect2(p+Vector2(5,5),Vector2(52,52)),false,Color(.78,.87,.96,.46))
 		if k:
 			if not C.GATHER_TIERS.has(k): draw_rect(Rect2(p,Vector2(62,62)),color(k),false,2)
 			icon(k,p+Vector2(3,3),56,stats.qty[i] if i<stats.bag.size() else 0)
@@ -1928,6 +2019,7 @@ func inventory():
 		panel(245,471,240,54,A.PAPER)
 		txt("Slot Żurawitu" if stats.orb_open else "Pieczęć Białego Kuriera",246,493,15,ACCENT,238)
 		txt("Rzadkie łupy z przeciwników" if stats.orb_open else "Bałwan Śnieżny • Kotlina Szadzi",246,514,13,WHITE,238)
+	elif i==stats.bag.size()+Equipment.WINGS: card=layer_tip.bind(Equipment.WINGS,p)
 	elif i>=stats.bag.size(): txt(C.SLOTS[i-stats.bag.size()],490,550,15,ACCENT,110)
 
 func set_panel_key(key,code):
@@ -2041,6 +2133,9 @@ func _input(e):
 			if k and e.double_click:
 				drag=-1
 				if info(k)[1]>=0 or k in C.ORBS or C.belt_egg(k):
+					if spirit:
+						notify("Wybierz wyposażenie fizyczne, aby założyć przedmiot")
+						return
 					var dest=stats.bag.find(0) if i>=stats.bag.size() else (stats.ranks.size() if k in C.ORBS else stats.bag.size()+info(k)[1])
 					if C.belt_egg(k) and i<stats.bag.size():
 						if k in stats.eggs:

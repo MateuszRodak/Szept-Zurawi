@@ -223,3 +223,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 - 01.01.2027 • P otwiera wyłącznie rozwój profesji. Receptury i narzędzia są dostępne przy odpowiednich stanowiskach. Poprawiono wskazówkę w zadaniu „Ogień pod tyglem”.
 
 - 01.01.2027 • Sąd Ostateczny pod 4 z animowanymi skrzydłami, aureolą i niezależnym odnowieniem. Ostatni Hamulec działa 20 s. Animacja zamachu korzysta z czasu ciosu ustalonego przez serwer.
+
+- 01.01.2027 • Dodano równoczesne wyposażenie fizyczne i duchowe z podglądem pod I i C. Nowy slot skrzydeł obsługuje Sąd Ostateczny i nakładanie jego efektów na fizyczny model. Dotychczasowy sprzęt zachowuje miejsca.

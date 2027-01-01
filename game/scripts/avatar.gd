@@ -165,7 +165,7 @@ func show_support(remaining):
 	aura_ring.material_override.albedo_color=tint
 
 var brake
-var judgment
+var outfit=preload("res://scripts/equipment_view.gd").new()
 var flare: OmniLight3D
 func _process(delta):
 	if goal.size()<15: return
@@ -232,12 +232,9 @@ func _process(delta):
 	if brake and (remaining or brake.previous or brake.burst):
 		brake.update(remaining,delta,self,action==0 and not working and not healing and not goal[7] and goal[9]<=0 and speed<.2 and not goal[3])
 
-	if goal.size()>24 and goal[20]>0 and not judgment:
-		judgment=preload("res://scripts/judgment.gd").new()
-		judgment.mount(self)
-	if judgment and goal.size()>24 and (goal[20]>0 or judgment.previous or judgment.flying):
+	if goal.size()>24:
 		var standing=action==0 and not working and not healing and not goal[7] and goal[9]<=0 and speed<.2 and not goal[3]
-		judgment.update(self,delta,goal[20],goal[21],speed,strike,prep,follow,standing,goal[24])
+		outfit.animate(self,delta,speed,strike,prep,follow,standing)
 	if goal[8]>0: animate("Death",elapsed/.73)
 	elif charging: animate("Idle",.5)
 	elif action==4:
@@ -272,6 +269,7 @@ func _process(delta):
 
 func dress(gear):
 	worn=gear
+	outfit.dress(self,gear)
 	if 78 in gear and not pouch:
 		pouch=load(Gear.file(78,"glb")).instantiate()
 		socket("Hips",Vector3(.158,.948,.166)).add_child(pouch)

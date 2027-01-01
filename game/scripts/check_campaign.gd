@@ -434,7 +434,7 @@ func run():
 	assert(u.chapter==11 and u.bag.count(2)>=2 and u.offer)
 	var n=u.bag.size()
 	var slot=u.bag.find(2)
-	act("upgrade",(2*(n+12)+slot)*n+u.bag.rfind(2),u.smith_seq)
+	act("upgrade",(2*u.ranks.size()+slot)*n+u.bag.rfind(2),u.smith_seq)
 	report(1)
 	assert(u.chapter==1 and u.ranks[slot]==0)
 	print("PASS welcome, five first errands, private services, ore and failed upgrade")

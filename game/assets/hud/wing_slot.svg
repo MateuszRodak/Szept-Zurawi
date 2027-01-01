@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="128" height="128" viewBox="0 0 96 96">
+ <defs>
+  <g id="pinion" stroke="#ddf3e7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none">
+   <path d="M46 74Q46 42 32 35Q14 26 6 14Q6 35 17 42L9 39Q13 54 26 58L18 57Q25 70 46 78Z" fill="#728f88" fill-opacity=".54"/>
+   <path d="M16 33Q38 47 45 70M16 42L33 52M25 57L39 63"/>
+  </g>
+ </defs>
+ <use xlink:href="#pinion"/><use xlink:href="#pinion" transform="translate(96 0) scale(-1 1)"/>
+</svg>

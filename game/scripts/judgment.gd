@@ -1,10 +1,16 @@
 extends SkeletonModifier3D
 
-const Wing=preload("res://scripts/judgment_wing.gd")
-const MOVE=preload("res://scripts/player_skills.gd").JUDGMENT
+var binding
+var preview=false
+var plume_model
+var physical
+var original_overlays={}
+var overlay=ShaderMaterial.new()
+var reach=0.
+var ends=[]
 const IMPACT=1.05
 var wings=[]
-var feathers=Wing.plumage()
+var feathers
 var fire=StandardMaterial3D.new()
 var halo=Node3D.new()
 var heart=Node3D.new()
@@ -35,7 +41,15 @@ var flying=[]
 var rng=RandomNumberGenerator.new()
 var shed_time=0.
 
-func mount(hero):
+func is_finishing():
+	return previous>0 or not flying.is_empty()
+
+func mount(hero,anchor,definition,preview_only):
+	preview=preview_only
+	binding=definition
+	plume_model=load(binding.item.model)
+	feathers=plume_model.plumage()
+	overlay.shader=load(binding.item.overlay)
 	hero.rig.add_child(self)
 	var rig=get_skeleton()
 	for i in rig.get_bone_count():
@@ -44,7 +58,7 @@ func mount(hero):
 	fire.cull_mode=BaseMaterial3D.CULL_DISABLED
 	fire.emission_enabled=true
 	fire.emission=Color("ff4105")
-	hero.socket("Chest",Vector3(0,1.34,-.159)).add_child(heart)
+	anchor.add_child(heart)
 	heart.add_child(spine)
 	for i in 7:
 		var bead=SphereMesh.new()
@@ -63,19 +77,20 @@ func mount(hero):
 		piece(shoulder,point,fire)
 		var parent=shoulder
 		var segments=[]
-		for i in Wing.BONES.size():
-			var joint=piece(parent,Wing.sections[i],feathers)
-			if i: joint.position=Wing.BONES[i-1]
+		for i in plume_model.BONES.size():
+			var joint=piece(parent,plume_model.sections[i],feathers)
+			if i: joint.position=plume_model.BONES[i-1]
 			segments.append(joint)
 			parent=joint
 		var tip=Node3D.new()
 		parent.add_child(tip)
-		tip.position=Wing.BONES[2]+Vector3(.83,-.25,.1)
+		tip.position=plume_model.BONES[2]+Vector3(.83,-.25,.1)
 		var trail=particles(tip,23,.23,.05,.22,.025)
 		wings.append([segments,tip,trail])
+		ends.append(tip.position)
 	hero.socket("Head",Vector3(0,2.025,-.015)).add_child(halo)
 	for i in 9:
-		var shard=piece(halo,Wing.arc(.24,TAU/9.*(.74+.19*sin(i*3.6))),fire)
+		var shard=piece(halo,plume_model.arc(.24,TAU/9.*(.74+.19*sin(i*3.6))),fire)
 		shard.rotation.y=TAU*i/9.
 		shard.rotation.x=.066*sin(i*8.)
 	light.light_color=Color("ff481b")
@@ -106,6 +121,37 @@ func mount(hero):
 	dust.one_shot=true
 	dust.explosiveness=.62
 	yaw=hero.rotation.y
+
+# Keep the joints for animation and particle anchors, but only one set of
+# surfaces. Never edit shared meshes or the physical item's own materials.
+func bind_model(model):
+	if physical==model: return
+	for part in original_overlays:
+		if is_instance_valid(part): part.material_overlay=original_overlays[part]
+	original_overlays.clear()
+	physical=model
+	for i in wings.size():
+		var segments=wings[i][0]
+		for j in segments.size():
+			segments[j].mesh=null if physical else plume_model.sections[j]
+		var tip=wings[i][1]
+		tip.reparent(heart if physical else segments.back(),false)
+		tip.position=ends[i]
+	if not physical: return
+	var parts=physical.find_children("*","MeshInstance3D",true,false)
+	if physical is MeshInstance3D: parts.append(physical)
+	reach=.01
+	var height=0.
+	for part in parts:
+		if not part.mesh: continue
+		original_overlays[part]=part.material_overlay
+		part.material_overlay=overlay
+		var bounds=heart.global_transform.affine_inverse()*part.global_transform*part.get_aabb()
+		reach=maxf(reach,maxf(absf(bounds.position.x),absf(bounds.end.x)))
+		height=maxf(height,bounds.end.y)
+	overlay.set_shader_parameter("span",reach)
+	for i in wings.size():
+		wings[i][1].position=Vector3((i*2-1)*reach,height*.6,0.)
 
 func piece(parent,mesh,material):
 	var node=MeshInstance3D.new()
@@ -145,7 +191,7 @@ func particles(parent,count,life,radius,velocity,width):
 # Detached feathers live in world space. Keep the same wings on refresh.
 func scatter(hero,count,lift,reach):
 	for i in count:
-		var plume=piece(hero,Wing.fragment,feathers)
+		var plume=piece(hero,plume_model.fragment,feathers)
 		plume.top_level=true
 		var point=heart.global_position.lerp(wings[rng.randi_range(0,1)][1].global_position,rng.randf()*reach)
 		point+=Vector3(rng.randf_range(-.4,.4),rng.randf_range(-.28,.25),rng.randf_range(-.22,.22))
@@ -172,7 +218,7 @@ func drift(dt):
 func update(hero,dt,left,hit_serial,speed,attack,windup,follow,free_pose,in_combat):
 	drift(dt)
 	if left<=0:
-		if previous>0:
+		if previous>0 and not preview:
 			scatter(hero,42,.53,1.)
 			dust.restart()
 			dust.emitting=true
@@ -187,7 +233,8 @@ func update(hero,dt,left,hit_serial,speed,attack,windup,follow,free_pose,in_comb
 		return
 	if not previous or left>previous+.5:
 		renewal=previous>0.
-		age=MOVE.duration-left
+		age=binding.source.duration-left
+		if preview: age=maxf(age,2.)
 		wave_age=1.
 		if renewal:
 			scatter(hero,8,1.8,.92)
@@ -217,10 +264,12 @@ func update(hero,dt,left,hit_serial,speed,attack,windup,follow,free_pose,in_comb
 	var charge=(.81+.14*pulse)*(1.-ending*.55)+ending*.29*sin(16.*age)+flash*1.45
 	combat=move_toward(combat,1. if in_combat else 0.,dt*5.)
 	feathers.set_shader_parameter("fighting",combat)
-	feathers.set_shader_parameter("charge",charge)
-	feathers.set_shader_parameter("critical",critical*4.)
-	feathers.set_shader_parameter("clock",age)
-	feathers.set_shader_parameter("wave",wave_age*3.8-.13)
+	if physical: overlay.set_shader_parameter("socket_inverse",heart.global_transform.affine_inverse())
+	for surface in [feathers,overlay] if physical else [feathers]:
+		surface.set_shader_parameter("charge",charge)
+		surface.set_shader_parameter("critical",critical*4.)
+		surface.set_shader_parameter("clock",age)
+		surface.set_shader_parameter("wave",wave_age*3.8-.13)
 	feathers.set_shader_parameter("fan",flash+.5*float(attack)*follow)
 	fire.albedo_color=Color(1.,.35+flash*.57,.075)
 	fire.emission_energy_multiplier=.45+charge+flash*1.6
@@ -268,7 +317,7 @@ func update(hero,dt,left,hit_serial,speed,attack,windup,follow,free_pose,in_comb
 			arm[j].scale=Vector3.ONE*maxf(.001,opened)
 		wings[i][2].emitting=running>.55 and spread>.64
 	shed_time-=dt
-	if shed_time<=0 and age>impact:
+	if not preview and shed_time<=0 and age>impact:
 		scatter(hero,1 if ending<.1 else 3,-.08,1.)
 		shed_time=.26 if ending>.1 else (.58 if running>.5 else 2.45)
 	release=smoothstep(.62,1.,age)

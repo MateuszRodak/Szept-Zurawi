@@ -84,6 +84,8 @@ Pod paskami postaci widać wzmocnienia, a poniżej osłabienia. Przytrzymaj **Al
 
 Trzecia zakładka **Księga umiejętności** opisuje aktywne i pasywne umiejętności kuriera. Na każdej postaci naciśnij **4** lub kliknij ikonę skrzydeł z wciśniętym **Alt**, aby włączyć **Sąd Ostateczny**. Nie wymaga celu ani broni. Licznik przy skrócie pokazuje odnowienie (30 s), a przy portrecie pozostały czas przemiany (3 min). Kolejne użycie odnawia czas bez mnożenia premii.
 
+**I** i **C** mają zakładki **Fizyczne** oraz **Duchowe**. Przełączanie zmienia tylko podgląd. Po użyciu **4** otwórz **Duchowe** i wskaż skrzydła, żeby sprawdzić źródło, premie i pozostały czas. Skrzydła znikają razem z efektem. Miejsce na fizyczne skrzydła jest już dostępne. W świecie nie ma jeszcze takich przedmiotów.
+
 Aby wypróbować **Ostatni Hamulec**, załóż broń, poza walką otwórz **K**, wybierz go w slocie I i wróć do gry. Stań w miejscu i naciśnij **1** (domyślnie). Przygotowanie trwa sekundę i kosztuje 20 WYT. Po nim przez 20 s zadajesz o 35% więcej obrażeń fizycznych, atakujesz o 25% szybciej i tracisz 25% pancerza. Odnowienie slotu trwa 60 s.
 
 **N** otwiera bezpośrednio Księgę materiałów. Rozwiń grupę po lewej, wybierz ikonę wariantu i kliknij „Śledź materiał”. Ręczne znaczniki pojawią się tylko przy źródłach, z których ta postać już zdobyła ten wariant. Lista „Poszukiwane materiały” pokazuje liczbę sztuk w torbie. Przytrzymaj Alt i kliknij × w wierszu, aby przestać szukać. Możesz też wyłączyć śledzenie w księdze.

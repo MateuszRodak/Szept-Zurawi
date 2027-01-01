@@ -367,7 +367,7 @@ Ataki rodzaju odkrywasz wyłącznie na podstawie parametru „Silny na” ten ro
 
 ### Karta postaci
 
-Karta pod **C** wyznacza [styl atlasu podróżnika](ART_DIRECTION.md#karta-postaci) dla wszystkich okien gry. Góra pokazuje imię, specjalizację, poziom i jego limit, PD bieżącego poziomu i sumę PD. Po lewej kurier obraca i przybliża model, sprawdza noszone przedmioty, Żurawit, jaja, złoto i torbę. Dwuklik zdejmuje przedmiot. Specjalizację można zmienić na placu od poziomu 2.
+Karta pod **C** wyznacza [styl atlasu podróżnika](ART_DIRECTION.md#karta-postaci) dla wszystkich okien gry. Góra pokazuje imię, specjalizację, poziom i jego limit, PD bieżącego poziomu i sumę PD. Po lewej kurier obraca i przybliża model, sprawdza noszone przedmioty, Żurawit, jaja, złoto i torbę. Dwuklik zdejmuje przedmiot fizyczny. Specjalizację można zmienić na placu od poziomu 2.
 
 Prawa strona grupuje wartości w przewijanych kolumnach. Kondycja, obrona, mobilność, ofensywa, premie oraz aktywne efekty pojawiają się w miarę dostępności danych. Ukrywaj puste grupy. Każdy parametr ma ikonę, nazwę, wyrównaną do prawej wartość i objaśnienie po wskazaniu. Podawaj jednostki, źródła premii i wpływ efektów. Obrażenia na sekundę odnoszą się do powtarzanego pierwszego ciosu z uwzględnieniem tempa, pasywu i Zapału bojowego. Premie zależne od konkretnego trafienia oraz obrona celu są poza tą prognozą.
 
@@ -376,6 +376,17 @@ Prawa strona grupuje wartości w przewijanych kolumnach. Kondycja, obrona, mobil
 **Tier wyposażenia określa lokacja, z której pochodzi dany model przedmiotu.** Wszystkie obecne regiony, łącznie z Grzęzawiskiem, tworzą pierwszą lokację. Każda broń, część pancerza, tarcza, pas, ozdoba, sakwa, narzędzie, Żurawit i jajo na pas ma tu T1. Sprzęt tego samego modelu zachowuje tier niezależnie od sposobu zdobycia. Materiały i jaja wiedzy nie są wyposażeniem.
 
 Tier pozostaje niezależny od wymaganego poziomu postaci, rzadkości, jakości, bonusów oraz stopnia ulepszenia od +0 do +9. Słabszy i mocniejszy sprzęt mogą należeć do T1. Wyższe tiery wprowadzaj dopiero z nowymi lokacjami, zachowując klasyfikację starszych przedmiotów.
+
+### Wyposażenie fizyczne i duchowe
+
+Obie warstwy działają równocześnie. Każde miejsce na sprzęt ma ten sam identyfikator w obu widokach. Zakładki **Fizyczne** i **Duchowe** pod I oraz C przełączają wyłącznie podgląd. Statystyki obejmują całą postać. Kurier ma jedną torbę i jeden magazyn. Żurawit i kieszenie pasa pozostają osobnymi mechanikami przy fizycznym wyposażeniu.
+
+- **Fizyczne** przedmioty zachowują własne statystyki, modele i zasady przenoszenia. Nowy slot **Skrzydła** jest zawsze widoczny. Źródła fizycznych skrzydeł zaprojektujemy później.
+- **Duchowe** przedmioty zakłada aktywne źródło. Tylko ono określa czas istnienia. Wygaśnięcie zwalnia miejsce. Podgląd pokazuje źródło, działanie, czas i ewentualny połączony przedmiot. Gracz nie może ręcznie zakładać, przeciągać, sprzedawać, wyrzucać ani składować duchowego wyposażenia.
+- **Skrzydła Sądu Ostatecznego** zajmują duchowy slot skrzydeł od aktywacji do zakończenia [Sądu Ostatecznego](#umiejętności-kuriera). Odświeżenie zachowuje jedną parę. Wszystkie cztery premie pochodzą z umiejętności. Kolejnym duchowym przedmiotom można przypisywać własne, niezależne parametry.
+- Puste miejsce w obu warstwach nie daje modelu. Sam fizyczny przedmiot zachowuje swój wygląd. Sam duchowy wyświetla pełną postać przedmiotu. W połączeniu fizyczny dostarcza konstrukcję i materiały, duchowy dodaje animowane efekty. Zdjęcie lub zmiana sprzętu w trakcie działania zachowuje czas i premie źródła.
+
+Źródłem duchowego wyposażenia może w przyszłości być również pasywna umiejętność, jajo, przedmiot, zestaw, zadanie lub rozwój postaci. Przy kolejnych kombinacjach korzystaj ze [wspólnej reguły slotów](ARCHITECTURE.md#warstwy-wyposażenia).
 
 ### Alternatywne warianty wyposażenia
 

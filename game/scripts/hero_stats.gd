@@ -22,6 +22,9 @@ static func sources(s,ranks,t):
 		var attrs=C.attributes(item,ranks[slot])
 		for key in attrs:
 			add_source(parts,key,C.title(item,ranks[slot]),attrs[key])
+	for binding in C.Equipment.active(s).values():
+		for key in binding.item.stats:
+			add_source(parts,key,binding.item.title,binding.item.stats[key])
 	for egg in C.active_eggs(s.gear,s.eggs):
 		if not egg: continue
 		var title=C.visible_title(s.imprints,egg)
@@ -52,7 +55,7 @@ static func explain(parts,key,base,total):
 static func sections(s):
 	var ranks=s.ranks.slice(s.bag.size())
 	var brake=s.get("brake",0.)
-	var t=C.build_stats(s.gear,ranks,s.level,s.orb,s.passive,s.orb_xp,s.eggs,brake,s.get("judgment",0.))
+	var t=C.build_stats(s.gear,ranks,s.level,s.orb,s.passive,s.orb_xp,s.eggs,brake,s)
 	var parts=sources(s,ranks,t)
 	var basics=[
 		[Icon.HEART,"Zdrowie","%d / %d"%[s.hp,s.maxhp],explain(parts,"health","Podstawa    120 HP",str(s.maxhp)+" HP")],

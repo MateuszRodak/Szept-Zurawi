@@ -23,7 +23,7 @@ func run():
 	assert(u.bag[a]==76)
 	r.action(1,body,"infuse",(64<<b)|a,seq)
 	assert(u.bag[b]==77 and u.orb_xp==0)
-	r.inventory(1,"swap",a,n+12)
+	r.inventory(1,"swap",a,u.ranks.size())
 	r.action(1,body,"infuse",(64<<b)|n,seq)
 	assert(u.bag[b]==77 and u.orb_xp==0)
 	r.action(1,body,"infuse",(64<<b)|n,u.smith_seq)

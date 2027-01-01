@@ -28,7 +28,7 @@ func add(id,key,title):
 		u[field].resize(C.SLOTS.size() if field=="gear" else 30)
 		u[field].fill(0)
 	u.quality=[]
-	u.quality.resize(42)
+	u.quality.resize(u.bag.size()+u.gear.size())
 	u.quality.fill(0)
 	u.charges=[]
 	u.charges.resize(30)
@@ -54,7 +54,7 @@ func add(id,key,title):
 	u.stock.resize(C.D.size())
 	u.stock.fill(0)
 	u.ranks=[]
-	u.ranks.resize(42)
+	u.ranks.resize(u.bag.size()+u.gear.size())
 	u.ranks.fill(0)
 	u.smith_seq=0
 	u.gear[0]=1
@@ -74,7 +74,7 @@ func add(id,key,title):
 				var duration=saved.cd_span.get(str(clock.slot))
 				if duration is float and duration>0: u.cd_span[clock.slot]=duration
 		var size=saved.bag.size()
-		if size<30 or size>42 or saved.gear.size() not in [2,11,C.SLOTS.size()]: return false
+		if size<30 or size>42 or (saved.gear.size()!=2 and (saved.gear.size()<11 or saved.gear.size()>C.SLOTS.size())): return false
 		resize_pack(u,size)
 		var version=int(saved.get("version",0))
 		if saved.has("version") and version not in [4,5,6,7,8,9,10]: return false
@@ -392,7 +392,7 @@ func unlock_regions(u):
 
 func recalc(u):
 	u.level=maxi(u.level,mini(u.completed.size(),C.level(u.xp)))
-	var bonuses=C.build_stats(u.gear,u.ranks.slice(u.bag.size()),u.level,u.orb,u.passive,u.orb_xp,u.eggs,u.brake,u.judgment)
+	var bonuses=C.build_stats(u.gear,u.ranks.slice(u.bag.size()),u.level,u.orb,u.passive,u.orb_xp,u.eggs,u.brake,u)
 	u.passive_hit=bonuses.extra
 	u.armor=bonuses.armor
 	u.maxhp=bonuses.health
@@ -413,7 +413,8 @@ func return_inactive_eggs(draft):
 	return true
 
 func capacity(u):
-	return 30+(C.attributes(78,u.ranks.back()).capacity if u.gear.back()==78 else 0)
+	var slot=C.Equipment.SATCHEL
+	return 30+(C.attributes(78,u.ranks[u.bag.size()+slot]).capacity if u.gear[slot]==78 else 0)
 
 func resize_pack(u,size):
 	var old=u.bag.size()
@@ -439,8 +440,8 @@ func upgrade(id,selection,sequence):
 	if sequence!=u.smith_seq or selection<0 or u.task or u.lock>0 or u.block: return
 	var n=u.bag.size()
 	var secondary=selection%n
-	var main=selection/n%(n+12)
-	var k=selection/(n*(n+12))
+	var main=selection/n%u.ranks.size()
+	var k=selection/(n*u.ranks.size())
 	var all=u.bag+u.gear
 	if main==secondary or k<=0 or all[main]!=k or all[secondary]!=k: return
 	var rank=u.ranks[main]
@@ -860,8 +861,9 @@ func inventory(id,op,a,b):
 			u.merge(draft,true)
 			note(id,READY+" • Witosz" if draft.seal_quest==3 else "Odblokowano miejsce na Żurawit")
 		return
-	if op=="swap" and maxi(a,b)>=n+13:
-		var pocket=maxi(a,b)-n-13
+	var orb_slot=u.ranks.size()
+	if op=="swap" and maxi(a,b)>orb_slot:
+		var pocket=maxi(a,b)-orb_slot-1
 		var slot=mini(a,b)
 		if pocket>=u.eggs.size() or slot<0 or slot>=n or u.lock>0 or u.block: return
 		var item=u.bag[slot]
@@ -880,8 +882,8 @@ func inventory(id,op,a,b):
 		draft.smith_seq+=1
 		if save_user(id,draft): u.merge(draft,true)
 		return
-	if op=="swap" and n+12 in [a,b]:
-		var slot=b if a==n+12 else a
+	if op=="swap" and orb_slot in [a,b]:
+		var slot=b if a==orb_slot else a
 		if slot<0 or slot>=n or not u.orb_open or u.lock>0 or u.block: return
 		var item=u.bag[slot]
 		if item and (item not in C.ORBS or u.qty[slot]!=1): return
@@ -897,7 +899,7 @@ func inventory(id,op,a,b):
 		recalc(draft)
 		if save_milestone(id,draft): u.merge(draft,true)
 		return
-	if op=="swap" and a>=0 and b>=0 and a<n+12 and b<n+12 and a!=b:
+	if op=="swap" and a>=0 and b>=0 and a<orb_slot and b<orb_slot and a!=b:
 		if u.lock>0 or (u.block and n+2 not in [a,b]): return
 		if a<n and b<n and u.bag[a]==u.bag[b] and C.bag_stack(u,u.bag[a])>1:
 			move_stack(id,u,a,b,mini(u.qty[a],C.bag_stack(u,u.bag[b])-u.qty[b]))

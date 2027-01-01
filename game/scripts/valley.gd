@@ -158,7 +158,7 @@ func join(id):
 		u.gear[0]=8 if trial==1 else 3
 		if trial==0: u.gear[0]=1; u.xp=50
 		u.gear[1]=2
-		if trial==2: u.gear=[3,2,9,10,11,12,13,14,15,16,4,0]
+		if trial==2: u.gear=[3,2,9,10,11,12,13,14,15,16,4,0,0]
 		Fixture.at_step(u,[1,3,4][trial])
 		realm.recalc(u)
 		u.hp=u.maxhp
@@ -358,7 +358,7 @@ func join(id):
 		player.completed=[0,1,3]
 		player.regions=[0,1,3]
 		player.xp=171
-		player.gear=[1,2,9,0,11,Realm.C.WALKER_BOOTS,13,14,0,0,0,0]
+		player.gear=[1,2,9,0,11,Realm.C.WALKER_BOOTS,13,14,0,0,0,0,0]
 		player.orb=75
 		player.orb_open=1
 		player.eggs=[Realm.C.EMPTY_EGG,0]
@@ -641,7 +641,7 @@ func join(id):
 		Fixture.at_step(realm.users[id],4)
 		body.position=Realm.POS[4]+Vector3.RIGHT*1.35
 		var hero=realm.users[id]
-		hero.gear=[1,2,9,10,11,12,13,14,15,16,4,0]
+		hero.gear=[1,2,9,10,11,12,13,14,15,16,4,0,0]
 		hero.xp=1100
 		realm.recalc(hero)
 		hero.hp=72
@@ -2385,7 +2385,7 @@ func gallery():
 		e.position=hud.slot(hud.stats.bag.find(78))+Vector2.ONE*30.
 		hud._input(e)
 		await photo("satchel_full")
-		assert(hud.stats.bag.size()==42 and hud.stats.gear.back()==78)
+		assert(hud.stats.bag.size()==42 and hud.stats.gear[Realm.C.Equipment.SATCHEL]==78)
 		e.position=hud.slot(53)+Vector2.ONE*30.
 		hud._input(e)
 		await photo("satchel_empty")
@@ -2478,7 +2478,7 @@ func gallery():
 		hud.warp_mouse(Vector2(387,380))
 		await photo("map_discovery")
 		hud.show_page("hud")
-		send("swap",hud.stats.bag.find(75),hud.stats.bag.size()+12)
+		send("swap",hud.stats.bag.find(75),hud.stats.ranks.size())
 		await get_tree().create_timer(.5).timeout
 		assert(hud.stats.completed==[0,1] and hud.stats.level==2)
 		hud.show_page("map")
@@ -3288,10 +3288,13 @@ func gallery():
 		enter.rpc_id(1,str(multiplayer.get_unique_id()),"Świadek")
 		while visuals.size()<2: await get_tree().process_frame
 		var other=visuals.values().filter(func(node): return node!=visuals[multiplayer.get_unique_id()]).front()
-		while not other.judgment or other.judgment.age<1.3: await get_tree().process_frame
-		assert(other.judgment.heart.visible and other.judgment.halo.visible and not hud.stats.judgment)
-		while not other.judgment.renewal: await get_tree().process_frame
-		assert(other.judgment.wings.size()==2 and not hud.stats.cd[Realm.C.JUDGMENT_SLOT])
+		var id=Realm.C.Equipment.VERDICT.id
+		while not other.outfit.effects.has(id): await get_tree().process_frame
+		var wings=other.outfit.effects[id]
+		while wings.age<1.3: await get_tree().process_frame
+		assert(wings.heart.visible and wings.halo.visible and not hud.stats.judgment)
+		while not wings.renewal: await get_tree().process_frame
+		assert(wings.wings.size()==2 and not hud.stats.cd[Realm.C.JUDGMENT_SLOT])
 		print("PASS observer sees both wings, halo and renewal, independent stats")
 		get_tree().quit()
 		return
@@ -3303,8 +3306,8 @@ func gallery():
 		var actor=visuals[multiplayer.get_unique_id()]
 		var slot=Realm.C.JUDGMENT_SLOT
 		await press_panel_key(KEY_4)
-		while not actor.judgment: await get_tree().process_frame
-		var wings=actor.judgment
+		while not actor.outfit.effects.get(Realm.C.Equipment.VERDICT.id): await get_tree().process_frame
+		var wings=actor.outfit.effects[Realm.C.Equipment.VERDICT.id]
 		assert(hud.stats.judgment>178 and hud.stats.cd[slot]>28)
 		assert(hud.buttons().any(func(b): return b[0]=="judgment" and b[7]>28))
 		assert(hud.effect_rows[0].any(func(e): return e.icon=="judgment"))
@@ -3329,6 +3332,28 @@ func gallery():
 		hud.show_page("hud")
 		await press_panel_key(KEY_C)
 		await photo("judgment_stats")
+		var slot_id=Realm.C.Equipment.WINGS
+		await pointer_press(hud.layer_buttons[1])
+		assert(hud.spirit and hud.hero_sheet.equipment[slot_id].get_meta("hint").contains("Skrzydła Sądu Ostatecznego"))
+		await photo("spirit_sheet")
+		await pointer_press(hud.layer_buttons[0])
+		assert(not hud.spirit and not hud.hero_sheet.equipment[slot_id].get_meta("occupied"))
+		hud.show_page("hud")
+		await press_panel_key(KEY_I)
+		var bag=hud.stats.bag.duplicate()
+		var equipped=hud.stats.gear.duplicate()
+		var point=hud.slot(hud.stats.bag.size()+slot_id)+Vector2(31,31)
+		assert(hud.index_at(point)==hud.stats.bag.size()+slot_id)
+		await photo("physical_bag")
+		await pointer_press(hud.layer_buttons[1])
+		assert(hud.spirit and hud.index_at(point)==-1 and hud.spirit_hint(slot_id).contains("75%"))
+		assert(hud.stats.bag==bag and hud.stats.gear==equipped and actor.outfit.effects[wings.binding.item.id]==wings)
+		await photo("spirit_bag")
+		hud.warp_mouse(point)
+		await photo("spirit_tip")
+		await pointer_press(hud.layer_buttons[0])
+		assert(not hud.spirit and hud.index_at(point)>=0)
+		await press_panel_key(KEY_C)
 		assert(hud.hero_sheet.fields["Ofensywa/Odstęp ataków"][0].get_meta("hint").contains("Sąd Ostateczny"))
 		hud.show_page("abilities")
 		await pointer_press(hud.skill_picks.judgment)
@@ -3338,7 +3363,7 @@ func gallery():
 		while hud.stats.cd[slot]>0: await get_tree().process_frame
 		await press_panel_key(KEY_4)
 		while not wings.renewal: await get_tree().process_frame
-		assert(actor.judgment==wings and hud.stats.judgment>179 and hud.stats.crit==21)
+		assert(actor.outfit.effects[Realm.C.Equipment.VERDICT.id]==wings and hud.stats.judgment>179 and hud.stats.crit==21)
 		assert(wings.wings.size()==2 and wings.heart.visible)
 		await get_tree().create_timer(.6).timeout
 		send("judgment_time",1)
@@ -3346,7 +3371,7 @@ func gallery():
 		await get_tree().process_frame
 		assert(not wings.heart.visible and not wings.halo.visible and wings.flying)
 		await photo("judgment_ash")
-		assert(hud.stats.crit==6)
+		assert(hud.stats.crit==6 and Realm.C.Equipment.active(hud.stats).is_empty() and hud.stats.gear==equipped)
 		print("PASS judgment key 4, HUD, attack animation, C, book, wings, renewal and expiry")
 		get_tree().quit()
 		return
@@ -3556,7 +3581,7 @@ func gallery():
 		get_tree().quit()
 		return
 	if "--forge-test" in args:
-		hud.records["Lipa"]=[563,[1,2,9,10,11,12,13,14,15,16,4,0],3,"Las"]
+		hud.records["Lipa"]=[563,[1,2,9,10,11,12,13,14,15,16,4,0,0],3,"Las"]
 		hud.profiles["Lipa"]="test"
 		hud.choose("Lipa")
 		await photo("selected_courier")

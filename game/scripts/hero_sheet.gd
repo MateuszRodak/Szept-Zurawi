@@ -59,7 +59,8 @@ func open(owner):
 	var close=place(A.button(self,"×",hud.show_page.bind("hud")),984,25,42,42)
 	close.add_theme_font_size_override("font_size",24)
 	close.set_meta("hint","Zamknij kartę postaci  ·  C")
-	hud.studio(position.x+104,position.y+106,248,323)
+	hud.equipment_tabs(self,103,103,121)
+	hud.studio(position.x+104,position.y+142,248,289)
 	hud.fitting.hide()
 	hud.mannequin.goal[15]=hud.stats.get("look",0)
 	hud.mannequin.goal[14]=PackedByteArray(hud.stats.gear)
@@ -70,6 +71,7 @@ func open(owner):
 		add_slot(parent,i)
 	for id in [3,1,4,6,5,0]:
 		if id<equipment.size(): left.move_child(equipment[id],-1)
+	right.move_child(equipment[C.Equipment.WINGS],1)
 	var extras=A.scroll(self,Rect2(28,449,197,54))
 	extras.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
 	extras.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
@@ -114,13 +116,13 @@ func open(owner):
 func slot_column(x):
 	var pane=A.scroll(self,Rect2(x,108,63,333))
 	var column=VBoxContainer.new()
-	column.add_theme_constant_override("separation",6)
+	column.add_theme_constant_override("separation",5)
 	pane.add_child(column)
 	return column
 
 func add_slot(parent,i):
 	var btn=Button.new()
-	btn.custom_minimum_size=Vector2(50,50)
+	btn.custom_minimum_size=Vector2(50,43 if parent is VBoxContainer else 50)
 	btn.focus_mode=FOCUS_NONE
 	btn.expand_icon=true
 	btn.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -131,12 +133,13 @@ func add_slot(parent,i):
 	btn.gui_input.connect(gear_input.bind(i))
 	parent.add_child(btn)
 	var rank=A.label(btn,"",A.FIGURES,13)
-	rank.position=Vector2(25,28)
+	rank.position=Vector2(25,btn.custom_minimum_size.y-22)
 	rank.add_theme_color_override("font_outline_color",A.IVORY)
 	rank.add_theme_constant_override("outline_size",4)
 	equipment.append(btn)
 
 func gear_input(event,i):
+	if hud.spirit: return
 	if event is InputEventMouseButton and event.pressed and event.double_click and event.button_index==MOUSE_BUTTON_LEFT:
 		var free=hud.stats.bag.find(0)
 		if not equipment[i].get_meta("occupied",false): return
@@ -145,16 +148,25 @@ func gear_input(event,i):
 
 func dress(s):
 	var all=s.gear+[s.orb]+s.eggs
+	var spirits=C.Equipment.active(s)
 	for i in all.size():
 		var b=equipment[i]
+		b.visible=not hud.spirit or i<s.gear.size()
+		if not b.visible: continue
+		var binding=spirits.get(i)
+		if hud.spirit:
+			b.icon=load(binding.item.icon) if binding else hud.ghost_icon(i)
+			b.self_modulate=Color.WHITE if binding else Color(hud.SPIRIT_TINT,.5)
+			b.get_child(0).text=""
+			b.set_meta("occupied",false)
+			b.set_meta("hint",hud.spirit_hint(i))
+			continue
 		var item=all[i]
 		var slot=s.bag.size()+i
 		var rank=s.ranks[slot] if i<s.gear.size() else 0
 		var locked=hud.shield_locked(slot) or hud.egg_locked(slot) or (i==s.gear.size() and not s.orb_open)
-		var ghost=hud.GHOST[i] if i<hud.GHOST.size() else 77 if i==s.gear.size() else 79
-		var key=item if item else ghost
-		if key not in textures: textures[key]=load(C.file(key,"png"))
-		b.icon=hud.LOCKED if locked and not item else textures[key]
+		if item and item not in textures: textures[item]=load(C.file(item,"png"))
+		b.icon=textures[item] if item else hud.LOCKED if locked else hud.ghost_icon(i)
 		b.self_modulate=Color.WHITE if item else Color(.82,.85,.77,.49)
 		b.get_child(0).text="+%d"%rank if rank else ""
 		b.set_meta("occupied",item>0)
@@ -168,6 +180,7 @@ func dress(s):
 			text+="\nŹródło • "+C.D[item][6]+"\nSprzedaż • %d zł\nDwuklik przenosi do torby."%C.price(item)
 		elif locked:
 			text+="\n"+("Broń dwuręczna zajmuje obie ręce." if hud.shield_locked(slot) else "Załóż pas z wolną kieszenią." if hud.egg_locked(slot) else "Pieczęć Białego Kuriera • Bałwan Śnieżny")
+		if item and binding: text+="\nPołączono z  ·  "+binding.item.title
 		b.set_meta("hint",text)
 
 func update_view(s):
@@ -185,7 +198,8 @@ func update_view(s):
 		paths[i].disabled=not can_change or s.pathway==i+1
 	money.text="%d zł"%s.gold
 	capacity.text="Torba   %d / %d"%[s.bag.size()-s.bag.count(0),s.bag.size()]
-	var worn=[s.gear,s.ranks,s.quality,s.orb,s.orb_open,s.orb_xp,s.eggs,s.imprints,s.bestiary]
+	var worn=[s.gear,s.ranks,s.quality,s.orb,s.orb_open,s.orb_xp,s.eggs,s.imprints,s.bestiary,hud.spirit]
+	for binding in C.Equipment.SOURCES: worn.append(ceili(C.Equipment.remaining(binding,s)))
 	if outfit!=worn:
 		outfit=worn.duplicate(true)
 		dress(s)
