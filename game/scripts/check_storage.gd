@@ -1,6 +1,100 @@
 extends SceneTree
 const R=preload("res://scripts/realm.gd")
+const C=R.C
+func check_categories():
+	var gather=[19,38,40,41,42,43,44,45,46,47,48,49,50,127,128]
+	var craft=[20,21,23,24,25,33,34,35,36,37,51,52,53,54,55,56,73]
+	assert(C.CATEGORIES.size()==C.Category.size() and C.STACK_LIMIT==200)
+	assert(C.MATERIAL_LEVELS.slice(0,5)==["I","II","III","IV","V"])
+	var ui=preload("res://scripts/interface.gd")
+	assert(ui.TIER_COLORS==[Color("d4dce6"),Color("70d88a"),Color("62acff"),Color("be8aff"),Color("ff993f")])
+	for row in C.CATEGORIES:
+		assert(ResourceLoader.exists(C.file(row[1],"png")))
+	for k in range(1,C.D.size()):
+		if C.D[k]==C.D[0]: continue
+		var group=C.category(k)
+		assert(group>0 and group<C.CATEGORIES.size())
+		assert((group==C.Category.UNKNOWN)==(k==22),str(k))
+		assert((group==C.Category.GATHERING)==(k in gather))
+		assert((group==C.Category.MATERIALS)==(k in craft))
+		if k in gather: assert(C.material_level(k)==1 and C.D[k][0].ends_with(" I"))
+		assert(C.stack(k)==(200 if C.material(k) or k in C.FOOD else 1))
+	var depot=preload("res://scripts/storage.gd").new()
+	depot.layout_stacks(1,[40],{40:3801},{})
+	assert(depot.visible_rows[1].size()==18 and depot.stack_counts[1]==20)
+	depot.pages[1]=1
+	depot.layout_stacks(1,[40],{40:3801},{})
+	assert(depot.visible_rows[1]==[[40,200],[40,1]])
+	depot.free()
+	print("PASS categories, icons, stack limits and storage pagination")
+
+func check_stacks():
+	var server=R.new()
+	server.persistent=false
+	assert(server.add(1,"stacks","Test"))
+	var u=server.users[1]
+	assert(server.give(u,44,199))
+	server.spawn_loot(1,Vector3.ZERO,[[44,2]])
+	server.collect(1,Vector3.ZERO,0)
+	var a=u.bag.find(44)
+	var b=u.bag.rfind(44)
+	assert(u.qty[a]==200 and u.qty[b]==1 and u.loot.is_empty())
+	var token=C.stack_token(a,44,200)
+	var seq=u.smith_seq
+	for i in 2: server.inventory(1,"split",token,seq)
+	var c=u.bag.rfind(44)
+	assert(u.qty[a]==100 and u.qty[c]==100 and u.bag.count(44)==3)
+	server.inventory(1,"swap",c,b)
+	assert(not u.bag[c] and u.qty[b]==101)
+	server.inventory(1,"swap",a,b)
+	assert(u.qty[a]==1 and u.qty[b]==200 and u.bag.count(44)==2)
+	server.inventory(1,"swap",a,b)
+	assert(u.qty[a]==1 and u.qty[b]==200)
+	server.trade(1,"sell",b,44)
+	assert(u.qty[b]==199 and u.gold==C.price(44))
+	assert(server.give(u,18,200))
+	u.gold=10
+	server.trade(1,"buy",2,18)
+	assert(u.bag.count(18)==2 and C.supply(u,18)==201)
+	assert(server.give(u,1,u.bag.count(0)))
+	server.inventory(1,"split",C.stack_token(b,44,199),u.smith_seq)
+	assert(not server.give(u,44,201) and u.qty[b]==199 and u.qty[a]==1)
+	print("PASS loot, 199+2, split/replay, partial merge, trade and full bag")
+
+func check_rewards():
+	var server=R.new()
+	server.persistent=false
+	assert(server.add(1,"rewards","Test"))
+	var u=server.users[1]
+	var body=preload("res://scripts/motor.gd").new()
+	var fixture=preload("res://scripts/test_progress.gd")
+	fixture.at_step(u,7,0)
+	fixture.learn(u,2)
+	assert(server.give(u,32,200) and server.give(u,38,2))
+	body.position=R.POS[4]
+	server.action(1,body,"errand",4,0)
+	server.action(1,body,"errand",4,1)
+	assert(C.supply(u,32)==201 and u.bag.count(32)==2 and not C.supply(u,38))
+	fixture.at_step(u,3)
+	assert(server.give(u,54,199) and server.give(u,40,10))
+	var batch=server.manufacture(u,0,10)
+	assert(C.supply(batch,54)==209 and batch.qty[batch.bag.rfind(54)]==9)
+	assert(server.give(u,44,199) and server.give(u,45,199))
+	u.skills[1]=R.T.threshold(1,4)
+	u.kit[1]=62
+	body.position=R.T.WOOD_SAMPLE+Vector3.BACK*1.4
+	server.action(1,body,"gather",23,1)
+	assert(u.task)
+	server.now+=u.task.duration+.1
+	server.work_tick(1,body,server.routes)
+	assert(C.supply(u,44) in [400,401] and u.bag.count(44)+u.bag.count(45)==3)
+	body.free()
+	print("PASS quest reward, production batch and wood overflow")
+
 func _initialize():
+	check_rewards()
+	check_categories()
+	check_stacks()
 	var server=R.new()
 	var key=Crypto.new().generate_random_bytes(24).hex_encode()
 	var path="user://hero-"+key.sha256_text()+".json"
@@ -22,19 +116,24 @@ func _initialize():
 	for k in [1,17,18,26,61]:
 		server.transfer(1,k,1,5)
 		assert(k in u.bag and u.stock[k]==0)
-	server.transfer(1,40,-27,5)
-	server.transfer(1,40,-27,5)
-	assert(u.stock[40]==973 and u.bag.count(40)==2)
-	server.transfer(1,40,26,6)
+	server.transfer(1,40,-227,5)
+	server.transfer(1,40,-227,5)
+	assert(u.stock[40]==773 and u.bag.count(40)==2 and u.qty[u.bag.find(40)]==200)
+	server.transfer(1,40,226,6)
 	assert(u.stock[40]==999 and u.bag.count(40)==1)
-	server.transfer(1,40,-600,7)
-	assert(u.stock[40]==999 and u.stock_seq==7)
+	var full=u.duplicate(true)
+	assert(server.give(full,1,full.bag.count(0)))
+	server.users[1]=full
+	server.transfer(1,40,-200,7)
+	assert(full.stock[40]==999 and full.stock_seq==7 and C.supply(full,40,true)==1)
+	server.users[1]=u
 	u.path=path+"/fail"
 	server.transfer(1,40,-2,7)
 	assert(u.stock[40]==999)
 	u.path=path
 	assert(server.add(1,key,"Test"))
 	u=server.users[1]
+	preload("res://scripts/test_progress.gd").at_step(u,3)
 	var draft=server.manufacture(u,0,10)
 	assert(draft.stock[40]==990 and 40 not in draft.bag and 54 in draft.bag)
 	assert(u.stock[40]==999 and 40 in u.bag)

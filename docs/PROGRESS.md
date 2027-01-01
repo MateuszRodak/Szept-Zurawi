@@ -1,6 +1,6 @@
 # Stan przekazania • 01.01.2027
 
-Profesje i drewno • Nowa postać zaczyna pięć fachów od 0. Zacznij od „Liści jak piórka” u Malwy. Po raporcie dla Mirosta zdobądź siekierę i dostarcz Rucie dwie sztuki dowolnego drewna I. Zapis v8 zachowuje postęp. Reguły lekcji i 21 źródeł drewna opisują GAME_DESIGN.md i ARCHITECTURE.md. PASS na danych tymczasowych w check_campaign --professions, check_trades --wood i --winter-logging, check_interactions --wood oraz reaction.sh --professions, --pick-quest, --workshop i --source-markers. Obejrzano poziom 0, rozmowy z Malwą i Rutą oraz znaczniki drewna. Pozostałe naturalne odmiany czekają na osobny etap.
+Torba i magazyn • Wspólny katalog obejmuje 12 kategorii, 15 surowców zbierackich i 17 materiałów. Srebrne futro jest w Nieznanych. Stosy do 200, Shift + LPM dzieli, przeciąganie łączy. Wczesny rozwój opisano w AGENTS.md i GAME_DESIGN.md. PASS na danych tymczasowych w check_storage, reaction.sh --storage, --storage --stacks i --stack-sale. Obejrzano tier I oraz liczniki w torbie, magazynie, handlu i recepturach. Zapis i łączna pojemność magazynu bez zmian.
 
 Pas i bestiariusz • Pas wędrowca udostępnia dwie kieszenie. Serwer odsyła jaja z niedostępnych kieszeni do torby albo odrzuca zmianę wyposażenia. Starszy zapis z pełną torbą zachowuje jaja nieaktywne do odzyskania. Oba niedźwiedzie dzielą ataki i efekty, a karty atrybutów nie pokazują przełącznika odmian. PASS 17 testów Godota, echo-belt, catalogue i shared_hp --book na dwóch klientach. Obejrzano kieszenie przed założeniem pasa i po nim, kartę rodzaju oraz katalog.
 

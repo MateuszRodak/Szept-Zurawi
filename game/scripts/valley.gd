@@ -334,13 +334,26 @@ func join(id):
 	elif testing and "--pantry" in args:
 		realm.users[id].satiety=75.
 		realm.give(realm.users[id],31,2)
+	elif testing and "--stack-sale" in args:
+		Fixture.at_step(realm.users[id],1)
+		body.position=Realm.POS[2]+Vector3.BACK*1.6
+		for k in Realm.C.WOODS+[46,42]: realm.give(realm.users[id],k,200)
 	elif testing and "--storage" in args:
 		Fixture.at_step(realm.users[id],1)
 		body.position=Realm.T.DEPOT+Vector3.RIGHT*1.84
 		var stock_user=realm.users[id]
-		for k in range(19,57):
-			if Realm.C.material(k): stock_user.stock[k]=k*25
-		for k in [19,20,40,44,52,55,47,51,50]: realm.give(stock_user,k,k%11+1)
+		if "--stacks" in args:
+			for k in Realm.C.GATHER_TIERS:
+				realm.give(stock_user,k,200 if k==44 else 101+k%82)
+				stock_user.stock[k]=199
+			stock_user.stock[44]=401
+			for k in [22,23,54]:
+				realm.give(stock_user,k,200)
+				stock_user.stock[k]=199
+		else:
+			for k in range(19,57):
+				if Realm.C.material(k): stock_user.stock[k]=k*25
+			for k in [19,20,40,44,52,55,47,51,50]: realm.give(stock_user,k,k%11+1)
 	elif testing and "--sconces" in args:
 		body.position=Vector3(-49,.1,-4. if "--entrance" in args else -8.)
 		realm.users[id].skills=[150,172,6000,80,150]
@@ -1247,6 +1260,53 @@ func cycle():
 	for i in hud.mobs.size():
 		if hud.mobs[i].hp>0 and hud.mobs[i].p.distance_to(hud.hero)<17: found.append(i)
 	hud.target=found[(found.find(hud.target)+1)%found.size()] if found else -1
+
+func check_item_panels():
+	var c=Realm.C
+	hud.show_page("bag")
+	var labels=hud.category_buttons.map(func(b): return b.tooltip_text)
+	assert(labels==c.CATEGORIES.map(func(row): return row[0]))
+	await pointer_press(hud.category_buttons[c.Category.GATHERING])
+	assert(hud.bag_view.size()==c.GATHER_TIERS.size())
+	for i in hud.bag_view: assert(c.GATHER_TIERS.has(hud.stats.bag[i]))
+	await photo("stack_bag")
+	var slot=hud.stats.bag.find(44)
+	var click=InputEventMouseButton.new()
+	click.button_index=MOUSE_BUTTON_LEFT
+	click.shift_pressed=true
+	click.pressed=true
+	click.position=hud.slot(slot)+Vector2.ONE*30
+	hud._input(click)
+	await get_tree().create_timer(.45).timeout
+	assert(hud.stats.qty[slot]==100 and hud.stats.bag.count(44)==2)
+	click.shift_pressed=false
+	click.position=hud.slot(hud.stats.bag.rfind(44))+Vector2.ONE*30
+	hud._input(click)
+	click.pressed=false
+	click.position=hud.slot(slot)+Vector2.ONE*30
+	hud._input(click)
+	await get_tree().create_timer(.45).timeout
+	assert(hud.stats.qty[slot]==200 and hud.stats.bag.count(44)==1)
+	await pointer_press(hud.category_buttons[c.Category.UNKNOWN])
+	assert(hud.bag_view==[hud.stats.bag.find(22)])
+	hud.show_page("storage")
+	var depot=hud.storage
+	assert(labels==hud.category_buttons.map(func(b): return b.tooltip_text))
+	for group in [c.Category.UNKNOWN,c.Category.MATERIALS,c.Category.GATHERING]:
+		await pointer_press(hud.category_buttons[group])
+		assert(hud.category==group and depot.lists[0] and depot.lists[0]==depot.lists[1],str(depot.lists))
+		for item in depot.lists[1]: assert(c.category(item)==group)
+	assert(depot.visible_rows[1].filter(func(row): return row[0]==44)==[[44,200],[44,200],[44,1]],str(depot.visible_rows[1]))
+	await photo("stack_depot")
+	depot.pick(1,depot.visible_rows[1].find([44,200]))
+	depot.amount.text="201"
+	depot.update_amount()
+	depot.submit()
+	await get_tree().create_timer(.45).timeout
+	assert(hud.stats.stock[44]==200 and hud.stats.bag.count(44)==3)
+	hud.open_trade(1,0)
+	await photo("stack_recipes")
+	print("PASS shared filters, split and merge over ENet, 401 stock, 201 withdrawal, bag and recipes")
 
 func photo(key):
 	await get_tree().create_timer(.6).timeout
@@ -2348,10 +2408,28 @@ func gallery():
 		print("PASS pantry, panel toggles and rebinding")
 		get_tree().quit()
 		return
+	if "--stack-sale" in args:
+		hud.play()
+		await get_tree().create_timer(1.7).timeout
+		assert(hud.npc==2)
+		hud.show_page("sale")
+		await photo("stack_sale")
+		assert(hud.mode=="sale" and hud.market().size()==6)
+		hud.ask_sale(hud.market()[0])
+		hud.finish_sale(true)
+		await get_tree().create_timer(.45).timeout
+		assert(hud.stats.qty[hud.stats.bag.find(44)]==199)
+		print("PASS sale at Iwo, four wood variants, 200 to 199")
+		get_tree().quit()
+		return
 	if "--storage" in args:
 		hud.play()
 		await get_tree().create_timer(1.7).timeout
 		view.yaw=PI/2
+		if "--stacks" in args:
+			await check_item_panels()
+			get_tree().quit()
+			return
 		await photo("depot")
 		assert(Realm.T.at_depot(hud.hero))
 		var e=InputEventKey.new()

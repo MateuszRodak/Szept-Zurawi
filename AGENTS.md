@@ -8,6 +8,12 @@
 6. Zakończ etap celowanym testem i sprawdzeniem logu. Zaktualizuj właściwy dokument w miejscu zmiany, zastąp bieżący stan w PROGRESS.md i dopisz jeden wpis do CHANGELOG.md. NEXT_STEPS.md zmieniaj przy zmianie priorytetów. Przed przerwaniem zapisz niedokończone pliki, ostatni wynik i pierwszy krok wznowienia. Nie kopiuj pełnych raportów.
 7. Dodaj do indeksu jawnie tylko własne pliki, sprawdź `git diff --cached --check` i zakres zmian. Wykonaj lokalny commit etapu, o ile użytkownik nie zlecił inaczej. Podsumuj wykonanie, rzeczywiste testy i ograniczenia.
 
+## Wczesny etap rozwoju
+
+Stosuj [zasady wczesnego rozwoju](docs/GAME_DESIGN.md#wczesny-etap-rozwoju). Priorytet mają aktualna koncepcja gry, prostota i łatwość eksperymentowania. Przy zastępowaniu mechaniki usuwaj zbędne definicje, kod i sprzeczne opisy. Możesz przebudować struktury danych. Nie buduj złożonej zgodności dla porzuconych rozwiązań. Przedmioty bez ustalonej roli kieruj do „Nieznanych” lub usuń po sprawdzeniu zależności. Nie wymyślaj im zastosowań na siłę. Historia Git pozwala wrócić do dawnych pomysłów.
+
+Chroń rzeczywiste zapisy postaci. Jeśli zmiana wymaga resetu postępu, poinformuj użytkownika przed resetem. Nie usuwaj zapisów bez jego wyraźnego polecenia.
+
 ## Środowisko i ciągłość
 
 Na nowym komputerze lub po zmianie wersji zacznij od `./bootstrap.sh --check` z trybem właściwym dla zadania. Do uruchomienia wystarczy --play, do kodu --dev, do generowania grafiki --full. Korzystaj ze zgodnych programów i lokalnego instalatora. Nie zmieniaj systemowych wersji. Repozytorium jest publiczne. Właściciel udzielił stałej zgody na standardowe operacje Git w MateuszRodak/Szept-Zurawi. Po każdym commicie wykonaj zwykły push do odpowiadającej gałęzi tego repozytorium i sprawdź wynik, chyba że użytkownik poleci inaczej. Przy rozbieżności nie wymuszaj wysłania.

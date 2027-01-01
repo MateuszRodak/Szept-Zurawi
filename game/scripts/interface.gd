@@ -329,29 +329,24 @@ func play():
 	root.enter.rpc_id(1,profiles[selected],selected,records.get(selected,[0])[0],auto_enabled)
 	show_page("connecting")
 
-const FILTERS=["Wszystkie","Broń","Wyposażenie","Żywność","Materiały","Narzędzia","Żurawity","Jaja","Zadaniowe","Użytkowe"]
-const SAMPLES=[78,1,2,28,40,61,75,79,26,17]
 var category=0
 var category_buttons=[]
 var bag_view=[]
 var headers={}
 var bag_snapshot=[]
 
-func item_category(k):
-	if not k: return 0
-	if k in C.FOOD: return 3
-	var dest=info(k)[1]
-	if dest>=0: return 1 if dest==0 else 2
-	return {-2:4,-4:5,-5:6,-6:7,-3:8}.get(dest,9)
+func select_category(group):
+	category=group
+	for j in category_buttons.size():
+		var tab=category_buttons[j]
+		tab.modulate=Color.WHITE if j==group else Color(.76,.81,.87)
+		tab.button_pressed=j==group
 
 func filter_bag(group):
-	category=group
+	select_category(group)
 	drag=-1
 	first_row=0
 	list_bar.value=0
-	for j in category_buttons.size():
-		category_buttons[j].modulate=Color.WHITE if j==group else Color(.76,.81,.87)
-		category_buttons[j].button_pressed=j==group
 	rebuild_bag()
 
 func rebuild_bag():
@@ -359,12 +354,12 @@ func rebuild_bag():
 	bag_snapshot=stats.bag.duplicate()
 	headers.clear()
 	# Only the presentation order changes. Padding never refers to a server slot.
-	for group in ([category] if category else range(1,FILTERS.size())):
+	for group in ([category] if category else range(1,C.CATEGORIES.size())):
 		var begin=bag_view.size()
 		for i in bag_snapshot.size():
-			if item_category(bag_snapshot[i])==group: bag_view.append(i)
+			if C.category(bag_snapshot[i])==group: bag_view.append(i)
 		if begin==bag_view.size(): continue
-		headers[begin/6]=FILTERS[group]
+		headers[begin/6]=C.CATEGORIES[group][0]
 		if not category:
 			while bag_view.size()%6: bag_view.append(-1)
 	configure_list((bag_view.size()+5)/6,3,245,297)
@@ -372,18 +367,21 @@ func rebuild_bag():
 	list_bar.position.x=1100
 	queue_redraw()
 
+func category_tabs(origin,width,on_select):
+	var pitch=mini(43,width/C.CATEGORIES.size())
+	for i in C.CATEGORIES.size():
+		var tab=button("",origin.x+pitch*i,origin.y,pitch-3,on_select.bind(i),false,36)
+		tab.toggle_mode=true
+		tab.tooltip_text=C.CATEGORIES[i][0]
+		tab.add_theme_stylebox_override("pressed",tab.get_theme_stylebox("hover"))
+		tab.draw.connect(button_item.bind(tab,C.CATEGORIES[i][1],-1))
+		category_buttons.append(tab)
+	select_category(C.Category.ALL)
+
 func bag_filters():
 	configure_list(4,4,245,297)
-	for i in FILTERS.size():
-		var tab=button("",625+47*i,161,44,filter_bag.bind(i),false,44)
-		tab.icon=load(C.file(SAMPLES[i],"png"))
-		tab.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
-		tab.add_theme_constant_override("icon_max_width",36)
-		tab.toggle_mode=true
-		tab.tooltip_text=FILTERS[i]
-		tab.add_theme_stylebox_override("pressed",tab.get_theme_stylebox("hover"))
-		category_buttons.append(tab)
-	filter_bag(0)
+	category_tabs(Vector2(625,165),480,filter_bag)
+	filter_bag(C.Category.ALL)
 
 var passive_buttons=[]
 var special_buttons=[]
@@ -1005,7 +1003,7 @@ func _draw():
 		draw_rect(Rect2(0,0,1280,720),Color(0,.02,.05,.52))
 		if mode in ["bag","hero"]: panel(132,83,1016,554,Color("071722f9"))
 		else: panel(245,83,790,554,Color("071722f9"))
-		draw_line(Vector2(340,155),Vector2(940,155),Color("997647"))
+		if mode!="storage": draw_line(Vector2(340,155),Vector2(940,155),Color("997647"))
 		txt({"production":"Śledzone receptury","gems":"Szlif Żurawitów","passives":"Umiejętności pasywne","storage":"Magazyn poczty","bestiary":"Bestiariusz","trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","remove":"Usuwanie postaci","checking":"Sprawdzanie postaci…","removing":"Usuwanie postaci…","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":Hex.CELLS[Hex.region(hero)].title,"quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
 		match mode:
 			"select":
@@ -1280,12 +1278,47 @@ func info(k):
 func color(k):
 	return RARE[info(k)[3]+1]
 
-func icon(k,p,w):
+const TIER_COLORS=[Color("d4dce6"),Color("70d88a"),Color("62acff"),Color("be8aff"),Color("ff993f")]
+const BADGE_BG=Color("08151ef2")
+
+func button_item(btn,k,amount):
+	var width=minf(btn.size.x,btn.size.y)-6
+	draw_item(btn,k,((btn.size-Vector2.ONE*width)*.5).round(),width,amount)
+
+func icon(k,p,w,amount=-1):
+	draw_item(ink,k,p,w,amount)
+
+func draw_item(canvas,k,p,w,amount):
 	if not icons.has(k): icons[k]=load(C.file(k,"png"))
-	ink.draw_texture_rect(icons[k],Rect2(p,Vector2(w,w)),false)
+	var rect=Rect2(p,Vector2.ONE*w)
+	var tint=Color("95cced") if k==C.WET_WOOD else Color("ffcb77") if k==C.RESIN_WOOD else WHITE
+	canvas.draw_texture_rect(icons[k],rect,false,tint)
 	if k in [C.WET_WOOD,C.RESIN_WOOD]:
-		ink.draw_circle(p+Vector2(.8,.22)*w,w*.12,Color("162430"))
-		ink.draw_circle(p+Vector2(.8,.22)*w,w*.09,Color("82d9ed" if k==C.WET_WOOD else "ffc159"))
+		var center=p+Vector2(.76,.27)*w
+		var radius=w*.1
+		canvas.draw_circle(center,radius*1.35,BADGE_BG)
+		canvas.draw_circle(center,radius,tint)
+		canvas.draw_colored_polygon(PackedVector2Array([center+Vector2.LEFT*radius,center+Vector2.UP*radius*1.8,center+Vector2.RIGHT*radius]),tint)
+	var tier=C.GATHER_TIERS.get(k,0)
+	if tier:
+		var frame=TIER_COLORS[tier-1]
+		var stroke=2 if w>=40 else 1
+		canvas.draw_rect(rect.grow(-stroke*.5),frame,false,stroke)
+		var numeral=C.MATERIAL_LEVELS[tier-1]
+		var font_size=clampi(roundi(w*.29),10,16)
+		var width=maxf(font_size,serif.get_string_size(numeral,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x+4)
+		var corner=p+Vector2.ONE*stroke
+		canvas.draw_rect(Rect2(corner,Vector2(width,font_size+2)),BADGE_BG)
+		canvas.draw_string(serif,corner+Vector2.DOWN*font_size,numeral,HORIZONTAL_ALIGNMENT_CENTER,width,font_size,frame)
+	if amount>1 or (amount>=0 and tier):
+		var digits=str(amount)
+		if amount>=10000 and w<55: digits="9k+"
+		var font_size=clampi(roundi(w*.29),10,16)
+		while font_size>9 and ui.get_string_size(digits,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>w-7: font_size-=1
+		var width=ceilf(ui.get_string_size(digits,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x)+4
+		var corner=rect.end-Vector2(width+2,font_size+4)
+		canvas.draw_rect(Rect2(corner,Vector2(width,font_size+2)),BADGE_BG)
+		canvas.draw_string(ui,corner+Vector2.DOWN*font_size,digits,HORIZONTAL_ALIGNMENT_CENTER,width,font_size,WHITE)
 
 func nearby():
 	var rows=[]
@@ -1396,7 +1429,7 @@ func finish_sale(accept):
 	for child in get_children():
 		if child is Button: child.disabled=false
 	if accept and mode=="bag":
-		root.send("discard",(row[0]<<14)|(row[1]<<6)|row[2],row[3])
+		root.send("discard",C.stack_token(row[2],row[0],row[1]),row[3])
 	elif accept: root.send("sell",row[2],row[0])
 
 func market_panel():
@@ -1410,7 +1443,7 @@ func market_panel():
 		var k=row[0]
 		var focus=Rect2(290,y,700,54).has_point(p)
 		panel(290,y,700,54,Color("214453") if focus else Color("102330"))
-		icon(k,Vector2(301,y+3),48)
+		icon(k,Vector2(301,y+3),48,row[1])
 		var rank=stats.ranks[row[2]] if mode=="sale" else 0
 		txt(C.visible_title(stats.imprints,k,rank)+C.quantity(row[1]),368,y+22,16,color(k))
 		var q=market_quality(row)
@@ -1420,7 +1453,7 @@ func market_panel():
 			txt("Pozostało %d s"%ceili(row[3]-stats.now),739,y+32,13,DIM)
 			txt("Podnieś",896,y+32,16,GOLD)
 		else:
-			txt("Poz. "+str(info(k)[2]),748,y+33,14,DIM)
+			if not C.material(k): txt("Poz. "+str(info(k)[2]),748,y+33,14,DIM)
 			txt(("Kup  %d zł"%info(k)[4]) if mode=="shop" else ("Sprzedaj  %d zł"%C.price(k)),824,y+33,15,GOLD,153)
 
 	txt("Torba %d/%d    •    %d zł"%[stats.bag.size()-stats.bag.count(0),stats.bag.size(),stats.gold],760,553,14,GOLD)
@@ -1434,7 +1467,7 @@ func market_panel():
 	if confirm:
 		draw_rect(Rect2(255,157,770,403),Color("04101bea"))
 		var k=confirm[0]
-		icon(k,Vector2(590,210),100)
+		icon(k,Vector2(590,210),100,1)
 		txt("Sprzedać "+C.visible_title(stats.imprints,k,stats.ranks[confirm[2]])+" za %d zł?"%C.price(k),245,350,21,color(k),790)
 
 
@@ -1536,7 +1569,7 @@ func hud():
 		if list.size():
 			var row=list[0]
 			panel(424,497,432,77)
-			icon(row[1],Vector2(435,505),57)
+			icon(row[1],Vector2(435,505),57,row[2])
 			txt(C.visible_title(stats.imprints,row[1])+C.quantity(row[2])+("   + %d poz."%(list.size()-1) if list.size()>1 else ""),505,525,16,color(row[1]))
 			txt(hint_once("loot",shortcut("loot")+"  ·  Obejrzyj zawartość sakiewki"),505,554,14,WHITE)
 		else:
@@ -1645,21 +1678,21 @@ func food_card(k,x,y,bag=false):
 
 func inventory():
 	if mode=="bag":
-		txt(FILTERS[category],635,231,17,GOLD)
+		txt(C.CATEGORIES[category][0],635,231,17,GOLD)
+		if category: draw_line(Vector2(635,245),Vector2(1086,245),Color("675942"))
 		for j in 3:
 			var row=first_row+j
 			if row*6>=bag_view.size(): break
 			var y=263+j*98
-			if headers.has(row) or j==0:
+			if not category and (headers.has(row) or j==0):
 				var label=headers.get(row,"")
 				if not label:
-					var group=item_category(stats.bag[bag_view[row*6]])
-					label=FILTERS[group]+"  ·  cd."
+					label=C.category_name(stats.bag[bag_view[row*6]])+"  ·  cd."
 				txt(label,634,y,15,GOLD)
 				draw_line(Vector2(811,y-5),Vector2(1086,y-5),Color("675942"))
 		txt("Pas",560,280,14,GOLD,62)
 		draw_line(Vector2(554,353),Vector2(560,353),GOLD,3)
-		if category==5 and bag_view.is_empty():
+		if category==C.Category.TOOLS and bag_view.is_empty():
 			# Profession tools live in the kit. They have no movable bag indices.
 			for j in stats.kit.size():
 				var tool=stats.kit[j]
@@ -1691,10 +1724,9 @@ func inventory():
 			if not icons.has(ghost): icons[ghost]=load(C.file(ghost,"png"))
 			draw_texture_rect(icons[ghost],Rect2(p+Vector2(5,5),Vector2(52,52)),false,Color(.78,.87,.96,.46))
 		if k:
-			draw_rect(Rect2(p,Vector2(62,62)),color(k),false,2)
-			icon(k,p+Vector2(3,3),56)
+			if not C.GATHER_TIERS.has(k): draw_rect(Rect2(p,Vector2(62,62)),color(k),false,2)
+			icon(k,p+Vector2(3,3),56,stats.qty[i] if i<stats.bag.size() else 0)
 			if i<stats.ranks.size() and stats.ranks[i]: txt("+%d"%stats.ranks[i],p.x+39,p.y+56,15,GOLD)
-			if i<stats.bag.size() and stats.qty[i]>1: txt(stats.qty[i],p.x+39,p.y+56,15,WHITE)
 		if shield_locked(i) or egg_locked(i):
 			draw_rect(Rect2(p,Vector2(62,62)),Color("161a20cc"))
 			draw_texture_rect(LOCKED,Rect2(p+Vector2(16,16),Vector2(30,30)),false,Color("abb2ba"))
@@ -1725,16 +1757,16 @@ func inventory():
 	var i=index_at(p)
 	if confirm:
 		draw_rect(Rect2(255,215,770,250),Color("04101bfa"))
-		icon(confirm[0],Vector2(606,237),68)
+		icon(confirm[0],Vector2(606,237),68,confirm[1])
 		txt("Wyrzucić „"+confirm[4]+"”?",255,338,19,WHITE,770)
 		txt("Przedmiot zniknie bezpowrotnie.",255,368,15,Color("ff9880"),770)
 		return
 	if mode=="bag" and i>=0 and i<stats.bag.size() and C.discardable(all[i]):
-		txt("PPM • wyrzuć",820,553,14,DIM,240)
+		txt("Shift + LPM • podziel     PPM • wyrzuć" if stats.qty[i]>1 else "PPM • wyrzuć",783,553,14,DIM,309)
 	if shield_locked(i):
 		txt("Tarcza zablokowana • broń dwuręczna",244,450,13,DIM,310)
 	if drag>=all.size(): drag=-1
-	if drag>=0 and all[drag]: icon(all[drag],p-Vector2(26,26),52)
+	if drag>=0 and all[drag]: icon(all[drag],p-Vector2(26,26),52,stats.qty[drag] if drag<stats.bag.size() else 0)
 	elif i>=0 and all[i]:
 		card=inventory_card.bind(all[i],i,p)
 	elif i>stats.ranks.size(): txt("Kieszeń zablokowana" if egg_locked(i) else "Kieszeń na jajo",246,454,15,GOLD,249)
@@ -1847,6 +1879,11 @@ func _input(e):
 		var i=index_at(e.position)
 		if e.pressed and i>=0:
 			var k=(stats.bag+stats.gear+[stats.orb]+stats.eggs)[i]
+			if e.shift_pressed and i<stats.bag.size() and stats.qty[i]>1:
+				drag=-1
+				root.send("split",C.stack_token(i,k,stats.qty[i]),stats.smith_seq)
+				get_viewport().set_input_as_handled()
+				return
 			if k and e.double_click:
 				drag=-1
 				if info(k)[1]>=0 or k in C.ORBS or C.belt_egg(k):
@@ -2267,7 +2304,7 @@ func draw_tracking(data,on_map):
 		var goal=data.needs[k]
 		var complete=have>=goal
 		if k<0: portrait(Vector2(x+21,y+18),13,R.FOES[-k-1])
-		else: icon(k,Vector2(x+6,y+3),30)
+		else: icon(k,Vector2(x+6,y+3),30,have if C.GATHER_TIERS.has(k) else 0)
 		var label=R.NAMES[-k-1] if k<0 else info(k)[0]
 		txt(label,x+40,y+14,12 if on_map else 13,WHITE,width-105)
 		txt("%d/%d"%[have,goal],x+width-73,y+14,12,Color("8ae5b6") if complete else Color("ffc19c"),73)
@@ -2386,7 +2423,7 @@ func draw_forge():
 			seen.append(m)
 			var need=plan[1].count(m)*plan[3]
 			var have=available(m)
-			icon(m,Vector2(x,y+51),24)
+			icon(m,Vector2(x,y+51),24,have if C.GATHER_TIERS.has(m) else 0)
 			var line=info(m)[0]+" %d/%d"%[have,need]
 			if plan[1].size()>2 and ui.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x>110:
 				line="%d/%d"%[have,need]
@@ -2842,7 +2879,7 @@ func draw_trades():
 			var y=209+(j-first_row)*66
 			panel(275,y,730,62)
 			if o[1]<0: portrait(Vector2(308,y+31),25,R.FOES[-o[1]-1])
-			else: icon(o[1],Vector2(282,y+4),53)
+			else: icon(o[1],Vector2(282,y+4),53,count_item(o[1]) if C.GATHER_TIERS.has(o[1]) else 0)
 			task_label(order_type(order_rows[j]),348,y+24)
 			txt(o[4],536,y+24,16,WHITE)
 			txt(str(o[3])+" zł",736,y+24,15,GOLD,68)
@@ -2864,9 +2901,11 @@ func draw_trades():
 				if k in shown: continue
 				shown.append(k)
 				var required=batch*plan[1].count(k)
-				icon(k,Vector2(x,y+5),32)
 				var have=available(k)
-				txt("%d/%d"%[have,required],x+32,y+27,10 if have>=1000 else 12,Color("80deb7") if have>=required else Color("ff9880"))
+				var gathering=C.GATHER_TIERS.has(k)
+				icon(k,Vector2(x,y+5),32,have if gathering else 0)
+				var label="×%d"%required if gathering else "%d/%d"%[have,required]
+				txt(label,x+34,y+27,10 if have>=1000 else 12,Color("80deb7") if have>=required else Color("ff9880"))
 				if Rect2(x,y,72,41).has_point(get_local_mouse_position()): material_tip="Torba %d • Magazyn %d"%[count_item(k),available(k)-count_item(k)]
 				x+=72
 			txt(material_tip if material_tip!="" else T.JOBS[plan[4]],568,y+52,12,GOLD if material_tip!="" else DIM)
@@ -3011,7 +3050,7 @@ func draw_upgrade():
 		var have=available(m)
 		txt("Torba",296,419,15,GOLD)
 		panel(379,393,550,35,Color("112b33"))
-		icon(m,Vector2(385,394),33)
+		icon(m,Vector2(385,394),33,have if C.GATHER_TIERS.has(m) else 0)
 		txt(info(m)[0],425,416,15,WHITE)
 		txt("%d/1"%have,613,416,15,Color("8ae5b6") if have else Color("ff9880"),84)
 		txt("Zużycie przy każdej próbie",700,416,14,DIM,220)
@@ -3718,7 +3757,7 @@ func draw_production():
 		var accent=Color("82ddb2") if ready else Color("f6ae7d")
 		panel(266,y,734,51,Color("113431") if ready else Color("112936"))
 		draw_rect(Rect2(x-4,y+6,3,39),accent)
-		icon(row.k,Vector2(x+2,y+5),41)
+		icon(row.k,Vector2(x+2,y+5),41,row.have if C.GATHER_TIERS.has(row.k) else 0)
 		txt(info(row.k)[0],x+50,y+21,15,WHITE,540-x)
 		draw_runs(j,production_buttons[j].slice(3))
 		txt("%d / %d"%[row.have,row.required],594,y+19,14,accent,100)
@@ -3878,7 +3917,7 @@ func draw_journal():
 				var ready=have>=order[2]
 				panel(268,y,744,63,Color("173937") if ready else Color("102732"))
 				if k<0: portrait(Vector2(303,y+31),23,R.FOES[-k-1])
-				else: icon(k,Vector2(277,y+5),52)
+				else: icon(k,Vector2(277,y+5),52,have if C.GATHER_TIERS.has(k) else 0)
 				var owner=R.PEOPLE[order[0]].split(" •")[0]
 				txt(order[4]+"   ·   "+owner,343,y+24,16,TASK_COLORS[order_type(j)])
 				txt(order[5],343,y+48,14,WHITE)
@@ -3904,9 +3943,9 @@ func inventory_card(k,i,p):
 	var x=pos.x
 	var y=pos.y
 	panel(x,y,455,165+21*changes.size(),Color("051220fc"))
-	icon(k,Vector2(x+9,y+8),52)
+	icon(k,Vector2(x+9,y+8),52,stats.qty[i] if i<stats.bag.size() else 0)
 	txt(C.visible_title(stats.imprints,k,rank),x+68,y+26,14 if C.belt_egg(k) or k in C.lore_eggs else 18,color(k),-1,true)
-	var kind="Narzędzie" if dest==-4 else C.imprint_type(k) if k in C.effect_owner or C.belt_egg(k) else "Żurawit" if k in C.ORBS else "Pieczęć" if k==C.SEAL else C.SLOTS[dest] if dest>=0 else ("Żywność" if k in C.FOOD else ("Opatrunek" if k==17 else ("Zadanie" if dest==-3 else "Materiał")))
+	var kind="Narzędzie" if dest==-4 else C.imprint_type(k) if k in C.effect_owner or C.belt_egg(k) else "Żurawit" if k in C.ORBS else "Pieczęć" if k==C.SEAL else C.SLOTS[dest] if dest>=0 else ("Żywność" if k in C.FOOD else ("Opatrunek" if k==17 else ("Zadanie" if dest==-3 else C.category_name(k))))
 	txt(C.classification(k)+"  •  Poz. %d  •  "%info(k)[2]+kind,x+68,y+49,14,DIM)
 	txt(C.gem_text(k,stats.charges[i] if i<stats.bag.size() else stats.orb_xp) if k in C.ORBS else "Nieznana cecha jaja" if C.sealed(stats.imprints,k) else C.detail(k,rank),x+13,y+79,13 if C.belt_egg(k) or k in C.lore_eggs else 14)
 	txt("Źródło • "+(sources_for(k) if C.material(k) else info(k)[6]),x+13,y+101,13,DIM)

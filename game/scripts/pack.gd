@@ -361,7 +361,7 @@ func save_user(id,draft=null):
 	return true
 
 func give(u,k,qty=1,rolled=null):
-	if C.retired_price(k): return false
+	if qty<=0 or k<=0 or k>=C.D.size() or C.retired_price(k): return false
 	var free=0
 	for i in u.bag.size():
 		if u.bag[i] in [0,k]: free+=C.stack(k)-u.qty[i]
@@ -541,16 +541,36 @@ func collect(id,p,token):
 	elif not full: note(id,"Łup wygasł lub jest za daleko")
 	if full: note(id,"Brak miejsca • reszta pozostaje na ziemi")
 
+# The destination is empty or contains the same stackable item.
+func move_stack(id,u,source,dest,amount):
+	if amount<=0: return
+	var draft=u.duplicate(true)
+	draft.bag[dest]=draft.bag[source]
+	draft.qty[dest]+=amount
+	draft.qty[source]-=amount
+	if not draft.qty[source]: draft.bag[source]=0
+	draft.smith_seq+=1
+	if save_user(id,draft): u.merge(draft,true)
+
 func inventory(id,op,a,b):
 	var u=users[id]
 	var n=u.bag.size()
-	if op=="discard":
+	if op in ["discard","split"]:
 		# Bind confirmation to the original slot, item, stack size and equipment revision.
 		if a<0 or b!=u.smith_seq or u.lock>0 or u.task: return
 		var slot=a&63
 		var amount=(a>>6)&255
 		var k=a>>14
-		if slot>=n or not C.discardable(k) or u.bag[slot]!=k or amount!=u.qty[slot] or amount<1: return
+		if slot>=n or u.bag[slot]!=k or amount!=u.qty[slot] or amount<1: return
+		if op=="split":
+			if amount<2 or C.stack(k)==1: return
+			var empty=u.bag.find(0)
+			if empty<0:
+				note(id,"Zwolnij miejsce na drugi stos")
+				return
+			move_stack(id,u,slot,empty,amount/2)
+			return
+		if not C.discardable(k): return
 		if k in C.WEAPONS and not u.gear[0] and C.D[k][2]<=u.level:
 			var spare=false
 			for i in n:
@@ -617,6 +637,9 @@ func inventory(id,op,a,b):
 		return
 	if op=="swap" and a>=0 and b>=0 and a<n+12 and b<n+12 and a!=b:
 		if u.lock>0 or (u.block and n+2 not in [a,b]): return
+		if a<n and b<n and u.bag[a]==u.bag[b] and C.stack(u.bag[a])>1:
+			move_stack(id,u,a,b,mini(u.qty[a],C.stack(u.bag[b])-u.qty[b]))
+			return
 		if n+2 in [a,b] and u.gear[0] in C.TWO_HANDED:
 			note(id,"Najpierw zdejmij broń dwuręczną")
 			return

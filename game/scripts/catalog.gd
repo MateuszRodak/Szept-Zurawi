@@ -3,11 +3,25 @@ extends RefCounted
 const SLOTS=["Broń","Kaftan","Tarcza","Głowa","Dłonie","Stopy","Nogi","Pas","Pierścień","Naszyjnik","Peleryna","Sakwa"]
 const BELT_SLOT=7
 const MAX_EGG_SLOTS=2
+const STACK_LIMIT=200
+enum Category { ALL, WEAPONS, EQUIPMENT, FOOD, MATERIALS, TOOLS, GEMS, EGGS, QUEST, UTILITY, GATHERING, UNKNOWN }
+# Display order, label and representative item for both inventory views.
+const CATEGORIES=[
+	["Wszystkie",78],["Broń",1],["Wyposażenie",2],["Żywność",28],
+	["Materiały",23],["Narzędzia",61],["Żurawity",75],["Jaja",79],
+	["Zadaniowe",26],["Użytkowe",17],["Zbieralnictwo",46],["Nieznane",22]
+]
 const WOOD=44
 const DRY_WOOD=45
 const WET_WOOD=127
 const RESIN_WOOD=128
 const WOODS=[WOOD,DRY_WOOD,WET_WOOD,RESIN_WOOD]
+# Classification belongs to the item, even if a different source awards it.
+const GATHER_TIERS={
+	19:1,38:1,40:1,41:1,42:1,43:1,WOOD:1,DRY_WOOD:1,WET_WOOD:1,RESIN_WOOD:1,
+	46:1,47:1,48:1,49:1,50:1
+}
+const CRAFT_MATERIALS=[20,21,23,24,25,33,34,35,36,37,51,52,53,54,55,56,73]
 const EMPTY_EGG=126
 const EMPTY_EGG_HP=10
 const BELT_POCKETS={14:2}
@@ -297,7 +311,7 @@ static func _static_init():
 		if item>=FIRST_IMPRINT: retired_mask|=Book.egg_bit(item)
 	assert(not D.has(null))
 	for k in range(1,D.size()):
-		if material(k): D[k][0]+=" "+MATERIAL_LEVELS[material_level(k)-1]
+		if material_level(k): D[k][0]+=" "+MATERIAL_LEVELS[material_level(k)-1]
 
 # Only saves written before egg-based discovery can inherit previously
 # visible moves from combat lore. Never infer new wins or variants.
@@ -468,7 +482,7 @@ static func discardable(k):
 static func price(k):
 	return int(D[k][4]/3)
 static func stack(k):
-	return 20 if k not in [17,SEAL] and D[k][1] in [-1,-2] else 1
+	return STACK_LIMIT if k>0 and k not in [17,SEAL] and D[k][1] in [-1,-2] else 1
 static func file(k,ext):
 	if k==WET_WOOD: k=WOOD
 	if k==RESIN_WOOD: k=DRY_WOOD
@@ -509,7 +523,23 @@ static func material(k):
 
 const MATERIAL_LEVELS=["I","II","III","IV","V","VI","VII","VIII","IX","X"]
 static func material_level(k):
-	return 1 if material(k) else 0
+	return GATHER_TIERS.get(k,1 if k in CRAFT_MATERIALS else 0)
+
+static func category(k):
+	if not k: return Category.ALL
+	if GATHER_TIERS.has(k): return Category.GATHERING
+	if k in CRAFT_MATERIALS: return Category.MATERIALS
+	if k in FOOD: return Category.FOOD
+	var slot=D[k][1]
+	if slot>=0: return Category.WEAPONS if slot==0 else Category.EQUIPMENT
+	return {-4:Category.TOOLS,-5:Category.GEMS,-6:Category.EGGS,-3:Category.QUEST,-1:Category.UTILITY}.get(slot,Category.UNKNOWN)
+
+static func category_name(k):
+	return CATEGORIES[category(k)][0]
+
+static func stack_token(slot,item,amount):
+	# A bag contains at most 42 slots. Eight quantity bits cover STACK_LIMIT.
+	return (item<<14)|(amount<<6)|slot
 
 # A family requirement accepts substitutes. Specific variants and physical
 # inventory operations keep their exact IDs.

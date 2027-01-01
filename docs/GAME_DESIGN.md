@@ -1,6 +1,14 @@
 # Wizja i zasady gry
 
-Kurier odkrywa świat przez podróże, zlecenia, walkę i pracę. Rozwój ma otwierać sensowne wybory wyposażenia, specjalizacji i szlaków zdobywania materiałów. Dostęp do trudniejszych miejsc wynika z geografii, zagrożeń i wiedzy zdobytej w grze. Profesje są dobrowolne.
+Kurier odkrywa świat przez podróże, zlecenia, walkę i pracę. Rozwój ma otwierać sensowne wybory wyposażenia, specjalizacji i szlaków zdobywania materiałów. Dostęp do trudniejszych miejsc wynika z geografii, zagrożeń i wiedzy zdobytej w grze. Pierwsze lekcje profesji prowadzą przez początek fabuły. Dalsza specjalizacja jest dobrowolna.
+
+## Wczesny etap rozwoju
+
+Projektujemy grę przez eksperymenty i kolejne próby w świecie. Decydują aktualne założenia, spójność rozgrywki, prostota kodu i łatwość dalszych zmian. Gdy mechanika się zmienia, można zastąpić poprzednie rozwiązanie, uprościć struktury danych i usunąć zbędny kod, przedmioty, duplikaty oraz nieaktualne opisy. Sprawdź najpierw powiązania z łupem, zadaniami, recepturami, ulepszeniami i zapisem.
+
+Nie dopisuj zastosowań tylko po to, by zachować dawny przedmiot. Jeśli jego rola pozostaje otwarta, można go odłożyć do „Nieznanych”. Przy kolejnych przeglądach zdecyduj, co wykorzystać, a co usunąć. Porzucone pomysły można odtworzyć z historii Gita albo zaprojektować od nowa. Unikaj rozbudowanych warstw zgodności dla wycofanych mechanik.
+
+Rzeczywiste zapisy gracza podlegają ochronie. Jeżeli zmiana wymaga resetu, poinformuj użytkownika przed jego wykonaniem. Nie usuwaj zapisów postaci bez wyraźnego polecenia. Do testów używaj odizolowanych danych.
 
 ## Preferencje gracza
 
@@ -92,7 +100,7 @@ Po zwykłej sośnie (poziom 1, 10 PD), dębie (poziom 2, 12 PD) i możliwości w
 
 ### Poziomy i naturalne odmiany materiałów
 
-Poziom materiału zapisujemy cyfrą rzymską na końcu nazwy. Cała pierwsza lokacja, w tym kopalnia, ruiny i Zimowa kraina, dostarcza poziomu I dla wyposażenia T1. Kolejne lokacje wprowadzą poziomy II, III, IV i dalsze. Poziom jest niezależny od progu profesji, rzadkości i wariantu. W obrębie poziomu planujemy bazę i początkowo trzy rzadsze odmiany każdego materiału. Nazwa opisuje właściwość surowca. Unikaj numeracji odmian, plusów, stopni jakości i ogólników typu „doskonały”.
+Poziom sklasyfikowanego materiału zapisujemy cyfrą rzymską na końcu nazwy. Cała pierwsza lokacja, w tym kopalnia, ruiny i Zimowa kraina, dostarcza poziomu I dla wyposażenia T1. Kolejne lokacje wprowadzą poziomy II, III, IV i dalsze. Poziom jest niezależny od progu profesji, rzadkości i wariantu. W obrębie poziomu planujemy bazę i początkowo trzy rzadsze odmiany każdego materiału. Nazwa opisuje właściwość surowca. Unikaj numeracji odmian, plusów, stopni jakości i ogólników typu „doskonały”.
 
 Obecnie warianty ma wyłącznie drewno. Każde stanowisko ma bazę i **jeden** stały wynik specjalny. Wygląd i siedlisko pomagają rozpoznać źródło. Nowy gatunek może korzystać z istniejącej pary. Zimowe sosny dają drewno żywiczne, bez dodatkowego rodzaju drewna zimowego.
 
@@ -119,7 +127,6 @@ Drewno I, suche, mokre i żywiczne sprzedaje się odpowiednio za 2, 5, 3 i 6 zł
 | Krwawnik I | pączkujący, kwitnący, nasienny | maści, okłady, wysiew |
 | Borowik I | młody, mięsisty, podsuszony | marynaty, zupy, susz |
 | Czarne jagody I | cierpkie, soczyste, przejrzałe | sosy, soki, fermentacja |
-| Srebrne futro I | puszyste, krótkowłose, gęste | obszycia, rękawice, ocieplenie |
 | Okoń I | pasiasty, złocisty, ciemnogrzbiety | przynęty, pieczenie, wędzenie |
 | Surowe mięso I | chude, tłuste, żylaste | suszenie, wytapianie, wywary |
 | Węgiel I | brunatny, smolisty, włóknisty | opał, smoła, filtracja |
@@ -192,7 +199,21 @@ Ataki rodzaju odkrywasz wyłącznie na podstawie parametru „Silny na” ten ro
 
 Tier pozostaje niezależny od wymaganego poziomu postaci, rzadkości, jakości, bonusów oraz stopnia ulepszenia od +0 do +9. Słabszy i mocniejszy sprzęt mogą należeć do T1. Wyższe tiery wprowadzaj dopiero z nowymi lokacjami, zachowując klasyfikację starszych przedmiotów.
 
-W ekwipunku (I) wybierz ikonę kategorii. Pierwsza pokazuje całą torbę. Przewijaj kółkiem lub suwakiem. Licznik uwzględnia wszystkie zajęte miejsca. Narzędzia profesji pozostają w swoim zestawie.
+### Kategorie torby i magazynu
+
+Ekwipunek (I) i magazyn poczty mają jeden pasek kategorii. W obu panelach obowiązują te same ikony i kolejność od „Wszystkich” przez broń, wyposażenie, żywność, materiały, narzędzia, Żurawity, jaja, przedmioty zadaniowe i użytkowe po „Zbieralnictwo” i „Nieznane”. W magazynie zachowano dodatkowy filtr grup materiałów, wyszukiwanie i sortowanie. Wyszarzone przedmioty w torbie nie podlegają depozytowi. Narzędzia profesji pozostają w swoim zestawie.
+
+- **Zbieralnictwo** obejmuje surowce profesji, również kiedy dostaniemy je z innego źródła. Należą tu wilcza skóra, krwawnik, rudy miedzi, żelaza i srebra, węgiel, wszystkie cztery odmiany drewna, mięta, borowik, czarne jagody, okoń i pstrąg.
+- **Materiały** obejmują składniki pozyskiwane z przeciwników, półprodukty oraz materiały po obróbce. Odłamki metalu od goblinów pozostają składnikiem przetopu. O klasyfikacji decyduje definicja przedmiotu.
+- **Nieznane** służą do przeglądu przedmiotów o nieustalonej roli lub spoza obecnego podziału. Srebrne futro nie jest wariantem skóry. Pozostaje dostępne do sprzedaży, przechowywania i dotychczasowych zastosowań w obróbce, warsztacie oraz na kowadle.
+
+Na ikonie surowca zbierackiego lewy górny róg pokazuje rzymską cyfrę, a obramowanie odpowiada wyłącznie tierowi. **I – srebrny, II – zielony, III – niebieski, IV – fioletowy, V – pomarańczowy.** W pierwszej lokacji występuje tylko I. Rzadkość i wariant nie zmieniają ramki. Odmiany rozpoznaje się po nazwie i wyglądzie surowca, m.in. niebieskiej kropli wody lub bursztynowej kropli żywicy. Prawy dolny róg stosu pokazuje liczbę sztuk. Przy obróbce ikona składnika zbierackiego pokazuje dostępny zapas z torby i magazynu, obok widać wymaganą ilość.
+
+### Stosy i przenoszenie
+
+Standardowy stos mieści **200 sztuk**. Nowe sztuki uzupełniają stosy tego samego przedmiotu, a nadwyżka zajmuje kolejne wolne miejsca. Odmiany drewna mają odrębne stosy. Broń, wyposażenie, narzędzia, jaja, Żurawity, przedmioty zadaniowe, pieczęć i wielorazowy opatrunek pozostają pojedyncze.
+
+Shift + LPM w torbie przenosi połowę stosu do wolnej komórki. Przy nieparzystej liczbie sztuk większa część zostaje na miejscu. Przeciągnięcie na identyczny przedmiot uzupełnia docelowy stos do 200, pozostawiając nadwyżkę w źródłowym. W magazynie wpisz liczbę do przeniesienia lub wybierz „Wszystko” dla całego zapasu danego przedmiotu. Magazyn może zawierać wiele stosów po 200. Łączna pojemność magazynu pozostaje bez zmian.
 
 Pas wędrowca daje dwie kieszenie na różne jaja. Zamek oznacza kieszeń niedostępną przy obecnym wyposażeniu. Dwuklik zakłada lub zdejmuje jajo. Można je wymienić przez przeciągnięcie do dostępnej kieszeni. Zdjęcie lub wymiana pasa na model o mniejszej pojemności przenosi jaja z niedostępnych kieszeni do torby. Przy braku miejsca gra blokuje zmianę pasa. W starszym zapisie z przepełnioną torbą jajo w zablokowanej kieszeni można przenieść po zwolnieniu miejsca. Do tego czasu jego efekt jest nieaktywny.
 

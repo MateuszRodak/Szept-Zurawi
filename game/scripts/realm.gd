@@ -374,7 +374,7 @@ func action(id,body,op,a,b,from_queue=false):
 	if op in ["sell","buy"]:
 		var shop=2 if op=="sell" else a
 		if shop in [1,2,4] and service(u,["","smith","trade","","kitchen"][shop]) and body.position.distance_to(POS[shop])<3: trade(id,op,a,b)
-	if op in ["swap","use","discard"]: inventory(id,op,a,b)
+	if op in ["swap","use","discard","split"]: inventory(id,op,a,b)
 	if op=="pickup" and a>=0: collect(id,body.position,a)
 	if op!="skill" or a<0 or a>2 or u.cd[a]>0 or u.broken>0: return
 	if not from_queue and u.focus>=0 and a==1 and u.level>=2:

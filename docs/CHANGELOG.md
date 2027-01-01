@@ -191,3 +191,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 31.12.2026 • Znaczniki przeciwników poruszają się płynnie razem z modelem. Zimowa kraina zyskała sześć sosen szadziowych od poziomu 4 drwalstwa. Dziennik wyróżnia otwarte zadania rozwojowe, a wyposażenie pierwszej lokacji ma oznaczenie T1.
 
 01.01.2027 • Pięć profesji zaczyna się od poziomu 0 i lekcji u mieszkańców. Zapis v8 zachowuje dorobek postaci. Dodano poziomy materiałów i cztery odmiany drewna I ze stałymi źródłami, wspólnymi licznikami receptur i serwerowym losowaniem rodzaju zbioru.
+
+01.01.2027 • Torba i magazyn korzystają ze wspólnych kategorii, w tym Zbieralnictwa i Nieznanych. Stosy mieszczą 200 sztuk, Shift + LPM dzieli stos, a przeciąganie łączy. Ikony surowców pokazują tier i ilość. Zapisano zasady porządkowania mechanik na wczesnym etapie rozwoju.

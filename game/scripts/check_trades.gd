@@ -93,7 +93,7 @@ func wood():
 			assert(specials==mini(level,50))
 	assert(counts=={45:8,127:3,128:10})
 	for k in c.D.size():
-		if c.material(k): assert(c.D[k][0].ends_with(" I"))
+		if c.material_level(k): assert(c.D[k][0].ends_with(" I"))
 	var key=Crypto.new().generate_random_bytes(18).hex_encode()
 	r.persistent=true
 	assert(r.add(1,key,"Test"))
@@ -102,7 +102,7 @@ func wood():
 	u.skills[1]=T.threshold(1,4)
 	u.kit[1]=62
 	for k in c.WOODS:
-		assert(c.material(k) and c.stack(k)==20 and c.group(k)=="Drewno")
+		assert(c.material(k) and c.stack(k)==c.STACK_LIMIT and c.category(k)==c.Category.GATHERING)
 		assert(ResourceLoader.exists(c.file(k,"png")))
 		assert(r.give(u,k,3))
 		r.transfer(1,k,3,u.stock_seq)
