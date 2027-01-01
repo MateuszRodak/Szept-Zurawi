@@ -87,7 +87,7 @@ var fitting
 var headshot=null
 var portrait_key=-1
 
-const DEFAULTS={"cut":MOUSE_BUTTON_LEFT,"guard":MOUSE_BUTTON_RIGHT,"support":KEY_3,"heavy":KEY_1,"dodge":KEY_Q,"drink":KEY_2,"cycle":KEY_TAB,"stop":KEY_X}
+const DEFAULTS={"cut":MOUSE_BUTTON_LEFT,"guard":MOUSE_BUTTON_RIGHT,"judgment":KEY_4,"support":KEY_3,"heavy":KEY_1,"dodge":KEY_Q,"drink":KEY_2,"cycle":KEY_TAB,"stop":KEY_X}
 const PANEL_KEYS={"bestiary":KEY_B,"trades":KEY_P,"materials":KEY_N}
 var forge_key=KEY_L
 var assigning=""
@@ -598,7 +598,7 @@ func show_page(next):
 			storage=preload("res://scripts/storage.gd").new()
 			storage.open(self)
 		"skills":
-			var choices=book_leaf("loadout",Rect2(264,290,754,122))
+			var choices=book_leaf("loadout",Rect2(264,336,754,112))
 			for op in C.ACTIVE_GROUPS:
 				var group=C.ACTIVE_GROUPS[op]
 				var grid=GridContainer.new()
@@ -606,7 +606,7 @@ func show_page(next):
 				grid.add_theme_constant_override("h_separation",6)
 				choices.add_child(grid)
 				for i in group.choices.size():
-					var btn=book_button(grid,"",root.send.bind(op,i),false,56,12)
+					var btn=book_button(grid,"",root.send.bind(op,i),false,49,12)
 					btn.set_meta("group_id",op)
 					btn.set_meta("choice",i)
 					btn.icon=active_icon(group.choices[i].icon)
@@ -618,7 +618,7 @@ func show_page(next):
 			for item in [17]+C.FOOD.keys():
 				if item in stats.bag:
 					var label=info(item)[0]+(" +%d"%C.FOOD[item] if item in C.FOOD else "")
-					var supply=button(label,262+191*(index%4),438+37*(index/4),188,bind_supply.bind(item),item==quick,32)
+					var supply=button(label,262+191*(index%4),475+31*(index/4),188,bind_supply.bind(item),item==quick,30)
 					supply.add_theme_font_size_override("font_size",12)
 					supply.icon=load(C.file(item,"png"))
 					supply.add_theme_constant_override("icon_max_width",24)
@@ -880,14 +880,14 @@ func skill_seconds(seconds):
 
 func skill_details(spec):
 	var lines=[C.Skills.effect(spec)]
+	if spec==C.Skills.JUDGMENT: lines.append("Skrót   "+shortcut(spec.id))
 	if spec.has("parameter"):
 		lines.append("%s   %d szt."%[spec.parameter,C.Skills.passive_value(stats,spec)])
 	if spec.get("requires",""): lines.append(spec.requires.format(spec))
 	if spec.get("stacking",""): lines.append(spec.stacking)
 	if spec.id==C.Skills.CUT.id and stats.gear[0]:
 		var k=stats.gear[0]
-		var speed=C.belt_stat(C.active_eggs(stats.gear,stats.eggs),3)
-		if stats.brake>0: speed+=C.Skills.BRAKE.speed
+		var speed=stats.speed_bonus
 		lines.append("%s • %d WYT • odstęp %s s • zasięg %s m"%[info(k)[0],C.WEAPONS[k][4],skill_seconds(C.interval(k,speed)),skill_seconds(C.WEAPONS[k][1])])
 	if spec.id==C.Skills.GUARD.id and stats.reduction: lines.append("Redukcja obrażeń   %d%%"%stats.reduction)
 	if spec in C.PASSIVE_CHOICES:
@@ -1646,6 +1646,9 @@ const BADGE_STEP=49
 const BADGE_START=Vector2(23,142)
 const BADGE_ROW=62
 
+static func effect_time(seconds):
+	return Effects.long_time(seconds) if ceili(seconds)>=60 else countdown(seconds)+" s"
+
 func draw_effect_rows():
 	var origin=BADGE_START
 	var columns=maxi(1,floori(291./BADGE_STEP))
@@ -1666,7 +1669,7 @@ func draw_effect_rows():
 			if effect.stacks:
 				draw_circle(p+Vector2(35,5),9,INK)
 				txt(str(effect.stacks),p.x+26,p.y+10,13,WHITE,18)
-			var timer=countdown(effect.time)+" s"
+			var timer=effect_time(effect.time)
 			draw_rect(Rect2(p+Vector2(-1,37),Vector2(41,17)),A.VEIL)
 			timer_text(timer,p+Vector2(19.5,45),44,13)
 			if hover: card=effect_tip.bind(effect,accent,origin.y)
@@ -1674,10 +1677,11 @@ func draw_effect_rows():
 
 func effect_tip(effect,accent,y):
 	var x=BADGE_START.x+291
-	panel(x,y,414,64,A.PAPER)
+	var lines=effect.tip.split("\n")
+	panel(x,y,414,64+19*(lines.size()-1),A.PAPER)
 	txt(effect.title,x+13,y+24,18,accent,-1,true)
-	txt(("%.1f s"%effect.time).replace(".",","),x+341,y+24,15,WHITE,60)
-	txt(effect.tip,x+13,y+48,14,WHITE)
+	txt(effect_time(effect.time),x+341,y+24,15,WHITE,60)
+	for i in lines.size(): txt(lines[i],x+13,y+48+19*i,14,WHITE)
 
 func hud():
 	if mode=="hud": root.quest_markers.paint(self)
@@ -2190,7 +2194,7 @@ func buttons():
 		var key=entry[0]
 		if key in ["stop","cycle"]: continue
 		if key=="support" and s.safe: continue
-		if key!="drink" and s.safe and s.practice<=0 and not (npc==3 and (R.doing(s,3,"practice") or (R.service(s,"practice") and not s.trained))): continue
+		if key not in ["drink","judgment"] and s.safe and s.practice<=0 and not (npc==3 and (R.doing(s,3,"practice") or (R.service(s,"practice") and not s.trained))): continue
 		var label=entry[2]+"   ·   "+shortcut(key)+"   ·   "+entry[3]
 		if key=="support" and s.aura>0: label+=" · pozostaje %d s"%ceili(s.aura)
 		if key=="cut": label+="   ·   "+("Seria aktywna" if s.focus>=0 else ("Autoatak po trafieniu" if auto_enabled else "Autoatak wyłączony"))
@@ -2199,9 +2203,10 @@ func buttons():
 		var seconds=s.cd[slot] if cooldown>0 else 0.
 		var remaining=clampf(seconds/cooldown,0.,1.) if cooldown>0 else 0.
 		var amount=count_item(quick) if key=="drink" and quick!=17 else 0
-		options.append([key,entry[1],label,remaining,amount,shortcut(key) if key in ["heavy","drink","support"] else "",Rect2(),seconds])
+		options.append([key,entry[1],label,remaining,amount,shortcut(key) if key in ["heavy","drink","support","judgment"] else "",Rect2(),seconds])
+	var offset=minf(640-options.size()*30,x-options.size()*60-6)
 	for i in options.size():
-		options[i][6]=Rect2(640-options.size()*30+60*i,638,54,54)
+		options[i][6]=Rect2(offset+60*i,638,54,54)
 	result.append_array(options)
 	return result
 
@@ -2236,7 +2241,7 @@ func strips():
 		panel(pos.x,pos.y,size_px,size_px,A.SELECTED if chosen or pressed else (A.HOVER if over else INK))
 		var pad=6 if pressed else (2 if over else 4)
 		var image_key=entry[1]
-		if entry[0] in ["support","heavy"]:
+		if entry[0] in ["support","heavy","judgment"]:
 			draw_texture_rect(active_icon(image_key),rect.grow(-pad),false)
 		elif image_key is String and image_key=="bestiary":
 			root.quest_markers.swords(self,rect.get_center())
@@ -2280,6 +2285,7 @@ func trigger(key):
 		"guard": raising=true
 		"dodge": root.send("skill",2)
 		"heavy": root.send("skill",1)
+		"judgment": root.send("judgment")
 		"support":
 			if stats.support>=0: root.send("support")
 		"drink":
@@ -3376,13 +3382,15 @@ func combat_entries(s):
 	var rows=[]
 	var k=s.gear[0]
 	if k:
-		rows.append(["cut",k,C.Skills.CUT.title,"Seria 3 ciosów",C.WEAPONS[k][2],C.WEAPONS[k][4],0])
+		rows.append(["cut",k,C.Skills.CUT.title,"Seria 3 ciosów",C.interval(k,s.speed_bonus),C.WEAPONS[k][4],0])
 	for group in C.ACTIVE_GROUPS.values():
 		var index=s[group.field]
 		if index<0 or (group.weapon and not k): continue
 		var spec=group.choices[index]
 		if s.level>=C.REQUIRED_LEVEL[spec.id]:
 			rows.append([group.key,spec.icon,spec.title,C.skill_description(group,index),spec.cooldown,spec.cost,group.cd])
+	var buff=C.Skills.JUDGMENT
+	rows.append([buff.id,buff.icon,buff.title,"Przemiana na %d s • odświeżalna"%buff.duration,buff.cooldown,0,C.JUDGMENT_SLOT])
 	rows.append(["dodge",C.Skills.DODGE.icon,C.Skills.DODGE.title,"Unikasz ciosu",C.Skills.DODGE.cooldown,C.Skills.dodge_cost(s.pathway),2])
 	if s.gear[2]==9: rows.append(["guard",C.Skills.GUARD.icon,C.Skills.GUARD.title,"Z przodu −%d%%"%s.reduction,0,C.Skills.block_cost(s.pathway),-1])
 	if count_item(quick)>0:
@@ -3427,22 +3435,23 @@ func draw_skills():
 		var y=147+47*(i/2)
 		panel(x,y,370,45)
 		var rect=Rect2(x+5,y+4,37,37)
-		if entry[1] is int: icon(entry[1],rect.position,37)
+		if entry[0]=="judgment": draw_texture_rect(active_icon(entry[1]),rect,false)
+		elif entry[1] is int: icon(entry[1],rect.position,37)
 		else:
 			if not art.has(entry[1]): art[entry[1]]=load("res://assets/hud/"+entry[1]+".png")
 			draw_texture_rect(art[entry[1]],rect,false)
 		txt(entry[2],x+54,y+21,15,ACCENT)
 		txt(shortcut(entry[0]),x+293,y+21,14,WHITE,72)
 		var text=entry[3]
-		if entry[4]: text+=" · odnowa %.2f s"%entry[4]
+		if entry[4]: text+=" · odnowa %s s"%skill_seconds(entry[4])
 		if entry[5]: text+=" · %d WYT"%entry[5]
 		if entry[0]=="guard": text+=" + %d/s"%C.Skills.GUARD.drain
 		txt(text,x+54,y+42,12,WHITE)
-	txt("Przypisz zapas   ·   "+shortcut("drink") if stats.bag.any(func(k): return k==17 or k in C.FOOD) else "Brak zapasów w torbie",260,431,15,ACCENT,760)
+	txt("Przypisz zapas   ·   "+shortcut("drink") if stats.bag.any(func(k): return k==17 or k in C.FOOD) else "Brak zapasów w torbie",260,466,15,ACCENT,760)
 	var index=0
 	for k in [17]+C.FOOD.keys():
 		if k not in stats.bag: continue
-		if k in C.FOOD and Rect2(262+191*(index%4),438+37*(index/4),188,32).has_point(get_local_mouse_position()):
+		if k in C.FOOD and Rect2(262+191*(index%4),475+31*(index/4),188,30).has_point(get_local_mouse_position()):
 			food_card(k,439,190)
 		index+=1
 
@@ -3565,7 +3574,7 @@ func skill_pages():
 	right.add_child(header)
 	var portrait=TextureRect.new()
 	portrait.texture=active_icon(chosen.icon)
-	portrait.custom_minimum_size=Vector2(94,94)
+	portrait.custom_minimum_size=Vector2(132,132) if chosen==C.Skills.JUDGMENT else Vector2(94,94)
 	portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	header.add_child(portrait)

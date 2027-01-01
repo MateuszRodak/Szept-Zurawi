@@ -502,6 +502,10 @@ func join(id):
 		realm.users[id].bestiary[4]=201
 		realm.users[id].xp=480
 		realm.recalc(realm.users[id])
+	elif testing and "--judgment" in args:
+		body.position=Vector3(slot*3.4,.15,-24)
+		for enemy in realm.mobs: enemy.recover=40.
+		realm.users[id].peace=0.
 	elif testing and "--brake" in args:
 		realm.users[id].peace=0.
 		realm.users[id].gear[1]=2
@@ -868,7 +872,8 @@ func _physics_process(delta):
 			states[id] = actors[id].state()
 			var u=realm.users[id]
 			if realm.persistent: terrain.remember_location(u,actors[id])
-			states[id].append_array([u.title,u.pose,u.combo,u.block,u.dead,u.flash,u.gear[0],u.lock,u.gear[2],u.attack.get("wind",0.),PackedByteArray(u.gear),u.look,u.bandage,[] if not u.task else [u.task.job,u.task.tool,(realm.now-u.task.start)/u.task.duration,u.task.point,u.task.serial,u.task.item,u.task.duration],u.aura*(-1 if u.support==0 else 1),-u.lock if u.casting=="brake" else u.brake])
+			states[id].append_array([u.title,u.pose,u.combo,u.block,u.dead,u.flash,u.gear[0],u.lock,u.gear[2],u.attack.get("wind",0.),PackedByteArray(u.gear),u.look,u.bandage,[] if not u.task else [u.task.job,u.task.tool,(realm.now-u.task.start)/u.task.duration,u.task.point,u.task.serial,u.task.item,u.task.duration],u.aura*(-1 if u.support==0 else 1),-u.lock if u.casting=="brake" else u.brake,
+				u.judgment,u.critical_serial,u.swing_wind,u.cd_span.get(0,0.),u.peace>0])
 		if clock%SNAPSHOT_TICKS==0 and not states.is_empty():
 			for id in actors:
 				var data=realm.users[id].duplicate()
@@ -881,7 +886,7 @@ func _physics_process(delta):
 				if private_cache.get(id)!=personal:
 					private_cache[id]=personal.duplicate(true)
 					pack_state.rpc_id(id,var_to_bytes(personal).compress(FileAccess.COMPRESSION_DEFLATE))
-				for field in ["location","casting","brake_end","speed_bonus","path","attack","dash","guard","rest","stance","chain","roll"]: data.erase(field)
+				for field in ["location","casting","brake_end","judgment_ready","judgment_end","critical_serial","swing_wind","path","attack","dash","guard","rest","stance","chain","roll"]: data.erase(field)
 				var pos=actors[id].position
 				data.obstructed=realm.obstructed_sites(id,pos,realm.routes)
 				data.stations=realm.nearby_stations(pos,realm.routes)
@@ -1057,6 +1062,11 @@ func send(op,a=0,b=0):
 func request(op:String,a:int,b:int,angle:float):
 	var id=multiplayer.get_remote_sender_id()
 	if not server or not actors.has(id): return
+	if testing and "--judgment" in args and op=="judgment_time" and a in [146,1]:
+		var u=realm.users[id]
+		u.judgment=float(a)
+		u.cd[Realm.C.JUDGMENT_SLOT]=0.
+		return
 	if testing and "--combat-markers" in args and op=="marker_trial":
 		realm.mobs[marker_trial_index()].recover=.05
 		return
@@ -3274,6 +3284,72 @@ func gallery():
 		print("PASS telegraph and dodge ",m.move_id)
 		get_tree().quit()
 		return
+	if testing and "--watch-judgment" in args:
+		enter.rpc_id(1,str(multiplayer.get_unique_id()),"Świadek")
+		while visuals.size()<2: await get_tree().process_frame
+		var other=visuals.values().filter(func(node): return node!=visuals[multiplayer.get_unique_id()]).front()
+		while not other.judgment or other.judgment.age<1.3: await get_tree().process_frame
+		assert(other.judgment.heart.visible and other.judgment.halo.visible and not hud.stats.judgment)
+		while not other.judgment.renewal: await get_tree().process_frame
+		assert(other.judgment.wings.size()==2 and not hud.stats.cd[Realm.C.JUDGMENT_SLOT])
+		print("PASS observer sees both wings, halo and renewal, independent stats")
+		get_tree().quit()
+		return
+	if testing and "--judgment" in args:
+		hud.play()
+		if "--pair" in args:
+			while visuals.size()<2: await get_tree().process_frame
+		await get_tree().create_timer(1.25).timeout
+		var actor=visuals[multiplayer.get_unique_id()]
+		var slot=Realm.C.JUDGMENT_SLOT
+		await press_panel_key(KEY_4)
+		while not actor.judgment: await get_tree().process_frame
+		var wings=actor.judgment
+		assert(hud.stats.judgment>178 and hud.stats.cd[slot]>28)
+		assert(hud.buttons().any(func(b): return b[0]=="judgment" and b[7]>28))
+		assert(hud.effect_rows[0].any(func(e): return e.icon=="judgment"))
+		assert(hud.effect_time(167.)=="2:47")
+		await photo("judgment_rise")
+		await photo("judgment_burst")
+		await photo("judgment_idle")
+		assert(wings.halo.visible and wings.wings.size()==2)
+		assert(hud.combat_entries(hud.stats)[0][4]==Realm.C.interval(1,75))
+		probe_back=true
+		await photo("judgment_run")
+		assert(wings.running>.5)
+		probe_back=false
+		await get_tree().create_timer(.25).timeout
+		hud.trigger("cut")
+		while not hud.stats.lock: await get_tree().process_frame
+		assert(actor.goal[22]<Realm.C.WEAPONS[1][3] and actor.goal[23]<.5)
+		await get_tree().create_timer(.12).timeout
+		assert(actor.clip in ["Cleave","Slash","Reverse"])
+		await press_panel_key(KEY_K)
+		await photo("judgment_hotkeys")
+		hud.show_page("hud")
+		await press_panel_key(KEY_C)
+		await photo("judgment_stats")
+		assert(hud.hero_sheet.fields["Ofensywa/Odstęp ataków"][0].get_meta("hint").contains("Sąd Ostateczny"))
+		hud.show_page("abilities")
+		await pointer_press(hud.skill_picks.judgment)
+		await photo("judgment_book")
+		hud.show_page("hud")
+		send("judgment_time",146)
+		while hud.stats.cd[slot]>0: await get_tree().process_frame
+		await press_panel_key(KEY_4)
+		while not wings.renewal: await get_tree().process_frame
+		assert(actor.judgment==wings and hud.stats.judgment>179 and hud.stats.crit==21)
+		assert(wings.wings.size()==2 and wings.heart.visible)
+		await get_tree().create_timer(.6).timeout
+		send("judgment_time",1)
+		while hud.stats.judgment>0: await get_tree().process_frame
+		await get_tree().process_frame
+		assert(not wings.heart.visible and not wings.halo.visible and wings.flying)
+		await photo("judgment_ash")
+		assert(hud.stats.crit==6)
+		print("PASS judgment key 4, HUD, attack animation, C, book, wings, renewal and expiry")
+		get_tree().quit()
+		return
 	if testing and "--watch-brake" in args:
 		enter.rpc_id(1,str(multiplayer.get_unique_id()),"Świadek")
 		while visuals.size()<2: await get_tree().process_frame
@@ -3324,7 +3400,7 @@ func gallery():
 		await photo("brake_prepare")
 		assert(actor.brake and actor.goal[19]<0 and not actor.sword.visible)
 		await photo("brake_release")
-		assert(actor.goal[19]>0 and hud.stats.brake>8 and hud.stats.cd[1]>58)
+		assert(actor.goal[19]>0 and hud.stats.brake>18 and hud.stats.cd[1]>58)
 		assert(hud.effect_rows[0].any(func(effect): return effect.icon=="brake"))
 		hud.trigger("cut")
 		await photo("brake_active")

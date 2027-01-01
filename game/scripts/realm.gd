@@ -368,6 +368,18 @@ func action(id,body,op,a,b,from_queue=false):
 		draft[group.field]=a
 		if save_user(id,draft): u[group.field]=a
 		return
+	if op=="judgment":
+		var ability=C.Skills.JUDGMENT
+		if u.cd[C.JUDGMENT_SLOT]>0 or u.broken>0: return
+		var draft=u.duplicate(true)
+		var stamp=Time.get_unix_time_from_system()
+		draft.judgment=ability.duration
+		draft.judgment_end=stamp+ability.duration
+		draft.cd[C.JUDGMENT_SLOT]=ability.cooldown
+		draft.judgment_ready=stamp+ability.cooldown
+		recalc(draft)
+		if save_user(id,draft): u.merge(draft,true)
+		return
 	if op=="support":
 		if u.support<0 or u.cd[4]>0 or u.lock>0 or u.broken>0 or u.aura>0 or u.bandage>0 or u.task: return
 		var ability=C.SUPPORT[u.support]
@@ -544,14 +556,18 @@ func action(id,body,op,a,b,from_queue=false):
 	u.combo=(u.combo%3+1) if a==0 and u.chain>0 else 1
 	u.chain=maxf(1.65,spec[2]+.38) if a==0 else 0.
 	var automatic=from_queue and a==0
+	# Freeze the timing of the current swing even if a buff changes mid-strike.
+	u.swing_wind=C.heavy_wind(k) if a else spec[3]
+	if not a and u.judgment>0: u.swing_wind*=cadence/spec[2]
 	u.attack={"practice":practice,"automatic":automatic,"arm_series":u.auto_enabled and not from_queue and a==0,
 		"harmless":routes.safe(body.position) or u.outside>0,
-		"wind":C.heavy_wind(k) if a else spec[3],"target":u.focus if automatic else -1,"dir":body.facing,"weapon":k,"heavy":a==1}
+		"wind":u.swing_wind,"target":u.focus if automatic else -1,"dir":body.facing,"weapon":k,"heavy":a==1}
 	body.heading=body.facing
 
-static func modified_damage(base,crit,fervor,brake=0.):
+static func modified_damage(base,crit,fervor,brake=0.,judgment=0.):
 	var multiplier=1.+C.SPECIALS[C.FERVOR].bonus*.01 if fervor>0 else 1.
 	if brake>0: multiplier*=1.+C.Skills.BRAKE.bonus*.01
+	if crit and judgment>0: multiplier*=1.+C.Skills.JUDGMENT.critical_damage*.01
 	return roundi(base*(1.5 if crit else 1.)*multiplier)
 
 # Only the server picks a reference player. Keep one pool until the encounter ends.
@@ -602,7 +618,8 @@ func strike(id,body):
 		base+=floori(u.passive_hit)+int(randf()<fposmod(u.passive_hit,1.))
 	var regain=echo_power(u,82) if crit else 0
 	u.sp=minf(100,u.sp+regain)
-	var dmg=modified_damage(base,crit,u.fervor,u.brake)
+	if crit and u.judgment>0: u.critical_serial+=1
+	var dmg=modified_damage(base,crit,u.fervor,u.brake,u.judgment)
 	var bonus=echo_strike(u,crit)
 	bonus+=strike_traits(u,swing.heavy)
 	if bonus: dmg=roundi(dmg*(100+bonus)*.01)
@@ -798,10 +815,11 @@ func tick(dt,actors):
 		if u.practice>0:
 			u.practice=maxf(0,u.practice-dt)
 			if u.practice<=0: note(id,"Żelis • Spróbuj ponownie. Unik na złoty sygnał.")
-		if u.brake>0:
-			u.brake=maxf(0.,u.brake-dt)
-			if not u.brake:
-				u.brake_end=0.
+		for buff in ["brake","judgment"]:
+			if u[buff]<=0: continue
+			u[buff]=maxf(0.,u[buff]-dt)
+			if not u[buff]:
+				u[buff+"_end"]=0.
 				recalc(u)
 		for field in ["aura","riposte","claw","slow","fervor","lock","chain","roll","flash","dead","rest","broken","stance"]: u[field]=maxf(0,u[field]-dt)
 		for j in u.cd.size(): u.cd[j]=maxf(0,u.cd[j]-dt)

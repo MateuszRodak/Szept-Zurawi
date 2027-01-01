@@ -16,6 +16,10 @@ const STACKED={
 	"shell":{"profile":2,"count":"plates"}
 }
 
+static func long_time(seconds):
+	var whole=ceili(seconds)
+	return "%d:%02d"%[whole/60,whole%60]
+
 static func add(rows,spec,time,tip,stacks=0):
 	if time<=0: return
 	var row=1 if spec.get("negative",false) else 0
@@ -33,6 +37,8 @@ static func rows_for(s):
 			# Remaining damage pulses are not separate applications.
 			state=state.time+(state.get("left",1)-1)*spec.get("interval",0.)
 		add(rows,spec,state,spec.tip,stacks)
+	if s.get("judgment",0.)>0:
+		add(rows,C.Skills.JUDGMENT,s.judgment,C.Skills.effect(C.Skills.JUDGMENT))
 	if s.get("brake",0.)>0:
 		add(rows,C.Skills.BRAKE,s.brake,C.Skills.effect(C.Skills.BRAKE))
 	if s.fervor>0:

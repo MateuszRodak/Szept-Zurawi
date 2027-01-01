@@ -165,6 +165,7 @@ func show_support(remaining):
 	aura_ring.material_override.albedo_color=tint
 
 var brake
+var judgment
 var flare: OmniLight3D
 func _process(delta):
 	if goal.size()<15: return
@@ -219,9 +220,11 @@ func _process(delta):
 	shield.rotation.y=lerp_angle(shield.rotation.y,.16 if goal[7] else 1.15,alpha)
 	var wind=goal[13]
 	var spec=preload("res://scripts/catalog.gd").WEAPONS.get(weapon_id,[0,0,.8,.25])
-	var cadence=spec[2]*100./(100.+Gear.Skills.BRAKE.speed) if remaining>0 else spec[2]
-	var recovery=Gear.heavy_lock(weapon_id)-Gear.heavy_wind(weapon_id) if action==2 else cadence-.1-spec[3]
-	var prep=clampf(wind/(Gear.heavy_wind(weapon_id) if action==2 else spec[3]),0,1)
+	# Use the server's timing for this particular swing, including equipment.
+	var cadence=goal[23] if goal.size()>23 and goal[23]>0 else spec[2]
+	var start_wind=goal[22] if goal.size()>22 and goal[22]>0 else spec[3]
+	var recovery=maxf(.001,(Gear.heavy_lock(weapon_id) if action==2 else cadence-.1)-start_wind)
+	var prep=clampf(wind/start_wind,0.,1.)
 	var follow=clampf(goal[11]/recovery,0,1)
 	var strike=action in [1,2]
 	trail.emitting=sword.visible and strike and ((wind>0 and wind<.1) or (wind<=0 and follow>.72))
@@ -229,6 +232,12 @@ func _process(delta):
 	if brake and (remaining or brake.previous or brake.burst):
 		brake.update(remaining,delta,self,action==0 and not working and not healing and not goal[7] and goal[9]<=0 and speed<.2 and not goal[3])
 
+	if goal.size()>24 and goal[20]>0 and not judgment:
+		judgment=preload("res://scripts/judgment.gd").new()
+		judgment.mount(self)
+	if judgment and goal.size()>24 and (goal[20]>0 or judgment.previous or judgment.flying):
+		var standing=action==0 and not working and not healing and not goal[7] and goal[9]<=0 and speed<.2 and not goal[3]
+		judgment.update(self,delta,goal[20],goal[21],speed,strike,prep,follow,standing,goal[24])
 	if goal[8]>0: animate("Death",elapsed/.73)
 	elif charging: animate("Idle",.5)
 	elif action==4:

@@ -15,11 +15,17 @@ const FERVOR={"id":"fervor","type":ACTIVE,"title":"Zapał bojowy","icon":"fervor
 	"flavor":"Dwa oddechy ciszy. Potem niech się dzieje.",
 	"effect":"Po skupieniu zadajesz o {bonus}% więcej obrażeń bronią.",
 	"animation":"Draw","fx":"flare","time":2.,"movement":true,"damage":true,"message":"Przerwano zapał bojowy"}
-const BRAKE={"id":"brake","type":ACTIVE,"title":"Ostatni Hamulec","icon":"brake","cost":20,"duration":10,"cooldown":60.,
+const BRAKE={"id":"brake","type":ACTIVE,"title":"Ostatni Hamulec","icon":"brake","cost":20,"duration":20,"cooldown":60.,
 	"bonus":35,"speed":25,"armor":-25,"animation":"BreakFree","fx":"embers","stacking":"Jedna aktywacja naraz. Efekt znika po śmierci.",
 	"flavor":"Rozsądek kazał uciekać. Na szczęście nikt go nie słuchał.",
 	"effect":"Obrażenia fizyczne +{bonus}%, szybkość ataku +{speed}%, pancerz {armor}%. Kara dotyczy pancerza po uwzględnieniu wyposażenia i pasywu.",
 	"time":1.,"movement":true,"damage":false,"message":"Przerwano Ostatni Hamulec"}
+const JUDGMENT={"id":"judgment","type":ACTIVE,"title":"Sąd Ostateczny","icon":"judgment","duration":180.,"cooldown":30.,
+	"speed":75,"movement":20,"crit":15,"critical_damage":30,"animation":"Ascend","fx":"wings",
+	"flavor":"Twoi przeciwnicy modlili się o szybki koniec. Właśnie wysłuchano ich próśb.",
+	"effect":"Szybkość ataku +{speed}%, ruch +{movement}%.\nSzansa na krytyk +{crit} pp., obrażenia krytyczne +{critical_damage}%.",
+	"requires":"Natychmiast, również poza walką. Nie wymaga celu ani broni.",
+	"stacking":"Odnowienie biegnie od aktywacji. Ponowne użycie przywraca pełny czas bez kumulacji premii. Śmierć kończy przemianę."}
 const BANDAGE={"id":"bandage","type":ACTIVE,"title":"Opatrywanie ran","icon":17,"cooldown":90.,"heal":30,
 	"flavor":"Dobra szmata warta więcej od kiepskiej modlitwy.",
 	"effect":"Po opatrzeniu odzyskujesz {heal}% maksymalnego zdrowia.","requires":"Brakujące HP i opatrunek w torbie. Opuść tarczę.",
@@ -57,7 +63,7 @@ const MATERIAL_STORAGE={"id":"material_storage","parent":STORAGE.id,"type":PASSI
 static func passive_value(character,spec):
 	return character.get("passive_values",{}).get(spec.id,spec.base)
 
-const LIBRARY=[CUT,HEAVY,FERVOR,BRAKE,BANDAGE,MANTLE,BREATH,DODGE,GUARD,VITALITY,SACRIFICE,STORAGE,MATERIAL_STORAGE]
+const LIBRARY=[CUT,HEAVY,FERVOR,BRAKE,JUDGMENT,BANDAGE,MANTLE,BREATH,DODGE,GUARD,VITALITY,SACRIFICE,STORAGE,MATERIAL_STORAGE]
 
 static func dodge_cost(pathway):
 	return DODGE.scout if pathway==2 else DODGE.stamina

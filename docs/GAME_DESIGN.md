@@ -317,11 +317,15 @@ W księdze po lewej rozwijaj niepuste grupy z ikonami i wyróżnieniem wybranej 
 
 **Nazwy mają charakter.** Szukaj krótkiego powiedzonka, ironii, bezczelności lub dosadnego żartu. „Zęby do kieszeni”, „Z buta” czy „Nie dziś, kostucho” to przykłady tonu. Unikaj ogólników w rodzaju „Potężne Uderzenie”. Opis może brzmieć jak komentarz kuriera po bójce. Mechanikę i wartości podawaj precyzyjnie.
 
+**Sąd Ostateczny** to natychmiastowe wzmocnienie własnej postaci. Testowo każdy kurier ma oddzielny skrót **4** od początku gry, niezależnie od wyborów pod K. Docelowy sposób zdobycia pozostaje otwarty. Można używać bez broni, celu i kosztu WYT, w ruchu, w walce i na bezpiecznym terenie. Obowiązuje zakaz użycia po śmierci i przy przełamanej gardzie.
+
+Przez **180 s** Sąd daje +75% szybkości podstawowych ataków, +20% szybkości ruchu, +15 punktów procentowych szansy na trafienie krytyczne i +30% obrażeń trafienia krytycznego (×1,50 → ×1,95 przed dodatkowymi efektami). Premie szybkości sumują się z wyposażeniem i innymi aktywnymi premiami. Odnowienie **30 s** biegnie od aktywacji. Ponowne użycie odnawia pełne 180 s i uruchamia krótszą animację. Obowiązuje jeden zestaw premii. Zmiana krainy zachowuje efekt. Po wylogowaniu czas nadal biegnie. Śmierć kończy przemianę bez zerowania odnowienia. Skrzydła, uniesienie i fala są wizualne, bez lotu i obrażeń obszarowych.
+
 **Ostatni Hamulec** testowo zajmuje slot I od poziomu 1. Wymaga broni i 20 WYT. Podczas przygotowania stój w miejscu. Ruch, skok, atak, unik, śmierć lub wylogowanie przerywają przygotowanie. Cios, który przeżyjesz, pozwala je dokończyć. Wspólna odnowa slotu wyklucza kumulowanie z Zapałem bojowym. Krótki zryw zwiększa tempo kosztem ochrony. Zapał daje dłuższą premię bez tej kary. Docelowy sposób zdobycia Ostatniego Hamulca pozostaje otwarty.
 
 ### Efekty postaci
 
-Górny rząd pokazuje wzmocnienia, w tym Ostatni Hamulec, Zapał bojowy, aurę i aktywne bonusy jaj. Pod nim osobny rząd z czerwonymi ramkami pokazuje krwawienie, Podcięcie i przełamanie gardy. Każdy efekt ma ikonę oraz pozostały czas. Przytrzymaj Alt i najedź na ikonę, aby sprawdzić działanie i wartości. Licznik w rogu pokazuj tylko przy rzeczywistych nałożeniach. Kropla krwi oznacza utratę 2 HP co sekundę przez 3 s. Kolejne ugryzienie odnawia czas. Ikona znika po ostatnim impulsie.
+Górny rząd pokazuje wzmocnienia, w tym Sąd Ostateczny, Ostatni Hamulec, Zapał bojowy, aurę i aktywne bonusy jaj. Pod nim osobny rząd z czerwonymi ramkami pokazuje krwawienie, Podcięcie i przełamanie gardy. Każdy efekt ma ikonę oraz pozostały czas. Przytrzymaj Alt i najedź na ikonę, aby sprawdzić działanie i wartości. Licznik w rogu pokazuj tylko przy rzeczywistych nałożeniach. Kropla krwi oznacza utratę 2 HP co sekundę przez 3 s. Kolejne ugryzienie odnawia czas. Ikona znika po ostatnim impulsie.
 
 Każde przyszłe wzmocnienie i osłabienie przypisz do odpowiedniego rzędu i opisz na podstawie parametrów walki. Używaj wspólnego układu ikon, czasu i podpowiedzi.
 
@@ -333,7 +337,7 @@ Każda umiejętność z czasem przygotowania po sukcesie otrzymuje pełne odnowi
 |---|---|---|---|---|
 | Opatrywanie ran | 2,5 s | Przywraca 30% maksymalnych HP | 90 s | 27 s |
 | Zapał bojowy | 2 s | +20% obrażeń przez 30 s | 75 s | 22,5 s |
-| Ostatni Hamulec | 1 s | +35% obrażeń fizycznych, +25% szybkości ataku, −25% pancerza przez 10 s | 60 s | 18 s |
+| Ostatni Hamulec | 1 s | +35% obrażeń fizycznych, +25% szybkości ataku, −25% pancerza przez 20 s | 60 s | 18 s |
 
 Podczas opatrywania zostań w miejscu i unikaj obrażeń. Ruch, skok lub utrata HP natychmiast zatrzymują animację i pasek. Nie otrzymujesz leczenia. Pojawia się komunikat „Przerwano opatrywanie ran”. Użycie ataku, uniku lub bloku również kończy opatrywanie. Zapał bojowy zachowuje dotychczasowe warunki przerwania przez ruch, skok, unik, atak i obrażenia.
 

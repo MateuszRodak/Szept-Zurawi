@@ -221,3 +221,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 - 01.01.2027 • Magazynowanie materiałów w Księdze umiejętności, filtr łupu Witosza według etapu, podgląd odmiany i szans zbioru, stałe kropelki wariantów, czytelniejsze liczniki i wspólny motyw atlasu w całej grze.
 
 - 01.01.2027 • P otwiera wyłącznie rozwój profesji. Receptury i narzędzia są dostępne przy odpowiednich stanowiskach. Poprawiono wskazówkę w zadaniu „Ogień pod tyglem”.
+
+- 01.01.2027 • Sąd Ostateczny pod 4 z animowanymi skrzydłami, aureolą i niezależnym odnowieniem. Ostatni Hamulec działa 20 s. Animacja zamachu korzysta z czasu ciosu ustalonego przez serwer.

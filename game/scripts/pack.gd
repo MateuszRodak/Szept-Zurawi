@@ -4,7 +4,7 @@ const Forge=preload("res://scripts/forge.gd")
 const Book=preload("res://scripts/bestiary.gd")
 const Orders=preload("res://scripts/commissions.gd")
 var generator=Orders.new()
-const SAVE_FIELDS=["origins","level","completed","orb_used","trust","errands","imprints","toll","echo_job","records","eggs","support","support_ready","seal_quest","style_lore","charges","orb_xp","passive","orb_open","orb","special","special_ready","fervor_end","brake_end","species","knowledge","quality","regions","materials","wanted","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
+const SAVE_FIELDS=["origins","level","completed","orb_used","trust","errands","imprints","toll","echo_job","records","eggs","support","support_ready","seal_quest","style_lore","charges","orb_xp","passive","orb_open","orb","special","special_ready","fervor_end","brake_end","judgment_end","judgment_ready","species","knowledge","quality","regions","materials","wanted","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
 var characters=preload("res://scripts/character_profiles.gd").new()
 var users={}
 var events=[]
@@ -40,6 +40,12 @@ func add(id,key,title):
 	u.species.fill(0)
 	u.knowledge={}
 	u.cd_span={}
+	u.cd.resize(C.JUDGMENT_SLOT+1)
+	u.judgment=0.
+	u.judgment_end=0.
+	u.judgment_ready=0.
+	u.critical_serial=0
+	u.swing_wind=0.
 	u.casting=""
 	u.location={}
 	u.mastered=[]
@@ -176,7 +182,7 @@ func add(id,key,title):
 			elif u[field] is Array:
 				for i in mini(u[field].size(),saved[field].size()):
 					u[field][i]=int(saved[field][i])
-			elif field in ["support_ready","special_ready","fervor_end","brake_end","satiety","ready_at","harvest"]: u[field]=float(saved[field])
+			elif field in ["support_ready","special_ready","fervor_end","brake_end","judgment_end","judgment_ready","satiety","ready_at","harvest"]: u[field]=float(saved[field])
 			else: u[field]=str(saved[field]) if field=="title" else int(saved[field])
 		if not saved.has("completed"):
 			u.level=C.saved_level(saved)
@@ -349,7 +355,10 @@ func add(id,key,title):
 	if unlock_regions(u): migrate=true
 	users[id]=u
 	var stamp=Time.get_unix_time_from_system()
-	if u.hp>0: u.brake=clampf(u.brake_end-stamp,0.,C.Skills.BRAKE.duration)
+	if u.hp>0:
+		u.brake=clampf(u.brake_end-stamp,0.,C.Skills.BRAKE.duration)
+		u.judgment=clampf(u.judgment_end-stamp,0.,C.Skills.JUDGMENT.duration)
+	u.cd[C.JUDGMENT_SLOT]=clampf(u.judgment_ready-stamp,0.,C.Skills.JUDGMENT.cooldown)
 	recalc(u)
 	if not resumed: u.hp=u.maxhp
 	elif u.hp<=0: u.dead=4.
@@ -383,7 +392,7 @@ func unlock_regions(u):
 
 func recalc(u):
 	u.level=maxi(u.level,mini(u.completed.size(),C.level(u.xp)))
-	var bonuses=C.build_stats(u.gear,u.ranks.slice(u.bag.size()),u.level,u.orb,u.passive,u.orb_xp,u.eggs,u.brake)
+	var bonuses=C.build_stats(u.gear,u.ranks.slice(u.bag.size()),u.level,u.orb,u.passive,u.orb_xp,u.eggs,u.brake,u.judgment)
 	u.passive_hit=bonuses.extra
 	u.armor=bonuses.armor
 	u.maxhp=bonuses.health
@@ -1022,7 +1031,9 @@ func apply_damage(u,amount):
 	if amount<=0 or u.hp<=0: return
 	u.hp=maxi(0,u.hp-amount)
 	if u.casting: interrupt_cast(users.find_key(u),"death" if u.hp==0 else "damage")
-	if u.hp==0 and u.brake>0:
+	if u.hp==0 and (u.brake>0 or u.judgment>0):
+		u.judgment=0.
+		u.judgment_end=0.
 		u.brake=0.
 		u.brake_end=0.
 		recalc(u)

@@ -402,6 +402,8 @@ const Skills=preload("res://scripts/player_skills.gd")
 const SUPPORT=[Skills.MANTLE,Skills.BREATH]
 const FERVOR=1
 const BRAKE=2
+# Temporary independent hotbar grant. Saved loadout indices stay intact.
+const JUDGMENT_SLOT=5
 const SPECIALS=[Skills.HEAVY,Skills.FERVOR,Skills.BRAKE]
 const REQUIRED_LEVEL={"heavy":2,"fervor":2,"brake":1,"mantle":4,"breath":4}
 
@@ -736,7 +738,7 @@ static func special_description(index):
 
 
 # Resolve once from base values, including hypothetical loadouts for comparisons.
-static func build_stats(gear,ranks,level_value,orb,passive,charge=0,eggs=[],brake=0.):
+static func build_stats(gear,ranks,level_value,orb,passive,charge=0,eggs=[],brake=0.,judgment=0.):
 	var result=totals(gear,ranks)
 	eggs=active_eggs(gear,eggs)
 	result.damage+=belt_stat(eggs,1)
@@ -758,6 +760,8 @@ static func build_stats(gear,ranks,level_value,orb,passive,charge=0,eggs=[],brak
 		result.armor_delta=result.armor*Skills.BRAKE.armor*.01
 		result.armor+=result.armor_delta
 		result.speed+=Skills.BRAKE.speed
+	if judgment>0:
+		for key in ["speed","movement","crit"]: result[key]+=Skills.JUDGMENT[key]
 	result.extra=result.rate*interval(gear[0],result.speed) if gear[0] else 0.
 	return result
 

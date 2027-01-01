@@ -34,6 +34,9 @@ static func sources(s,ranks,t):
 	if s.get("brake",0.)>0:
 		add_source(parts,"armor",C.Skills.BRAKE.title,t.armor_delta)
 		add_source(parts,"speed",C.Skills.BRAKE.title,C.Skills.BRAKE.speed)
+	if s.get("judgment",0.)>0:
+		for key in ["speed","movement","crit"]:
+			add_source(parts,key,C.Skills.JUDGMENT.title,C.Skills.JUDGMENT[key])
 	add_source(parts,"damage","Poziom postaci",s.level-1)
 	add_source(parts,"health","Poziom postaci",8*(s.level-1))
 	return parts
@@ -49,7 +52,7 @@ static func explain(parts,key,base,total):
 static func sections(s):
 	var ranks=s.ranks.slice(s.bag.size())
 	var brake=s.get("brake",0.)
-	var t=C.build_stats(s.gear,ranks,s.level,s.orb,s.passive,s.orb_xp,s.eggs,brake)
+	var t=C.build_stats(s.gear,ranks,s.level,s.orb,s.passive,s.orb_xp,s.eggs,brake,s.get("judgment",0.))
 	var parts=sources(s,ranks,t)
 	var basics=[
 		[Icon.HEART,"Zdrowie","%d / %d"%[s.hp,s.maxhp],explain(parts,"health","Podstawa    120 HP",str(s.maxhp)+" HP")],
@@ -87,8 +90,9 @@ static func sections(s):
 			[Icon.ENERGY,"Koszt ataku",str(C.WEAPONS[weapon][4])+" WYT","Podstawowy zamach • "+C.title(weapon,ranks[0])],
 			[Icon.RANGE,"Zasięg",decimal(C.WEAPONS[weapon][1])+" m","Zasięg podstawowego ataku bronią • "+C.title(weapon,ranks[0])]]
 	offense.append([Icon.TARGET,"Szansa na krytyk",str(s.crit)+"%",explain(parts,"crit","Podstawa    6% • premie w pp.",str(s.crit)+"%")])
-	var critical=Realm.modified_damage(100,true,0)/100.
+	var critical=Realm.modified_damage(100,true,0,0.,s.get("judgment",0.))/100.
 	var crit_tip="Mnożnik obrażeń trafienia krytycznego przed dodatkowymi efektami."
+	if s.get("judgment",0.)>0: crit_tip+="\n%s    +%d%%"%[C.Skills.JUDGMENT.title,C.Skills.JUDGMENT.critical_damage]
 	if 82 in C.active_eggs(s.gear,s.eggs):
 		critical*=1.+C.ECHO_TRAITS[82][2]*.01
 		crit_tip+="\n"+C.echo_description(82)
@@ -129,5 +133,5 @@ static func sections(s):
 	for lane in Effects.rows_for(s):
 		for effect in lane:
 			var count="×%d  "%effect.stacks if effect.stacks else ""
-			effects.append([Icon.EFFECT,effect.title,count+"%d s"%ceili(effect.time),effect.tip])
+			effects.append([Icon.EFFECT,effect.title,count+(Effects.long_time(effect.time) if effect.time>=60 else "%d s"%ceili(effect.time)),effect.tip])
 	return [[0,"Kondycja",basics],[0,"Obrona",defense],[0,"Mobilność",mobility],[1,"Ofensywa",offense],[1,"Premie",bonuses],[1,"Aktywne efekty",effects]]

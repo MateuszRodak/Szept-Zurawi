@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128">
+<defs>
+ <radialGradient id="sky"><stop stop-color="#ff9138"/><stop offset=".48" stop-color="#a21e11"/><stop offset="1" stop-color="#130e1c"/></radialGradient>
+ <linearGradient id="coal" x2="0.35" y2="1"><stop stop-color="#48404b"/><stop offset=".45" stop-color="#141223"/><stop offset="1" stop-color="#070812"/></linearGradient>
+ <linearGradient id="fire" x2=".4" y2="1"><stop stop-color="#ffca59"/><stop offset=".45" stop-color="#ff3d0c"/><stop offset="1" stop-color="#c71316"/></linearGradient>
+ <g id="wing" stroke-linejoin="round">
+ <path d="M64 98Q53 49 36 42L7 22Q14 44 29 51L9 44Q14 59 32 64L15 61Q25 76 41 78L27 79Q35 87 49 90L41 95L62 107Z" fill="url(#coal)" stroke="url(#fire)" stroke-width="2.6"/>
+ <path fill="#626075" d="M12 28Q45 46 55 68L29 46L41 52ZM17 51L46 65L29 60ZM25 67L51 78L36 74Z"/>
+ <path fill="#a52417" d="M30 46L45 51L57 73ZM34 60L52 69L59 84ZM44 78L57 83L60 98Z"/>
+ <path stroke="#ff6c1a" fill="none" stroke-width="2" d="M49 88L53 85L48 76L51 75L45 66"/>
+ </g>
+</defs>
+<circle cx="64" cy="64" r="61" fill="url(#sky)" stroke="#da4225" stroke-width="3"/>
+<path fill="#ffb02d" d="M64 117L54 75L64 32L74 75Z"/>
+<use href="#wing"/><use href="#wing" transform="translate(128 0) scale(-1 1)"/>
+<path fill="none" stroke="#ff500b" stroke-width="7" d="M50 33C30 26 49 18 61 19M67 18Q94 20 82 30M78 33Q66 37 56 34"/>
+<path fill="none" stroke="#ffec96" stroke-width="3" d="M50 33C30 26 49 18 61 19M67 18Q94 20 82 30M78 33Q66 37 56 34"/>
+<path fill="#fff3ac" d="M64 40L68 62L64 92L60 62Z"/>
+</svg>

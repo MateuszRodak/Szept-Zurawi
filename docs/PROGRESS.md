@@ -1,6 +1,6 @@
 # Stan przekazania • 01.01.2027
 
-Profesje pod P • interface.gd rozdziela rozwój profesji i receptury stanowisk. resources.gd i trades.gd współdzielą obliczenia premii. Poprawiona wskazówka pieca w campaign.gd i próby klawisza w valley.gd. PASS check_trades --stations oraz reaction.sh z --station-ui, --professions, --workshop, --provisions --dialogue, --forge-yard i --foundry --station. Obejrzano listę przed nauką i po niej. Następnie ocena czytelności podczas gry.
+Sąd Ostateczny • niezależny skrót 4, działanie 180 s, odnowienie 30 s. Skrzydła i aureola w judgment.gd oraz judgment_wing.gd. Ostatni Hamulec działa 20 s. PASS check_special.gd z --judgment i --brake, klient --judgment oraz tools/shared_hp.sh --judgment na dwóch klientach. Sprawdzono fazy przemiany, księgę oraz C i K. Miecz jednoręczny trafiał co 0,47 s zamiast 0,80 s. Następnie ocena efektu i balansu podczas rozgrywki. Serwer i klienci muszą używać tej samej wersji.
 
 Pas i bestiariusz • Pas wędrowca udostępnia dwie kieszenie. Serwer odsyła jaja z niedostępnych kieszeni do torby albo odrzuca zmianę wyposażenia. Starszy zapis z pełną torbą zachowuje jaja nieaktywne do odzyskania. Oba niedźwiedzie dzielą ataki i efekty, a karty atrybutów nie pokazują przełącznika odmian. PASS 17 testów Godota, echo-belt, catalogue i shared_hp --book na dwóch klientach. Obejrzano kieszenie przed założeniem pasa i po nim, kartę rodzaju oraz katalog.
 
