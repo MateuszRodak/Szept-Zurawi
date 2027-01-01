@@ -232,6 +232,14 @@ func errand(id,body,owner,token):
 		if row[1]==HERB and not give(d,HERBAL_REWARD):
 			note(id,"Zwolnij miejsce na posiłek")
 			return
+	var extra=extra_errand(u,owner)
+	if extra:
+		var rewards=[extra.item]
+		if extra.compare not in d.bag and extra.compare not in d.gear: rewards.append(extra.compare)
+		for item in rewards:
+			if not give(d,item):
+				note(id,"Zwolnij miejsce na obuwie • %d"%rewards.size())
+				return
 	if row[0]=="practice":
 		for item in [2,17,18]:
 			if item==17 and item in d.bag: continue
@@ -277,21 +285,22 @@ func action(id,body,op,a,b,from_queue=false):
 	if op=="seal_quest":
 		if a!=u.seal_quest: return
 		if body.position.distance_to(POS[5])>2.9 or not reachable(routes,body.position,POS[5]): return
-		if u.seal_quest==3:
+		if seal_ready(u):
 			var draft=u.duplicate(true)
+			if u.seal_quest==1: take(draft,draft.bag.find(C.SEAL))
 			draft.seal_quest=2
 			draft.orb_open=1
 			recalc(draft)
-			if save_user(id,draft):
+			if save_milestone(id,draft):
 				u.merge(draft,true)
 				note(id,"Serce ze śniegu • Odblokowano miejsce na Żurawit")
 			return
 		if u.seal_quest!=0: return
-		var copy=u.duplicate()
+		var copy=u.duplicate(true)
 		copy.seal_quest=2 if u.orb_open else 1
-		if save_user(id,copy):
-			u.seal_quest=copy.seal_quest
-			note(id,"Serce ze śniegu • "+("Ukończono" if u.orb_open else "Otwórz pieczęć z bałwana"))
+		if save_milestone(id,copy):
+			u.merge(copy,true)
+			note(id,"Serce ze śniegu • "+("Ukończono" if u.orb_open else READY if seal_ready(u) else "Przynieś pieczęć Witoszowi"))
 		return
 	if op=="infuse":
 		if body.position.distance_to(POS[5])>2.9 or b!=u.smith_seq or a<0 or u.lock>0: return
@@ -711,8 +720,8 @@ func defeat(i):
 			participant.support_ready=Time.get_unix_time_from_system()+participant.cd[4]
 		participant.order_book.record(participant,"family",Book.family(k))
 		participant.order_book.record(participant,"variant",variant)
-		gain(id,xp,gold)
-		note(id,"+%d PD"%xp+("   •   +%d zł"%gold if gold else ""))
+		var earned=gain(id,xp,gold)
+		if earned or gold: note(id,("+%d PD"%earned if earned else "")+("   •   " if earned and gold else "")+("+%d zł"%gold if gold else ""))
 		if k in C.SKIN and trained_for(users[id],3) and users[id].kit[3] and (skinner==0 or assists[i][id]>assists[i][skinner]): skinner=id
 		var fresh_start=participant.loot.size()
 		var drops=roll_loot(variant)
@@ -778,11 +787,12 @@ func tick(dt,actors):
 		u.block=u.gear[2]==9 and u.guard and u.lock<=0 and u.broken<=0 and u.sp>=2 and Time.get_ticks_msec()-body.last_input<=350
 		body.stance=u.block or u.stance>0
 		if u.focus>=0 and u.bandage<=0: continue_series(id,body,u)
+		body.movement_scale=1.+u.movement_bonus*.01
 		if u.sp<2 or u.block: body.sprint=false
 		if u.roll>0: body.override_move=u.dash*(10. if u.pathway==2 else 8.)
 		elif u.block: body.override_move=body.command*1.4
 		if u.slow>0 and u.roll<=0:
-			var pace=body.override_move if u.block else body.command.limit_length()*(7 if body.sprint else 4)
+			var pace=body.override_move if u.block else body.command.limit_length()*(7 if body.sprint else 4)*body.movement_scale
 			body.override_move=pace*Threat.SLOW_FACTOR
 		if u.block: u.sp-=dt*4
 		elif body.sprint and body.command.length()>.1:

@@ -14,6 +14,8 @@ Stosuj [zasady skalowalności](docs/GAME_DESIGN.md#skalowalność) przy każdej 
 
 ## Wczesny etap rozwoju
 
+Jeżeli brakuje decyzji projektowej, zostaw mechanikę, krainę, przeciwnika, przedmiot, profesję lub zadanie do dalszego opracowania i zgłoś lukę. Nie wymyślaj zastępczej zawartości dla technicznej kompletności. Przed zmianą klastra sprawdź [warunki finałów i awansów](docs/GAME_DESIGN.md#ukończenie-krain-i-poziom-postaci). Finał wieńczy eksplorację. Samo wejście i nauka podstaw nie zwiększają limitu. Sprawdź osiągalność finału przy wcześniejszym limicie.
+
 Stosuj [zasady wczesnego rozwoju](docs/GAME_DESIGN.md#wczesny-etap-rozwoju). Priorytet mają aktualna koncepcja gry, prostota i łatwość eksperymentowania. Przy zastępowaniu mechaniki usuwaj zbędne definicje, kod i sprzeczne opisy. Możesz przebudować struktury danych. Nie buduj złożonej zgodności dla porzuconych rozwiązań. Przedmioty bez ustalonej roli kieruj do „Nieznanych” lub usuń po sprawdzeniu zależności. Nie wymyślaj im zastosowań na siłę. Historia Git pozwala wrócić do dawnych pomysłów.
 
 Chroń rzeczywiste zapisy postaci. Jeśli zmiana wymaga resetu postępu, poinformuj użytkownika przed resetem. Nie usuwaj zapisów bez jego wyraźnego polecenia.

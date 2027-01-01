@@ -262,7 +262,21 @@ func dress(gear):
 	if amulet: amulet.visible=39 in gear
 	for part in model.find_children("Wear*","MeshInstance3D",true,false):
 		var code=int(str(part.name).substr(4))
-		part.visible=code in gear if code else 4 not in gear
+		var variant={}
+		for item in gear:
+			if item in Gear.ALTERNATE_WEAR and Gear.ALTERNATE_WEAR[item].shell==code:
+				variant=Gear.ALTERNATE_WEAR[item]
+				break
+		part.visible=(code in gear or not variant.is_empty()) if code else 4 not in gear
+		if not variant and not part.has_meta("travel"): continue
+		part.set_meta("travel",not variant.is_empty())
+		for i in part.mesh.get_surface_count():
+			var tint=null
+			if variant:
+				tint=StandardMaterial3D.new()
+				tint.albedo_color=Color(variant.colors[i%variant.colors.size()])
+				tint.roughness=.88
+			part.set_surface_override_material(i,tint)
 
 var tool_mount=Node3D.new()
 var work_tool=-1

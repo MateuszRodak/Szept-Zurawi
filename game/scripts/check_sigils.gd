@@ -50,7 +50,125 @@ func snow_loot():
 	body.free()
 	print("PASS automatic pickup before quest, seal use and report to Witosz")
 
+const Fixture=preload("res://scripts/test_progress.gd")
+const Motor=preload("res://scripts/motor.gd")
+
+func milestones():
+	var r=R.new()
+	var body=Motor.new()
+	var key=Crypto.new().generate_random_bytes(24).hex_encode()
+	assert(r.add(1,key,"Test"))
+	var u=r.users[1]
+	assert(u.level==1 and u.regions==[0] and u.completed==[0])
+	u.order_book.explore(u,1,"0,8")
+	assert(1 in u.regions and 1 not in u.completed)
+	assert(r.gain(1,500,0)==100 and r.gain(1,100,0)==0 and u.level==1)
+	assert(r.save_user(1) and r.add(1,key,"Test"))
+	u=r.users[1]
+	assert(u.xp==100 and u.level==1 and u.completed==[0])
+	Fixture.at_step(u,13)
+	body.position=R.POS[5]
+	r.spawn_loot(1,body.position,[[C.SEAL,1],[75,1]],5)
+	assert(r.collect(1,body.position,0,0))
+	r.action(1,body,"seal_quest",0,0)
+	assert(R.seal_ready(u))
+	r.action(1,body,"seal_quest",1,0)
+	assert(u.seal_quest==2 and u.orb_open and C.SEAL not in u.bag and u.completed==[0])
+	r.inventory(1,"swap",u.bag.find(75),u.bag.size()+12)
+	assert(u.completed==[0,1] and u.level==2 and u.xp==100)
+	r.inventory(1,"swap",u.bag.find(0),u.bag.size()+12)
+	assert(not u.orb and u.completed==[0,1])
+	assert(r.events.filter(func(e): return e[1]=="region").size()==1)
+	r.events.clear()
+	assert(r.add(1,key,"Test") and not r.events)
+	u=r.users[1]
+	assert(u.completed==[0,1] and u.level==2)
+	Fixture.at_step(u,15)
+	u.quests[15]=1
+	body.position=R.POS[0]
+	r.action(1,body,"report",0,15)
+	assert(u.chapter==5 and u.completed==[0,1])
+	assert(R.reporter(u)==0)
+	r.action(1,body,"report",0,5)
+	assert(u.chapter==6 and u.completed==[0,1,3] and u.level==3)
+	assert(r.gain(1,1000,0)>=0 and u.level==3 and u.xp==480)
+	var data=JSON.parse_string(FileAccess.get_file_as_string(u.path))
+	for field in ["level","completed","orb_used","origins"]: data.erase(field)
+	data.errands.resize(10)
+	data.xp=2700
+	data.seal_quest=1
+	data.orb_open=0
+	var f=FileAccess.open(u.path,FileAccess.WRITE)
+	f.store_string(JSON.stringify(data))
+	f.close()
+	assert(r.add(1,key,"Test"))
+	u=r.users[1]
+	assert(u.level==6 and u.completed==[0,3] and u.xp==2700)
+	assert(not r.gain(1,500,0) and u.xp==2700)
+	body.position=R.POS[5]
+	r.action(1,body,"seal_quest",1,0)
+	assert(not u.orb_open)
+	r.spawn_loot(1,body.position,[[C.SEAL,1]],5)
+	assert(r.collect(1,body.position,0,0) and R.seal_ready(u))
+	r.action(1,body,"seal_quest",1,0)
+	r.inventory(1,"swap",u.bag.find(75),u.bag.size()+12)
+	assert(u.completed==[0,3,1] and u.level==6)
+	r.persistent=false
+	assert(r.add(2,"other","Nowa"))
+	var other=r.users[2]
+	Fixture.at_step(other,13)
+	other.orb_open=1
+	other.orb=75
+	other.orb_used=1
+	r.action(2,body,"seal_quest",0,0)
+	assert(other.completed==[0,1] and other.level==1 and not other.xp)
+	body.free()
+	print("PASS XP cap, prior and new seal, socket, reports, both orders, individual progress, legacy XP and reload")
+
+func journey_gear():
+	var r=R.new()
+	var key=Crypto.new().generate_random_bytes(24).hex_encode()
+	assert(r.add(1,key,"Test"))
+	var u=r.users[1]
+	Fixture.at_step(u,11,3)
+	assert(not R.side(u,0))
+	Fixture.at_step(u,3,3)
+	assert(R.extra_errand(u,0) and C.WALKER_BOOTS not in R.shop_items(u,2))
+	var body=Motor.new()
+	body.position=R.POS[0]
+	r.action(1,body,"errand",0,R.side_token(u,0))
+	assert(r.give(u,51) and R.ready_side(u,0))
+	var token=R.side_token(u,0)
+	for i in 2: r.action(1,body,"errand",0,token)
+	assert(51 not in u.bag and 12 in u.bag and u.bag.count(C.WALKER_BOOTS)==1 and R.contracts(u,0))
+	assert(C.WALKER_BOOTS in R.shop_items(u,2))
+	var boots=u.bag.size()+5
+	r.inventory(1,"swap",u.bag.find(12),boots)
+	assert(u.armor==1 and u.sprint_cost==7)
+	r.inventory(1,"swap",u.bag.find(C.WALKER_BOOTS),boots)
+	assert(u.armor==0 and u.movement_bonus==10 and u.sprint_cost==11 and 12 in u.bag)
+	assert(r.add(1,key,"Test"))
+	u=r.users[1]
+	assert(u.movement_bonus==10 and not R.side(u,0))
+	r.tick(.01,{1:body})
+	assert(is_equal_approx(body.movement_scale,1.1))
+	u.gold=100
+	r.trade(1,"buy",2,C.WALKER_BOOTS)
+	var second=u.bag.find(C.WALKER_BOOTS)
+	assert(second>=0)
+	r.upgrade(1,(C.WALKER_BOOTS*(u.bag.size()+12)+boots)*u.bag.size()+second,u.smith_seq)
+	assert(C.WALKER_BOOTS not in u.bag and u.movement_bonus==10 and 12 in u.bag)
+	r.inventory(1,"swap",u.bag.find(0),boots)
+	assert(not u.movement_bonus)
+	body.free()
+	print("PASS errand, no duplicate, alternative boots, modifiers, reload, movement, shop and upgrade")
+
 func _initialize():
+	if "--clusters" in OS.get_cmdline_user_args():
+		milestones()
+		journey_gear()
+		quit()
+		return
 	if "--snow" in OS.get_cmdline_user_args():
 		snow_loot()
 		quit()
@@ -73,6 +191,7 @@ func _initialize():
 	u.peace=0.
 	server.action(1,body,"assign_passive",1,0)
 	assert(not u.passive)
+	u.level=4
 	u.xp=480
 	u.gear[1]=71
 	u.ranks[31]=4

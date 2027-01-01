@@ -4,7 +4,7 @@ const Forge=preload("res://scripts/forge.gd")
 const Book=preload("res://scripts/bestiary.gd")
 const Orders=preload("res://scripts/commissions.gd")
 var generator=Orders.new()
-const SAVE_FIELDS=["trust","errands","imprints","toll","echo_job","records","eggs","support","support_ready","seal_quest","style_lore","charges","orb_xp","passive","orb_open","orb","special","special_ready","fervor_end","species","knowledge","quality","regions","materials","wanted","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
+const SAVE_FIELDS=["origins","level","completed","orb_used","trust","errands","imprints","toll","echo_job","records","eggs","support","support_ready","seal_quest","style_lore","charges","orb_xp","passive","orb_open","orb","special","special_ready","fervor_end","species","knowledge","quality","regions","materials","wanted","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
 var characters=preload("res://scripts/character_profiles.gd").new()
 var users={}
 var events=[]
@@ -17,6 +17,11 @@ func note(id,msg):
 func add(id,key,title):
 	var path=characters.hero_path(key)
 	var u={"trust":[0,0,0,0,0],"errands":[-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],"toll":0,"echo_job":0,"records":0,"eggs":[0,0],"support":-1,"support_ready":0.,"aura":0.,"riposte":0.,"claw":0.,"evaded":false,"seal_quest":0,"style_lore":{},"passive":0,"orb_open":0,"orb":0,"special":0,"special_ready":0.,"fervor_end":0.,"slow":0.,"fervor":0.,"stock":[],"stock_seq":0,"bestiary":Book.empty(),"dispatch":0,"skills":[-1,-1,-1,-1,-1],"kit":[0,0,0,0,0],"regions":[0],"order_book":Orders.Journal.new(),"order_delta":{},"materials":{},"wanted":[],"task":{},"locks":0,"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[],"chapter":0,"cd":[0.,0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
+	for extra in EXTRA_ERRANDS.values():
+		while u.errands.size()<=extra.slot: u.errands.append(-1)
+	u.origins={}
+	u.completed=[]
+	u.orb_used=0
 	u.quests.resize(MAIN.size())
 	u.quests.fill(0)
 	for field in ["bag","qty","gear"]:
@@ -86,18 +91,29 @@ func add(id,key,title):
 		if not resumed and not FileAccess.file_exists(path+".pre_survival") and DirAccess.copy_absolute(path,path+".pre_survival")!=OK: return false
 		for field in SAVE_FIELDS:
 			if not saved.has(field): continue
-			if field=="regions":
-				if not saved.regions is Array: return false
-				for region in saved.regions:
+			if field in ["regions","completed"]:
+				if not saved[field] is Array: return false
+				for region in saved[field]:
 					if int(region) not in range(Orders.Hex.CELLS.size()): return false
-					if int(region) not in u.regions: u.regions.append(int(region))
+					if int(region) not in u[field]: u[field].append(int(region))
+				continue
+			if field=="origins":
+				if not saved.origins is Dictionary: return false
+				for key_id in saved.origins:
+					if not saved.origins[key_id] is Array: return false
+					u.origins[key_id]=[]
+					for region in saved.origins[key_id]:
+						if int(region) in range(Orders.Hex.CELLS.size()): u.origins[key_id].append(int(region))
 				continue
 			if field=="materials":
 				if not saved.materials is Dictionary: return false
 				for key_id in saved.materials:
 					var sources=saved.materials[key_id]
 					if not sources is Array or not sources.all(func(x): return x is String): return false
-					if C.material(int(key_id)): u.materials[key_id]=sources
+					if not C.material(int(key_id)): continue
+					u.materials[key_id]=[]
+					for source in sources: learn_material(u,int(key_id),source)
+					if u.materials[key_id]!=sources: migrate=true
 				continue
 			if field=="wanted":
 				if not saved.wanted is Array: return false
@@ -105,7 +121,9 @@ func add(id,key,title):
 					var item=int(value)
 					if u.materials.has(str(item)) and item not in u.wanted: u.wanted.append(item)
 				continue
-			if field=="errands" and (not saved[field] is Array or saved[field].size()!=(5 if old_errands else 6 if old_training else u.errands.size())): return false
+			if field=="errands":
+				var minimum=5 if old_errands else 6 if old_training else PICK_SLOT+LESSONS.size()
+				if not saved[field] is Array or saved[field].size()<minimum or saved[field].size()>u.errands.size(): return false
 			if field in ["trust","skills","kit"] and (not saved[field] is Array or saved[field].size()!=5): return false
 			if field=="imprints":
 				var mask=saved.imprints
@@ -148,6 +166,10 @@ func add(id,key,title):
 					u[field][i]=int(saved[field][i])
 			elif field in ["support_ready","special_ready","fervor_end","satiety","ready_at","harvest"]: u[field]=float(saved[field])
 			else: u[field]=str(saved[field]) if field=="title" else int(saved[field])
+		if not saved.has("completed"):
+			u.level=C.saved_level(saved)
+			migrate=true
+		if u.level<1 or u.level>C.level(u.xp): return false
 		if not saved.has("hex_map"): migrate_surveys(u)
 		if not saved.has("chapter"):
 			# Preserve legacy possessions and progress. Start the new story at the first missing step.
@@ -301,7 +323,7 @@ func add(id,key,title):
 	for j in u.bag.size():
 		if u.charges[j]<0 or u.charges[j]>C.GEM_XP.back() or (u.charges[j] and u.bag[j] not in C.ORBS): return false
 	if u.orb_open not in [0,1] or (u.orb and (not u.orb_open or u.orb not in C.ORBS)): return false
-	if u.passive<0 or u.passive>=C.PASSIVES.size() or (u.passive and C.level(u.xp)<C.PASSIVE_LEVEL): return false
+	if u.passive<0 or u.passive>=C.PASSIVES.size() or (u.passive and u.level<C.PASSIVE_LEVEL): return false
 	for egg in u.eggs:
 		if egg and (not C.belt_egg(egg) or u.eggs.count(egg)>1): return false
 	# Recover legacy eggs placed in unavailable pockets. With a full bag the
@@ -311,6 +333,8 @@ func add(id,key,title):
 	if return_inactive_eggs(restored) and restored.eggs!=u.eggs:
 		u=restored
 		moved_eggs=true
+	if u.orb or u.charges.any(func(q): return q>0): u.orb_used=1
+	if unlock_regions(u): migrate=true
 	users[id]=u
 	recalc(u)
 	if not resumed: u.hp=u.maxhp
@@ -332,8 +356,20 @@ func add(id,key,title):
 		return false
 	return true
 
+func unlock_regions(u):
+	var added=[]
+	for i in Orders.Hex.CELLS.size():
+		if i in u.completed: continue
+		var cell=Orders.Hex.CELLS[i]
+		var steps=cell.get("finale",{}).get("steps",[])
+		if not cell.get("start",false) and (not steps or not steps.all(func(step): return finale_step(u,step))): continue
+		u.completed.append(i)
+		if i not in u.regions: u.regions.append(i)
+		added.append(i)
+	return added
+
 func recalc(u):
-	u.level=C.level(u.xp)
+	u.level=maxi(u.level,mini(u.completed.size(),C.level(u.xp)))
 	var bonuses=C.build_stats(u.gear,u.ranks.slice(u.bag.size()),u.level,u.orb,u.passive,u.orb_xp,u.eggs)
 	u.passive_hit=bonuses.extra
 	u.armor=bonuses.armor
@@ -341,6 +377,7 @@ func recalc(u):
 	u.hp=mini(u.hp,u.maxhp)
 	u.power=bonuses.damage
 	u.speed_bonus=bonuses.speed
+	u.movement_bonus=bonuses.movement
 	u.crit=bonuses.crit
 	u.reduction=bonuses.block
 	u.sprint_cost=11-bonuses.sprint
@@ -409,6 +446,14 @@ func issue_offer(u):
 	u.offer=Forge.draw(u)
 	return not u.offer.is_empty()
 
+# Check milestones on transactions, never on a frame or map load.
+func save_milestone(id,draft):
+	var added=unlock_regions(draft)
+	if added: recalc(draft)
+	if not save_user(id,draft): return false
+	for region in added: events.append([id,"region",[region,draft.completed.size()]])
+	return true
+
 func save_user(id,draft=null):
 	var u=users[id] if draft==null else draft
 	if not persistent:
@@ -439,11 +484,17 @@ func room_for(u,k):
 		if u.bag[i] in [0,k]: free+=C.stack(k)-u.qty[i]
 	return free
 
-static func learn_material(u,k,source=""):
+static func learn_material(u,k,source="",point=null):
 	if not C.material(k): return
 	var key=str(k)
 	if not u.materials.has(key): u.materials[key]=[]
+	if source.begins_with("site:"): source=Orders.T.site_source(int(source.get_slice(":",1)))
 	if source and source not in u.materials[key]: u.materials[key].append(source)
+	if point!=null and source:
+		var receipt=key+":"+source
+		var region=Orders.Hex.region(point)
+		if not u.origins.has(receipt): u.origins[receipt]=[]
+		if region not in u.origins[receipt]: u.origins[receipt].append(region)
 
 func search_material(id,k,enabled):
 	var u=users[id]
@@ -485,17 +536,21 @@ func take(u,i):
 func gain(id,xp,gold):
 	var u=users[id]
 	var old=u.level
-	u.xp+=xp
-	u.gold+=gold
-	recalc(u)
+	var earned=credit(u,xp,gold)
+	if earned and u.xp>=C.threshold(u.level+1): note(id,"Pasek PD pełny • Ukończ kolejną krainę, by awansować")
 	if u.level>old:
 		note(id,"Poziom %d • +8 HP%s"%[u.level," • 1  Ciężki cios" if u.level==2 else " • nowe towary u Ruty"])
 
+	return earned
+
 # Apply events to the same draft as the underlying transaction.
 func credit(d,xp,gold):
-	d.xp+=xp
+	var ceiling=C.threshold(maxi(d.level,d.completed.size())+1)
+	var earned=clampi(ceiling-d.xp,0,xp)
+	d.xp+=earned
 	d.gold+=gold
 	recalc(d)
+	return earned
 
 func clear_quest_item(u,item):
 	var removed=false
@@ -532,8 +587,8 @@ func advance_story(d,event,target,messages):
 		if reporter(d)>=0:
 			messages.append(READY+" • "+resident_name(reporter(d)))
 			return
-	credit(d,row[3],row[4])
-	messages.append("%s • +%d PD • +%d zł"%[story_title(step),row[3],row[4]])
+	var earned=credit(d,row[3],row[4])
+	messages.append("%s • +%d PD • +%d zł"%[story_title(step),earned,row[4]])
 	if step==0:
 		d.delivery=1
 		d.errands[0]=0
@@ -554,8 +609,12 @@ func finish_side(d,owner,messages):
 	var row=side(d,owner)
 	var slot=side_slot(d,owner)
 	var level=side_stage(d,owner)
+	var extra=extra_errand(d,owner)
 	d.errands[slot]=-1
-	if slot>=PICK_SLOT:
+	if extra:
+		d.errands[slot]=TRAINED
+		messages.append(extra.report)
+	elif slot>=PICK_SLOT:
 		var job=slot-PICK_SLOT
 		d.errands[slot]=TRAINED
 		d.skills[job]=maxi(0,d.skills[job])
@@ -566,8 +625,8 @@ func finish_side(d,owner,messages):
 		if owner==4 and level==0: d.herbal=2
 		if not level: messages.append("Odblokowano • "+FIRST_SERVICE[owner])
 		if contracts(d,owner): messages.append("Odblokowano zlecenia • "+resident_name(owner))
-	credit(d,SIDE_XP[level],SIDE_GOLD[level])
-	messages.append("%s • +%d PD • +%d zł"%[row[4],SIDE_XP[level],SIDE_GOLD[level]])
+	var earned=credit(d,SIDE_XP[level],SIDE_GOLD[level])
+	messages.append("%s • +%d PD • +%d zł"%[row[4],earned,SIDE_GOLD[level]])
 
 func campaign_event(d,event,target):
 	var messages=[]
@@ -591,9 +650,10 @@ func commit_event(id,d,event,target):
 	var messages=campaign_event(d,event,target)
 	if event=="hand_in" and contracts(d,target) and not d.order_book.rows.has(target):
 		d.order_delta[target]=generator.draw(generator.options(generator.pool(d)),1)
-	if not save_user(id,d): return false
+	if not save_milestone(id,d): return false
 	var u=users[id]
 	var previous=u.level
+	if d.xp>u.xp and d.xp>=C.threshold(d.level+1): messages.append("Pasek PD pełny • Ukończ kolejną krainę, by awansować")
 	# Dialogue and shop rewards may arrive in several slots in one transaction.
 	if event in ["buy","hand_in","talk","report"]:
 		for i in d.bag.size():
@@ -671,7 +731,7 @@ func collect(id,p,token,fresh_start=-1):
 			full=true
 		if d[6]>=0:
 			var variant=d[6]
-			learn_material(draft,item,"enemy:"+str(variant))
+			learn_material(draft,item,"enemy:"+str(variant),d[0])
 			# Source hints must agree with the catalogue even when pickup is delayed.
 			var discovery=discover(draft,[item],"mob:"+str(Book.VARIANTS[variant].kind),d[0])
 			if discovery: discoveries.append(discovery)
@@ -786,11 +846,12 @@ func inventory(id,op,a,b):
 		draft.bag[slot]=u.orb
 		draft.qty[slot]=int(u.orb!=0)
 		draft.orb=item
+		if item: draft.orb_used=1
 		draft.orb_xp=u.charges[slot]
 		draft.charges[slot]=u.orb_xp
 		draft.smith_seq+=1
 		recalc(draft)
-		if save_user(id,draft): u.merge(draft,true)
+		if save_milestone(id,draft): u.merge(draft,true)
 		return
 	if op=="swap" and a>=0 and b>=0 and a<n+12 and b<n+12 and a!=b:
 		if u.lock>0 or (u.block and n+2 not in [a,b]): return
@@ -954,7 +1015,7 @@ func trade(id,op,a,b):
 		take(u,a)
 		u.gold+=C.price(b)
 		message="Sprzedano %s • +%d zł"%[sold,C.price(b)]
-	elif op=="buy" and C.SHOP.has(a) and b in C.SHOP[a]:
+	elif op=="buy" and C.SHOP.has(a) and b in shop_items(u,a):
 		if u.level<C.D[b][2]:
 			note(id,"Wymagany poziom %d"%C.D[b][2])
 			return

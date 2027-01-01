@@ -2,6 +2,7 @@ extends CharacterBody3D
 
 var command := Vector2.ZERO
 var sprint := false
+var movement_scale:=1.0
 var jump := false
 var last_input := 0
 var heading := PI
@@ -24,7 +25,7 @@ func advance(delta: float):
 	if Time.get_ticks_msec()-last_input > 350:
 		command = Vector2.ZERO
 		jump = false
-	var move := command.limit_length() * (7 if sprint else 4)
+	var move := command.limit_length() * (7 if sprint else 4) * movement_scale
 	if override_move!=null: move=override_move
 	velocity.x = move.x
 	velocity.z = move.y

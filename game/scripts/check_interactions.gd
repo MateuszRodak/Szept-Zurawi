@@ -187,7 +187,8 @@ func check_equipment_journal(hud,u):
 		assert(C.equipment_tier(k)==1 and C.classification(k)=="T1 · "+C.RARITY[C.D[k][3]])
 		if slot>=0:
 			assert(C.title(k,9).ends_with("+9") and C.equipment_tier(k)==1)
-	assert(counts=={"weapons":7,"gear":13,"tools":10,"gems":3,"eggs":20},str(counts))
+	assert(C.D[C.WALKER_BOOTS][1]==C.D[12][1] and C.equipment_tier(C.WALKER_BOOTS)==C.equipment_tier(12))
+	assert(C.attributes(C.WALKER_BOOTS,0).movement==10 and C.attributes(12,0).armor>0)
 	assert(C.attributes(1,9).damage>C.attributes(1,0).damage)
 	assert(C.dps(1,0,100)>C.dps(1,0,0))
 	print("PASS T1 by equipment category ",counts)

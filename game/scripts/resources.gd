@@ -14,18 +14,18 @@ const TYPES={
 # sites(), never in POINTS, because the world save stores depletion by index.
 const WOOD_SAMPLE=Vector3(-14,0,8)
 # Site profiles are independent of coordinates and shared by different trees.
-const FALLEN={"tree":false,"name":"Powalona sosna","base":GOODS.WOOD,"variant":GOODS.DRY_WOOD}
-const OAK={"tree":false,"name":"Powalony dąb","base":GOODS.WOOD,"variant":GOODS.DRY_WOOD}
-const PINE={"tree":true,"name":"Sosna","base":GOODS.WOOD,"variant":GOODS.RESIN_WOOD}
-const BANK_LOG={"tree":false,"name":"Pień przy wodzie","base":GOODS.WOOD,"variant":GOODS.WET_WOOD}
-const BANK_PINE={"tree":true,"name":"Sosna nad wodą","base":GOODS.WOOD,"variant":GOODS.WET_WOOD}
+const FALLEN={"source":"fallen","tree":false,"name":"Powalona sosna","base":GOODS.WOOD,"variant":GOODS.DRY_WOOD}
+const OAK={"source":"oak","tree":false,"name":"Powalony dąb","base":GOODS.WOOD,"variant":GOODS.DRY_WOOD}
+const PINE={"source":"pine","tree":true,"name":"Sosna","base":GOODS.WOOD,"variant":GOODS.RESIN_WOOD}
+const BANK_LOG={"source":"bank_log","tree":false,"name":"Pień przy wodzie","base":GOODS.WOOD,"variant":GOODS.WET_WOOD}
+const BANK_PINE={"source":"bank_pine","tree":true,"name":"Sosna nad wodą","base":GOODS.WOOD,"variant":GOODS.WET_WOOD}
 # Keep school IDs, reach and depletion indices independent of the catch.
-const PERCH={"species":0,"name":"Ławica okoni","base":GOODS.FISH,"variant":GOODS.STRIPED_FISH}
-const TROUT={"species":1,"name":"Pstrągi strumieniowe","base":GOODS.FISH,"variant":GOODS.GOLDEN_FISH}
-const CAVE_TROUT={"species":2,"name":"Pstrągi jaskiniowe","base":GOODS.FISH,"variant":GOODS.DARK_FISH}
+const PERCH={"source":"perch","species":0,"name":"Ławica okoni","base":GOODS.FISH,"variant":GOODS.STRIPED_FISH}
+const TROUT={"source":"trout","species":1,"name":"Pstrągi strumieniowe","base":GOODS.FISH,"variant":GOODS.GOLDEN_FISH}
+const CAVE_TROUT={"source":"cave_trout","species":2,"name":"Pstrągi jaskiniowe","base":GOODS.FISH,"variant":GOODS.DARK_FISH}
 const VARIANT_PER_LEVEL=1
 const VARIANT_CAP=50
-const WINTER_PINE={"name":"Sosna szadziowa","tree":true,"base":GOODS.WOOD,"variant":GOODS.RESIN_WOOD,"rank":4,"xp":22,"seconds":5.6,"regrow":300,"amount":2}
+const WINTER_PINE={"source":"winter_pine","name":"Sosna szadziowa","tree":true,"base":GOODS.WOOD,"variant":GOODS.RESIN_WOOD,"rank":4,"xp":22,"seconds":5.6,"regrow":300,"amount":2}
 const WINTER_GROVES=[Vector2(-10,97),Vector2(12,104),Vector2(-26,113),Vector2(-13,127),Vector2(31,137),Vector2(-8,150)]
 static func gather_rule(site):
 	var spec=TYPES[site[0]]
@@ -37,6 +37,20 @@ static func gather_rule(site):
 		rule.variant=GOODS.SKIN_VARIANTS[site[0]]
 	if site.size()>2: rule.merge(site[2],true)
 	return rule
+
+# Stable append-only site IDs. A single receipt represents a source type
+# across all of its gathering points in the same region.
+static var representatives=[]
+static func site_source(index):
+	if not representatives:
+		var types={}
+		var points=sites()
+		for i in points.size():
+			var point=points[i]
+			var key=[gather_rule(point).get("source",point[0]),Hex.region(point[1])]
+			if key not in types: types[key]=i
+			representatives.append(types[key])
+	return "site:"+str(representatives[index] if index>=0 and index<representatives.size() else index)
 
 static func outputs(site):
 	var rule=gather_rule(site)

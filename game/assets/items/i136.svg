@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs>
+ <linearGradient id="tan" x2=".8" y2="1"><stop stop-color="#f0bc72"/><stop offset=".45" stop-color="#c47541"/><stop offset="1" stop-color="#703820"/></linearGradient>
+ <g id="boot" stroke="#351f22" stroke-width="3" stroke-linejoin="round">
+ <path fill="#42262a" d="M12 80 Q11 88 17 90 L43 92 44 87 70 95 Q103 100 109 88 L108 78 30 68Z"/>
+ <path fill="url(#tan)" d="M18 10 69 14 55 48 Q57 59 82 66 108 66 109 82 103 93 71 88 L38 81 12 81 Q9 64 19 53Z"/>
+ <path fill="#985131" d="M20 53 46 62 Q38 72 38 81 L12 81 Q11 67 20 53Z"/>
+ <path fill="#276060" d="M12 9 70 15 64 34 15 28Z"/>
+ <path fill="none" stroke="#fac278" d="M16 23 64 29M17 76 41 76 76 84 102 82M47 36 58 41 43 47 56 52 46 55 61 61"/>
+ <path fill="#ffda88" d="M27 44 Q30 22 51 18 L46 28 41 28 43 32Z"/>
+ <path fill="#ffc273" stroke="none" d="M77 69 Q98 67 101 76 L81 74Z"/>
+ </g>
+</defs>
+<use href="#boot" transform="translate(24 2) scale(.91)"/>
+<use href="#boot" transform="translate(-5 26) rotate(-5 35 80)"/>
+</svg>

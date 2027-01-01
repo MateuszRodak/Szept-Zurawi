@@ -321,6 +321,7 @@ func work_tick(id,body,nav):
 	var discovery=[]
 	if j==3:
 		var species=carcasses[n][3] if carcasses[n].size()>3 else 0
+		learn_material(d,product,"skin:"+str(species),t.point)
 		discovery=discover(d,[product],"skin:"+str(species),t.point)
 	elif j==5:
 		discovery=discover(d,[t.item],T.station(n),t.point)

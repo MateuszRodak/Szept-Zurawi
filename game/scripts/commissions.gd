@@ -147,7 +147,7 @@ func pool(u):
 		if job==4:
 			fishing=true
 			for k in site[3]:
-				if ("site:"+str(i)) in u.materials.get(str(k),[]): schools[rule.species]=rule.rank
+				if T.site_source(i) in u.materials.get(str(k),[]): schools[rule.species]=rule.rank
 		for k in site[3]:
 			if not knows(u,k): continue
 			var rate=minf(1.,sqrt(STANDARD_REGROW/rule.regrow))*(1.+SKILL_RATE*mini(SKILL_STEPS,rank-1))

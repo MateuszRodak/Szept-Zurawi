@@ -43,6 +43,14 @@ const LINES=[
 ]
 # One side request per gathering profession, independent of the three trust
 # counters. Stable slots: -2 paid, -1 not accepted, >=0 objective progress.
+# Optional personal errands follow the original trust line without changing
+# contracts. Stable save slots follow the existing profession lessons.
+const EXTRA_ERRANDS={
+	0:{"slot":10,"item":preload("res://scripts/catalog.gd").WALKER_BOOTS,"compare":12,
+		"quest":["deliver",51,1,11,"Każdy krok ma znaczenie","Przynieś Mirostowi wyprawioną skórę",
+		"Na kamienistej drodze chronię kostki, ale z pilnym listem liczy się każdy krok. Przynieś wyprawioną skórę. Uszyję ci lekkie buty na szlak."],
+		"report":"Miękka i mocna. W tych butach szybciej zaniesiesz list. Na trudną przeprawę zachowaj parę tropiciela. Przymierz obie."}
+}
 const PICK_SLOT=5
 const TRAINED=-2
 const MENTORS=[1,0,4,3,2]
@@ -100,10 +108,27 @@ static func next_story_step(id,quests,order=STORY_ORDER):
 		if quests[step]<MAIN[step][2]: return step
 	return STORY_END
 
+static func seal_ready(u):
+	return u.seal_quest==3 or (u.seal_quest==1 and preload("res://scripts/catalog.gd").SEAL in u.bag)
+
+static func finale_step(u,step):
+	match step[0]:
+		"story": return passed(u,step[1])
+		"field": return u.get(step[1],0)==step[2]
+	return false
+
+static func finale_progress(u,cell):
+	if not cell.has("finale"): return []
+	var rule=cell.finale
+	if rule.has("show") and not u.get(rule.show,0): return []
+	if rule.has("after") and not passed(u,rule.after): return []
+	return rule.steps.map(func(step): return [finale_step(u,step),step.back()])
+
 static func passed(u,id):
 	return u.chapter!=id and u.quests[id]>=MAIN[id][2]
 
 static func service(u,key):
+	if key=="gems" and u.get("seal_quest",0): return true
 	if key=="tools":
 		for job in MENTORS.size():
 			if trained_for(u,job) and not u.kit[job]: return true
@@ -116,7 +141,21 @@ static func contracts(u,owner):
 static func trained_for(u,job):
 	return u.errands[PICK_SLOT+job]==TRAINED and u.skills[job]>=0
 
+static func extra_errand(u,owner):
+	if not EXTRA_ERRANDS.has(owner) or not contracts(u,owner): return {}
+	var extra=EXTRA_ERRANDS[owner]
+	if extra.slot>=u.errands.size() or u.errands[extra.slot]==TRAINED or not passed(u,extra.quest[3]): return {}
+	return extra
+
+static func shop_items(u,merchant):
+	var goods=preload("res://scripts/catalog.gd").SHOP.get(merchant,[]).duplicate()
+	for extra in EXTRA_ERRANDS.values():
+		if extra.compare in goods and extra.slot<u.errands.size() and u.errands[extra.slot]==TRAINED: goods.append(extra.item)
+	return goods
+
 static func side_slot(u,owner):
+	var extra=extra_errand(u,owner)
+	if extra: return extra.slot
 	var job=MENTORS.find(owner)
 	if job<0 or trained_for(u,job) or not passed(u,LESSONS[job][3]): return owner
 	if u.errands[owner]>=0: return owner
@@ -124,23 +163,26 @@ static func side_slot(u,owner):
 
 static func lesson(u,owner):
 	var slot=side_slot(u,owner)
-	return slot-PICK_SLOT if owner in MENTORS and slot>=PICK_SLOT else -1
+	return slot-PICK_SLOT if owner in MENTORS and slot>=PICK_SLOT and slot<PICK_SLOT+LESSONS.size() else -1
 
 static func side(u,owner):
 	if owner<0 or owner>=LINES.size(): return []
 	var job=lesson(u,owner)
 	if job>=0: return LESSONS[job]
+	var extra=extra_errand(u,owner)
+	if extra: return extra.quest
 	if contracts(u,owner): return []
 	var row=LINES[owner][u.trust[owner]]
 	return row if passed(u,row[3]) else []
 
 static func side_stage(u,owner):
-	return 1 if lesson(u,owner)>=0 else u.trust[owner]
+	return 1 if lesson(u,owner)>=0 or extra_errand(u,owner) else u.trust[owner]
 
 static func progress(u,owner):
 	return u.errands[side_slot(u,owner)]
 
 static func side_token(u,owner):
+	if extra_errand(u,owner): return 2*side_slot(u,owner)+int(progress(u,owner)>=0)
 	var index=LINES[owner].size() if lesson(u,owner)>=0 else u.trust[owner]
 	return 2*index+int(progress(u,owner)>=0)
 

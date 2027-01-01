@@ -227,7 +227,7 @@ func activities():
 		p.position=r.deposits[n][1]+Vector3.BACK*1.35
 		perform("gather",n)
 		assert(rows[0].goals[0].done==int(tree))
-		assert(u.materials[str(T.outputs(r.deposits[n])[1])]==["site:"+str(n)])
+		assert(u.materials[str(T.outputs(r.deposits[n])[1])]==[T.site_source(n)])
 	assert(not u.materials.has("44"))
 	p.position=Vector3(12.6,0,3)
 	var shoal=T.school(r.deposits,p.position,T.fishing_water(p.position))

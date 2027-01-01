@@ -21,12 +21,12 @@ func check_categories():
 		assert(C.stack(k)==(200 if C.material(k) or k in C.FOOD else 1))
 	var depot=preload("res://scripts/storage.gd").new()
 	depot.layout_stacks(1,[40],{40:3801},{})
-	assert(depot.visible_rows[1].size()==18 and depot.stack_counts[1]==20)
-	depot.pages[1]=1
+	assert(depot.visible_rows[1].size()==20 and depot.stack_counts[1]==20)
+	depot.offsets[1]=999
 	depot.layout_stacks(1,[40],{40:3801},{})
-	assert(depot.visible_rows[1]==[[40,200],[40,1]])
+	assert(depot.visible_rows[1].slice(-2)==[[40,200],[40,1]] and depot.offsets[1]>0)
 	depot.free()
-	print("PASS categories, icons, stack limits and storage pagination")
+	print("PASS categories, icons, stack limits and scrolling stock")
 
 func check_stacks():
 	var server=R.new()

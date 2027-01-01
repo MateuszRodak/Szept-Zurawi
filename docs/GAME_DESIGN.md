@@ -18,6 +18,28 @@ Nie dopisuj zastosowań tylko po to, by zachować dawny przedmiot. Jeśli jego r
 
 Rzeczywiste zapisy gracza podlegają ochronie. Jeżeli zmiana wymaga resetu, poinformuj użytkownika przed jego wykonaniem. Nie usuwaj zapisów postaci bez wyraźnego polecenia. Do testów używaj odizolowanych danych.
 
+Dopuszczamy etapy bez zakończenia i mechaniki z otwartymi decyzjami. Zgłaszaj brakujące elementy krain, przeciwników, przedmiotów, profesji i zadań. Pozostaw miejsce na przemyślaną zawartość. Nie dodawaj przypadkowych warunków tylko po to, by zapełnić tabelę.
+
+## Ukończenie krain i poziom postaci
+
+Maksymalny dostępny poziom równa się liczbie **różnych trwale ukończonych klastrów** postaci. Kolejność jest dowolna. Nowa postać zaczyna na poziomie 1. Wejście odkrywa krainę, a ukończenie jej finału odblokowuje ją na stałe. Można swobodnie podróżować przed ukończeniem.
+
+| Kraina | Warunek ukończenia |
+| --- | --- |
+| Dolina Mgieł | Automatycznie przy tworzeniu postaci. Jedyny wyjątek startowy. |
+| Zimowa kraina | Po „Wieży pośród śniegu” zakończyć „Serce ze śniegu” u Witosza i przynajmniej raz osadzić Żurawit. Zachowaj zaliczenie po wyjęciu. |
+| Nawiedzona kopalnia | Finał do zaprojektowania. „List spod skał” i prace górników nie zamykają historii kopalni. |
+| Kraina Ruin | Zakończyć „Dzwon powrotu” z raportem u Mirosta i oddać mu pióro w „Ostatniej pieczęci”. W ten sposób kończy się wątek warty i rodzin kurierów. |
+| Plac Zamkowy | Finał do zaprojektowania. Poszukiwania z „Ostatniego transportu” łączą kilka krain i pozostają opcjonalne. |
+
+Dla kolejnej krainy określ, jaki problem gracz rozwiąże po poznaniu miejsca. Może to być finał lokalnej historii, boss lub uruchomienie istotnego mechanizmu. Podstawowe narzędzia, nauka profesji, pierwszy zbiór, rozmowa czy zwykłe zwycięstwo wprowadzają w przygodę. Jeśli brakuje zakończenia, pomiń warunek. Sprawdź progi poziomu postaci, dostępność sprzętu i osiągalność finału przed zwiększeniem limitu.
+
+Każde ukończenie zwiększa limit o jeden. Do awansu potrzebne są również zgromadzone PD. Na granicy można napełnić bieżący pasek do 100%. Dalszych PD postaci nie naliczaj do zwiększenia limitu. Wtedy wykorzystaj zachowane PD. Profesje rozwijają się niezależnie. Starsze postacie zachowują poziom i PD nawet ponad limit. Kolejny awans wymaga limitu co najmniej równego nowemu poziomowi.
+
+Obecnie można osiągnąć poziom 3 przy 260 PD i zapełnić pasek do 480 PD. Dalsze awanse, sprzęt i umiejętności wymagające poziomu 4 lub wyższego poczekają na kolejne finały. To tymczasowy skutek dostępnej zawartości.
+
+Mapa **M** ukrywa nieodkryte krainy oraz ich liczbę. Odwiedzone oznaczaj wygaszoną pieczęcią, ukończone złotą pieczęcią i obrysem. Wskazanie pokazuje stan, wpływ na limit oraz poznane etapy celu. Pomijaj nieustalone wymagania. Na mapie podawaj liczbę ukończonych krain i limit, w panelu **C** poziom i limit. Pierwsze ukończenie sygnalizuj jednorazową animacją.
+
 ## Preferencje gracza
 
 - Najpierw wiarygodność z perspektywy gracza. Złoża wyrastają ze skał, rośliny mają siedliska, stanowiska mają gospodarzy lub wyraźne przeznaczenie. Każda przeszkoda blokująca ruch musi być widoczna.
@@ -230,7 +252,7 @@ Panel „Zlecenie” otwieraj w rozmowie. Odcień zieleni zwoju przy imieniu i r
 
 Ikona otwartej książki przywraca ostatnią zakładkę postaci. **Katalog potworów** pokazuje portret, nazwę, poziom, bazowe HP, liczbę zwycięstw nad konkretną odmianą, rodzaj i wszystkie jej odkryte style. Wyświetlaj osobno łup z walki i skórowania, wyłącznie po zdobyciu danego materiału z tego źródła. Nie kopiuj tu kart umiejętności. **Księga materiałów** otwiera się też bezpośrednio pod **N**. Skróty można zmienić w F9. Obie strony przewijają się niezależnie. Przy przełączaniu zachowaj wybór i położenie list.
 
-Księga Materiałów zaczyna się pusta. Pierwsze zdobycie konkretnego wariantu dodaje go na stałe, także po sprzedaży, zużyciu lub utracie. Po lewej rozwijaj kategorie ekwipunku i grupy surowców. Siatka pokazuje ikony z tierem przedmiotu, nazwą po najechaniu i zakładką dla poszukiwanych wariantów. Po prawej podaj zastosowanie i dokładne ilości w torbie i magazynie.
+Księga Materiałów zaczyna się pusta. Pierwsze zdobycie konkretnego wariantu dodaje go na stałe, także po sprzedaży, zużyciu lub utracie. Po lewej rozwijaj kategorie ekwipunku i grupy surowców. Siatka pokazuje ikony z tierem przedmiotu, nazwą po najechaniu i zakładką dla poszukiwanych wariantów. Po prawej podaj zastosowanie i dokładne ilości w torbie i magazynie. Przy każdym rodzaju źródła grupuj potwierdzone miejsca pozyskania według odkrytych krain. Nie powtarzaj poszczególnych drzew ani nie przypisuj lokalizacji na podstawie samego posiadania materiału. Wymagany poziom profesji pokazuj przy interakcji w świecie.
 
 Dla każdego wariantu osobno odkrywaj stanowiska zbioru, skórowanie, bezpośredni łup, receptury, handel i nagrody. Każde powiązanie wymaga rzeczywistego odbioru z danego źródła. Przykładowo wydobycie rudy srebra ujawnia złoże. Dopiero odebranie tej rudy po pokonaniu sztygara odsłania go jako źródło łupu. Obserwacja, zwycięstwo, otwarcie sklepu i podgląd przepisu nie wystarczą.
 
@@ -244,7 +266,7 @@ Jakość egzemplarza broni wynosi od −100% do +100%. Oba końce bazowego zakre
 
 Od poziomu 4 w zakładce Umiejętności (K) otwórz Pasywne. Jeden wybór można zmieniać lub wyłączać za darmo poza walką. Potęga witalności daje 1% maksymalnego HP jako bazowy DPS. Ofensywne poświęcenie zamienia 20% pancerza (zaokrąglenie do najbliższego punktu, minimum jeden przy dodatnim pancerzu) na 1,45 DPS za punkt. Premia do trafienia to DPS razy odstęp ataków broni. Ułamek określa szansę na dodatkowy punkt. Krytyk, Zapał bojowy i mistrzostwo działają dalej na wynik.
 
-Witosz mieszka pod wieżą magów w zimowej krainie. W zadaniu „Serce ze śniegu” opowie o Pieczęci Białego Kuriera. Każdy Bałwan Śnieżny ma 10% szansy na Pieczęć Białego Kuriera i niezależnie 1,2% na Żurawit Witalności. Oba przedmioty można zdobyć przed przyjęciem zadania. Wystarczy jedna pieczęć. Przy pełnej torbie podnieś ją z ziemi po zwolnieniu miejsca. Po użyciu pieczęci w trakcie zadania wróć do Witosza i złóż raport, aby otworzyć slot. Użycie pieczęci poza zadaniem nadal otwiera slot bezpośrednio. Dwuklik lub przeciągnięcie wymienia Żurawit. U Witosza można poświęcić zapasowe Żurawity na rozwój wybranego egzemplarza.
+Witosz mieszka pod wieżą magów w zimowej krainie. W zadaniu „Serce ze śniegu” opowie o Pieczęci Białego Kuriera. Każdy Bałwan Śnieżny ma 10% szansy na Pieczęć Białego Kuriera i niezależnie 1,2% na Żurawit Witalności. Oba przedmioty można zdobyć przed przyjęciem zadania. Wystarczy jedna pieczęć. Przy pełnej torbie podnieś ją z ziemi po zwolnieniu miejsca. Z pieczęcią w torbie zgłoś się do Witosza. Przy raporcie odbierze jedną sztukę i otworzy slot. Jeśli pieczęć zużyto wcześniej w zadaniu, wystarczy raport. Użycie pieczęci poza zadaniem nadal otwiera slot bezpośrednio. Dwuklik lub przeciągnięcie wymienia Żurawit. U Witosza można poświęcić zapasowe Żurawity na rozwój wybranego egzemplarza.
 
 Żurawity można zdobyć wyłącznie w łupach. Witalność wypada z niedźwiedzi i bałwanów, Ochrona ze strażników ruin, tarczowników i sztygara, a Precyzja z goblinów i włóczników.
 
@@ -295,7 +317,17 @@ Ataki rodzaju odkrywasz wyłącznie na podstawie parametru „Silny na” ten ro
 
 Tier pozostaje niezależny od wymaganego poziomu postaci, rzadkości, jakości, bonusów oraz stopnia ulepszenia od +0 do +9. Słabszy i mocniejszy sprzęt mogą należeć do T1. Wyższe tiery wprowadzaj dopiero z nowymi lokacjami, zachowując klasyfikację starszych przedmiotów.
 
+### Alternatywne warianty wyposażenia
+
+W tym samym slocie i tierze można zaprojektować wiele modeli o różnych zastosowaniach. Każdy zachowuje własne ID, wygląd i parametry. Przy ulepszaniu łącz tylko identyczny model o tym samym stopniu. Pokazuj różnicę względem noszonego sprzętu.
+
+Buty tropiciela T1 od poziomu 1 dają 1 pancerza i zmniejszają koszt sprintu z 11 do 7 WYT/s. Buty wędrowca I dają +10% prędkości marszu i sprintu bez pancerza ani zniżki kosztu sprintu. Ulepszanie lekkiej pary podnosi HP i zachowuje premię ruchu.
+
+Po „Czerwonym sznurze” i „Drugim szwie” Mirost ma dodatkową prośbę „Każdy krok ma znaczenie”. Za jedną wyprawioną skórę daje lekkie buty. Jeśli gracz nie nosi pary tropiciela i nie ma jej w torbie, dostaje też tę parę do porównania. Po oddaniu Iwo sprzedaje kolejne lekkie pary. Prośba jest niezależna od odblokowanych zleceń.
+
 ### Kategorie torby i magazynu
+
+Korzystaj ze wspólnych grup typów przedmiotów w torbie, magazynie i księdze. Pokazuj nagłówek tylko nad niepustą grupą ikon. Obie kolumny magazynu przewijaj pionowo rolką lub suwakiem. Zachowuj położenie po przeniesieniu i ogranicz je do aktualnej długości listy.
 
 Ekwipunek (I) i magazyn poczty mają jeden pasek kategorii. W obu panelach obowiązują te same ikony i kolejność od „Wszystkich” przez broń, wyposażenie, żywność, materiały, narzędzia, Żurawity, jaja, przedmioty zadaniowe i użytkowe po „Zbieralnictwo” i „Nieznane”. W magazynie zachowano dodatkowy filtr grup materiałów, wyszukiwanie i sortowanie. Wyszarzone przedmioty w torbie nie podlegają depozytowi. Narzędzia profesji pozostają w swoim zestawie.
 

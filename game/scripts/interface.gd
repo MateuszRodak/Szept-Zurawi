@@ -45,20 +45,24 @@ var list_bar: VScrollBar
 var from_talk=false
 var tab_history=[]
 
+func scrollbar(at,height):
+	var bar=VScrollBar.new()
+	bar.position=at
+	bar.size=Vector2(16,height)
+	bar.focus_mode=FOCUS_NONE
+	for style in ["scroll","grabber","grabber_highlight","grabber_pressed"]:
+		var skin=StyleBoxFlat.new()
+		skin.bg_color=Color("213a44") if style=="scroll" else (Color("bc935a") if style=="grabber" else GOLD)
+		skin.set_corner_radius_all(5)
+		skin.content_margin_left=6
+		skin.content_margin_top=6
+		bar.add_theme_stylebox_override(style,skin)
+	return bar
+
 func configure_list(count,capacity,top,height):
 	if not list_bar:
-		list_bar=VScrollBar.new()
-		list_bar.position=Vector2(1011,top)
-		list_bar.size=Vector2(16,height)
+		list_bar=scrollbar(Vector2(1011,top),height)
 		list_bar.step=1
-		list_bar.focus_mode=FOCUS_NONE
-		for style in ["scroll","grabber","grabber_highlight","grabber_pressed"]:
-			var skin=StyleBoxFlat.new()
-			skin.bg_color=Color("213a44") if style=="scroll" else (Color("bc935a") if style=="grabber" else GOLD)
-			skin.set_corner_radius_all(5)
-			skin.content_margin_left=6
-			skin.content_margin_top=6
-			list_bar.add_theme_stylebox_override(style,skin)
 		add_child(list_bar)
 		list_bar.value_changed.connect(scroll_list)
 	list_bar.max_value=maxi(capacity,count)
@@ -395,13 +399,17 @@ func rebuild_bag():
 	headers.clear()
 	# Only the presentation order changes. Padding never refers to a server slot.
 	for group in ([category] if category else range(1,C.CATEGORIES.size())):
-		var begin=bag_view.size()
+		var buckets={}
 		for i in bag_snapshot.size():
-			if C.category(bag_snapshot[i])==group: bag_view.append(i)
-		if begin==bag_view.size(): continue
-		headers[begin/6]=C.CATEGORIES[group][0]
-		if not category:
+			var k=bag_snapshot[i]
+			if C.category(k)!=group: continue
+			var label=C.group(k) if category else C.category_name(k)
+			if not buckets.has(label): buckets[label]=[]
+			buckets[label].append(i)
+		for label in buckets:
 			while bag_view.size()%6: bag_view.append(-1)
+			headers[bag_view.size()/6]=label
+			bag_view.append_array(buckets[label])
 	configure_list((bag_view.size()+5)/6,3,245,297)
 	first_row=int(list_bar.value)
 	list_bar.position.x=1100
@@ -578,7 +586,7 @@ func show_page(next):
 				button("Szlif Żurawitów",486,457,308,open_gems,true)
 				if not stats.seal_quest:
 					button("Pokaż otwarty slot" if stats.orb_open else "Przyjmij • Serce ze śniegu",466,511,348,accept_seal)
-				elif stats.seal_quest==3: button("Zdaj raport • Serce ze śniegu",454,511,372,accept_seal)
+				elif R.seal_ready(stats): button("Oddaj pieczęć • Serce ze śniegu" if stats.seal_quest==1 else "Zdaj raport • Serce ze śniegu",454,511,372,accept_seal)
 			if npc==1 and R.service(stats,"smith"):
 				button("Obejrzyj towary",321,460,203,show_page.bind("shop"))
 				if R.service(stats,"forge"): button("Warsztat",538,460,203,show_page.bind("forge"))
@@ -1122,27 +1130,62 @@ func region_title():
 		txt(Hex.CELLS[visited].title.to_upper(),1,106,28,Color(0,0,0,alpha),1280,true)
 		txt(Hex.CELLS[visited].title.to_upper(),0,104,28,Color(GOLD,alpha),1280,true)
 
+func celebrate_region(data):
+	notify("Ukończono krainę • "+Hex.CELLS[data[0]].title+". Maksymalny poziom postaci wzrósł do %d."%data[1],[],"reward",true)
+	messages.front()[1]=5.
+
+func stamp(p,complete):
+	var tint=GOLD if complete else Color("94a8ab")
+	draw_circle(p,8,INK)
+	draw_arc(p,7,0,TAU,24,tint,1.6,true)
+	if complete:
+		diamond(p,4,tint)
+		for dx in [-3,3]: draw_line(p+Vector2(dx,6),p+Vector2(dx*1.5,11),tint,2.)
+	else: draw_circle(p,2,tint)
+
 func atlas(active):
-	var bounds=Hex.bounds()
-	var scale_px=minf(192./bounds.size.x,258./bounds.size.y)
-	var origin=Vector2(351,302)-bounds.get_center()*scale_px
-	for i in Hex.CELLS.size():
+	var bounds=Rect2(Hex.center(active),Vector2.ZERO)
+	for i in stats.regions:
+		for v in Hex.vertices(i): bounds=bounds.expand(v)
+	var scale_px=minf(192./bounds.size.x,247./bounds.size.y)
+	var origin=Vector2(351,296)-bounds.get_center()*scale_px
+	var hover=-1
+	for i in stats.regions:
 		var points=Hex.vertices(i)
 		for j in points.size(): points[j]=origin+points[j]*scale_px
-		draw_colored_polygon(points,Hex.CELLS[i].color)
+		if Geometry2D.is_point_in_polygon(get_local_mouse_position(),points): hover=i
+		var done=i in stats.completed
+		draw_colored_polygon(points,Hex.CELLS[i].color.lightened(.12) if i==hover else Hex.CELLS[i].color)
 		points.append(points[0])
-		draw_polyline(points,DIM,1.,true)
+		draw_polyline(points,GOLD if done else DIM,2. if done else 1.,true)
 		var c=origin+Hex.center(i)*scale_px
-		for j in 3:
-			var summit=c+Vector2((j-1)*15,-15-6*sin(j*2.))
-			draw_colored_polygon(PackedVector2Array([summit,summit+Vector2(-11,12),summit+Vector2(12,12)]),Color(WHITE,.28))
-		var words=Hex.CELLS[i].title.split(" ")
-		for j in words.size(): txt(words[j],c.x-52,c.y+11+j*14,12,WHITE,104,true)
-	var outline=Hex.vertices(active)
-	for j in outline.size(): outline[j]=origin+outline[j]*scale_px
-	outline.append(outline[0])
-	draw_polyline(outline,GOLD,2.,true)
-	for link in Hex.LINKS: diamond(origin+link[2]*scale_px,5,GOLD)
+		if scale_px*Hex.H>=24:
+			stamp(c+Vector2(0,-14),done)
+			var words=Hex.CELLS[i].title.split(" ")
+			for j in words.size(): txt(words[j],c.x-52,c.y+7+j*13,12,WHITE,104,true)
+		else: diamond(c,3,GOLD if done else DIM)
+		if i==active: diamond(c+Vector2(-.49*Hex.R*scale_px,-.38*Hex.H*scale_px),4,Color("5af9df"))
+	for link in Hex.LINKS:
+		if link[0] in stats.regions and link[1] in stats.regions: diamond(origin+link[2]*scale_px,4,DIM)
+	txt("Ukończone krainy  %d    ·    Limit poziomu  %d"%[stats.completed.size(),stats.completed.size()],460,561,15,GOLD,360)
+	if hover>=0:
+		var cell=Hex.CELLS[hover]
+		var done=hover in stats.completed
+		panel(250,425,213,135,Color("071722"))
+		stamp(Vector2(267,442),done)
+		txt(cell.title,281,448,15,GOLD,-1,true)
+		txt("Ukończona  ·  +1 do limitu" if done else "Odkryta",261,470,14,WHITE)
+		var steps=R.finale_progress(stats,cell)
+		if steps:
+			var count=steps.filter(func(s): return s[0]).size()
+			txt("Postęp  %d/%d"%[count,steps.size()],261,491,14,GOLD)
+			var line=0
+			for step in steps:
+				if not done and step[0]: continue
+				txt(step[1],261,511+20*line,13,WHITE)
+				line+=1
+				if not done: break
+		if not done: txt("Ukończenie  ·  +1 do limitu",261,540,13,DIM)
 	return [origin,scale_px]
 
 # Local pixels relative to the world origin; moving actors and quest markers
@@ -1284,7 +1327,7 @@ func radar(origin,r,zoom):
 					var world_pos=Vector2(float(coords[0]),float(coords[1]))*12.
 					var source_id=Hex.region(Vector3(world_pos.x,0,world_pos.y))
 					if source_id!=id:
-						if not marked.has(source_id):
+						if source_id in stats.regions and not marked.has(source_id):
 							marked[source_id]=true
 							var dot=layout[0]+Hex.center(source_id)*layout[1]+Vector2(0,-19)
 							diamond(dot,7,Color("ffd873"))
@@ -1393,7 +1436,7 @@ func market():
 			var k=stats.bag[i]
 			if k and C.price(k): list.append([k,stats.qty[i],i,0])
 	else:
-		for k in C.SHOP.get(npc,[]): list.append([k,1,k,0])
+		for k in R.shop_items(stats,npc): list.append([k,1,k,0])
 	if mode in ["shop","sale"]:
 		var food=list.filter(func(row): return row[0] in C.FOOD)
 		food.sort_custom(func(a,b): return C.FOOD[a[0]]<C.FOOD[b[0]])
@@ -1669,10 +1712,12 @@ func hud():
 				txt(tip,340,565,16,GOLD,600)
 		if s.practice>0 and not lessons.has("skip"):
 			meter(478,496,324,20,100.*s.practice/1.65,"e2a543" if s.practice<.47 else "6c8291","")
-	if cursor and s.level<C.XP.size():
-		var start=C.XP[s.level-1]
-		meter(370,696,540,6,100.*(s.xp-start)/(C.XP[s.level]-start),"d4ab63","")
-		txt("%d / %d PD"%[s.xp,C.XP[s.level]],370,717,12,WHITE,540)
+	if cursor:
+		var start=C.threshold(s.level)
+		var goal=C.threshold(s.level+1)
+		meter(370,696,540,6,clampf(100.*(s.xp-start)/(goal-start),0.,100.),"d4ab63","")
+		var hint="  •  Ukończ kolejną krainę, aby zwiększyć limit" if s.xp>=goal else ""
+		txt("%d / %d PD"%[mini(s.xp,goal)-start,goal-start]+hint,370,717,12,WHITE,540)
 	if s.flash>0: draw_rect(Rect2(7,7,1266,706),Color("81c9ffa8") if s.block else Color("be2c4388"),false,14)
 	if s.dead>0: txt("Odrodzenie za "+str(ceili(s.dead)),390,374,29,WHITE,500,true)
 
@@ -1707,7 +1752,7 @@ func bonuses(gear,ranks,orb,charge=-1):
 	var w=C.WEAPONS.get(gear[0],[0,0.,0.,0.,0])
 	var t=C.build_stats(gear,ranks,stats.level,orb,stats.passive,stats.orb_xp if charge<0 else charge,stats.get("eggs",[]))
 	var avg=C.dps(gear[0],t.damage,stats.quality[stats.bag.size()] if gear[0]==stats.gear[0] else 0,t.speed)*C.interval(gear[0],t.speed)+t.extra if gear[0] else t.damage
-	return {"Miejsca":t.capacity,"Śr. obrażenia":avg,"Zasięg (m)":w[1],"Odstęp (s)":C.interval(gear[0]) if gear[0] else 0.,"Zamach (s)":w[3],"Koszt WYT":w[4],"HP":t.health,"Pancerz":t.armor,"Krytyk (pp.)":t.crit,"Sprint (WYT/s)":-t.sprint,"Blok (%)":t.block}
+	return {"Miejsca":t.capacity,"Śr. obrażenia":avg,"Zasięg (m)":w[1],"Odstęp (s)":C.interval(gear[0]) if gear[0] else 0.,"Zamach (s)":w[3],"Koszt WYT":w[4],"HP":t.health,"Pancerz":t.armor,"Krytyk (pp.)":t.crit,"Szybkość ruchu (%)":t.movement,"Sprint (WYT/s)":-t.sprint,"Blok (%)":t.block}
 
 func index_at(p):
 	for i in (stats.ranks.size()+(3 if mode=="bag" else 1)):
@@ -1774,10 +1819,11 @@ func inventory():
 			var row=first_row+j
 			if row*6>=bag_view.size(): break
 			var y=263+j*98
-			if not category and (headers.has(row) or j==0):
+			if (not category or category in [C.Category.GATHERING,C.Category.MATERIALS]) and (headers.has(row) or j==0):
 				var label=headers.get(row,"")
 				if not label:
-					label=C.category_name(stats.bag[bag_view[row*6]])+"  ·  cd."
+					var item=stats.bag[bag_view[row*6]]
+					label=(C.group(item) if category else C.category_name(item))+"  ·  cd."
 				txt(label,634,y,15,GOLD)
 				draw_line(Vector2(811,y-5),Vector2(1086,y-5),Color("675942"))
 		txt("Pas",560,280,14,GOLD,62)
@@ -1834,7 +1880,7 @@ func inventory():
 		txt("Zmienisz na placu od poziomu 2",540,298,13,DIM,460)
 		txt(stats.title,560,334,25,GOLD,395,true)
 		var weapon=all[stats.bag.size()]
-		var labels=["Poziom %d    •    %d PD"%[stats.level,stats.xp],"Zdrowie   %d / %d"%[stats.hp,stats.maxhp],"Pierwszy cios   %s   ·   %.1f DPS"%[C.span(weapon,stats.power,stats.quality[stats.bag.size()]),C.dps(weapon,stats.power,stats.quality[stats.bag.size()])] if weapon else "Załóż broń","Pancerz   +%d"%stats.armor,"Krytyk   %d%%"%(stats.crit),"Najedzenie   "+C.points(stats.satiety)+"/100"]
+		var labels=["Poziom %d/%d    •    %d PD"%[stats.level,stats.completed.size(),stats.xp]+("  ·  Ukończ kolejną krainę" if stats.xp>=C.threshold(stats.level+1) else ""),"Zdrowie   %d / %d"%[stats.hp,stats.maxhp],"Pierwszy cios   %s   ·   %.1f DPS"%[C.span(weapon,stats.power,stats.quality[stats.bag.size()]),C.dps(weapon,stats.power,stats.quality[stats.bag.size()])] if weapon else "Załóż broń","Pancerz   +%d    ·    Ruch   +%d%%"%[stats.armor,stats.movement_bonus],"Krytyk   %d%%"%(stats.crit),"Najedzenie   "+C.points(stats.satiety)+"/100"]
 		var t=C.build_stats(stats.gear,stats.ranks.slice(stats.bag.size()),stats.level,stats.orb,stats.passive,stats.orb_xp,stats.get("eggs",[]))
 		if weapon:
 			labels[2]="Broń %s   ·   poziom i sprzęt +%d"%[C.span(weapon,0,stats.quality[stats.bag.size()]),stats.power]
@@ -2069,25 +2115,27 @@ func _input(e):
 
 func accept_seal():
 	root.send("seal_quest",stats.seal_quest)
-	show_page("hud")
+	if stats.seal_quest or C.SEAL not in stats.bag or stats.orb_open: show_page("hud")
 
 func conversation_state():
-	return [stats.chapter,stats.quests,stats.trust,stats.errands,stats.kit,stats.dispatch,stats.seal_quest]
+	return [stats.chapter,stats.quests,stats.trust,stats.errands,stats.kit,stats.dispatch,stats.seal_quest,R.seal_ready(stats)]
 
 func dialogue():
 	if R.reporter(stats)==npc: return R.READY+" • "+R.MAIN[stats.chapter][5]+"\n"+R.REPORTS[stats.chapter][1]
 	if npc==4 and stats.herbal==1 and R.ready_side(stats,npc): return R.READY+" • Oddaj mi oba krwawniki, a dostaniesz Posiłek podróżnika."
 	var job=R.lesson(stats,npc)
 	if job>=0 and R.ready_side(stats,npc): return R.READY+" • "+R.LESSON_REPORTS[job]
+	if R.ready_side(stats,npc) and R.extra_errand(stats,npc): return R.extra_errand(stats,npc).report
 	if R.ready_side(stats,npc): return R.READY+" • "+R.side(stats,npc)[4]+"."
-	if npc==5 and stats.seal_quest==3: return R.READY+" • Pokaż mi złamaną pieczęć. Otworzę miejsce na Żurawit."
+	if npc==5 and R.seal_ready(stats): return R.READY+" • Masz pieczęć! Otworzę miejsce na Żurawit."
 	if npc==0 and stats.chapter in [14,15] and 27 in stats.bag: return "Zachowaj pióro. Gdy zabrzmi Dzwon Powrotu, wróć do mnie z wieściami."
 	if stats.chapter==0 and npc!=0: return "Mirost czeka na środku placu. Idź do niego z listem."
 	if npc==0 and stats.chapter==R.STORY_END and talk_tasks.has([Task.STORY,R.story_title(5)]): return "Słyszeliśmy dzwon. Każda rodzina poznała ten sygnał. Żurawie znów prowadzą nas przez przełęcz."
 	if npc==1 and stats.chapter==11 and talk_tasks.has([Task.STORY,R.story_title(2)]): return "Dałam ci dwa kaftany. Wybierz Ulepszanie. Nawet jeśli drugi szew puści, pierwszy kaftan zostanie u ciebie."
 	if npc==5:
 		if not R.service(stats,"gems"): return "Zimą listy zamarzają po drodze. Wróć, gdy znajdziesz mapę południa."
-		return "Śnieżni wartownicy połknęli listy. Przeszukaj ich zaspy. Jeśli trafisz na Pieczęć Białego Kuriera, użyj jej w torbie."
+		if stats.orb_open: return "Osadź Żurawit w otwartym miejscu na karcie wyposażenia. Wtedy poczujesz jego moc."
+		return "Śnieżni wartownicy połknęli listy. Przynieś mi Pieczęć Białego Kuriera. Jeśli już ją masz, możemy zacząć."
 	var row=R.side(stats,npc)
 	if row:
 		if R.progress(stats,npc)<0 or row[0]=="talk": return row[6]+("\n"+T.JOBS[job]+" • "+info(61+job)[0] if job>=0 else "")
@@ -2814,7 +2862,7 @@ func quest_badges(owner):
 	if R.doing(stats,0,"talk") and R.side(stats,0)[1]==owner: marks[1]=Task.SIDE
 	if owner==1 and stats.dispatch==1: marks[1]=Task.SIDE
 	if owner==5 and R.service(stats,"gems") and not stats.seal_quest: marks[0]=Task.SIDE
-	if owner==5 and stats.seal_quest==3: marks[1]=Task.SIDE
+	if owner==5 and R.seal_ready(stats): marks[1]=Task.SIDE
 	if owner==R.story_npc(stats): marks[0 if stats.chapter==0 else 1]=Task.STORY
 	return marks
 
@@ -4139,8 +4187,9 @@ func draw_journal():
 					if step==3: goal=R.READY+" • Wróć do księgi Miry." if C.active_eggs(stats.gear,stats.eggs).any(func(k): return k!=0) else "Przeciągnij jajo do kieszeni pasa lub kliknij je dwukrotnie."
 					journal_card(y,"Echo na pasie",goal,"Puste jajo   ·   18 zł","Mira   /   Kraina Ruin",C.EMPTY_EGG,done)
 				elif key=="seal_quest":
-					var goal="Użyj pieczęci w torbie." if C.SEAL in stats.bag else "Zdobądź Pieczęć Białego Kuriera z bałwanów."
-					journal_card(y,"Serce ze śniegu",R.READY+" • Witosz" if stats.seal_quest==3 else goal,"Slot Żurawitu","Witosz   /   Zimowa kraina",C.SEAL,done)
+					var goal="Zdobądź Pieczęć Białego Kuriera z bałwanów."
+					if done: goal="Żurawit został aktywowany." if stats.orb_used else "Osadź Żurawit w otwartym slocie."
+					journal_card(y,"Serce ze śniegu",R.READY+" • Witosz" if R.seal_ready(stats) else goal,"Slot Żurawitu","Witosz   /   Zimowa kraina",C.SEAL,done)
 				elif key=="dispatch":
 					journal_card(y,"List spod skał",R.READY+" • Oddaj Rucie meldunek ze sztolni.","12 zł","Ruta   /   Kuźnia",26,done)
 				y+=115
@@ -4154,6 +4203,7 @@ func draw_journal():
 				txt(row[4]+"   ·   "+R.resident_name(owner),285,y+24,17,TASK_COLORS[Task.SIDE])
 				txt(R.READY+" • "+R.resident_name(owner) if have>=row[2] else row[5],285,y+48,15,WHITE)
 				if R.lesson(stats,owner)>=0: icon(61+R.lesson(stats,owner),Vector2(735,y+10),42)
+				elif R.extra_errand(stats,owner): icon(R.extra_errand(stats,owner).item,Vector2(735,y+10),42)
 				txt("%d / %d"%[have,row[2]],788,y+38,16,WHITE,62)
 				txt("%d PD   ·   %d zł"%[R.SIDE_XP[n],R.SIDE_GOLD[n]],855,y+38,15,GOLD,148)
 				y+=67
@@ -4187,6 +4237,7 @@ func inventory_card(k,i,p):
 	elif C.belt_egg(k):
 		txt(echo_progress(k),x+13,y+146,14,GOLD)
 	if k==17 and stats.cd[3]>0: txt("Gotowy za %d s"%ceili(stats.cd[3]),x+13,y+146,13,GOLD)
+	elif k==C.SEAL and stats.seal_quest==1: txt("Oddaj pieczęć Witoszowi",x+13,y+146,13,GOLD)
 	elif k==C.SEAL and stats.orb_open: txt("Slot już otwarty",x+13,y+146,13,GOLD)
 	elif dest==-1: txt("Kliknij, aby użyć",x+13,y+146,13,GOLD)
 	if k in C.ORBS and i<stats.bag.size():
@@ -4242,6 +4293,10 @@ func layout_notices():
 		layer.position=Vector2(17 if playing else 1044,offset)
 		offset+=-6 if playing else height+5
 		layer.modulate.a=smoothstep(0.,.85,line[1])
+		if line[1]>4.:
+			var reveal=smoothstep(0.,.32,5.-line[1])
+			layer.modulate.a*=reveal
+			layer.position.y+=8.*(1.-reveal)
 		if gain: layer.modulate.a*=smoothstep(0.,.16,gain.age)
 		if not is_same(layer.get_meta("layout",[]),line[3]):
 			layer.set_meta("layout",line[3])

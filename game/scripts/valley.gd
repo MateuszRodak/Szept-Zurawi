@@ -231,6 +231,7 @@ func join(id):
 			realm.senses[i].timer=3. if i==pack.members.front() else 30.
 	elif testing and "--knowledge" in args:
 		var u=realm.users[id]
+		u.regions=[0,1,2]
 		u.species[0]=1
 		u.species[4]=1
 		u.bestiary[Realm.Book.Attribute.BEAR]=1000
@@ -243,6 +244,7 @@ func join(id):
 		u.stock[44]=87
 		realm.give(u,43,1,null,"site:20")
 		realm.give(u,43,1,null,"enemy:3")
+		realm.learn_material(u,43,"enemy:3",Vector3.ZERO)
 		realm.give(u,23,1,null,"enemy:1")
 		realm.give(u,129,1,null,"skin:4")
 		realm.give(u,53,1,null,"recipe:4")
@@ -324,7 +326,11 @@ func join(id):
 		realm.give(user,78)
 		user.ranks[user.bag.find(78)]=9
 	elif testing and "--keeper" in args:
-		Fixture.at_step(realm.users[id],4)
+		var player=realm.users[id]
+		Fixture.at_step(player,4)
+		player.regions=[0,1,2,3]
+		realm.gain(id,150,0)
+		for k in [Realm.C.SEAL,75,Realm.C.WALKER_BOOTS,12]: realm.give(player,k)
 		body.position=Realm.POS[5]+Vector3(0,.1,-2.16)
 	elif testing and "--forge-yard" in args:
 		body.position=Realm.T.WORKSHOP+Vector3.BACK*1.04
@@ -810,11 +816,11 @@ func _physics_process(delta):
 			for id in actors:
 				var data=realm.users[id].duplicate()
 				var personal=realm.resource_state(id)
-				for field in ["trust","errands","imprints","toll","herbal","echo_job","eggs","records","seal_quest","style_lore","orb_xp","orb_open","orb","passive","support","special","delivery","trained","pathway","dispatch","look","charges","species","knowledge","quality","materials","wanted","mastered","stock","stock_seq","bestiary","ranks","smith_seq","skills","kit","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
+				for field in ["origins","regions","completed","orb_used","trust","errands","imprints","toll","herbal","echo_job","eggs","records","seal_quest","style_lore","orb_xp","orb_open","orb","passive","support","special","delivery","trained","pathway","dispatch","look","charges","species","knowledge","quality","materials","wanted","mastered","stock","stock_seq","bestiary","ranks","smith_seq","skills","kit","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
 					personal[field]=data[field]
 					data.erase(field)
 				personal.commissions=realm.generator.nearby(data,actors[id].position,Realm.POS)
-				for field in ["order_book","order_delta","regions"]: data.erase(field)
+				for field in ["order_book","order_delta"]: data.erase(field)
 				if private_cache.get(id)!=personal:
 					private_cache[id]=personal.duplicate(true)
 					pack_state.rpc_id(id,var_to_bytes(personal).compress(FileAccess.COMPRESSION_DEFLATE))
@@ -1025,6 +1031,9 @@ func receive(msg):
 
 @rpc("authority","reliable")
 func report(event):
+	if event.size()==3 and event[1]=="region":
+		hud.celebrate_region(event[2])
+		return
 	if event.size()==3 and event[1]=="item":
 		hud.notify_item(event[2][0],event[2][1],event[2][2])
 		return
@@ -1371,8 +1380,8 @@ func check_item_panels():
 	var labels=hud.category_buttons.map(func(b): return b.tooltip_text)
 	assert(labels==c.CATEGORIES.map(func(row): return row[0]))
 	await pointer_press(hud.category_buttons[c.Category.GATHERING])
-	assert(hud.bag_view.size()==c.GATHER_TIERS.size())
-	for i in hud.bag_view: assert(c.GATHER_TIERS.has(hud.stats.bag[i]))
+	assert(hud.bag_view.filter(func(i): return i>=0).size()==c.GATHER_TIERS.size())
+	for i in hud.bag_view: assert(i<0 or c.GATHER_TIERS.has(hud.stats.bag[i]))
 	await photo("stack_bag")
 	if "--categories" not in args:
 		var slot=hud.stats.bag.find(44)
@@ -1403,6 +1412,24 @@ func check_item_panels():
 		await pointer_press(hud.category_buttons[group])
 		assert(hud.category==group and depot.lists[0]==depot.lists[1] and (group==c.Category.UNKNOWN or not depot.lists[0].is_empty()),str(depot.lists))
 		for item in depot.lists[1]: assert(c.category(item)==group)
+	assert(depot.bars[1].visible and depot.bars[0].visible)
+	var wheel=InputEventMouseButton.new()
+	wheel.position=hud.get_global_transform_with_canvas()*(depot.clips[1].position+Vector2(45,70))
+	wheel.button_index=MOUSE_BUTTON_WHEEL_DOWN
+	wheel.pressed=true
+	wheel.factor=1.
+	depot._input(wheel)
+	await get_tree().create_timer(.2).timeout
+	assert(depot.offsets[1]>0 and depot.offsets[0]==0)
+	depot.bars[1].value=depot.bars[1].max_value-depot.bars[1].page
+	assert(depot.offsets[1]>0 and depot.offsets[0]==0)
+	var saved_offset=depot.offsets[1]
+	var clay=depot.visible_rows[1].back()[0]
+	depot.pick(1,depot.visible_rows[1].size()-1)
+	depot.submit()
+	await get_tree().create_timer(.45).timeout
+	assert(hud.stats.stock[clay]==198 and depot.offsets[1]==saved_offset)
+	depot.bars[1].value=0
 	assert(depot.visible_rows[1].filter(func(row): return row[0]==44)==[[44,200],[44,200],[44,1]],str(depot.visible_rows[1]))
 	await photo("stack_depot")
 	if "--categories" in args:
@@ -1694,6 +1721,7 @@ func gallery():
 		assert(book.tree[Realm.C.Category.GATHERING]["Drewno"]==[44,Realm.C.RESIN_WOOD])
 		await pointer_press(book.tiles[44])
 		assert(book.sources.keys()==["Zbieralnictwo"])
+		assert(book.sources["Zbieralnictwo"].all(func(s): return "Kraina: " in s and "poz." not in s))
 		await pointer_press(book.track_button)
 		await get_tree().create_timer(.35).timeout
 		assert(hud.stats.wanted==[44])
@@ -2255,7 +2283,31 @@ func gallery():
 		hud.accept_seal()
 		await get_tree().create_timer(.34).timeout
 		assert(hud.stats.seal_quest==1)
-		print("PASS winter wizard and quest")
+		assert(Realm.seal_ready(hud.stats) and hud.stats.level==1 and hud.mode=="talk")
+		var handover=hud.get_children().filter(func(node): return node is Button and node.text.begins_with("Oddaj pieczęć"))
+		assert(handover)
+		await pointer_press(handover[0])
+		await get_tree().create_timer(.4).timeout
+		assert(hud.stats.seal_quest==2 and hud.stats.orb_open and Realm.C.SEAL not in hud.stats.bag)
+		hud.show_page("map")
+		hud.warp_mouse(Vector2(387,380))
+		await photo("map_discovery")
+		hud.show_page("hud")
+		send("swap",hud.stats.bag.find(75),hud.stats.bag.size()+12)
+		await get_tree().create_timer(.5).timeout
+		assert(hud.stats.completed==[0,1] and hud.stats.level==2)
+		hud.show_page("map")
+		await photo("map_completed")
+		hud.show_page("bag")
+		var index=hud.stats.bag.find(Realm.C.WALKER_BOOTS)
+		send("swap",index,hud.stats.bag.size()+5)
+		await get_tree().create_timer(.4).timeout
+		assert(hud.stats.movement_bonus==10 and hud.stats.sprint_cost==11)
+		assert(hud.comparison(12).any(func(d): return d[0].begins_with("Szybkość ruchu") and not d[1]))
+		await photo("walking_gear")
+		hud.show_page("hero")
+		await photo("walking_stats")
+		print("PASS Witosz handover, map, cap, equipment and comparison over ENet")
 		get_tree().quit()
 		return
 	if "--forge-yard" in args:

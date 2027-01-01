@@ -51,7 +51,7 @@ func inspect(id,users,key,title,config):
 	if not FileAccess.file_exists(path): return 1
 	var data=JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not data is Dictionary or data.get("title")!=title or not data.has("xp"): return 0
-	return C.level(int(data.xp))
+	return C.saved_level(data)
 
 func preview(id,users,key,title):
 	pending.erase(id)

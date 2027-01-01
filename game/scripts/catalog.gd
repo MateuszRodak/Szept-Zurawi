@@ -26,6 +26,10 @@ const FISH=49
 const GOLDEN_FISH=50
 const STRIPED_FISH=132
 const DARK_FISH=133
+const WALKER_BOOTS=136
+# Appearance uses a skinned shell and its own material palette.
+const ALTERNATE_WEAR={WALKER_BOOTS:{"shell":12,"colors":["aa6336","204e50","d6b065","754023"]}}
+const MOVEMENT_BONUS={WALKER_BOOTS:10}
 const FISHES=[FISH,STRIPED_FISH,DARK_FISH,GOLDEN_FISH]
 const WOODS=[WOOD,DRY_WOOD,WET_WOOD,RESIN_WOOD]
 # Classification belongs to the item, even if a different source awards it.
@@ -64,7 +68,7 @@ static var D=[
 ["Puklerz przewoźnika",2,2,1,26,"Umożliwia blok • redukcja 72%","Ruta"],
 ["Hełm wartownika",3,4,1,45,"Pancerz +2","Ruta / ruiny"],
 ["Rękawice poczty",4,2,0,16,"Atak +1","Ruta / goblin"],
-["Buty tropiciela",5,2,0,19,"Sprint tańszy o 4 WYT/s","Iwo lub Ruta"],
+["Buty tropiciela",5,1,0,19,"Pancerz +1 • sprint tańszy o 4 WYT/s","Iwo lub Ruta"],
 ["Spodnie szlaku",6,2,0,20,"Pancerz +1","Iwo lub Ruta"],
 ["Pas wędrowca",7,1,0,16,"+12 HP • 2 kieszenie na jaja","Iwo, Ruta lub goblin"],
 ["Sygnet z fosy",8,3,1,38,"Krytyk +2 pp.","Iwo / ruiny"],
@@ -302,7 +306,8 @@ static func register_egg(key,item):
 	imprint_mask|=Book.egg_bit(item)
 
 static func _static_init():
-	D.resize(DARK_FISH+1)
+	D.resize(WALKER_BOOTS+1)
+	D[WALKER_BOOTS]=["Buty wędrowca I",5,1,0,22,"Lekka skóra kuriera • szybkość ruchu +10%","Mirost • Każdy krok ma znaczenie"]
 	D[STRIPED_FISH]=["Pasiasta ryba",-2,1,1,12,"Jędrne mięso do pieczenia","Okonie w stawie"]
 	D[DARK_FISH]=["Ciemnogrzbieta ryba",-2,1,1,18,"Delikatny filet do pieczenia","Pstrągi jaskiniowe"]
 	D[FUR]=["Futro",-2,1,0,15,"Podszycie wyposażenia u Ruty • pasuje każda odmiana","Skórowanie niedźwiedzia"]
@@ -440,7 +445,7 @@ const STEPS={
 	"damage":[0,1,2,3,5,6,8,9,11,13], "armor":[0,1,1,2,2,3,3,4,4,5], "lining":[0,2,6,9,13,17,22,27,33,40],
 	"health":[0,8,16,24,34,44,54,66,78,90], "block":[0,4,8,12,15,18,20,22,24,25],
 	"crit":[0,1,2,3,5,7,9,11,13,15], "sprint":[0,1,2,3,4,4,4,4,4,4], "boot_health":[0,3,6,9,12,18,24,31,38,46]}
-const BASE_ARMOR={71:4,2:2,10:2,13:1,39:1}
+const BASE_ARMOR={12:1,71:4,2:2,10:2,13:1,39:1}
 const BASE_HP={14:12,16:24,39:16,4:18}
 
 static func title(k,rank):
@@ -456,6 +461,9 @@ static func attributes(k,rank):
 		values["armor"]=BASE_ARMOR[k]+STEPS.armor[rank]
 		if k not in BASE_HP: values["health"]=STEPS.lining[rank]
 	if k==9: values["block"]=72+STEPS.block[rank]
+	if k in MOVEMENT_BONUS:
+		values["movement"]=MOVEMENT_BONUS[k]
+		values["health"]=STEPS.boot_health[rank]
 	if k==12:
 		values["sprint"]=4+STEPS.sprint[rank]
 		values["health"]=STEPS.boot_health[rank]
@@ -463,7 +471,7 @@ static func attributes(k,rank):
 	return values
 
 static func totals(gear,ranks):
-	var result={"capacity":0,"damage":0,"health":0,"armor":0,"crit":0,"block":0,"sprint":0}
+	var result={"movement":0,"capacity":0,"damage":0,"health":0,"armor":0,"crit":0,"block":0,"sprint":0}
 	for i in gear.size():
 		if not gear[i]: continue
 		var part=attributes(gear[i],ranks[i])
@@ -479,7 +487,7 @@ static func detail(k,rank,quality=0):
 		return "%s obr. · %.2f s · %.1f DPS"%[span(k,bonus,quality),interval(k),dps(k,bonus,quality)]
 	if not rank: return D[k][5]
 	var parts=[]
-	var labels={"damage":"Atak +%d","health":"+%d HP","armor":"Pancerz +%d","block":"Blok %d%%","crit":"Krytyk +%d pp.","sprint":"Sprint tańszy o %d WYT/s"}
+	var labels={"movement":"Ruch +%d%%","damage":"Atak +%d","health":"+%d HP","armor":"Pancerz +%d","block":"Blok %d%%","crit":"Krytyk +%d pp.","sprint":"Sprint tańszy o %d WYT/s"}
 	var values=attributes(k,rank)
 	for key in values:
 		if values[key]: parts.append(labels[key]%values[key])
@@ -491,10 +499,20 @@ static func summary(k):
 	return "%s obr. · %.2f s · %.1f DPS"%[span(k),interval(k),dps(k)]
 
 const XP=[0,100,260,480,750,1100]
+# Total XP at the start of a level. Continue the last interval beyond the table.
+static func threshold(level_id):
+	if level_id<=XP.size(): return XP[level_id-1]
+	return XP.back()+(level_id-XP.size())*(XP.back()-XP[-2])
+
 static func level(xp):
+	if xp>=XP.back(): return XP.size()+(xp-XP.back())/(XP.back()-XP[-2])
 	var result=1
-	while result<XP.size() and xp>=XP[result]: result+=1
+	while xp>=XP[result]: result+=1
 	return result
+
+static func saved_level(data):
+	# Legacy saves had only XP and stopped at the last authored threshold.
+	return int(data.get("level",mini(XP.size(),level(int(data.xp)))))
 static func discardable(k):
 	return k>0 and k<D.size() and k not in [17,SEAL] and D[k][1] not in [-3,-4]
 
@@ -503,6 +521,9 @@ static func price(k):
 static func stack(k):
 	return STACK_LIMIT if k>0 and k not in [17,SEAL] and D[k][1] in [-1,-2] else 1
 static func file(k,ext):
+	if k in ALTERNATE_WEAR:
+		if ext=="png": return "res://assets/items/i%d.svg"%k
+		k=ALTERNATE_WEAR[k].shell
 	if k==STRIPED_FISH: k=FISH
 	if k==DARK_FISH: k=GOLDEN_FISH
 	if k in [FUR,THICK_FUR]: k=SILVER_FUR
@@ -588,13 +609,20 @@ static func exact_supply(u,k,bag_only=false):
 	return total
 
 static func group(k):
-	if k in [40,41,42,43,25,73]: return "Kopaliny"
-	if k in [54,55,56,23,35,36]: return "Metale"
-	if k in WOODS or k in [52,53]: return "Drewno"
-	if k in SKIN_VARIANTS or k in SKIN_VARIANTS.values() or k in [SILVER_FUR,51]: return "Skóry i futra"
-	if k in [46,47,48,38]: return "Runo leśne"
-	if k in FISHES or k==21: return "Ryby i mięso"
-	return "Pozostałe"
+	if not material(k): return category_name(k)
+	if k in WOODS: return "Drewno"
+	if k in FISHES: return "Ryby"
+	if k in [FUR,THICK_FUR]: return "Futra"
+	if k in [HIDE,SUPPLE_HIDE]: return "Skóry"
+	if k in [40,42,43]: return "Rudy"
+	if k==41: return "Minerały"
+	if k in [38,46]: return "Zioła"
+	if k in [47,48]: return "Runo leśne"
+	if k in GATHER_TIERS: return "Pozostałe surowce"
+	if k in [51,52,53]: return "Półprodukty"
+	if k in [54,55,56]: return "Materiały przetworzone"
+	if DROPS.any(func(drop): return drop.has(k)): return "Materiały z przeciwników"
+	return "Pozostałe materiały"
 
 static func meal(k,satiety):
 	var gain=0. if satiety>=99.95 else minf(FOOD[k],100.-satiety)

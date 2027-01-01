@@ -23,19 +23,7 @@ var counts=[]
 var sites=T.sites()
 
 func subgroup(k):
-	if k in C.WOODS: return "Drewno"
-	if k in C.FISHES: return "Ryby"
-	if k in [C.FUR,C.THICK_FUR]: return "Futra"
-	if k in [C.HIDE,C.SUPPLE_HIDE]: return "Skóry"
-	if k in [40,42,43]: return "Rudy"
-	if k==41: return "Minerały"
-	if k in [38,46]: return "Zioła"
-	if k in [47,48]: return "Runo leśne"
-	if k in C.GATHER_TIERS: return "Pozostałe surowce"
-	if k in [51,52,53]: return "Półprodukty"
-	if T.MILL.any(func(plan): return plan[0]==k): return "Materiały przetworzone"
-	if C.DROPS.any(func(drop): return drop.has(k)): return "Materiały z przeciwników"
-	return "Pozostałe materiały"
+	return C.group(k)
 
 # Only receipts from this character. Surveys, a profession or a possible
 # drop are never evidence of a particular source.
@@ -59,6 +47,7 @@ func confirmed(k,history):
 		match key.get_slice(":",0):
 			"site":
 				if i>=sites.size() or k not in T.outputs(sites[i]): continue
+				key=T.site_source(i)
 			"skin":
 				if i not in C.SKIN or k not in T.outputs([C.SKIN[i]]): continue
 			"enemy":
@@ -76,10 +65,12 @@ func station(n):
 
 func source_groups(h,k):
 	var groups={}
+	var locations={}
 	for key in confirmed(k,h.stats.materials):
 		var i=int(key.get_slice(":",1))
 		var group=""
 		var label=""
+		var point=null
 		match key.get_slice(":",0):
 			"site":
 				group="Zbieralnictwo"
@@ -87,13 +78,15 @@ func source_groups(h,k):
 				var rule=T.gather_rule(site)
 				var job=T.TYPES[site[0]][0]
 				var place=rule.get("name",["Złoże","Drzewo","Runo leśne","Szczątki","Łowisko"][job])
-				label=place+"  ·  "+profession(job,rule.rank)
+				label=place
+				point=site[1]
 			"meadow":
 				group="Zbieralnictwo"
-				label="Łąka  ·  "+profession(2,1)
+				label="Łąka"
+				point=C.PATCH
 			"skin":
 				group="Skórowanie"
-				label=C.Book.NAMES[i]+"  ·  poz. "+str(T.gather_rule([C.SKIN[i]]).rank)
+				label=C.Book.NAMES[i]
 			"enemy":
 				group="Łup z przeciwników"
 				label=C.Book.title(i)
@@ -101,7 +94,8 @@ func source_groups(h,k):
 				group="Rzemiosło"
 				var plan=T.recipe(i)
 				var bench=T.STATIONS[station(i)].title
-				label=bench+"  ·  "+profession(plan[4],plan[5])
+				label=bench
+				point=T.STATIONS[station(i)].point
 				var inputs=[]
 				for part in plan[1]:
 					if not h.stats.materials.has(str(part)):
@@ -112,15 +106,25 @@ func source_groups(h,k):
 			"shop":
 				group="Handel"
 				label=h.R.resident_name(i)
+				point=h.R.POS[i]
 			"cache":
 				group="Nagrody"
 				label="Skrzynia ostatniego transportu"
-		if not groups.has(group): groups[group]=[]
-		if label not in groups[group]: groups[group].append(label)
+				point=T.Hex.RECORDS[2]
+		var areas=h.stats.get("origins",{}).get(str(k)+":"+key,[])
+		if point!=null: areas=[T.Hex.region(point)]
+		if group not in locations: locations[group]={}
+		if label not in locations[group]: locations[group][label]=[]
+		for region in areas:
+			if region not in h.stats.get("regions",[]): continue
+			var title=T.Hex.CELLS[region].title
+			if title not in locations[group][label]: locations[group][label].append(title)
+	for group in locations:
+		groups[group]=[]
+		for label in locations[group]:
+			var names=locations[group][label]
+			groups[group].append(label+("\nKraina: "+", ".join(names) if names else ""))
 	return groups
-
-func profession(job,rank):
-	return T.JOBS[job]+" poz. "+str(rank)
 
 func symbol(h,rect):
 	var p=rect.get_center()
@@ -155,7 +159,7 @@ func build_tree(history):
 	if item not in entries: item=entries.front() if entries else 0
 
 func open(h):
-	snapshot=[h.stats.materials,h.stats.wanted].duplicate(true)
+	snapshot=[h.stats.materials,h.stats.wanted,h.stats.get("origins",{}),h.stats.get("regions",[])].duplicate(true)
 	build_tree(h.stats.materials)
 	tiles.clear()
 	headers.clear()
@@ -224,7 +228,7 @@ func toggle(h):
 	if item: h.root.send("material",item,int(item not in h.stats.wanted))
 
 func sync(h):
-	if snapshot!=[h.stats.materials,h.stats.wanted]:
+	if snapshot!=[h.stats.materials,h.stats.wanted,h.stats.get("origins",{}),h.stats.get("regions",[])]:
 		h.show_page("materials")
 	elif item:
 		var current=[C.exact_supply(h.stats,item,true),h.stats.stock[item] if item<h.stats.stock.size() else -1]

@@ -1,6 +1,10 @@
 extends Control
 const C=preload("res://scripts/catalog.gd")
-const PAGE=18
+const COLS=6
+const HEIGHT=226
+const PITCH=56
+const HEADER=23
+const POOL=COLS*(2+HEIGHT/PITCH)
 var hud
 var query
 var subgroup
@@ -11,14 +15,20 @@ var sort_mode
 var amount
 var transfer_button
 var all_button
-var pages=[0,0]
+var bars=[]
+var clips=[]
+var captions=[[],[]]
+var offsets=[0,0]
+var positions=[[],[]]
+var selected_stack=0
 var lists=[[],[]]
 var selected=0
 var side=0
 var version=-1
 var cells=[]
-var arrows=[]
+var wheels=[null,null]
 var quantities=[{},{}]
+var stacks_by_item={}
 
 func btn(label,x,y,w,action,primary=false,h=34):
 	var b=hud.button(label,x,y,w,action,primary,h)
@@ -54,12 +64,23 @@ func open(owner):
 	sort_mode=dropdown(808,198,["Nazwa  A–Z","Najwięcej sztuk","Rzadkość"])
 	for column in 2:
 		var x=273+column*375
-		for i in PAGE:
-			var b=btn("",x+60*(i%6),256+65*(i/6),55,pick.bind(column,i),false,59)
+		var clip=Control.new()
+		clip.position=Vector2(x,254)
+		clip.size=Vector2(338,HEIGHT)
+		clip.clip_contents=true
+		hud.add_child(clip)
+		clips.append(clip)
+		var bar=hud.scrollbar(Vector2(x+341,254),HEIGHT)
+		bar.max_value=HEIGHT
+		bar.page=HEIGHT
+		bar.step=1
+		hud.add_child(bar)
+		bars.append(bar)
+		bar.value_changed.connect(scroll.bind(column))
+		for i in POOL:
+			var b=hud.button("",0,0,51,pick.bind(column,i),false,51,clip)
 			b.draw.connect(draw_cell.bind(b,column,i))
 			cells.append(b)
-		for delta in [-1,1]:
-			arrows.append(btn("‹" if delta<0 else "›",x+(0 if delta<0 else 313),453,41,turn.bind(column,delta),false,28))
 	amount=LineEdit.new()
 	amount.position=Vector2(563,503)
 	amount.custom_minimum_size=Vector2(92,36)
@@ -86,14 +107,27 @@ func choose_category(group):
 	filter_changed("")
 
 func filter_changed(_value):
-	pages=[0,0]
+	for tween in wheels:
+		if tween: tween.kill()
+	for bar in bars: bar.set_value_no_signal(0)
 	selected=0
 	refresh()
 
-func turn(column,delta):
-	pages[column]+=delta
-	selected=0
-	refresh()
+func _input(e):
+	if not is_instance_valid(hud) or hud.mode!="storage" or not e is InputEventMouseButton or not e.pressed: return
+	if e.button_index not in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]: return
+	for col in clips.size():
+		if not clips[col].get_rect().has_point(hud.make_input_local(e).position): continue
+		var bar=bars[col]
+		var delta=PITCH*e.factor*(-1 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1)
+		if wheels[col]: wheels[col].kill()
+		wheels[col]=create_tween()
+		wheels[col].tween_property(bar,"value",clampf(bar.value+delta,0,bar.max_value-bar.page),.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		get_viewport().set_input_as_handled()
+
+func scroll(value,col):
+	offsets[col]=int(value)
+	render_column(col)
 
 func pick(column,i):
 	if i>=visible_rows[column].size(): return
@@ -101,6 +135,7 @@ func pick(column,i):
 	if not C.material(k): return
 	side=column
 	selected_cell=i
+	selected_stack=visible_rows[column][i][1]
 	selected=k
 	amount.text="1"
 	refresh()
@@ -136,36 +171,73 @@ func _process(_dt):
 		amount.text="1"
 		refresh()
 
-# Stock is persisted as totals. Only create rows for the visible page.
-# The bag retains its actual, possibly split stacks.
+# Keep stock as totals. Skip entire ranges outside the clip, including
+# arbitrarily large reserves, and reuse the same pool of buttons.
 func layout_stacks(column,items,counts,bag_stacks):
-	var total=0
-	var rows=[]
-	var first=pages[column]*PAGE
+	var buckets={}
 	for k in items:
-		var limit=C.stack(k)
-		var count=1+(counts[k]-1)/limit if column else bag_stacks[k].size()
-		for j in range(maxi(0,first-total),mini(count,first+PAGE-total)):
-			var amount=mini(limit,counts[k]-j*limit) if column else bag_stacks[k][j]
-			rows.append([k,amount])
-		total+=count
+		var group=C.group(k)
+		if not buckets.has(group): buckets[group]=[]
+		buckets[group].append(k)
+	var y=0
+	var first=offsets[column]
+	var rows=[]
+	var places=[]
+	var labels=[]
+	var total=0
+	for group in buckets:
+		if y+HEADER>first and y<first+HEIGHT: labels.append([group,y-first])
+		y+=HEADER
+		var slots=0
+		for k in buckets[group]:
+			var limit=C.stack(k)
+			var count=1+(counts[k]-1)/limit if column else bag_stacks[k].size()
+			var lo=maxi(0,maxi(0,first-y)/PITCH*COLS-slots)
+			var hi=mini(count,ceili(float(first+HEIGHT-y)/PITCH)*COLS-slots)
+			for j in range(lo,hi):
+				var qty=mini(limit,counts[k]-j*limit) if column else bag_stacks[k][j]
+				rows.append([k,qty])
+				places.append(Vector2(1+(slots+j)%COLS*PITCH,y+(slots+j)/COLS*PITCH-first))
+			slots+=count
+			total+=count
+		y+=((slots+COLS-1)/COLS)*PITCH
 	stack_counts[column]=total
-	if pages[column]>0 and first>=total:
-		pages[column]=maxi(0,(total-1)/PAGE)
+	if first>maxi(0,y-HEIGHT):
+		offsets[column]=maxi(0,y-HEIGHT)
 		return layout_stacks(column,items,counts,bag_stacks)
 	visible_rows[column]=rows
+	positions[column]=places
+	if not bars: return
+	var bar=bars[column]
+	bar.set_block_signals(true)
+	bar.max_value=maxi(HEIGHT,y)
+	bar.value=first
+	bar.visible=y>HEIGHT
+	bar.set_block_signals(false)
+	var pool=captions[column]
+	while pool.size()<labels.size():
+		var caption=Label.new()
+		caption.add_theme_color_override("font_color",hud.GOLD)
+		caption.add_theme_font_size_override("font_size",14)
+		clips[column].add_child(caption)
+		pool.append(caption)
+	for i in pool.size():
+		pool[i].visible=i<labels.size()
+		if pool[i].visible:
+			pool[i].text=labels[i][0]
+			pool[i].position=Vector2(3,labels[i][1])
 
 func refresh():
 	var s=hud.stats
 	version=s.stock_seq
 	quantities=[{},{}]
-	var bag_stacks={}
+	stacks_by_item.clear()
 	for i in s.bag.size():
 		var k=s.bag[i]
 		if not k: continue
 		quantities[0][k]=quantities[0].get(k,0)+s.qty[i]
-		if not bag_stacks.has(k): bag_stacks[k]=[]
-		bag_stacks[k].append(s.qty[i])
+		if not stacks_by_item.has(k): stacks_by_item[k]=[]
+		stacks_by_item[k].append(s.qty[i])
 	for k in s.stock.size():
 		if s.stock[k]>0: quantities[1][k]=s.stock[k]
 	all_button.disabled=not quantities[0].keys().any(C.material)
@@ -183,24 +255,27 @@ func refresh():
 			if sort_mode.selected==2 and C.D[a][3]!=C.D[b][3]: return C.D[a][3]>C.D[b][3]
 			return C.D[a][0]<C.D[b][0])
 		lists[col]=items
-		layout_stacks(col,items,counts,bag_stacks)
-		arrows[col*2].disabled=pages[col]==0
-		arrows[col*2+1].disabled=(pages[col]+1)*PAGE>=stack_counts[col]
-		for i in PAGE:
-			var b=cells[col*PAGE+i]
-			b.visible=i<visible_rows[col].size()
-			if not b.visible: continue
-			var row=visible_rows[col][i]
-			var k=row[0]
-			b.disabled=not C.material(k)
-			b.modulate=Color("92989c") if b.disabled else Color.WHITE
-			b.tooltip_text=C.visible_title(s.imprints,k)+C.quantity(row[1])+"  •  "+C.category_name(k)
-			b.tooltip_text+="\nTego przedmiotu nie można zdeponować." if b.disabled else "\nTorba %d   /   Magazyn %d"%[quantities[0].get(k,0),quantities[1].get(k,0)]
-			b.get_theme_stylebox("normal").bg_color=Color("29655d") if selected==k and side==col and selected_cell==i else Color("142c3c")
-			b.queue_redraw()
-	if selected_cell<0 or selected_cell>=visible_rows[side].size() or visible_rows[side][selected_cell][0]!=selected: selected=0
+		offsets[col]=int(bars[col].value)
+		render_column(col)
+	if selected not in quantities[side]: selected=0
 	update_amount()
 	hud.queue_redraw()
+
+func render_column(col):
+	layout_stacks(col,lists[col],quantities[col],stacks_by_item)
+	for i in POOL:
+		var b=cells[col*POOL+i]
+		b.visible=i<visible_rows[col].size()
+		if not b.visible: continue
+		b.position=positions[col][i]
+		var row=visible_rows[col][i]
+		var k=row[0]
+		b.disabled=not C.material(k)
+		b.modulate=Color("92989c") if b.disabled else Color.WHITE
+		b.tooltip_text=C.visible_title(hud.stats.imprints,k)+C.quantity(row[1])+"  •  "+C.category_name(k)
+		b.tooltip_text+="\nTego przedmiotu nie można zdeponować." if b.disabled else "\nTorba %d   /   Magazyn %d"%[quantities[0].get(k,0),quantities[1].get(k,0)]
+		b.get_theme_stylebox("normal").bg_color=Color("29655d") if selected==k and side==col and selected_cell==i else Color("142c3c")
+		b.queue_redraw()
 
 func paint():
 	hud.txt(C.CATEGORIES[hud.category][0],765,214,16,hud.GOLD,232)
@@ -211,11 +286,10 @@ func paint():
 		var total=0
 		for k in items: total+=quantities[col][k]
 		hud.txt("%d szt."%total,x+202,246,15,hud.DIM,150)
-		hud.panel(x-5,250,366,199,Color("07141c"))
+		hud.panel(x-5,250,366,235,Color("07141c"))
 		if not items: hud.txt("Brak przedmiotów",x,356,16,hud.DIM,355)
-		hud.txt("%d / %d"%[pages[col]+1,maxi(1,(stack_counts[col]+PAGE-1)/PAGE)],x,473,15,hud.DIM,353)
 	if selected:
-		hud.icon(selected,Vector2(274,496),47,visible_rows[side][selected_cell][1])
+		hud.icon(selected,Vector2(274,496),47,selected_stack)
 		hud.txt(C.D[selected][0],330,518,14,hud.WHITE)
 		hud.txt("Torba %d   •   Magazyn %d"%[quantities[0].get(selected,0),quantities[1].get(selected,0)],330,539,13,hud.DIM)
 	else: hud.txt("Wybierz materiał",278,527,17,hud.DIM)

@@ -118,7 +118,7 @@ func at_source(item,source,rows):
 	return rows.filter(func(row): return row[2]>=0)
 
 func site_tiles(item,index):
-	if receipts.has(item) and receipts[item].has("site:"+str(index)): return known_sites[item]
+	if receipts.has(item) and receipts[item].has(T.site_source(index)): return known_sites[item]
 	return sites[item]
 
 func index_loot(hud):
