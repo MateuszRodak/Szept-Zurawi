@@ -1,7 +1,60 @@
 extends SceneTree
 const R=preload("res://scripts/realm.gd")
 const C=R.C
+func snow_loot():
+	var server=R.new()
+	server.persistent=false
+	assert(server.add(1,"snow","Test"))
+	var u=server.users[1]
+	var body=preload("res://scripts/motor.gd").new()
+	body.position=R.POS[5]
+	preload("res://scripts/test_progress.gd").at_step(u,15)
+	var snow=R.Book.Attribute.SNOWMAN
+	var indexes=server.mobs.filter(func(m): return R.Book.family(m.kind)==snow)
+	assert(indexes)
+	var rolls=20000
+	seed(781)
+	for variant in R.Book.VARIANTS.size():
+		if R.Book.attribute(variant,"family")!=snow: continue
+		var odds=C.DROPS[R.Book.VARIANTS[variant].kind]
+		assert(odds[C.SEAL]>=.10 and odds[75]>=.012 and odds[C.SEAL]>odds[75])
+		var seals=0
+		var orbs=0
+		var together=[]
+		for trial in rolls:
+			var loot=server.roll_loot(variant)
+			var seal=loot.has([C.SEAL,1])
+			var orb=loot.has([75,1])
+			seals+=int(seal)
+			orbs+=int(orb)
+			if seal and orb: together=loot
+		assert(absf(float(seals)/rolls-odds[C.SEAL])<.01 and absf(float(orbs)/rolls-odds[75])<.004)
+		assert(together and not u.seal_quest)
+		server.spawn_loot(1,body.position,together,variant)
+		assert(server.collect(1,body.position,0,0) and C.SEAL in u.bag and 75 in u.bag and not u.loot)
+		print("PASS snow loot: ",indexes.size()," spawns, ",seals," seals, ",orbs," orbs / ",rolls," independent rolls")
+	assert(server.add(2,"full","Test"))
+	var full=server.users[2]
+	assert(server.give(full,1,full.bag.count(0)))
+	server.spawn_loot(2,body.position,[[C.SEAL,1]],R.Book.primary[indexes.front().kind])
+	assert(server.collect(2,body.position,0,0) and full.loot.size()==1 and C.SEAL not in full.bag)
+	server.take(full,full.bag.find(1))
+	assert(server.collect(2,body.position,0) and not full.loot and full.bag.count(C.SEAL)==1)
+	print("PASS full bag leaves seal available for manual pickup")
+	server.action(1,body,"seal_quest",0,0)
+	assert(u.seal_quest==1)
+	server.inventory(1,"use",u.bag.find(C.SEAL),C.SEAL)
+	assert(u.seal_quest==3 and not u.orb_open and C.SEAL not in u.bag)
+	server.action(1,body,"seal_quest",3,0)
+	assert(u.seal_quest==2 and u.orb_open and 75 in u.bag)
+	body.free()
+	print("PASS automatic pickup before quest, seal use and report to Witosz")
+
 func _initialize():
+	if "--snow" in OS.get_cmdline_user_args():
+		snow_loot()
+		quit()
+		return
 	var server=R.new()
 	var key=Crypto.new().generate_random_bytes(24).hex_encode()
 	assert(server.add(1,key,"Sarna"))
@@ -83,7 +136,7 @@ func _initialize():
 	assert(server.give(v,77))
 	server.inventory(2,"swap",42,v.bag.find(77))
 	assert(v.crit==13 and v.gold==18)
-	assert(C.DROPS[5][C.SEAL]==.005 and not C.material(C.SEAL))
+	assert(C.DROPS[5][C.SEAL]==C.SNOW_SEAL_CHANCE and not C.material(C.SEAL))
 	for k in [74,75,76,77]:
 		assert(load(C.file(k,"png")) and load(C.file(k,"glb")))
 	DirAccess.remove_absolute(u.path)

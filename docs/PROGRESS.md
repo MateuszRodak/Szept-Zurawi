@@ -1,6 +1,6 @@
 # Stan przekazania • 01.01.2027
 
-Wilk śnieżny • Wiele stylów, Gryzienie i Grupa, patrol trzech wilków w zimowym biomie. B otwiera Bestiariusz, Księga Wiedzy zawiera katalog i materiały. PASS --pack (serwer, mieszana grupa i klient), --style-rules, --book-rules, --exploration, --auto-loot, --catalogue, --knowledge i --patterns na dwóch klientach. Sprawdzono ponowne wczytanie obu jaj i otwarcie modelu RimeWolf. Balans watahy do oceny w grze.
+Stanowiska, HUD i „Serce ze śniegu” • resources.gd i trades.gd wiążą receptury z pracownią i sprawdzają dostęp w trakcie pracy. status_effects.gd rozdziela ikony, catalog.gd ustawia 10% na pieczęć i 1,2% na Żurawit. PASS --stations, --station-ui, --workshop, --frost-plan --direct, --status-ui, --quest-targets oraz --snow (20 000 losowań, pełna torba i raport). W pierwotnej wersji nie odtworzono skutecznej produkcji w lesie. Klient i serwer wymagają wspólnej wersji.
 
 Pas i bestiariusz • Pas wędrowca udostępnia dwie kieszenie. Serwer odsyła jaja z niedostępnych kieszeni do torby albo odrzuca zmianę wyposażenia. Starszy zapis z pełną torbą zachowuje jaja nieaktywne do odzyskania. Oba niedźwiedzie dzielą ataki i efekty, a karty atrybutów nie pokazują przełącznika odmian. PASS 17 testów Godota, echo-belt, catalogue i shared_hp --book na dwóch klientach. Obejrzano kieszenie przed założeniem pasa i po nim, kartę rodzaju oraz katalog.
 

@@ -68,7 +68,17 @@ Przy zmianach katalogu stosuj [zasady wczesnego rozwoju](GAME_DESIGN.md#wczesny-
 - `C.STACK_LIMIT` wynosi 200. O pojemności przedmiotu rozstrzyga `C.stack`. Serwerowy `pack.gd::give` sprawdza miejsce na całość, dopełnia stosy według dokładnego ID i tworzy kolejne. `split` oraz `discard` weryfikują `stack_token` i wersję ekwipunku. Token ma 6 bitów na indeks torby i 8 na ilość. Przed podniesieniem limitu powyżej 255 zmień format tokenu. `swap` łączy zgodne stosy. Zapisuj kopię stanu przed zatwierdzeniem.
 - `stock` nadal przechowuje łączną ilość według ID. `storage.gd::layout_stacks` dzieli zapas na strony i buduje jedynie widoczne stosy. Lewa kolumna pokazuje rzeczywisty podział torby. Transfer wskazuje ID i łączną ilość, a serwer sprawdza dostęp do magazynu, `stock_seq`, dostępność i pojemność torby.
 
+### Efekty postaci i łup bałwanów
+
+`valley.gd` przekazuje właścicielowi stan efektów serwera. `status_effects.gd::rows_for` korzysta z czasu migawki. W `TIMED` dodaj nazwę, ikonę, treść podpowiedzi i flagę `negative` pod kluczem stanu. Stan może zawierać czas lub słownik z `time`, opcjonalnym `stacks` i liczbą pozostałych impulsów `left`. Dla impulsów określ `interval`. `STACKED` wiąże liczniki aktywnych efektów jaj z terminami wygaśnięcia. HUD zawija każdy rząd i pomija efekty zakończone. Nie dodawaj zegarów po stronie klienta. Próba w grze `tools/reaction.sh --status-ui` sprawdza jednoczesne efekty i ich wygasanie.
+
+W `catalog.gd` tabela `SNOW_DROPS` korzysta z niezależnych prawdopodobieństw `SNOW_SEAL_CHANCE` oraz `SNOW_ORB_CHANCE`. Przy kolejnej odmianie sprawdź jej tabelę. Próba `check_sigils.gd -- --snow` obejmuje losowanie, odbiór przy wolnej i pełnej torbie, użycie pieczęci i raport.
+
 ### Stanowiska profesji i tier wyposażenia
+
+`resources.gd::STATIONS` opisuje identyfikatory, miejsca, krawędzie robocze i zasięgi. `T.station(index)` rozwiązuje stanowisko receptury. Dla Obróbki wpisz klucz w siódmym polu wiersza `MILL`. Kuchnia, narzędzia i przetop złomu mają przypisanie wspólne dla grupy. Identyfikator wykorzystują też wskazówki, znaczniki zadań i źródła w księdze.
+
+Serwer wysyła listę dostępnych stanowisk. `trades.gd::station_access` sprawdza dystans, wysokość i przeszkody na początku i w każdym kroku pracy, również przed wypłatą. `realm.gd::action` sprawdza też usługi natychmiastowe i bezpośrednią obsługę u Ruty. Stan otwartego okna ani wybrana zakładka nie dają uprawnień. Przy dodawaniu receptury sprawdź obsługę z P, z planu produkcji i przez interakcję. Użyj `check_trades.gd -- --stations` oraz `tools/reaction.sh --station-ui`.
 
 W `resources.gd::sites` dopisuj punkty na końcu, aby zachować indeksy wyczerpania zapisane w świecie. Pierwsze dwa pola to ID typu stanowiska i pozycja. Opcjonalne trzecie pole zawiera profil stanowiska. `gather_rule` nakłada go na parametry z `TYPES`. ID stanowisk 44 i 45 zachowują modele, czasy i progi dostępu. Próg, PD, liczbę kłód, czas pracy i odnowienie zimowej sosny ustawiaj w `WINTER_PINE`, a położenie w `WINTER_GROVES`. Wysokość podłoża, pnia i kolizji wyznacza wspólne `Hex.snow_height`. Klient i serwer korzystają z tego samego progu. Serwer sprawdza poziom i narzędzie na początku pracy oraz przed wypłatą.
 

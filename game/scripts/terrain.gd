@@ -194,12 +194,13 @@ func build(render: bool,id=0):
 	place("items/i38",patch+Vector3(.32,0,-.02),.39,-.41)
 	quest_prop("anvil",place("AnvilBlock",T.ANVIL,1.,.23),1.6)
 	barrier(T.ANVIL+Vector3.UP*.56,Vector3(1.05,1.12,.84))
-	place("ArmourersTable",T.WORKSHOP,1.,0.)
+	quest_prop("workshop",place("ArmourersTable",T.WORKSHOP,1.,0.),1.8)
 	barrier(T.WORKSHOP+Vector3.UP*.58,Vector3(2.24,1.16,.94))
 	if paced: await get_tree().process_frame
 	for stand in [["RutaHearth",T.FORGE.x,T.FORGE.z],["FruitExchange",5.99,-1.15],["Apothecary",-5.99,2.38]]:
 		var anchor = Vector3(stand[1],0,stand[2])
 		var model=place(stand[0],anchor,.99 if stand[0]=="RutaHearth" else .82,-signf(anchor.x)*PI/2)
+		if stand[0]=="RutaHearth": quest_prop("smelter",model,3.2)
 		if stand[0]=="Apothecary": quest_prop("hearth",model,3.2)
 		barrier(anchor+Vector3.UP*.56,Vector3(1.24,1.38,3.) if stand[0]=="RutaHearth" else Vector3(1.05,1.12,2.5))
 	for z in [-41,-14,14]:

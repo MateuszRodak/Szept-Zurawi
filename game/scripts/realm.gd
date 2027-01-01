@@ -270,7 +270,7 @@ func action(id,body,op,a,b,from_queue=false):
 		if a not in INSPECTIONS or not doing(u,a,"inspect") or u.task: return
 		if a==0 and not T.within(body.position,T.WOOD_SAMPLE,1): return
 		if a==4 and not T.within(body.position,C.PATCH,2): return
-		if a==1 and (not T.within(body.position,T.BENCH,5) or not reachable(routes,body.position,T.BENCH)): return
+		if a==1 and not station_access("bench",body.position,routes): return
 		if a==2 and not T.at_depot(body.position): return
 		commit_event(id,u.duplicate(true),"inspect",a)
 		return
@@ -422,14 +422,14 @@ func action(id,body,op,a,b,from_queue=false):
 		u.trained=a
 		save_user(id)
 		return
-	if op=="cook" and a>=0 and a<MEALS.size() and body.position.distance_to(POS[4])<3:
+	if op=="cook" and a>=0 and a<MEALS.size() and station_access("hearth",body.position,routes):
 		if not service(u,"kitchen"): return
 		produce(id,MEALS[a],1,"Malwa")
 		return
 	if op=="upgrade":
-		if service(u,"upgrade") and (body.position.distance_to(POS[1])<3 or at_smith_station(body.position,T.ANVIL)): upgrade(id,a,b)
+		if service(u,"upgrade") and smith_access(body.position,"anvil"): upgrade(id,a,b)
 		return
-	if op in ["craft","reroll","pin_design"] and (body.position.distance_to(POS[1])<3 or at_smith_station(body.position,T.WORKSHOP)):
+	if op in ["craft","reroll","pin_design"] and smith_access(body.position,"workshop"):
 		forge(id,op,a,b)
 		return
 	if op=="pathway" and a in [1,2] and u.level>=2 and routes.safe(body.position) and u.lock<=0:
@@ -1155,10 +1155,12 @@ func brain(i,dt,actors):
 
 const PATHS=["Bez specjalizacji","Strażnik Szlaku","Tropiciel Mgły"]
 
-func at_smith_station(p,point):
-	var anchor=point
-	if point==T.WORKSHOP: anchor.x+=clampf(p.x-point.x,-.94,.94)
-	return p.distance_to(anchor)<2.2 and reachable(routes,p,anchor)
+# Ruta can also perform smith services in person at the forge.
+func by_smith(p):
+	return p.distance_to(POS[1])<2.9 and reachable(routes,p,POS[1])
+
+func smith_access(p,key):
+	return by_smith(p) or station_access(key,p,routes)
 
 func forge(id,op,item,revision):
 	var u=users[id]

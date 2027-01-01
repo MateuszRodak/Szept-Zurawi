@@ -115,6 +115,15 @@ static func work_service(n):
 	if n>=T.MILL.size()+T.KITCHEN.size() and n<T.REMELT: return "tools"
 	return "mill"
 
+func station_access(key,p,nav):
+	return T.in_range(key,p) and reachable(nav,p,T.anchor(key,p))
+
+func nearby_stations(p,nav):
+	var result=[]
+	for key in T.STATIONS:
+		if station_access(key,p,nav): result.append(key)
+	return result
+
 func start_work(id,body,op,n,amount,nav):
 	var u=users[id]
 	if u.task or u.lock>0 or u.bandage>0 or u.block or u.focus>=0: return
@@ -156,8 +165,12 @@ func start_work(id,body,op,n,amount,nav):
 		amount=1
 	else:
 		if n<0 or n>T.REMELT or amount<1 or amount>10 or not service(u,work_service(n)): return
+		var station=T.station(n)
+		if not station_access(station,body.position,nav):
+			note(id,"Wymagane stanowisko • "+T.STATIONS[station].title)
+			return
 		var plan=T.recipe(n)
-		point=T.CRUCIBLE if n==T.REMELT else T.HEARTH if n>=T.MILL.size() and n<T.MILL.size()+T.KITCHEN.size() else T.BENCH
+		point=T.anchor(station,body.position)
 		if not manufacture(u,n,amount):
 			note(id,"Sprawdź poziom profesji, składniki i miejsce w torbie")
 			return
@@ -169,8 +182,8 @@ func start_work(id,body,op,n,amount,nav):
 		if hint!="":
 			note(id,hint)
 			return
-	if not T.within(body.position,point,job): return
-	if not reachable(nav,body.position,point):
+	if job!=5 and not T.within(body.position,point,job): return
+	if job!=5 and not reachable(nav,body.position,point):
 		note(id,"Podejdź od otwartej strony")
 		return
 	if job==0:
@@ -225,7 +238,8 @@ func work_tick(id,body,nav):
 	var u=users[id]
 	var t=u.task
 	if not t: return
-	if u.hp<=0 or u.lock>0 or u.block or u.bandage>0 or body.command.length()>.05 or body.jump or body.position.distance_to(t.origin)>.32 or not T.within(body.position,t.point,t.job) or not reachable(nav,body.position,t.point):
+	var accessible=station_access(T.station(t.node),body.position,nav) if t.job==5 else T.within(body.position,t.point,t.job) and reachable(nav,body.position,t.point)
+	if not accessible or u.hp<=0 or u.lock>0 or u.block or u.bandage>0 or body.command.length()>.05 or body.jump or body.position.distance_to(t.origin)>.32:
 		stop_work(id)
 		return
 	if t.job==0 and body.is_inside_tree():
@@ -248,12 +262,13 @@ func work_tick(id,body,nav):
 	var product=t.item
 	var amount=0
 	if j==5:
+		if not service(u,work_service(n)): return
 		d=manufacture(u,n,t.amount)
 		if not d:
 			note(id,"Sprawdź składniki, złoto i miejsce w torbie")
 			return
 		amount=t.amount*T.recipe(n)[3]
-		var action="cook" if t.point==T.HEARTH else "smelt" if Orders.is_smelting(T.recipe(n)) else "make"
+		var action="cook" if T.station(n)=="hearth" else "smelt" if Orders.is_smelting(T.recipe(n)) else "make"
 		d.order_delta=u.order_delta.duplicate(true)
 		d.order_book.record(d,action,product,amount)
 	else:
@@ -308,7 +323,7 @@ func work_tick(id,body,nav):
 		var species=carcasses[n][3] if carcasses[n].size()>3 else 0
 		discovery=discover(d,[product],"skin:"+str(species),t.point)
 	elif j==5:
-		discovery=discover(d,[t.item],"foundry" if n==T.REMELT else "hearth" if t.point==T.HEARTH else "bench",t.point)
+		discovery=discover(d,[t.item],T.station(n),t.point)
 	else:
 		var source="job:"+str(j)
 		discovery=discover(d,[product],source,t.point)
@@ -322,7 +337,7 @@ func work_tick(id,body,nav):
 			if nearby:
 				var found=nearby.pick_random()
 				discovery=discover(d,[T.outputs(found)[0]],source,found[1])
-	var event="gather" if j!=5 else "cook" if t.point==T.HEARTH else "make"
+	var event="gather" if j!=5 else "cook" if T.station(n)=="hearth" else "make"
 	if j==5: d=d.duplicate(true)
 	if commit_event(id,d,event,0 if event=="cook" else product):
 		announce(id,discovery)

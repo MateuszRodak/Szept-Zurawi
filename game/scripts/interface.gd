@@ -436,6 +436,7 @@ var errand_button: Button
 var report_button: Button
 var talk_state=[]
 func show_page(next):
+	meal_buttons.clear()
 	var turning=(mode in BOOK_TABS and next in BOOK_TABS) or (next=="bestiary" and mode==next)
 	for key in leaves: leaf_offsets[key]=leaves[key].scroll_vertical
 	leaves.clear()
@@ -595,9 +596,10 @@ func show_page(next):
 					var chosen=["meal",i,1] in tracked_entries()
 					mark.modulate=GOLD if chosen else Color("92a6ae")
 					mark.tooltip_text="Zakończ śledzenie" if chosen else "Śledź składniki"
+					meal_buttons.append(meal_button)
 					meal_button.icon=load(C.file(k,"png"))
 					meal_button.add_theme_constant_override("icon_max_width",29)
-					meal_button.tooltip_text=info(k)[0]+"  ·  "+C.summary(k)+"\n"+ingredients(k)
+					meal_button.tooltip_text=info(k)[0]+"  ·  "+C.summary(k)+"\n"+ingredients(k)+"\n"+T.STATIONS.hearth.title
 				button("Kuchnia",324,516,245,open_trade.bind(3,0))
 			if npc==2 and R.service(stats,"trade"):
 				button("Obejrzyj towary",427,460,207,show_page.bind("shop"))
@@ -951,6 +953,8 @@ func _process(dt):
 	if mode=="forge": update_forge()
 	if mode=="upgrade": sync_upgrade()
 	if mode in ["talk","trades"]: update_orders()
+	if mode=="talk":
+		for meal in meal_buttons: meal.disabled=not at_station("hearth")
 	if mode=="trades": update_trade_buttons()
 	if active and not stats.is_empty():
 		if not initialized:
@@ -1562,20 +1566,52 @@ func enemy_health(index,tag,point):
 		bounds.size.y+=17
 	return {"box":box,"bounds":bounds,"fill":fill,"text":text}
 
+const Effects=preload("res://scripts/status_effects.gd")
+var effect_rows=[[],[]]
+const BADGE_SIZE=39
+const BADGE_STEP=49
+const BADGE_START=Vector2(23,142)
+const BADGE_ROW=62
+
+func draw_effect_rows():
+	var origin=BADGE_START
+	var columns=maxi(1,floori(291./BADGE_STEP))
+	for lane in effect_rows.size():
+		var effects=effect_rows[lane]
+		var accent=Color("f18d83") if lane else GOLD
+		for i in effects.size():
+			var effect=effects[i]
+			var p=origin+Vector2((i%columns)*BADGE_STEP,(i/columns)*BADGE_ROW)
+			var box=Rect2(p,Vector2.ONE*BADGE_SIZE)
+			var hover=cursor and box.grow(2).has_point(get_local_mouse_position())
+			var center=box.get_center()
+			draw_circle(center,22,Color("071823ee"))
+			draw_circle(center,20,Color("481c2b") if lane else Color("123341"))
+			if effect.icon is int: icon(effect.icon,p+Vector2.ONE*2,35)
+			else: draw_texture_rect(active_icon(effect.icon),box,false)
+			draw_arc(center,20.5,0,TAU,48,accent if hover else Color(accent,.78),2. if hover else 1.4,true)
+			if effect.stacks:
+				draw_circle(p+Vector2(35,5),9,INK)
+				txt(str(effect.stacks),p.x+26,p.y+10,13,WHITE,18)
+			var timer="%.1f s"%maxf(.1,effect.time) if effect.time<5 else "%d s"%ceili(effect.time)
+			draw_rect(Rect2(p+Vector2(-1,37),Vector2(41,17)),Color("06151ae6"))
+			txt(timer.replace(".",","),p.x-1,p.y+50,12,accent,41)
+			if hover: card=effect_tip.bind(effect,accent,origin.y)
+		origin.y+=maxi(1,ceili(float(effects.size())/columns))*BADGE_ROW
+
+func effect_tip(effect,accent,y):
+	var x=BADGE_START.x+291
+	panel(x,y,414,64,Color("071823fa"))
+	txt(effect.title,x+13,y+24,18,accent,-1,true)
+	txt(("%.1f s"%effect.time).replace(".",","),x+341,y+24,15,WHITE,60)
+	txt(effect.tip,x+13,y+48,14,WHITE)
+
 func hud():
 	if mode=="hud": root.quest_markers.paint(self)
 	var s=stats
 	var idx=s.chapter
 	panel(19,19,291,112)
-	if s.has("bleed"): txt("Krwawienie  %.1f s"%(s.bleed.time+(s.bleed.left-1)*R.Threat.BLEED_INTERVAL),328,130,14,Color("ff9880"))
-	if s.get("slow",0.)>0: txt("Podcięcie  %.1f s"%s.slow,328,110,14,Color("98cefa"))
-	if s.fervor>0:
-		var badge=Rect2(318,24,39,39)
-		draw_texture_rect(special_icon(C.FERVOR),badge,false)
-		txt("%d s"%ceili(s.fervor),314,79,14,GOLD,48)
-		if cursor and badge.has_point(get_local_mouse_position()):
-			panel(364,25,298,48)
-			txt("Zapał bojowy · +%d%% obrażeń · %d s"%[C.SPECIALS[C.FERVOR].bonus,ceili(s.fervor)],377,55,15,GOLD)
+	draw_effect_rows()
 	portrait(Vector2(64,65),34)
 	txt(s.title.left(13),112,44,18,GOLD,-1,true)
 	txt("Poz. "+str(s.level),245,44,13)
@@ -1588,7 +1624,6 @@ func hud():
 		txt("Odzyskanie 10% maks. HP kosztuje 1 pkt najedzenia",116,211,13,DIM)
 		txt("%s   •   %s/100"%[C.fullness(s.satiety),C.points(s.satiety)],116,163,17,GOLD)
 		txt("Po walce   +%.1f%% HP/s"%C.regen(s.satiety)+("   •   przerwa" if s.peace>0 else ""),116,188,15)
-	elif s.broken>0: txt("Przełamana garda",32,154,17,GOLD)
 	radar(Vector2(1164,110),85,.92)
 	if cursor: panel(1052,204,208,32)
 	if cursor: txt(tr("TOWN") if s.safe else ("Północny trakt" if hero.z<0 else "Kotlina Szadzi" if hero.z>50 else "Tarnina"),1052,226,16,GOLD,208,true)
@@ -2013,6 +2048,8 @@ func _input(e):
 				show_page("storage")
 			elif smith_station()!="":
 				show_page(smith_station())
+			elif at_smelter():
+				open_trade(1)
 			elif at_bench():
 				learned("done_bench")
 				open_trade(2,0)
@@ -2243,17 +2280,14 @@ func tracked_design():
 	return entry[1] if entry and entry[0]=="forge" else 0
 
 func source_name(key):
-	if key=="foundry": return "Huta goblinów"
-	if key=="bench": return "Stół Ruty"
-	if key=="hearth": return "Palenisko"
+	if key in T.STATIONS: return T.STATIONS[key].title
 	var id=int(key.get_slice(":",1))
 	if key.begins_with("job:"): return ["Złoża rud","Drzewa i pnie","Runo leśne","Skórowanie","Łowiska"][id] if id<5 else T.JOBS[id]
 	if key.begins_with("skin:"): return "Skórowanie · "+R.NAMES[id]
 	return R.NAMES[id]
 
 func source_icon(key,pos):
-	if key=="foundry": icon(55,pos,24)
-	elif key in ["bench","hearth"]: icon(61 if key=="bench" else 58,pos,24)
+	if key in T.STATIONS: icon(T.STATIONS[key].icon,pos,24)
 	elif key.begins_with("job:"): icon(61+int(key.get_slice(":",1)),pos,24)
 	else: portrait(pos+Vector2(12,12),9,R.FOES[int(key.get_slice(":",1))])
 
@@ -2412,12 +2446,18 @@ func track_trade(i):
 	if entry: toggle_tracking(entry)
 	update_trade_buttons()
 
+func foundry_recipe():
+	return at_foundry() or ("recipe:"+str(T.REMELT)) in material_book.confirmed(T.SCRAP_PLAN[0],stats.materials)
+
+func trade_index(i):
+	if trade_tab==1 and recipe_ids[i]==T.MILL.size(): return T.REMELT
+	return [0,0,T.MILL.size()+T.KITCHEN.size(),T.MILL.size()][trade_tab]+recipe_ids[i]
+
 func trade_entry(i):
 	if trade_tab==4: return []
 	var id=recipe_ids[i]
 	if not trade_rows[id][1]: return []
-	var base=[0,0,T.MILL.size()+T.KITCHEN.size(),T.MILL.size()][trade_tab]
-	return ["work",base+id,batch]
+	return ["work",trade_index(i),batch]
 
 var refresh: Button
 var craft_buttons=[]
@@ -2430,7 +2470,7 @@ func forge_y(i):
 	return 217+i*106
 
 func craft_row(i):
-	if i<shown_items.size(): root.send("craft",shown_items[i]+1000*shown_ranks[i],shown_revision)
+	if i<shown_items.size() and smith_near("forge"): root.send("craft",shown_items[i]+1000*shown_ranks[i],shown_revision)
 
 func pin_design(i):
 	if i<shown_items.size(): root.send("pin_design",shown_items[i],shown_revision)
@@ -2450,6 +2490,7 @@ func update_forge():
 		work.visible=i<shown_items.size()
 		bookmarks[i].visible=work.visible
 		pins[i].visible=work.visible
+		pins[i].disabled=not smith_near("forge")
 		if not work.visible: continue
 		var k=shown_items[i]
 		var plan=Forge.plan(stats,k)
@@ -2469,7 +2510,7 @@ func update_forge():
 			if ingredient in shown: continue
 			shown.append(ingredient)
 			tip+="\n%s (%d) • Torba %d / Magazyn %d"%[info(ingredient)[0],plan[1].count(ingredient)*plan[3],count_item(ingredient),available(ingredient)-count_item(ingredient)]
-		work.tooltip_text=tip
+		work.tooltip_text=tip if smith_near("forge") else "Podejdź do Ruty lub warsztatu"
 
 func draw_forge():
 	txt("Losowane projekty",288,191,17,GOLD,-1,true)
@@ -2531,6 +2572,7 @@ func forge_comparison(item,hover):
 
 const T=preload("res://scripts/resources.gd")
 const TAB_NAMES=["Profesje","Obróbka","Narzędzia","Kuchnia","Zlecenie"]
+var meal_buttons=[]
 var trade_tab=0
 var recipe_ids=[]
 var trade_rows=[]
@@ -2538,21 +2580,23 @@ var trade_actions=[]
 var batch=1
 var source_list=T.sites()
 
+func at_station(key):
+	return key in stats.get("stations",[]) and T.in_range(key,hero)
+
 func smith_near(page):
-	return R.service(stats,page) and (npc==1 or stats.get("workshop" if page=="forge" else "anvil",false))
+	return R.service(stats,page) and ((stats.get("by_smith",false) and hero.distance_to(R.POS[1])<2.9) or at_station("workshop" if page=="forge" else "anvil"))
 
 func smith_station():
 	var best=hero.distance_to(R.POS[npc]) if npc>=0 else INF
 	if at_bench(): best=minf(best,hero.distance_to(T.BENCH))
-	var anvil=hero.distance_to(T.ANVIL) if R.service(stats,"upgrade") and stats.get("anvil",false) else INF
-	var table=T.WORKSHOP
-	table.x+=clampf(hero.x-table.x,-.94,.94)
-	if R.service(stats,"forge") and stats.get("workshop",false) and hero.distance_to(table)<minf(best,anvil): return "forge"
+	var anvil=hero.distance_to(T.ANVIL) if R.service(stats,"upgrade") and at_station("anvil") else INF
+	var table=T.anchor("workshop",hero)
+	if R.service(stats,"forge") and at_station("workshop") and hero.distance_to(table)<minf(best,anvil): return "forge"
 	if anvil<best: return "upgrade"
 	return ""
 
 func at_foundry():
-	return R.service(stats,"mill") and T.within(hero,T.CRUCIBLE,5) and not stats.get("foundry_blocked",false)
+	return R.service(stats,"mill") and at_station("foundry")
 
 func inspection():
 	if R.doing(stats,0,"inspect") and T.within(hero,T.WOOD_SAMPLE,1): return 0
@@ -2561,11 +2605,14 @@ func inspection():
 	if R.doing(stats,1,"inspect") and by_bench(): return 1
 	return -1
 
+func at_smelter():
+	return R.service(stats,"mill") and at_station("smelter") and (npc<0 or hero.distance_to(T.anchor("smelter",hero))<hero.distance_to(R.POS[npc]))
+
 func at_bench():
 	return R.service(stats,"tools") and by_bench()
 
 func by_bench():
-	return T.within(hero,T.BENCH,5) and (npc<0 or hero.distance_to(T.BENCH)<hero.distance_to(R.POS[npc])) and not stats.get("bench_blocked",false)
+	return at_station("bench") and (npc<0 or hero.distance_to(T.BENCH)<hero.distance_to(R.POS[npc]))
 
 func near_dispatch():
 	return R.dispatch_stage(stats)==0 and hero.distance_to(T.CACHE)<=2.1 and not stats.get("cache_blocked",false)
@@ -2653,6 +2700,11 @@ func work_hud():
 		remind(smith,title)
 		panel(510,590,260,43)
 		txt(title,510,618,17,GOLD,260,true)
+		return
+	if at_smelter():
+		remind("smelter","Wytop metalu")
+		panel(510,590,260,43)
+		txt(T.STATIONS.smelter.title,510,618,17,GOLD,260,true)
 		return
 	if at_bench():
 		remind("bench","Narzędzia")
@@ -2800,23 +2852,20 @@ func open_trade(tab,_offset=0):
 func trade_controls():
 	track_buttons.clear()
 	trade_actions.clear()
-	var kitchen_access=trade_tab==3 or order_owner==4 or (order_owner==-1 and station_here(T.MILL.size()))
 	var column=0
 	for i in TAB_NAMES.size():
-		if not tab_open(i) or (i==3 and not kitchen_access): continue
+		if not tab_open(i): continue
 		var tab=button(TAB_NAMES[i],267+150*column,161,142,open_trade.bind(i,0),false,35)
 		column+=1
 		tab.disabled=trade_tab==i
 		if i==4: order_button=tab
 		if trade_tab==i: tab.add_theme_color_override("font_disabled_color",Color("b8ebaa") if i==4 else GOLD)
 	trade_rows=[]
-	var base=0
-	if trade_tab==1: trade_rows=T.MILL
+	if trade_tab==1:
+		trade_rows=T.MILL+[T.SCRAP_PLAN] if foundry_recipe() else T.MILL
 	if trade_tab==2:
-		base=T.MILL.size()+T.KITCHEN.size()
 		trade_rows=T.tools()
 	if trade_tab==3:
-		base=T.MILL.size()
 		trade_rows=T.KITCHEN
 	if trade_tab in [1,2,3]:
 		recipe_ids=range(trade_rows.size())
@@ -2825,8 +2874,10 @@ func trade_controls():
 		if trade_tab==3:
 			recipe_ids.sort_custom(func(a,b): return C.FOOD[trade_rows[a][0]]<C.FOOD[trade_rows[b][0]])
 		for i in recipe_ids.size():
-			var index=recipe_ids[i]
-			trade_actions.append(button("",854,223+i*63,138,root_trade.bind(base+index),false,38))
+			var btn=button("",854,223+i*63,138,root_trade.bind(trade_index(i)),false,38)
+			btn.add_theme_font_size_override("font_size",15)
+			btn.add_theme_color_override("font_disabled_color",Color("a7b5ba"))
+			trade_actions.append(btn)
 		configure_list(recipe_ids.size(),5,210,315)
 		if trade_tab!=2:
 			button("−",280,575,42,change_batch.bind(-1),false,35)
@@ -2843,7 +2894,7 @@ func trade_controls():
 	update_trade_buttons()
 
 func root_trade(index):
-	root.send("process",index,batch)
+	if station_here(index): root.send("process",index,batch)
 
 func send_order():
 	var row=current_order()
@@ -2883,12 +2934,14 @@ func update_trade_buttons():
 		btn.position.y=223+row*63
 		marker.position.y=btn.position.y
 		var plan=trade_rows[recipe_ids[i]]
-		var near=T.within(hero,T.HEARTH if trade_tab==3 else T.BENCH,5) and not stats.get("hearth_blocked" if trade_tab==3 else "bench_blocked",false)
+		var index=trade_index(i)
+		var near=station_here(index)
 		var learned_tool=trade_tab==2 and stats.kit[plan[4]]>=plan[0]
 		var eligible=T.rank(stats.skills[plan[4]],plan[4])>=plan[5] and (trade_tab!=2 or (R.trained_for(stats,plan[4]) and (plan[0]<66 or stats.kit[plan[4]]!=0)))
 		btn.text="W zestawie" if learned_tool else ("Odzyskaj" if trade_tab==2 and recipe_ids[i]<5 else "Wykonaj")
+		if not near and not learned_tool: btn.text=station_name(index)
 		btn.disabled=learned_tool or not near or not eligible or not stats.task.is_empty() or stats.gold<plan[2]*batch or plan[1].any(func(k): return available(k)<plan[1].count(k)*batch)
-		btn.tooltip_text=T.JOBS[plan[4]]+" • poz. "+str(plan[5])+"   /   "+("Malwa" if trade_tab==3 else "Stół Ruty")
+		btn.tooltip_text=T.JOBS[plan[4]]+" • poz. "+str(plan[5])+"   /   "+station_name(index)
 		if trade_tab==2 and not R.trained_for(stats,plan[4]): btn.tooltip_text=R.lesson_hint(plan[4])
 		elif not near: btn.tooltip_text="Podejdź do stanowiska • "+btn.tooltip_text
 
@@ -2993,9 +3046,7 @@ func draw_trades():
 				if result in C.WEAPONS: weapon_card(result,369,187)
 				elif result in C.FOOD: food_card(result,439,187)
 		if trade_tab!=2: txt(str(batch),328,600,18,GOLD,60)
-		var where="Palenisko Malwy" if trade_tab==3 else "Stół Ruty • na południe od kuźni"
-		var station=T.HEARTH if trade_tab==3 else T.BENCH
-		if not T.within(hero,station,5): where+="   ·   "+str(ceili(hero.distance_to(station)))+" m"
+		var where="Podejdź do wskazanego stanowiska. Śledzenie działa wszędzie."
 		txt(where+"     /     %d zł"%stats.gold,272,550,15,DIM,740)
 		if stats.task: meter(457,559,366,7,100.*(stats.now-stats.task.start)/stats.task.duration,"dbb251","")
 
@@ -3075,6 +3126,7 @@ func choose_upgrade(i):
 	sync_upgrade()
 
 func sync_upgrade():
+	upgrade_button.tooltip_text="" if smith_near("upgrade") else "Podejdź do Ruty lub kowadła"
 	if selection_seq!=stats.smith_seq:
 		selection_seq=stats.smith_seq
 		main_slot=-1
@@ -3699,9 +3751,7 @@ func direct_reason(spec,n):
 	var index=spec[1]
 	if spec[0]=="process":
 		var plan=T.recipe(index)
-		var food=index>=T.MILL.size() and index<T.MILL.size()+T.KITCHEN.size()
-		if index==T.REMELT and not at_foundry(): return "Podejdź do huty goblinów"
-		if not station_here(index): return "Podejdź do paleniska Malwy" if food else "Podejdź do stołu Ruty"
+		if not station_here(index): return "Wymagane stanowisko • "+station_name(index)
 		if T.rank(stats.skills[plan[4]],plan[4])<plan[5]: return T.JOBS[plan[4]]+" · poz. "+str(plan[5])
 		result=plan[0]
 		if result in range(61,71) and not R.trained_for(stats,plan[4]): return R.lesson_hint(plan[4])
@@ -3719,7 +3769,7 @@ func direct_reason(spec,n):
 		factor=plan[3]
 		result=index
 	else:
-		if npc!=4: return "Podejdź do Malwy"
+		if not at_station("hearth"): return "Podejdź do paleniska Malwy"
 		if not R.service(stats,"kitchen"): return "Poznaj Malwę"
 		var plan=R.MEALS[index]
 		result=plan[0]
@@ -3836,6 +3886,9 @@ func open_target():
 	var entry=focus_entry()
 	if not entry or entry[0]!="work": return
 	var index=entry[1]
+	if index==T.REMELT:
+		if foundry_recipe(): focus_production(1,T.MILL.size(),entry[2])
+		return
 	var tab=1
 	if index>=T.MILL.size():
 		tab=3
@@ -3846,20 +3899,15 @@ func open_target():
 	focus_production(tab,index,entry[2])
 
 func station_name(index):
-	if index==T.REMELT: return "Huta goblinów"
-	if index>=planner.meal_start: return "Malwa"
-	return "Stół Ruty" if index<T.MILL.size() else "Palenisko Malwy"
+	return T.STATIONS[T.station(index)].title
 
 func station_here(index):
-	if index==T.REMELT: return at_foundry()
-	if index>=planner.meal_start: return npc==4 and R.service(stats,"kitchen")
-	if not R.service(stats,R.work_service(index)): return false
-	var kitchen=index>=T.MILL.size() and index<T.MILL.size()+T.KITCHEN.size()
-	return T.within(hero,T.HEARTH if kitchen else T.BENCH,5) and not stats.get("hearth_blocked" if kitchen else "bench_blocked",false)
+	var service="kitchen" if index>=planner.meal_start else R.work_service(index)
+	return R.service(stats,service) and at_station(T.station(index))
 
 func refresh_production(force=false):
 	var data=tracking()
-	var state=[npc,stats.get("workshop",false),station_here(0),station_here(T.MILL.size()),at_foundry(),stats.gold,stats.level,not stats.task.is_empty(),stats.lock>0,stats.focus,stats.block,stats.bandage>0,stats.hp>0,stats.kit]
+	var state=[npc,smith_near("forge"),stats.get("stations",[]),stats.gold,stats.level,not stats.task.is_empty(),stats.lock>0,stats.focus,stats.block,stats.bandage>0,stats.hp>0,stats.kit]
 	if state!=direct_state:
 		direct_state=state.duplicate(true)
 		force=true
@@ -3900,7 +3948,7 @@ func update_tree_rows():
 		controls[0].position.x=270+mini(4,row.depth)*21
 		controls[1].visible=planner.choices[row.k].size()>1
 		controls[1].tooltip_text="Zmienia składniki i wydajność dla całego planu"
-		controls[2].visible=row.index!=T.REMELT
+		controls[2].visible=row.index!=T.REMELT or foundry_recipe()
 		controls[2].text="Otwórz • %d"%tree_snapshot.runs.get(row.index,0)
 		controls[2].tooltip_text="Pokaż recepturę i ustaw liczbę partii (do 10 naraz)"
 		controls[2].disabled=not tree_snapshot.runs.has(row.index) or (row.index>=planner.meal_start and npc!=4)
@@ -3927,6 +3975,9 @@ func jump_to_recipe(i):
 		return
 	var kitchen=row.index>=T.MILL.size()
 	var amount=tree_snapshot.runs[row.index]
+	if row.index==T.REMELT:
+		focus_production(1,T.MILL.size(),amount)
+		return
 	focus_production(3 if kitchen else 1,row.index-T.MILL.size() if kitchen else row.index,amount)
 
 func focus_production(tab,index,amount):

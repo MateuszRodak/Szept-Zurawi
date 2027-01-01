@@ -421,7 +421,7 @@ func run():
 		return
 	report(1)
 	assert(u.chapter==10 and R.service(u,"mill") and 40 in u.bag)
-	body.position=T.BENCH+Vector3.BACK*1.25
+	body.position=T.FORGE+Vector3.RIGHT*1.55
 	work("process",0)
 	report(1)
 	assert(u.chapter==2 and 54 in u.bag and not R.service(u,"forge"))

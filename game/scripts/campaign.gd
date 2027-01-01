@@ -9,7 +9,7 @@ const MAIN={
 	7:["help",0,5,30,6,"Pięć par rąk","Pomóż mieszkańcom • J","Każdy z pięciorga pamięta inny szczegół ostatniego transportu. Przyjęte prośby znajdziesz w zakładce Poboczne."],
 	8:["kit",61,1,15,3,"Kilof kuriera","Pomóż Rucie wykonać kilof","Ruta zachowała żeleźce z dawnej poczty. Przyjmij u niej prośbę „Trzonek z przecinki”. Po siekierę idź do Mirosta."],
 	9:["gather",40,1,25,5,"Pierwsza żyła","Wydobądź miedź na zachodzie","Przy wejściu do zachodniej sztolni błyszczy miedź. Podejdź do żyły i rozpocznij wydobycie. Ruch przerwie pracę."],
-	10:["make",54,1,25,5,"Ogień pod tyglem","Stół Ruty • wytop sztabkę miedzi","Z rudy powstanie metal na nową klamrę. Wróć do stołu obok kuźni i wybierz Obróbkę."],
+	10:["make",54,1,25,5,"Ogień pod tyglem","Piec Ruty • wytop sztabkę miedzi","Z rudy powstanie metal na nową klamrę. Podejdź do pieca za moimi plecami i wybierz Obróbkę w panelu profesji."],
 	2:["talk",1,1,25,8,"Złamana klamra","Pokaż Rucie ślad z kopalni","Na klamrze z rozbitego wozu widać trzy nacięcia. Kowalka zna rękę, która je zostawiła. Zrób miejsce na dwa kaftany."],
 	11:["upgrade",0,1,35,10,"Drugi szew","Spróbuj połączyć dwa przedmioty","Połącz u Ruty dwa kaftany +0 lub inną parę identycznych przedmiotów tego samego stopnia. Drugi przedmiot zużyje się przy próbie. Wynik nie ma znaczenia."],
 	1:["hunt",0,2,40,12,"Ślady na trakcie","Północ • pokonaj dwa wilki","Wilki rozszarpały sakwę Żelisa za bramą. Załóż kaftan, sprawdź opatrunek i oczyść drogę do porzuconej poczty."],

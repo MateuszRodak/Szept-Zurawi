@@ -63,8 +63,8 @@ func resolve(hud):
 			"hunt": need(-1-main[1],hud.Task.STORY,done,main[2])
 			"gather": need("gather",hud.Task.STORY,done,main[2])
 			"make":
-				need("bench",hud.Task.STORY)
 				ingredients(hud,{main[1]:main[2]-done},hud.Task.STORY,preferences,main[1],true)
+				if planner.selected.has(main[1]): need(T.station(planner.selected[main[1]]),hud.Task.STORY)
 			"upgrade": need("anvil",hud.Task.STORY)
 			"bell": need("bell",hud.Task.STORY)
 			"ruins": need("ruins",hud.Task.STORY,done,main[2])
@@ -96,7 +96,7 @@ func delivery(hud,item,amount,category,preferences):
 	if not planner.choices.has(item) or hud.available(item)>=amount: return
 	if ingredients(hud,{item:amount},category,preferences,item):
 		var index=planner.selected[item]
-		need("foundry" if index==T.REMELT else "hearth" if index>=T.MILL.size() else "bench",category)
+		need(T.station(index),category)
 
 # Quest objectives keep their own progress independently of recipe bookmarks.
 func ingredients(hud,inputs,category,preferences,product=0,make=false):

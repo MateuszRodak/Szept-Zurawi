@@ -46,7 +46,7 @@ func confirmed(k,history):
 		if key in ["bench","foundry"]:
 			var matches=[]
 			for n in T.REMELT+1:
-				if T.recipe(n)[0]==k and station(n)==key: matches.append(n)
+				if T.recipe(n)[0]==k and (station(n)==key or (key=="bench" and n<T.MILL.size())): matches.append(n)
 			if matches.size()!=1: continue
 			key="recipe:"+str(matches[0])
 		if key in ["cache","meadow"]:
@@ -72,9 +72,7 @@ func confirmed(k,history):
 	return keys
 
 func station(n):
-	if n==T.REMELT: return "foundry"
-	if n>=T.MILL.size() and n<T.MILL.size()+T.KITCHEN.size(): return "hearth"
-	return "bench"
+	return T.station(n)
 
 func source_groups(h,k):
 	var groups={}
@@ -102,7 +100,7 @@ func source_groups(h,k):
 			"recipe":
 				group="Rzemiosło"
 				var plan=T.recipe(i)
-				var bench={"foundry":"Huta goblinów","bench":"Stół Ruty","hearth":"Palenisko"}[station(i)]
+				var bench=T.STATIONS[station(i)].title
 				label=bench+"  ·  "+profession(plan[4],plan[5])
 				var inputs=[]
 				for part in plan[1]:

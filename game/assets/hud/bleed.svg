@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 64 64">
+ <defs><linearGradient id="blood" x2="0" y2="1"><stop stop-color="#ffac85"/><stop offset=".48" stop-color="#ed4845"/><stop offset="1" stop-color="#9d1836"/></linearGradient></defs>
+ <path d="M32 5C29 16 13 29 13 40a19 19 0 0 0 38 0C51 28 36 17 32 5Z" fill="url(#blood)" stroke="#ffb193" stroke-width="2.5"/>
+ <path d="M29 24Q14 39 24 48Q21 39 29 24" fill="#fff1d4"/>
+ <path d="M29 53q12 3 17-11" fill="none" stroke="#ff6d5e" stroke-width="3" stroke-linecap="round"/>
+</svg>

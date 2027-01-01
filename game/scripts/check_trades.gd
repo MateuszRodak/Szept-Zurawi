@@ -254,10 +254,11 @@ func activities():
 	r.carcasses[1000]=[p.position,1,r.now+90.,0]
 	perform("gather",1000)
 	assert(rows[2].goals[2].done==1)
-	p.position=T.BENCH+Vector3.RIGHT
+	p.position=T.FORGE+Vector3.RIGHT*1.55
 	assert(r.manufacture(u,0,2) and rows[1].goals[1].done==0)
 	perform("process",0,2)
 	assert(rows[1].goals[1].done==2)
+	p.position=T.BENCH+Vector3.RIGHT
 	perform("process",4)
 	assert(rows[3].goals[0].done==1)
 	assert(r.give(u,46,2))
@@ -275,8 +276,63 @@ func activities():
 	assert(rows[4].goals[0].done==2)
 	print("PASS standing tree, species vs fish variant, ore quantities, shared kill, skinning, batch smelt, crafting, cooking and isolation")
 
+func stations():
+	var world=preload("res://scripts/regions.gd").new()
+	root.add_child(world)
+	world.routes=r.routes
+	world.build(false)
+	assert(r.add(1,"stations","Test"))
+	var u=r.users[1]
+	preload("res://scripts/test_progress.gd").at_step(u,4)
+	for n in T.REMELT+1:
+		assert(T.station(n) in T.STATIONS)
+		p.position=Vector3(0,0,-19)
+		r.action(1,p,"process",n,1)
+		assert(not u.task and "Wymagane stanowisko" in r.events.back()[1])
+	assert(r.give(u,44,2) and r.give(u,40,1) and r.give(u,21,2) and r.give(u,23,2))
+	p.position=T.BENCH+Vector3.BACK*1.25
+	r.action(1,p,"process",0,1)
+	assert(not u.task and 40 in u.bag)
+	r.action(1,p,"cook",0,1)
+	assert(30 not in u.bag)
+	perform("process",3)
+	assert(52 in u.bag)
+	p.position=T.BENCH+Vector3.BACK*2.12
+	r.action(1,p,"process",3,1)
+	assert(u.task)
+	p.position.z+=.18
+	r.now+=2.
+	r.work_tick(1,p,r.routes)
+	assert(not u.task and R.C.exact_supply(u,44)==1)
+	p.position=T.FORGE+Vector3.RIGHT*1.55
+	assert("smelter" in r.nearby_stations(p.position,r.routes))
+	perform("process",0)
+	assert(54 in u.bag and 40 not in u.bag)
+	p.position=T.CRUCIBLE+Vector3.BACK*1.4
+	perform("process",T.REMELT)
+	assert(55 in u.bag and 23 not in u.bag)
+	p.position=T.HEARTH+Vector3.RIGHT*1.4
+	perform("process",T.MILL.size())
+	r.action(1,p,"cook",0,1)
+	assert(R.C.exact_supply(u,30)==2 and 21 not in u.bag)
+	for key in ["anvil","workshop"]:
+		var pos=T.STATIONS[key].point+Vector3.BACK*1.15
+		assert(r.smith_access(pos,key) and not r.smith_access(Vector3.ZERO,key))
+	p.position=T.BENCH+Vector3.BACK*1.8
+	r.routes.add_box(T.BENCH+Vector3.BACK,Vector3.ONE*.2)
+	r.action(1,p,"process",3,1)
+	assert(not u.task and "bench" not in r.nearby_stations(p.position,r.routes))
+	world.free()
+	print("PASS station binding, range, interrupted job, obstacles, wood, ores, scrap, meals and smith")
+
 func run():
 	r.persistent=false
+	if "--stations" in OS.get_cmdline_user_args():
+		stations()
+		p.free()
+		other.free()
+		quit()
+		return
 	if "--orders" in OS.get_cmdline_user_args():
 		activities()
 		p.free()
@@ -379,7 +435,7 @@ func run():
 	perform("gather",1000)
 	r.action(1,p,"gather",1000,1)
 	assert(not u.task and R.C.supply(u,R.C.HIDE,true)>0 and u.skills[3]>0)
-	p.position=T.BENCH+Vector3.BACK
+	p.position=T.FORGE+Vector3.RIGHT*1.55
 	r.give(u,40,4)
 	perform("process",0,3)
 	assert(u.qty[u.bag.find(54)]==3)

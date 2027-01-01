@@ -194,6 +194,24 @@ func join(id):
 		Fixture.at_step(realm.users[id],9)
 		body.position=Vector3(-18,.1,1.3)
 		realm.give(realm.users[id],40,2)
+	elif testing and "--status-ui" in args:
+		var user=realm.users[id]
+		user.fervor=22.
+		user.support=0
+		user.aura=6.
+		user.gear[Realm.C.BELT_SLOT]=14
+		user.eggs[0]=Realm.C.imprint(1,false)
+		user.instinct={"hits":3,"rush":realm.now+4.}
+		user.slow=Realm.Threat.SLOW_TIME
+		user.broken=1.1
+		user.bleed={"time":Realm.Threat.BLEED_INTERVAL,"left":Realm.Threat.BLEED_TICKS}
+	elif testing and "--station-ui" in args:
+		var user=realm.users[id]
+		Fixture.at_step(user,4)
+		body.position=Vector3(0,.15,-19)
+		user.materials[str(Realm.T.SCRAP_PLAN[0])]=["recipe:"+str(Realm.T.REMELT)]
+		realm.give(user,44,4)
+		for m in realm.mobs: m.wind=80.
 	elif testing and "--pack" in args:
 		var u=realm.users[id]
 		var pack=realm.squads.frost_patrol
@@ -334,7 +352,7 @@ func join(id):
 	elif testing and "--wardens" in args:
 		body.position=Vector3(3,2,-106) if "--pike" in args else Vector3(-2,2,-93)
 	elif testing and "--frost-plan" in args:
-		body.position=Realm.T.BENCH+Vector3.BACK*1.1
+		body.position=Realm.T.FORGE+Vector3.RIGHT*1.55
 		var user=realm.users[id]
 		user.offer=[15,11,14]
 		user.gear[Realm.C.D[15][1]]=15
@@ -520,7 +538,7 @@ func join(id):
 		Fixture.at_step(realm.users[id],1)
 		realm.users[id].kit=[61,0,63,64,65]
 		body.position=Realm.T.BENCH+Vector3(0,.1,1.28)
-		realm.give(realm.users[id],40,3)
+		realm.give(realm.users[id],44,3)
 	elif testing and "--resources" in args:
 		Fixture.at_step(realm.users[id],4)
 		body.position=realm.deposits[0][1]+Vector3(0,.1,1.42)
@@ -730,6 +748,12 @@ func _physics_process(delta):
 			if age>140 and age<485: visitor.command=Vector2.UP; visitor.sprint=true; visitor.last_input=Time.get_ticks_msec()
 			if age==505: visitor.position=Vector3(-3,4.55,-215)
 			if age==667: visitor.position=Vector3(-132,0,-49)
+		if testing and "--station-ui" in args and actors.size():
+			var visitor=actors.values()[0]
+			if not visitor.has_meta("arrival"): visitor.set_meta("arrival",clock)
+			var age=clock-visitor.get_meta("arrival")
+			if age==250: visitor.position=Realm.T.BENCH+Vector3.BACK*1.3
+			if age==380: visitor.position=Vector3(0,.15,-19)
 		if testing and "--forge-yard" in args and actors.size():
 			var smith_guest=actors.values()[0]
 			if not smith_guest.has_meta("arrival"): smith_guest.set_meta("arrival",clock)
@@ -794,16 +818,13 @@ func _physics_process(delta):
 				if private_cache.get(id)!=personal:
 					private_cache[id]=personal.duplicate(true)
 					pack_state.rpc_id(id,var_to_bytes(personal).compress(FileAccess.COMPRESSION_DEFLATE))
-				for field in ["location","casting","instinct","speed_bonus","path","attack","dash","guard","rest","stance","chain","roll"]: data.erase(field)
+				for field in ["location","casting","speed_bonus","path","attack","dash","guard","rest","stance","chain","roll"]: data.erase(field)
 				var pos=actors[id].position
 				data.obstructed=realm.obstructed_sites(id,pos,realm.routes)
-				data.foundry_blocked=Realm.T.within(pos,Realm.T.CRUCIBLE,5) and not realm.reachable(realm.routes,pos,Realm.T.CRUCIBLE)
-				data.bench_blocked=Realm.T.within(pos,Realm.T.BENCH,5) and not realm.reachable(realm.routes,pos,Realm.T.BENCH)
-				data.hearth_blocked=Realm.T.within(pos,Realm.T.HEARTH,5) and not realm.reachable(realm.routes,pos,Realm.T.HEARTH)
+				data.stations=realm.nearby_stations(pos,realm.routes)
+				data.by_smith=realm.by_smith(pos)
 				data.ledger=realm.near_record(realm.users[id],pos)
 				data.cache_blocked=pos.distance_to(Realm.T.CACHE)<=2.1 and not realm.reachable(realm.routes,pos,Realm.T.CACHE)
-				data.anvil=realm.at_smith_station(pos,Realm.T.ANVIL)
-				data.workshop=realm.at_smith_station(pos,Realm.T.WORKSHOP)
 				data.now=realm.now
 				data.safe=realm.routes.safe(actors[id].position)
 				snapshot.rpc_id(id,var_to_bytes([states,data,compact_mobs(realm.observed_mobs(id))]).compress(FileAccess.COMPRESSION_DEFLATE))
@@ -1154,6 +1175,7 @@ func update_realm(s,mobs):
 				var pos=s.task.point+Vector3.UP*.18
 				burst(pos,[Color("c9b8a1"),Color("e1a156"),Color.WHITE,Color.WHITE,Color("88dcea")][job])
 	hud.stats=s
+	hud.effect_rows=hud.Effects.rows_for(s)
 	terrain.refresh_sites(s.spent)
 	hud.mobs=mobs
 	hud.hero=me.position
@@ -1579,6 +1601,52 @@ func gallery():
 		return
 	if testing and "--resume-test" in args:
 		await check_resume()
+		return
+	if testing and "--status-ui" in args:
+		hud.play()
+		while not hud.active: await get_tree().process_frame
+		var rows=hud.effect_rows
+		assert(rows[0].size()==3 and rows[0][2].stacks==3)
+		assert(rows[1].size()==3 and rows[1][0].title=="Krwawienie" and rows[1][0].stacks==0)
+		var key=InputEventKey.new()
+		key.pressed=true
+		key.keycode=KEY_ALT
+		hud._input(key)
+		hud.warp_mouse(hud.BADGE_START+Vector2(18,hud.BADGE_ROW+18))
+		await photo("status_rows")
+		assert(hud.card.is_valid() and hud.effect_rows[1][0].time<rows[1][0].time)
+		while hud.stats.has("bleed"): await get_tree().process_frame
+		assert(not hud.effect_rows[1] and hud.effect_rows[0])
+		print("PASS two lanes, stacks, bleed tooltip, countdown and expiry over ENet")
+		get_tree().quit()
+		return
+	if testing and "--station-ui" in args:
+		hud.play()
+		while not hud.active: await get_tree().process_frame
+		await get_tree().create_timer(.4).timeout
+		var key=InputEventKey.new()
+		key.pressed=true
+		key.keycode=KEY_P
+		hud._input(key)
+		assert(hud.mode=="trades")
+		hud.open_trade(1)
+		assert(hud.trade_actions[3].disabled and hud.available(44)>=4)
+		assert(hud.trade_entry(hud.recipe_ids.size()-1)==["work",Realm.T.REMELT,1])
+		await pointer_press(hud.track_buttons[3])
+		assert(["work",3,1] in hud.tracked_entries())
+		send("process",3,1)
+		await get_tree().create_timer(1.75).timeout
+		assert(not hud.stats.task and hud.count_item(52)==0 and hud.count_item(44)==4)
+		assert(hud.trade_actions[0].text=="Piec Ruty" and hud.trade_actions[3].text=="Stół Ruty")
+		await photo("station_remote")
+		while not hud.at_station("bench"): await get_tree().process_frame
+		await get_tree().process_frame
+		assert(not hud.trade_actions[3].disabled and hud.trade_actions[0].disabled)
+		while hud.at_station("bench"): await get_tree().process_frame
+		await get_tree().process_frame
+		assert(hud.trade_actions[3].disabled and ["work",3,1] in hud.tracked_entries())
+		print("PASS P remote disabled, tracking enabled, remote process rejected, open window rechecked")
+		get_tree().quit()
 		return
 	if testing and "--pack" in args:
 		hud.play()
@@ -2998,14 +3066,14 @@ func gallery():
 		assert(hud.stats.kit[0]==61 and hud.stats.kit[1]==62 and hud.trade_actions[0].disabled and 0 not in hud.recipe_ids)
 		hud.open_trade(1,0)
 		hud.change_batch(2)
-		await pointer_press(hud.track_buttons[0])
-		assert(hud.tracking().needs=={40:3})
-		hud.trade_actions[0].pressed.emit()
+		await pointer_press(hud.track_buttons[3])
+		assert(hud.tracking().needs=={44:3} and hud.trade_actions[0].disabled)
+		hud.trade_actions[3].pressed.emit()
 		await photo("batch")
 		await get_tree().create_timer(1.82).timeout
-		assert(hud.count_item(54)==3 and hud.count_item(40)==0)
-		assert(hud.known(54).has("bench"))
-		await pointer_press(hud.track_buttons[0])
+		assert(hud.count_item(52)==3 and hud.count_item(44)==0)
+		assert(hud.known(52).has("bench"))
+		await pointer_press(hud.track_buttons[3])
 		assert(not hud.tracking())
 		print("PASS workshop, batch tracking, discovery after processing")
 		get_tree().quit()

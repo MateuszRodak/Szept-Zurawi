@@ -70,6 +70,10 @@ LPM wykonuje zamach wyposażoną bronią, również w powietrze. Tab tylko zmien
 
 Domyślne skróty to I (torba), C (postać), J (dziennik), K (umiejętności), M (mapa), B (bestiariusz), N (Księga Materiałów), P (profesje) i F9 (ustawienia). W pobliżu Ruty użyj L do otwarcia odblokowanego warsztatu. Własne przypisania zmienisz w ustawieniach.
 
+W **P** możesz wszędzie przeglądać profesje, składniki i śledzić receptury. Podejdź do [stanowiska wskazanego na przycisku](docs/GAME_DESIGN.md#dostęp-do-stanowisk), aby rozpocząć pracę. Odejście przerywa obróbkę.
+
+Pod paskami postaci widać wzmocnienia, a poniżej osłabienia. Przytrzymaj **Alt** i najedź na ikonę, aby sprawdzić działanie efektu. Kropla krwi oznacza krwawienie.
+
 **B** lub skrzyżowane miecze otwierają Bestiariusz z kartami rodzajów stworzeń i stylów walki. W Katalogu potworów sprawdzisz odkryte odmiany, ich style, liczbę zwycięstw i poznane źródła łupów. Kliknij otwartą książkę, aby wrócić do ostatniej zakładki Księgi Wiedzy.
 
 **N** otwiera bezpośrednio Księgę materiałów. Rozwiń grupę po lewej, wybierz ikonę wariantu i kliknij „Śledź materiał”. Ręczne znaczniki pojawią się tylko przy źródłach, z których ta postać już zdobyła ten wariant. Lista „Poszukiwane materiały” pokazuje liczbę sztuk w torbie. Przytrzymaj Alt i kliknij × w wierszu, aby przestać szukać. Możesz też wyłączyć śledzenie w księdze.

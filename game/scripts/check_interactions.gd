@@ -142,7 +142,7 @@ func check_tracks(hud,server):
 	assert(markers.goals[40]==[[hud.Task.STORY,0,1]])
 	u.stock[40]=1
 	markers.resolve(hud)
-	assert(markers.goals.keys()==["bench"])
+	assert(markers.goals.keys()==["smelter"])
 	preload("res://scripts/test_progress.gd").at_step(u,1)
 	u.quests[1]=1
 	u.trust[3]=3

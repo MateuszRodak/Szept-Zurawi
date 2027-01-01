@@ -30,6 +30,21 @@ Rzeczywiste zapisy gracza podlegają ochronie. Jeżeli zmiana wymaga resetu, poi
 
 Sakwa zwiększa wspólną pojemność. Magazyn przy skrzyni przechowuje materiały osobno dla każdej postaci. Rzemiosło korzysta z obu zasobów. Gotowanie odbywa się przy palenisku, a część dań przygotowuje też Malwa w rozmowie. Warsztat i ulepszanie mają oddzielne interfejsy. Blokada pozycji chroni ją przed płatnym odświeżeniem.
 
+### Dostęp do stanowisk
+
+Panel **P** pozwala w dowolnym miejscu przeglądać postępy profesji i poznane receptury, sprawdzać składniki oraz zmieniać śledzenie. Poza zasięgiem przycisk wykonania wskazuje wymagane stanowisko. Odejście przerywa pracę bez pobrania składników. Te same zasady obowiązują przy produkcji ze śledzonego planu. Zbieranie surowców w terenie nadal wymaga odpowiedniej profesji i przenośnego narzędzia.
+
+| Stanowisko | Czynności |
+|---|---|
+| Stół Ruty | Trzonki, deski, wyprawianie skór i futer, odzyskiwanie i wykonywanie narzędzi |
+| Piec Ruty | Wytop miedzi, żelaza i srebra |
+| Warsztat Ruty | Kord kuriera i projekty wyposażenia |
+| Kowadło Ruty | Ulepszanie wyposażenia |
+| Palenisko Malwy | Gotowanie, również z rozmowy |
+| Huta goblinów | Przetop odłamków metalu na żelazo |
+
+Ruta obsługuje też projekty i ulepszenia osobiście przy kuźni. Po pierwszym przetopie złomu poznany przepis z huty pozostaje dostępny do śledzenia w Obróbce.
+
 Drzewo produkcji rozlicza wspólne zapasy, braki i wydajność półproduktów. Mapa podaje obszary znanych źródeł. Wiedza o łupie nie przyznaje przedmiotu. U NPC złota gwiazda wskazuje fabułę, niebieski romb zadanie poboczne, a stonowana zielona kartka zlecenie. Przy rozmowie rozpoczynającej zadanie gracz widzi kategorię przed interakcją. „Skórzane mocowania” i „Serce ze śniegu” są zadaniami pobocznymi. Dziennik zachowuje osobną zakładkę rozwoju.
 
 ## Szlak Kuriera i zaufanie mieszkańców
@@ -44,7 +59,7 @@ Po osiągnięciu celu w terenie zadanie ma stan **Gotowe do oddania**. Dziennik 
 | 2 | Pięć par rąk | Pomóż każdemu raz w dowolnej kolejności. Dziennik pokazuje pięć osób i licznik. Raport otwiera kolejne lekcje profesji. | Mirost |
 | 3 | Kilof kuriera | Wykonaj „Trzonek z przecinki”. | Odbiór kilofa u Ruty |
 | 4 | Pierwsza żyła | Wydobądź miedź przy zachodniej sztolni. Raport otwiera obróbkę i opcjonalny meldunek. | Ruta |
-| 5 | Ogień pod tyglem | Przetop rudę na sztabkę przy stole. | Ruta |
+| 5 | Ogień pod tyglem | Przetop rudę na sztabkę przy piecu Ruty. | Ruta |
 | 6 | Złamana klamra | Zrób miejsce na dwa kaftany. Rozmowa otwiera warsztat, ulepszanie i poszukiwanie zapisków transportu. | Rozmowa z Rutą |
 | 7 | Drugi szew | Spróbuj połączyć dwa identyczne przedmioty tego samego stopnia. Niepowodzenie także liczy się do celu. | Ruta |
 | 8 | Ślady na trakcie | Pokonaj dwa wilki w Dolinie. | Żelis |
@@ -229,11 +244,17 @@ Jakość egzemplarza broni wynosi od −100% do +100%. Oba końce bazowego zakre
 
 Od poziomu 4 w zakładce Umiejętności (K) otwórz Pasywne. Jeden wybór można zmieniać lub wyłączać za darmo poza walką. Potęga witalności daje 1% maksymalnego HP jako bazowy DPS. Ofensywne poświęcenie zamienia 20% pancerza (zaokrąglenie do najbliższego punktu, minimum jeden przy dodatnim pancerzu) na 1,45 DPS za punkt. Premia do trafienia to DPS razy odstęp ataków broni. Ułamek określa szansę na dodatkowy punkt. Krytyk, Zapał bojowy i mistrzostwo działają dalej na wynik.
 
-Witosz mieszka pod wieżą magów w zimowej krainie. W zadaniu „Serce ze śniegu” opowie o Pieczęci Białego Kuriera. Bałwan Śnieżny ma 0,5% szansy na pozostawienie pieczęci. Po użyciu pieczęci w trakcie zadania wróć do Witosza i złóż raport, aby otworzyć slot. Użycie pieczęci poza zadaniem nadal otwiera slot bezpośrednio. Dwuklik lub przeciągnięcie wymienia Żurawit. U Witosza można poświęcić zapasowe Żurawity na rozwój wybranego egzemplarza.
+Witosz mieszka pod wieżą magów w zimowej krainie. W zadaniu „Serce ze śniegu” opowie o Pieczęci Białego Kuriera. Każdy Bałwan Śnieżny ma 10% szansy na Pieczęć Białego Kuriera i niezależnie 1,2% na Żurawit Witalności. Oba przedmioty można zdobyć przed przyjęciem zadania. Wystarczy jedna pieczęć. Przy pełnej torbie podnieś ją z ziemi po zwolnieniu miejsca. Po użyciu pieczęci w trakcie zadania wróć do Witosza i złóż raport, aby otworzyć slot. Użycie pieczęci poza zadaniem nadal otwiera slot bezpośrednio. Dwuklik lub przeciągnięcie wymienia Żurawit. U Witosza można poświęcić zapasowe Żurawity na rozwój wybranego egzemplarza.
 
 Żurawity można zdobyć wyłącznie w łupach. Witalność wypada z niedźwiedzi i bałwanów, Ochrona ze strażników ruin, tarczowników i sztygara, a Precyzja z goblinów i włóczników.
 
 Naturalne odzyskanie 10% maksymalnych HP kosztuje 1 punkt najedzenia.
+
+### Efekty postaci
+
+Górny rząd pokazuje wzmocnienia, w tym Zapał bojowy, aurę i aktywne bonusy jaj. Pod nim osobny rząd z czerwonymi ramkami pokazuje krwawienie, Podcięcie i przełamanie gardy. Każdy efekt ma ikonę oraz pozostały czas. Przytrzymaj Alt i najedź na ikonę, aby sprawdzić działanie i wartości. Licznik w rogu pokazuj tylko przy rzeczywistych nałożeniach. Kropla krwi oznacza utratę 2 HP co sekundę przez 3 s. Kolejne ugryzienie odnawia czas. Ikona znika po ostatnim impulsie.
+
+Każde przyszłe wzmocnienie i osłabienie przypisz do odpowiedniego rzędu i opisz na podstawie parametrów walki. Używaj wspólnego układu ikon, czasu i podpowiedzi.
 
 ### Przygotowanie umiejętności
 

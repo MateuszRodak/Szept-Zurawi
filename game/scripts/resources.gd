@@ -91,12 +91,12 @@ static func profession(k):
 		if plan[0]==k: return plan[4]
 	return -1
 
-# Output, input units, gold, yield, profession, rank
+# Output, input units, gold, yield, profession, rank, work station.
 const MILL=[
-	[54,[40],0,1,0,1],[55,[42,41],0,1,0,2],[56,[43,41],0,1,0,3],
-	[52,[44],0,1,1,1],[53,[44],0,1,1,1],[52,[45],0,2,1,2],
-	[51,[GOODS.HIDE],0,1,3,1],[51,[GOODS.THICK_FUR],1,2,3,2],
-	[1,[54,52,51],2,1,0,1],[56,[73,73,41],0,1,0,2]]
+	[54,[40],0,1,0,1,"smelter"],[55,[42,41],0,1,0,2,"smelter"],[56,[43,41],0,1,0,3,"smelter"],
+	[52,[44],0,1,1,1,"bench"],[53,[44],0,1,1,1,"bench"],[52,[45],0,2,1,2,"bench"],
+	[51,[GOODS.HIDE],0,1,3,1,"bench"],[51,[GOODS.THICK_FUR],1,2,3,2,"bench"],
+	[1,[54,52,51],2,1,0,1,"workshop"],[56,[73,73,41],0,1,0,2,"smelter"]]
 const MEALS=[[30,0,[21]],[31,0,[21,38]],[32,0,[38,38]]]
 const KITCHEN=[
 	[30,[21],0,1,3,1],[31,[21,38],0,1,2,1],[57,[GOODS.FISH,46],0,1,4,1],
@@ -167,9 +167,36 @@ static func tools():
 	for j in 5: plans.append([66+j,[[55,52],[55,52],[54,52],[55,51],[52,51,54]][j],5,1,j,3])
 	return plans
 
-static var REMELT=MILL.size()+KITCHEN.size()+10
+static var REMELT=MILL.size()+KITCHEN.size()+tools().size()
 const CRUCIBLE=Hex.FURNACE+Vector3(0,0,3.05)
 const SCRAP_PLAN=[55,[23,23],0,1,0,1]
+
+# Keys also identify the world props and recorded sources. Reach is measured
+# from the nearest point of the working edge, not the middle of a long table.
+const STATIONS={
+	"bench":{"point":BENCH,"title":"Stół Ruty","icon":61},
+	"smelter":{"point":FORGE,"title":"Piec Ruty","icon":54,"edge_z":.96},
+	"workshop":{"point":WORKSHOP,"title":"Warsztat Ruty","icon":1,"edge_x":.94},
+	"anvil":{"point":ANVIL,"title":"Kowadło Ruty","icon":55},
+	"hearth":{"point":HEARTH,"title":"Palenisko Malwy","icon":58},
+	"foundry":{"point":CRUCIBLE,"title":"Huta goblinów","icon":55,"reach":2.7}
+}
+
+static func station(index):
+	if index<MILL.size(): return MILL[index][6]
+	if index<MILL.size()+KITCHEN.size() or index>REMELT: return "hearth"
+	return "foundry" if index==REMELT else "bench"
+
+static func anchor(key,p):
+	var spec=STATIONS[key]
+	var point=spec.point
+	if spec.has("edge_x"): point.x+=clampf(p.x-point.x,-spec.edge_x,spec.edge_x)
+	if spec.has("edge_z"): point.z+=clampf(p.z-point.z,-spec.edge_z,spec.edge_z)
+	return point
+
+static func in_range(key,p):
+	var point=anchor(key,p)
+	return absf(p.y-point.y)<=1.45 and p.distance_to(point)<STATIONS[key].get("reach",2.2)
 
 static func recipe(index):
 	if index==REMELT: return SCRAP_PLAN
