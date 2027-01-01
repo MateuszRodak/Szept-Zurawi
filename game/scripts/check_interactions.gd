@@ -174,10 +174,9 @@ func check_tracks(hud,server):
 	assert(-1 not in markers.goals and hud.quest_badges(3)[1]==hud.Task.STORY)
 	hud.toggle_tracking(["finish",14,4])
 	markers.resolve(hud)
-	assert(22 in markers.goals and not markers.enemy_tiles(hud,wolf,true).has(22))
-	u.skills[3]=T.threshold(3,2)
-	markers.resolve(hud)
-	assert(markers.enemy_tiles(hud,wolf,true).has(22))
+	assert(R.C.FUR in markers.goals and not markers.enemy_tiles(hud,wolf,true).has(R.C.FUR))
+	var bear=server.mobs.filter(func(m): return m.kind==4).front()
+	assert(markers.enemy_tiles(hud,bear,false).has(R.C.FUR))
 	hud.toggle_tracking(["finish",14,4])
 	hud.toggle_tracking(["meal",0,1])
 	u.offer=[]
@@ -229,6 +228,40 @@ func _initialize():
 	for id in [1,2]: assert(server.add(id,str(id),"Test"))
 	var player=server.users[1]
 	var hud=preload("res://scripts/interface.gd").new()
+	if "--fur" in OS.get_cmdline_user_args():
+		var c=R.C
+		var markers=preload("res://scripts/quest_markers.gd").new()
+		hud.stats=player
+		hud.probe=true
+		preload("res://scripts/test_progress.gd").at_step(player,4)
+		player.offer=[78,4,11]
+		for entry in [["work",7,1],["forge",78,1],["forge",4,1],["finish",2,5]]:
+			hud.set_tracking(0,entry)
+			markers.resolve(hud)
+			assert(markers.goals.has(c.THICK_FUR) and not markers.goals.has(c.SILVER_FUR))
+			assert(not markers.enemy_tiles(hud,server.mobs[0],true).has(c.THICK_FUR))
+			for kind in [4,6]:
+				var bear=server.mobs.filter(func(m): return m.kind==kind).front().duplicate()
+				assert(markers.enemy_tiles(hud,bear,false).has(c.THICK_FUR))
+				bear.hp=0
+				assert(not markers.enemy_tiles(hud,bear,false))
+				assert(markers.enemy_tiles(hud,bear,true).has(c.THICK_FUR))
+			player.stock[c.THICK_FUR]=1
+			markers.resolve(hud)
+			assert(not markers.goals.has(c.THICK_FUR))
+			player.stock[c.THICK_FUR]=0
+		hud.set_tracking(0,["finish",14,4])
+		markers.resolve(hud)
+		assert(markers.goals.has(c.FUR))
+		assert(server.give(player,c.THICK_FUR))
+		markers.resolve(hud)
+		assert(not markers.goals.has(c.FUR))
+		hud.music.free()
+		hud.free()
+		markers.free()
+		print("PASS live and dead bears, wolf exclusion, leather, satchel, cloak, upgrades, stock and bag counters")
+		quit()
+		return
 	if "--wood" in OS.get_cmdline_user_args():
 		var markers=preload("res://scripts/quest_markers.gd").new()
 		hud.stats=player

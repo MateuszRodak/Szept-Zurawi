@@ -20,9 +20,9 @@ func _initialize():
 	for k in [51,51,20]: assert(server.give(buyer,k))
 	server.forge(9,"craft",78,buyer.revision)
 	assert(buyer.bag.count(78)==1 and buyer.gold==7)
-	buyer.stock[22]=1
+	buyer.stock[Realm.C.THICK_FUR]=1
 	server.forge(9,"craft",78,buyer.revision)
-	assert(buyer.bag.count(78)==2 and not buyer.gold and not buyer.stock[22])
+	assert(buyer.bag.count(78)==2 and not buyer.gold and not buyer.stock[Realm.C.THICK_FUR])
 	assert(server.give(buyer,40,5))
 	var slot=buyer.bag.find(40)
 	var code=(40<<14)|(5<<6)|slot

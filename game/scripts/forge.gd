@@ -8,11 +8,11 @@ const FEES=[3,3,3,4,4,5]
 const WEIGHTS=[100,44,12,1,0]
 # Item -> gold, ingredients (one entry per unit), earliest chapter.
 const RECIPES={
-	78:[7,[51,51,22,20],3], 11:[4,[19],3], 14:[3,[19,20],3], 12:[5,[19,33],3],
+	78:[7,[51,51,C.THICK_FUR,20],3], 11:[4,[19],3], 14:[3,[19,20],3], 12:[5,[19,33],3],
 	13:[5,[19,34],3], 2:[5,[19,19],3], 7:[6,[54,52],3],
 	9:[6,[54,53,51],3], 8:[11,[55,52],3], C.LONG_AXE:[14,[55,55,52,51],3],
 	6:[16,[55,55,52,51],4], 10:[11,[55,35],4], 15:[9,[56,24],4],
-	3:[21,[55,52,51],4], 16:[12,[25,24],4], 4:[22,[22,51,54],4],
+	3:[21,[55,52,51],4], 16:[12,[25,24],4], 4:[22,[C.THICK_FUR,51,54],4],
 	71:[26,[55,55,51],4], 39:[32,[25,25,37,37],6]
 }
 
@@ -61,32 +61,29 @@ static func draw(u):
 		chosen[i]=pinned[i]
 	return chosen
 
-# Success-only finishing materials keyed by equipment slot and target rank.
+# Finishing materials consumed per attempt keyed by equipment slot and target rank.
 # The same table drives the transaction, tracker, opportunity notice and preview.
 # Columns are target ranks +4 through +9, rows follow Catalog.SLOTS.
 const FINISH=[
 	[35,55,36,73,56,25], # weapon
-	[35,55,22,36,43,56], # chest
-	[45,35,55,22,36,56], # shield
+	[35,55,C.THICK_FUR,36,43,56], # chest
+	[45,35,55,C.THICK_FUR,36,56], # shield
 	[35,55,36,37,56,25], # helm
-	[35,22,55,73,36,25], # gloves
-	[45,22,35,55,73,56], # boots
-	[22,35,55,36,73,56], # legs
-	[35,22,37,55,36,56], # belt
+	[35,C.FUR,55,73,36,25], # gloves
+	[45,C.FUR,35,55,73,56], # boots
+	[C.FUR,35,55,36,73,56], # legs
+	[35,C.FUR,37,55,36,56], # belt
 	[55,37,43,73,56,25], # ring
 	[37,55,43,36,56,25], # pendant
-	[22,37,73,36,56,25], # cloak
-	[45,22,35,37,73,25]] # satchel
+	[C.FUR,37,73,36,56,25], # cloak
+	[45,C.FUR,35,37,73,25]] # satchel
 
 static func finish(k,rank):
 	var slot=C.D[k][1]
 	return FINISH[slot][rank-3] if slot>=0 and slot<FINISH.size() and rank>=3 and rank<9 else 0
 
 static func supply(u,k):
-	var amount=u.stock[k]
-	for i in u.bag.size():
-		if u.bag[i]==k: amount+=u.qty[i]
-	return amount
+	return C.supply(u,k)
 
 # A transfer within the player's own stock must never trigger a notice.
 static func opportunity(before,after):

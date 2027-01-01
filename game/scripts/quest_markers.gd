@@ -112,7 +112,7 @@ func index_loot(hud):
 		drops_by_variant[variant]=items.filter(func(k): return goals.has(k))
 		if kind in C.SKIN:
 			var skin=C.SKIN[kind]
-			skins[kind]=[skin,C.skin_bonus(skin,T.rank(hud.stats.skills[3],3))].filter(func(k): return goals.has(k))
+			skins[kind]=T.outputs([skin]).filter(func(k): return goals.has(k))
 
 # One tile per icon. Equal counts share a line with a tick per distinct source.
 func merge_rows(tiles,icon,rows):

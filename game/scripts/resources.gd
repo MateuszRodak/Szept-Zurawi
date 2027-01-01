@@ -3,13 +3,13 @@ const GOODS=preload("res://scripts/catalog.gd")
 const JOBS=["Górnictwo","Drwalstwo","Zielarstwo","Skórowanie","Rybołówstwo"]
 const DIRECTIONS=["Sztolnia na zachodzie","Powalone pnie przy przecince","Brzegi stawu i leśne polany","Pokonany wilk na północy","Staw na wschodzie"]
 const XP=[0,30,80,150]
-const UNLOCK=["Żelazo • Srebro","Dąb • Siekiera mistrza","Borowiki • Jagody","Futro • Lepszy uzysk","Pstrąg • Lepszy uzysk"]
+const UNLOCK=["Żelazo • Srebro","Dąb • Siekiera mistrza","Borowiki • Jagody","Podwójna wyprawa • Lepszy uzysk","Pstrąg • Lepszy uzysk"]
 # Profession, required rank, seconds per action, replenishment seconds, world asset
 const TYPES={
 	40:[0,1,3.8,245,72],41:[0,1,3.4,240,73],42:[0,2,4.4,320,74],43:[0,3,5.,680,75],
 	44:[1,1,4.1,200,76],45:[1,2,5.2,320,77],
 	46:[2,1,1.6,125,46],47:[2,2,2.,185,47],48:[2,3,2.4,605,48],
-	19:[3,1,3.1,0,0],22:[3,1,4.1,0,0],49:[4,1,5.,95,0],50:[4,2,6.,160,0]}
+	GOODS.HIDE:[3,1,3.1,0,0],GOODS.FUR:[3,1,4.1,0,0],49:[4,1,5.,95,0],50:[4,2,6.,160,0]}
 # Site IDs 44/45 retain their original model and timing. Append new points in
 # sites(), never in POINTS, because the world save stores depletion by index.
 const WOOD_SAMPLE=Vector3(-14,0,8)
@@ -26,6 +26,9 @@ const WINTER_GROVES=[Vector2(-10,97),Vector2(12,104),Vector2(-26,113),Vector2(-1
 static func gather_rule(site):
 	var spec=TYPES[site[0]]
 	var rule={"rank":spec[1],"xp":8+2*spec[1],"seconds":spec[2],"regrow":spec[3]}
+	if site[0] in GOODS.SKIN_VARIANTS:
+		rule.base=site[0]
+		rule.variant=GOODS.SKIN_VARIANTS[site[0]]
 	if site.size()>2: rule.merge(site[2],true)
 	return rule
 
@@ -74,7 +77,7 @@ const ORDERS=[
 	[1,54,2,10,"Okucia do sakw","Ruta potrzebuje dwóch sztabek miedzi."],
 	[3,53,2,10,"Naprawa przeprawy","Żelis czeka na dwie deski na północy."],
 	[4,46,3,8,"Mięta dla Malwy","Zbierz trzy gałązki przy stawie."],
-	[1,51,1,9,"Skórzane mocowania","Wypraw wilczą skórę dla Ruty."],
+	[1,51,1,9,"Skórzane mocowania","Wypraw skórę dla Ruty."],
 	[2,49,2,8,"Połów dla Iwa","Dostarcz dwa okonie kupcowi."],
 	[0,53,2,9,"Zapasy poczty","Dostarcz dwie deski Mirostowi."]]
 # Negative targets identify hunts by -(mob kind + 1).
@@ -89,6 +92,7 @@ static func order(u,i):
 
 static func profession(k):
 	if k in GOODS.WOODS: return 1
+	if k in GOODS.SKIN_VARIANTS.values(): return 3
 	if TYPES.has(k): return TYPES[k][0]
 	for plan in MILL:
 		if plan[0]==k: return plan[4]
@@ -109,7 +113,7 @@ static func order_ids(states,owner):
 const MILL=[
 	[54,[40],0,1,0,1],[55,[42,41],0,1,0,2],[56,[43,41],0,1,0,3],
 	[52,[44],0,1,1,1],[53,[44],0,1,1,1],[52,[45],0,2,1,2],
-	[51,[19],0,1,3,1],[51,[22],1,2,3,2],
+	[51,[GOODS.HIDE],0,1,3,1],[51,[GOODS.THICK_FUR],1,2,3,2],
 	[1,[54,52,51],2,1,0,1],[56,[73,73,41],0,1,0,2]]
 const KITCHEN=[
 	[30,[21],0,1,3,1],[31,[21,38],0,1,2,1],[57,[49,46],0,1,4,1],

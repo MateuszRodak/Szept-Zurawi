@@ -43,14 +43,14 @@ Po osiągnięciu celu w terenie zadanie ma stan **Gotowe do oddania**. Dziennik 
 | 9 | Zasadzka tarniny | Pokonaj trzy gobliny w Dolinie. Po raporcie Ruta może zaoferować kolejne projekty. | Żelis |
 | 10 | Wieża pośród śniegu | Odszukaj Witosza na południu. Odblokuj szlif Żurawitów i opcjonalne „Serce ze śniegu”. | Rozmowa z Witoszem |
 | 11 | Śnieżni listonosze | Pokonaj dwa bałwany w Zimowej krainie. | Witosz |
-| 12 | Sygnał z ruin | Pokonaj strażnika Doliny. Do przejścia przez bramę obaj wartownicy muszą być martwi. Po raporcie list Miry otwiera „Echo na pasie”. | Żelis |
+| 12 | Sygnał z ruin | Pokonaj strażnika Doliny. Do przejścia przez bramę obaj wartownicy muszą być martwi. Żelis przekazuje Pióro z pieczęcią. Po raporcie list Miry otwiera „Echo na pasie”. | Żelis |
 | 13 | Warta bez imion | Pokonaj dwóch nieumarłych w Krainie Ruin. | Żelis |
 | 14 | Dzwon powrotu | Uderz w dzwon przed pomnikiem w zachodnim lesie. | Mirost |
-| 15 | Ostatnia pieczęć | Przekaż pióro i wieści rodzinom. Odblokuj ostatni próg projektów Ruty. | Rozmowa z Mirostem |
+| 15 | Ostatnia pieczęć | Po raporcie o dzwonie wybierz „Oddaj pióro” w tej samej rozmowie. Odblokuj ostatni próg projektów Ruty. | Mirost |
 
 ### Pięć niezależnych linii
 
-Oddanie pierwszej przysługi z tabeli otwiera podstawowe usługi mieszkańca. Malwa najpierw uczy rozpoznawać zioła. Mirost przekazuje list od razu. Pozostałe prośby przyjmuje się w rozmowie. Kolejne prośby wymagają poprzedniej i wskazanego etapu fabuły. Za trzy stałe przysługi gracz dostaje 10, 20 i 30 PD oraz 3, 9 i 15 zł. Ostatnia otwiera odnawialne zlecenia tylko u tego mieszkańca. Żadne zlecenie nie jest warunkiem fabuły.
+Oddanie pierwszej przysługi z tabeli otwiera podstawowe usługi mieszkańca. Malwa najpierw uczy rozpoznawać zioła. Kurier ma już list przy pierwszej rozmowie z Mirostem. Żelis odbiera go przy północnej bramie. Pozostałe prośby przyjmuje się w rozmowie. Kolejne prośby wymagają poprzedniej i wskazanego etapu fabuły. Za trzy stałe przysługi gracz dostaje 10, 20 i 30 PD oraz 3, 9 i 15 zł. Ostatnia otwiera odnawialne zlecenia tylko u tego mieszkańca. Żadne zlecenie nie jest warunkiem fabuły.
 
 | Osoba | Pierwsza pomoc i usługi | Dalsze prośby | Ostatnia prośba |
 |---|---|---|---|
@@ -102,7 +102,7 @@ Po zwykłej sośnie (poziom 1, 10 PD), dębie (poziom 2, 12 PD) i możliwości w
 
 Poziom sklasyfikowanego materiału zapisujemy cyfrą rzymską na końcu nazwy. Cała pierwsza lokacja, w tym kopalnia, ruiny i Zimowa kraina, dostarcza poziomu I dla wyposażenia T1. Kolejne lokacje wprowadzą poziomy II, III, IV i dalsze. Poziom jest niezależny od progu profesji, rzadkości i wariantu. W obrębie poziomu planujemy bazę i początkowo trzy rzadsze odmiany każdego materiału. Nazwa opisuje właściwość surowca. Unikaj numeracji odmian, plusów, stopni jakości i ogólników typu „doskonały”.
 
-Obecnie warianty ma wyłącznie drewno. Każde stanowisko ma bazę i **jeden** stały wynik specjalny. Wygląd i siedlisko pomagają rozpoznać źródło. Nowy gatunek może korzystać z istniejącej pary. Zimowe sosny dają drewno żywiczne, bez dodatkowego rodzaju drewna zimowego.
+Obecnie warianty mają drewno, skóra i futro. Każde źródło z wariantami ma bazę i **jeden** stały wynik specjalny. Wygląd i siedlisko pomagają rozpoznać źródło. Nowy gatunek może korzystać z istniejącej pary. Zimowe sosny dają drewno żywiczne, bez dodatkowego rodzaju drewna zimowego.
 
 | Źródło | Liczba | Drwalstwo | Baza | Odmiana specjalna |
 |---|---:|---:|---|---|
@@ -113,16 +113,28 @@ Obecnie warianty ma wyłącznie drewno. Każde stanowisko ma bazę i **jeden** s
 | Stojąca sosna na zachodzie | 4 | 1 | Drewno I | Żywiczne drewno I |
 | Sosna szadziowa | 6 | 4 | Drewno I | Żywiczne drewno I |
 
+**Łup z walki i pozyskiwanie surowców są niezależne.** Tabela przeciwnika określa zawartość sakiewki bez względu na profesję i narzędzie. Oba niedźwiedzie mają po 12% szansy na Srebrne futro, specjalny łup handlowy bez tieru. Skórowanie dostępnych szczątków wymaga nauki u Żelisa i noża. Nowe stworzenia mogą korzystać z tych samych rodzin materiałów.
+
+| Źródło | Skórowanie | Baza | Odmiana specjalna |
+|---|---:|---|---|
+| Wilk mgielny | 1 | Skóra I | Elastyczna skóra I |
+| Niedźwiedź srebrnogrzywy | 1 | Futro I | Grube futro I |
+| Niedźwiedź śnieżny | 1 | Futro I | Grube futro I |
+
 Po udanej pracy serwer losuje rodzaj całej partii. Szansa odmiany to **min(poziom profesji, 50)%**, reszta przypada bazie (zawsze co najmniej 50%). Poziom 0 wyklucza zbiór. Poziomy 1, 5, 10 i 25 dają 1%, 5%, 10% i 25%. Dla przyszłych poziomów 50, 75 i 100 szansa wyniesie 50%. Limit dotyczy tylko rodzaju łupu. Powodzenie pracy, ilość, dodatkowa sztuka, PD i odnowienie zachowują własne reguły.
 
 Drewno I, suche, mokre i żywiczne sprzedaje się odpowiednio za 2, 5, 3 i 6 zł. Każda odmiana ma osobny stos w torbie i magazynie. Ogólny składnik „Drewno I” przyjmuje dowolną mieszankę, także w zadaniu Ruty. Receptura na dwa trzonki wymaga jednej sztuki suchego drewna. Liczniki i oznaczenia źródeł stosują tę samą regułę. W przyszłości suche drewno może służyć do wypalania węgla drzewnego, mokre do gięcia, a żywiczne do pochodni.
+
+**Receptury korzystają ze wspólnej tabeli surowców.** Przy zmianie materiałów zaktualizuj także istniejące przepisy, koszty ulepszeń, śledzenie i opisy. Sprawdź drogę do każdego składnika od dostępnego źródła przez wymagane profesje i półprodukty. Propozycje przyszłych odmian pozostają poza recepturami. Zachowuj uzasadnione składniki specjalistyczne, w tym odłamki metalu do przetopu.
+
+U Ruty każda odmiana skóry nadaje się do podstawowej wyprawy i szycia wyposażenia. Podwójna wyprawa od poziomu 2 skórowania, Sakwa gościńca i Płaszcz mgły wymagają Grubego futra I. Na kowadle wystarczy dowolne Futro I do spodni i peleryny na +4 oraz rękawic, butów, pasa i sakwy na +5. Kaftan na +6 i tarcza na +7 wymagają Grubego futra I.
 
 **Kierunki dalszego rozwoju** obejmują poniższe propozycje, jeszcze niedostępne w grze. Pełne nazwy wszystkich odmian zachowują poziom bazy. Dobieraj wartość, dostępność stanowisk i zastosowanie do konkretnej właściwości, bez stałej hierarchii.
 
 | Baza | Proponowane odmiany | Przykładowe zastosowanie |
 |---|---|---|
 | Mięta I | Kwitnąca mięta I, Oszroniona mięta I, Aromatyczna mięta I | syropy, okłady, napary |
-| Skóra I | Gruba skóra I, Elastyczna skóra I, Futrzasta skóra I | osłony, pasy, podszewki |
+| Skóra I | Gruba skóra I, Futrzasta skóra I | osłony, pasy, podszewki |
 | Ruda żelaza I | Magnetyczna ruda żelaza I, Krystaliczna ruda żelaza I, Siarczkowa ruda żelaza I | igły kompasów, inkrustacje, prażenie |
 | Krwawnik I | pączkujący, kwitnący, nasienny | maści, okłady, wysiew |
 | Borowik I | młody, mięsisty, podsuszony | marynaty, zupy, susz |
@@ -203,11 +215,11 @@ Tier pozostaje niezależny od wymaganego poziomu postaci, rzadkości, jakości, 
 
 Ekwipunek (I) i magazyn poczty mają jeden pasek kategorii. W obu panelach obowiązują te same ikony i kolejność od „Wszystkich” przez broń, wyposażenie, żywność, materiały, narzędzia, Żurawity, jaja, przedmioty zadaniowe i użytkowe po „Zbieralnictwo” i „Nieznane”. W magazynie zachowano dodatkowy filtr grup materiałów, wyszukiwanie i sortowanie. Wyszarzone przedmioty w torbie nie podlegają depozytowi. Narzędzia profesji pozostają w swoim zestawie.
 
-- **Zbieralnictwo** obejmuje surowce profesji, również kiedy dostaniemy je z innego źródła. Należą tu wilcza skóra, krwawnik, rudy miedzi, żelaza i srebra, węgiel, wszystkie cztery odmiany drewna, mięta, borowik, czarne jagody, okoń i pstrąg.
-- **Materiały** obejmują składniki pozyskiwane z przeciwników, półprodukty oraz materiały po obróbce. Odłamki metalu od goblinów pozostają składnikiem przetopu. O klasyfikacji decyduje definicja przedmiotu.
-- **Nieznane** służą do przeglądu przedmiotów o nieustalonej roli lub spoza obecnego podziału. Srebrne futro nie jest wariantem skóry. Pozostaje dostępne do sprzedaży, przechowywania i dotychczasowych zastosowań w obróbce, warsztacie oraz na kowadle.
+- **Zbieralnictwo** obejmuje surowce profesji, również kiedy dostaniemy je z innego źródła. Należą tu skóra i futro wraz z odmianami, krwawnik, rudy miedzi, żelaza i srebra, węgiel, wszystkie cztery odmiany drewna, mięta, borowik, czarne jagody, okoń i pstrąg.
+- **Materiały** obejmują składniki pozyskiwane z przeciwników, półprodukty oraz materiały po obróbce. Srebrne futro trafia tu jako łup z walki. Odłamki metalu od goblinów pozostają składnikiem przetopu. O klasyfikacji decyduje definicja przedmiotu.
+- **Nieznane** służą do przeglądu przedmiotów o nieustalonej roli lub spoza obecnego podziału.
 
-Na ikonie surowca zbierackiego lewy górny róg pokazuje rzymską cyfrę, a obramowanie odpowiada wyłącznie tierowi. **I – srebrny, II – zielony, III – niebieski, IV – fioletowy, V – pomarańczowy.** W pierwszej lokacji występuje tylko I. Rzadkość i wariant nie zmieniają ramki. Odmiany rozpoznaje się po nazwie i wyglądzie surowca, m.in. niebieskiej kropli wody lub bursztynowej kropli żywicy. Prawy dolny róg stosu pokazuje liczbę sztuk. Przy obróbce ikona składnika zbierackiego pokazuje dostępny zapas z torby i magazynu, obok widać wymaganą ilość.
+Oznaczenia tieru dotyczą wyłącznie ikon przedmiotów. Przyciski kategorii w torbie i magazynie pokazują sam symbol bez cyfry i ramki tieru. Na ikonie surowca zbierackiego lewy górny róg pokazuje rzymską cyfrę, a obramowanie odpowiada wyłącznie tierowi. **I – srebrny, II – zielony, III – niebieski, IV – fioletowy, V – pomarańczowy.** W pierwszej lokacji występuje tylko I. Rzadkość i wariant nie zmieniają ramki. Odmiany rozpoznaje się po nazwie i wyglądzie surowca, m.in. niebieskiej kropli wody lub bursztynowej kropli żywicy. Prawy dolny róg stosu pokazuje liczbę sztuk. Przy obróbce ikona składnika zbierackiego pokazuje dostępny zapas z torby i magazynu, obok widać wymaganą ilość.
 
 ### Stosy i przenoszenie
 
@@ -223,7 +235,7 @@ Pas wędrowca daje dwie kieszenie na różne jaja. Zamek oznacza kieszeń niedos
 
 ### Obsługa ekwipunku
 
-Szlif rozwija tylko założony Żurawit. W torbie wybierasz składniki. Sakwa gościńca jest dostępna u Iwa za 39 zł od poziomu 2 i w losowaniu u Ruty (2 wyprawione skóry, srebrne futro z niedźwiedzia, ostry kieł i 7 zł). Broń dwuręczna odkłada tarczę do torby i blokuje jej slot. Brak miejsca przerywa zamianę.
+Szlif rozwija tylko założony Żurawit. W torbie wybierasz składniki. Sakwa gościńca jest dostępna u Iwa za 39 zł od poziomu 2 i w losowaniu u Ruty (2 wyprawione skóry, Grube futro I, ostry kieł i 7 zł). Broń dwuręczna odkłada tarczę do torby i blokuje jej slot. Brak miejsca przerywa zamianę.
 
 PPM w torbie otwiera potwierdzenie trwałego usunięcia całego stosu bez łupu na ziemi. Serwer sprawdza pozycję, typ, ilość i wersję wyposażenia. Chronione są przedmioty zadaniowe, narzędzia profesji, opatrunek, pieczęć oraz ostatnia użyteczna broń przy pustej ręce.
 

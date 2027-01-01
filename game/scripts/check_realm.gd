@@ -169,8 +169,7 @@ func campaign():
 	p.position=Realm.Hex.MEMORIAL+Vector3.BACK*2
 	r.action(7,p,"ledger",4,0)
 	report(r,u)
-	p.position=r.POS[0]
-	r.action(7,p,"talk",0,0)
+	report(r,u)
 	check(u.chapter==6 and u.level>=5 and not 27 in u.bag,"story and progression")
 	p.position=r.POS[1]
 	r.action(7,p,"buy",1,9)

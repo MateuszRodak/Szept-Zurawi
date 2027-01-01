@@ -16,10 +16,10 @@ const MAIN={
 	3:["hunt",1,3,55,18,"Zasadzka tarniny","Południe • pokonaj 3 gobliny","Spod wilczych łap wystawał skrawek czerwonej tkaniny. Takie szarfy nosi banda, która napada na wozy na południu."],
 	12:["talk",5,1,40,12,"Wieża pośród śniegu","Odszukaj Witosza na południu","Na podszewce jest mapa. Idź południowym traktem przez śnieżną krainę do wieży Witosza. Zabierz prowiant."],
 	13:["hunt",5,2,65,20,"Śnieżni listonosze","Pokonaj dwa bałwany na południu","Ktoś zaszył listy w brzuchach śnieżnych wartowników. Uważaj na lodowe włócznie. Witosz odczyta ślad nawet bez pieczęci."],
-	4:["hunt",2,1,75,22,"Sygnał z ruin","Pokonaj strażnika na północy","Pióro wskazuje północny łuk Doliny. Pokonaj strażnika. Aby przejść przez bramę, trzeba uciszyć obu wartowników."],
+	4:["hunt",2,1,75,22,"Sygnał z ruin","Pokonaj strażnika na północy","Na północnym szlaku pokonaj strażnika i wróć do Żelisa. Aby przejść przez bramę, trzeba uciszyć obu wartowników."],
 	14:["ruins",3,2,85,24,"Warta bez imion","Ruiny • pokonaj 2 nieumarłych","Za północną bramą maszerują dawni gońcy. Przerwij ich wartę w Krainie Ruin. Na zachodzie wciąż stoi ich pomnik."],
 	15:["bell",4,1,90,24,"Dzwon powrotu","Uderz w dzwon w lesie Ruin","Przy pomniku w zachodnim lesie stań przed dzwonem i zagraj sygnał powrotu. Niech w dolinie usłyszą, że pamiętamy."],
-	5:["talk",0,1,90,28,"Ostatnia pieczęć","Wróć z piórem do Mirosta","W ciszy po ostatnim uderzeniu słychać szelest skrzydeł. Zanieś pióro i wieści rodzinom na placu."],
+	5:["handover",27,1,90,28,"Ostatnia pieczęć","Wróć z piórem do Mirosta","W ciszy po ostatnim uderzeniu słychać szelest skrzydeł. Zanieś pióro i wieści rodzinom na placu."],
 	6:["end",-1,0,0,0,"Szlak otwarty","Odkrywaj dalsze szlaki","Żurawie znów prowadzą kurierów przez przełęcz. Mieszkańcy mają jeszcze własne sprawy."]
 }
 
@@ -62,7 +62,7 @@ static func lesson_hint(job):
 	return resident_name(MENTORS[job])+" • "+LESSONS[job][4]
 
 const INSPECTIONS={0:"Obejrzyj nacięcia",1:"Obejrzyj stół",2:"Sprawdź skrzynię",4:"Rozpoznaj krwawnik"}
-# A conversation or handover already brings the player to the responsible NPC.
+# Report entries can override the default action label for explicit handovers.
 # Field objectives wait here until an explicit report, including the bell.
 const REPORTS={
 	7:[0,"Pięcioro świadków, pięć śladów. Co udało ci się ustalić o transporcie?"],
@@ -74,7 +74,8 @@ const REPORTS={
 	13:[5,"Nawet w topniejącym śniegu potrafię odczytać ślad. Co kryli wartownicy?"],
 	4:[3,"Strażnik nie porzuciłby warty bez rozkazu. Opowiedz mi o walce."],
 	14:[3,"Pamiętam tych gońców, zanim stali się widmami. Czy ich warta już się skończyła?"],
-	15:[0,"Słyszeliśmy dzwon aż tutaj. Jak odpowiedziały mu ruiny?"]
+	15:[0,"Słyszeliśmy dzwon aż tutaj. Jak odpowiedziały mu ruiny?"],
+	5:[0,"Przekaż mi pióro strażnika. Przyłożę je do ostatniej pieczęci i odczytam imiona rodzinom.","Oddaj pióro"]
 }
 const READY="Gotowe do oddania"
 const FIRST_SERVICE=["Magazyn poczty","Sklep Ruty","Kupno i sprzedaż","Trening uniku i opatrunki","Zapasy i kuchnia Malwy"]
@@ -152,6 +153,10 @@ static func ready_side(u,owner):
 static func doing(u,owner,event):
 	var row=side(u,owner)
 	return row and row[0]==event and progress(u,owner)>=0 and progress(u,owner)<row[2]
+
+static func report_label(step):
+	var row=REPORTS[step]
+	return row[2] if row.size()>2 else "Zdaj raport"
 
 static func reporter(u):
 	if u.quests[u.chapter]<MAIN[u.chapter][2]: return -1

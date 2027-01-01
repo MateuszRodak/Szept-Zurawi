@@ -214,7 +214,73 @@ func legacy_professions():
 	assert(JSON.parse_string(FileAccess.get_file_as_string(path)).version==8)
 	print("PASS v7 to v8, active pick request, XP, tools, stock and replay")
 
+func feather():
+	var key=Crypto.new().generate_random_bytes(18).hex_encode()
+	assert(server.add(1,key,"Test"))
+	u=server.users[1]
+	assert(26 in u.bag)
+	visit(0)
+	assert(26 in u.bag)
+	visit(3)
+	assert(26 not in u.bag)
+	var fixture=preload("res://scripts/test_progress.gd")
+	fixture.at_step(u,4)
+	u.quests[4]=1
+	report(3)
+	assert(u.chapter==14 and u.bag.count(27)==1)
+	visit(0)
+	act("report",0,5)
+	assert(u.chapter==14 and 27 in u.bag)
+	u.quests[14]=2
+	report(3)
+	assert(u.chapter==15 and 27 in u.bag)
+	u.toll=2
+	u.quests[15]=1
+	report(0)
+	assert(u.chapter==5 and R.reporter(u)==0 and R.report_label(5)=="Oddaj pióro")
+	# Existing characters could have reached the last conversation before the new report.
+	u.quests[5]=0
+	assert(server.give(u,26))
+	u.knowledge["22"]={"skin:4":["0,0"],"skin:0":["0,0"],"mob:6":["0,1"]}
+	u.stock[22]=2
+	u.stock.resize(129)
+	u.mastered.resize(129)
+	assert(server.save_user(1))
+	assert(server.add(1,key,"Test"))
+	u=server.users[1]
+	assert(26 not in u.bag and 27 in u.bag and R.reporter(u)==0)
+	assert(u.stock.size()==R.C.D.size() and not u.stock[R.C.FUR])
+	assert(u.knowledge["22"]=={"mob:6":["0,1"]} and u.stock[22]==2)
+	visit(0)
+	assert(27 in u.bag and u.chapter==5)
+	report(0)
+	assert(u.chapter==R.STORY_END and u.toll==3 and 27 not in u.bag)
+	var gold=u.gold
+	assert(server.give(u,27,2) and server.give(u,26))
+	assert(server.save_user(1) and server.add(1,key,"Test"))
+	u=server.users[1]
+	assert(26 not in u.bag and 27 not in u.bag and u.gold==gold)
+	assert(27 not in JSON.parse_string(FileAccess.get_file_as_string(u.path)).bag)
+	fixture.at_step(u,4)
+	u.quests[4]=1
+	while 0 in u.bag: assert(server.give(u,11))
+	report(3)
+	assert(27 not in u.bag)
+	u.quests[14]=2
+	report(3)
+	u.quests[15]=1
+	report(0)
+	report(0)
+	assert(u.chapter==R.STORY_END and 0 not in u.bag)
+	print("PASS letter, guardian feather, early and repeated reports, old save, orphan cleanup and full bag")
+
 func run():
+	if "--feather" in OS.get_cmdline_user_args():
+		feather()
+		body.free()
+		observer.free()
+		quit()
+		return
 	var professions="--professions" in OS.get_cmdline_user_args()
 	if professions: legacy_professions()
 	else:
@@ -401,7 +467,7 @@ func run():
 	act("ledger",4)
 	report(0)
 	assert(u.chapter==5 and u.toll==2)
-	visit(0)
+	report(0)
 	assert(u.chapter==R.STORY_END and u.toll==3)
 	for step in R.STORY_ORDER: assert(R.passed(u,step))
 	assert(u.trust==[1,1,1,1,1] and not R.order_ids(u,-1))

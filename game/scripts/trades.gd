@@ -346,14 +346,12 @@ func work_tick(id,body,nav):
 		if rank_before<rule.rank: return
 		var bonus=randf()<T.extra_chance(rank_before,t.tool)
 		var amount=rule.get("amount",1)+int(bonus)+int(rank_before>=4 and rule.rank==1)
-		var extra=C.skin_bonus(t.item,rank_before) if j==3 else 0
-		var fur=extra>0 and randf()<.2*mini(rank_before,4)
 		if rule.has("variant"): product=T.material_for(rule,rank_before,material_roll())
-		if not give(d,product,amount) or (fur and not give(d,extra)):
+		if not give(d,product,amount):
 			note(id,"Brak miejsca w torbie")
 			return
 		var xp=T.award(d.skills,j,rule.xp)
-		msg=C.named(product,amount)+(" • futro" if fur else "")
+		msg=C.named(product,amount)
 		if xp>0:
 			msg+="   +%d PD • "%xp+T.JOBS[j]
 			var after=T.rank(d.skills[j],j)
@@ -382,10 +380,7 @@ func work_tick(id,body,nav):
 	var discovery=[]
 	if j==3:
 		var species=carcasses[n][3] if carcasses[n].size()>3 else 0
-		var materials=[t.item]
-		var extra=C.skin_bonus(t.item,T.rank(u.skills[3],3))
-		if extra: materials.append(extra)
-		discovery=discover(d,materials,"skin:"+str(species),t.point)
+		discovery=discover(d,[product],"skin:"+str(species),t.point)
 	elif j==5:
 		discovery=discover(d,[t.item],"foundry" if n==T.REMELT else "hearth" if t.point==T.HEARTH else "bench",t.point)
 	else:

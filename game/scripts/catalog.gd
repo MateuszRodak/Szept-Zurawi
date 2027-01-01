@@ -9,18 +9,24 @@ enum Category { ALL, WEAPONS, EQUIPMENT, FOOD, MATERIALS, TOOLS, GEMS, EGGS, QUE
 const CATEGORIES=[
 	["Wszystkie",78],["Broń",1],["Wyposażenie",2],["Żywność",28],
 	["Materiały",23],["Narzędzia",61],["Żurawity",75],["Jaja",79],
-	["Zadaniowe",26],["Użytkowe",17],["Zbieralnictwo",46],["Nieznane",22]
+	["Zadaniowe",26],["Użytkowe",17],["Zbieralnictwo",46],["Nieznane",0]
 ]
+const HIDE=19
+const SILVER_FUR=22
 const WOOD=44
 const DRY_WOOD=45
 const WET_WOOD=127
 const RESIN_WOOD=128
+const FUR=129
+const THICK_FUR=130
+const SUPPLE_HIDE=131
 const WOODS=[WOOD,DRY_WOOD,WET_WOOD,RESIN_WOOD]
 # Classification belongs to the item, even if a different source awards it.
 const GATHER_TIERS={
-	19:1,38:1,40:1,41:1,42:1,43:1,WOOD:1,DRY_WOOD:1,WET_WOOD:1,RESIN_WOOD:1,
+	HIDE:1,SUPPLE_HIDE:1,FUR:1,THICK_FUR:1,38:1,40:1,41:1,42:1,43:1,WOOD:1,DRY_WOOD:1,WET_WOOD:1,RESIN_WOOD:1,
 	46:1,47:1,48:1,49:1,50:1
 }
+const TRADE_LOOT=[SILVER_FUR]
 const CRAFT_MATERIALS=[20,21,23,24,25,33,34,35,36,37,51,52,53,54,55,56,73]
 const EMPTY_EGG=126
 const EMPTY_EGG_HP=10
@@ -43,7 +49,7 @@ static var D=[
 ["Kord kuriera",0,1,0,12,"Równy rytm • 2,45 m","Start"],
 ["Kaftan gońca",1,1,0,18,"Pancerz +2","Żelis i Ruta"],
 ["Ostrze świtu",0,4,2,86,"Jednoręczne","Ruta lub goblin"],
-["Płaszcz mgły",10,5,2,94,"+18 HP • ochrona przed ruinami","Ruiny / Iwo"],
+["Płaszcz mgły",10,5,2,94,"+18 HP • ochrona przed ruinami","Ruiny / Iwo / warsztat Ruty"],
 ["Kieł żurawia",0,6,4,320,"Jednoręczne","Dziedzictwo 0.3"],
 ["Dwuręczny Przełom",0,4,1,68,"Zajmuje obie ręce","Ruta"],
 ["Sztylet zwiadowcy",0,2,0,24,"Szybkie pchnięcia • 1,95 m","Ruta / goblin"],
@@ -51,29 +57,29 @@ static var D=[
 ["Puklerz przewoźnika",2,2,1,26,"Umożliwia blok • redukcja 72%","Ruta"],
 ["Hełm wartownika",3,4,1,45,"Pancerz +2","Ruta / ruiny"],
 ["Rękawice poczty",4,2,0,16,"Atak +1","Ruta / goblin"],
-["Buty tropiciela",5,2,0,19,"Sprint tańszy o 4 WYT/s","Iwo"],
-["Spodnie szlaku",6,2,0,20,"Pancerz +1","Iwo"],
+["Buty tropiciela",5,2,0,19,"Sprint tańszy o 4 WYT/s","Iwo lub Ruta"],
+["Spodnie szlaku",6,2,0,20,"Pancerz +1","Iwo lub Ruta"],
 ["Pas wędrowca",7,1,0,16,"+12 HP • 2 kieszenie na jaja","Iwo, Ruta lub goblin"],
 ["Sygnet z fosy",8,3,1,38,"Krytyk +2 pp.","Iwo / ruiny"],
 ["Serce doliny",9,5,2,72,"+24 HP","Iwo / ruiny"],
 ["Zestaw opatrunkowy",-1,1,0,0,"30% HP • 2,5 s bez ruchu i obrażeń • odnowa 90 s","Żelis lub Malwa • wielorazowy"],
 ["Chleb z ziarnem",-1,1,0,4,"+20 najedzenia","Iwo lub Żelis"],
-["Wilcza skóra",-2,1,0,12,"Składnik rękawic i pasa u Ruty","Skórowanie wilka"],
-["Ostry kieł",-2,1,0,9,"Towar • ozdoby pasów","Wilk"],
+["Skóra",-2,1,0,12,"Wyprawa i szycie u Ruty • pasuje każda odmiana","Skórowanie wilka"],
+["Ostry kieł",-2,1,0,9,"Ozdoby pasów i sakw u Ruty","Wilk"],
 ["Surowe mięso",-2,1,0,6,"Do pieczenia u Malwy","Wilk"],
-["Srebrne futro",-2,2,1,32,"Towar • cenny podszerstek","Podszerstek na wyprawioną skórę"],
+["Srebrne futro",-2,2,1,32,"Cenny łup na sprzedaż","Sakiewka po walce z niedźwiedziem"],
 ["Odłamki metalu",-2,1,0,16,"2 odłamki → żelazo • piec goblinów","Goblin / ruiny"],
 ["Fragment kości",-2,1,0,11,"Towar • rzeźbione guziki","Ruiny"],
 ["Kryształ mgły",-2,3,1,39,"Naszyjnik u Ruty","Ruiny"],
-["List bez adresu",-3,1,0,0,"Zapytaj Mirosta o adresata","Poczta"],
-["Pióro z pieczęcią",-3,1,1,0,"Dostarcz Mirostowi na plac","Strażnik ruin"],
+["List bez adresu",-3,1,0,0,"Zapytaj Mirosta, potem zanieś list Żelisowi","Poczta"],
+["Pióro z pieczęcią",-3,1,1,0,"Oddaj Mirostowi dopiero po raporcie o dzwonie","Żelis • Sygnał z ruin"],
 ["Jabłko",-1,1,0,3,"+10 najedzenia","Łąka na wschód od północnej bramy, Iwo lub Malwa"],
 ["Suszone mięso",-1,1,0,6,"+30 najedzenia","Goblin / Iwo / palenisko Malwy"],
 ["Pieczyste",-1,1,0,9,"+40 najedzenia","Palenisko Malwy"],
 ["Gulasz z ziołami",-1,1,0,17,"+70 najedzenia","Zakup lub gotowanie u Malwy"],
 ["Posiłek podróżnika",-1,1,1,18,"+80 najedzenia","Malwa • za krwawnik"],
-["Wilczy pazur",-2,1,0,6,"Surowiec na ozdoby • handel","Wilk"],
-["Wilcza kość",-2,1,0,6,"Surowiec dla rzeźbiarzy • handel","Wilk"],
+["Wilczy pazur",-2,1,0,6,"Okucia butów u Ruty","Wilk"],
+["Wilcza kość",-2,1,0,6,"Zapięcia spodni u Ruty","Wilk"],
 ["Pęknięta płyta",-2,1,0,12,"Złom pancerza • handel","Goblin / ruiny"],
 ["Zardzewiały relikt",-2,1,0,15,"Dawny oręż • handel","Ruiny"],
 ["Dawny grosz",-2,1,1,21,"Moneta kolekcjonerska • handel","Ruiny"],
@@ -288,7 +294,10 @@ static func register_egg(key,item):
 	imprint_mask|=Book.egg_bit(item)
 
 static func _static_init():
-	D.resize(RESIN_WOOD+1)
+	D.resize(SUPPLE_HIDE+1)
+	D[FUR]=["Futro",-2,1,0,15,"Podszycie wyposażenia u Ruty • pasuje każda odmiana","Skórowanie niedźwiedzia"]
+	D[THICK_FUR]=["Grube futro",-2,1,1,30,"Podwójna wyprawa, sakwy i płaszcze u Ruty","Skórowanie niedźwiedzia"]
+	D[SUPPLE_HIDE]=["Elastyczna skóra",-2,1,1,18,"Giętka odmiana skóry do szycia i wyprawy","Skórowanie wilka"]
 	D[WET_WOOD]=["Mokre drewno",-2,1,1,9,"Wilgotne, podatne na gięcie • deski lub trzonki","Wschodnie brzegi"]
 	D[RESIN_WOOD]=["Żywiczne drewno",-2,1,1,18,"Pachnie żywicą • deski lub trzonki","Sosny zachodnie i szadziowe"]
 	D[EMPTY_EGG]=["Puste jajo",-6,1,0,0,"+%d maks. HP tylko w aktywnej kieszeni pasa"%EMPTY_EGG_HP,"Mira • Echo na pasie"]
@@ -484,6 +493,8 @@ static func price(k):
 static func stack(k):
 	return STACK_LIMIT if k>0 and k not in [17,SEAL] and D[k][1] in [-1,-2] else 1
 static func file(k,ext):
+	if k in [FUR,THICK_FUR]: k=SILVER_FUR
+	if k==SUPPLE_HIDE: k=HIDE
 	if k==WET_WOOD: k=WOOD
 	if k==RESIN_WOOD: k=DRY_WOOD
 	if k==EMPTY_EGG: return "res://assets/"+("items/" if ext=="png" else "")+"EmptyEgg."+ext
@@ -491,9 +502,9 @@ static func file(k,ext):
 	if k==78 or k in ORBS or k==SEAL: return "res://assets/items/i%d."%(k+11)+ext
 	if k==73: return "res://assets/RimeSilver.glb" if ext=="glb" else "res://assets/items/i84.png"
 	return "res://assets/items/i%02d."%(83 if k==LONG_AXE else k)+ext
-const SKIN={0:19,4:22,6:22}
-static func skin_bonus(item,rank):
-	return 22 if item==19 and rank>=2 else 0
+# Carcasses yield gathering families. Kill loot is rolled independently.
+const SKIN={0:HIDE,4:FUR,6:FUR}
+const SKIN_VARIANTS={HIDE:SUPPLE_HIDE,FUR:THICK_FUR}
 
 # One shared die per kill. Each row is an upper bound and its possible rewards.
 const BONUS_DROPS={
@@ -503,7 +514,7 @@ const BONUS_DROPS={
 
 const HEAL_COST=10.
 const EGG_ODDS=[.018,.022,.03,.065,.026,.028,.045,.035,.035,.12]
-const DROPS=[{20:.14,21:.35,33:.09,34:.09},{35:.12,23:.2,29:.14,14:.03,77:.009},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05,76:.014},{23:1.,43:1.,76:.03},{21:.68,20:.25,75:.019},{73:.72,41:.32,25:.12,SEAL:.005,75:.012},{21:.85,20:.42,25:.15,75:.025},{24:.26,35:.17,36:.14,37:.08,76:.02},{24:.24,35:.1,36:.13,23:.11,77:.02},{28:.45,21:.45}]
+const DROPS=[{20:.14,21:.35,33:.09,34:.09},{35:.12,23:.2,29:.14,14:.03,77:.009},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05,76:.014},{23:1.,43:1.,76:.03},{SILVER_FUR:.12,21:.68,20:.25,75:.019},{73:.72,41:.32,25:.12,SEAL:.005,75:.012},{SILVER_FUR:.12,21:.85,20:.42,25:.15,75:.025},{24:.26,35:.17,36:.14,37:.08,76:.02},{24:.24,35:.1,36:.13,23:.11,77:.02},{28:.45,21:.45}]
 static func roll(variant):
 	var kind=Book.VARIANTS[variant].kind
 	var items=[]
@@ -528,7 +539,7 @@ static func material_level(k):
 static func category(k):
 	if not k: return Category.ALL
 	if GATHER_TIERS.has(k): return Category.GATHERING
-	if k in CRAFT_MATERIALS: return Category.MATERIALS
+	if k in CRAFT_MATERIALS or k in TRADE_LOOT: return Category.MATERIALS
 	if k in FOOD: return Category.FOOD
 	var slot=D[k][1]
 	if slot>=0: return Category.WEAPONS if slot==0 else Category.EQUIPMENT
@@ -544,6 +555,7 @@ static func stack_token(slot,item,amount):
 # A family requirement accepts substitutes. Specific variants and physical
 # inventory operations keep their exact IDs.
 static func ingredients(k):
+	if k in SKIN_VARIANTS: return [k,SKIN_VARIANTS[k]]
 	return WOODS if k==WOOD else [k]
 
 static func supply(u,k,bag_only=false):
@@ -559,7 +571,7 @@ static func group(k):
 	if k in [40,41,42,43,25,73]: return "Kopaliny"
 	if k in [54,55,56,23,35,36]: return "Metale"
 	if k in WOODS or k in [52,53]: return "Drewno"
-	if k in [19,22,51]: return "Skóry i futra"
+	if k in SKIN_VARIANTS or k in SKIN_VARIANTS.values() or k in [SILVER_FUR,51]: return "Skóry i futra"
 	if k in [46,47,48,38]: return "Runo leśne"
 	if k in [49,50,21]: return "Ryby i mięso"
 	return "Pozostałe"

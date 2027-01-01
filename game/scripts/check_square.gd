@@ -142,7 +142,7 @@ func run():
 	assert(u.toll==2 and u.chapter==15 and u.gold==0 and R.reporter(u)==0 and u.echo_job==0)
 	body.position=R.POS[0]+Vector3.BACK*1.6
 	for j in 2: server.action(1,body,"report",0,15)
-	for j in 2: server.action(1,body,"talk",0,0)
+	for j in 2: server.action(1,body,"report",0,5)
 	assert(u.gold==R.MAIN[15][4]+R.MAIN[5][4] and u.toll==3 and u.chapter==R.STORY_END)
 	body.position=desk
 	server.action(1,body,"ledger",3,0)

@@ -207,6 +207,13 @@ func join(id):
 			realm.spawn_loot(id,body.position+Vector3.BACK*11.7,[[19,1],[46,1]])
 			realm.spawn_loot(id,body.position+Vector3.BACK*12.3,[[46,1]])
 			realm.spawn_loot(id,body.position+Vector3.BACK*4.,[[19,1]])
+	elif testing and "--feather" in args:
+		body.position=Realm.POS[0]+Vector3.BACK*1.6
+		var courier=realm.users[id]
+		Fixture.at_step(courier,15)
+		courier.quests[15]=1
+		courier.toll=2
+		realm.give(courier,27)
 	elif testing and "--task-list" in args:
 		body.position=Realm.POS[1]+Vector3.BACK*2
 		Fixture.at_step(realm.users[id],2,3)
@@ -342,7 +349,7 @@ func join(id):
 		Fixture.at_step(realm.users[id],1)
 		body.position=Realm.T.DEPOT+Vector3.RIGHT*1.84
 		var stock_user=realm.users[id]
-		if "--stacks" in args:
+		if "--stacks" in args or "--categories" in args:
 			for k in Realm.C.GATHER_TIERS:
 				realm.give(stock_user,k,200 if k==44 else 101+k%82)
 				stock_user.stock[k]=199
@@ -1270,34 +1277,40 @@ func check_item_panels():
 	assert(hud.bag_view.size()==c.GATHER_TIERS.size())
 	for i in hud.bag_view: assert(c.GATHER_TIERS.has(hud.stats.bag[i]))
 	await photo("stack_bag")
-	var slot=hud.stats.bag.find(44)
-	var click=InputEventMouseButton.new()
-	click.button_index=MOUSE_BUTTON_LEFT
-	click.shift_pressed=true
-	click.pressed=true
-	click.position=hud.slot(slot)+Vector2.ONE*30
-	hud._input(click)
-	await get_tree().create_timer(.45).timeout
-	assert(hud.stats.qty[slot]==100 and hud.stats.bag.count(44)==2)
-	click.shift_pressed=false
-	click.position=hud.slot(hud.stats.bag.rfind(44))+Vector2.ONE*30
-	hud._input(click)
-	click.pressed=false
-	click.position=hud.slot(slot)+Vector2.ONE*30
-	hud._input(click)
-	await get_tree().create_timer(.45).timeout
-	assert(hud.stats.qty[slot]==200 and hud.stats.bag.count(44)==1)
+	if "--categories" not in args:
+		var slot=hud.stats.bag.find(44)
+		var click=InputEventMouseButton.new()
+		click.button_index=MOUSE_BUTTON_LEFT
+		click.shift_pressed=true
+		click.pressed=true
+		click.position=hud.slot(slot)+Vector2.ONE*30
+		hud._input(click)
+		await get_tree().create_timer(.45).timeout
+		assert(hud.stats.qty[slot]==100 and hud.stats.bag.count(44)==2)
+		click.shift_pressed=false
+		click.position=hud.slot(hud.stats.bag.rfind(44))+Vector2.ONE*30
+		hud._input(click)
+		click.pressed=false
+		click.position=hud.slot(slot)+Vector2.ONE*30
+		hud._input(click)
+		await get_tree().create_timer(.45).timeout
+		assert(hud.stats.qty[slot]==200 and hud.stats.bag.count(44)==1)
 	await pointer_press(hud.category_buttons[c.Category.UNKNOWN])
-	assert(hud.bag_view==[hud.stats.bag.find(22)])
+	assert(not hud.bag_view)
+	await pointer_press(hud.category_buttons[c.Category.MATERIALS])
+	assert(hud.stats.bag.find(c.SILVER_FUR) in hud.bag_view)
 	hud.show_page("storage")
 	var depot=hud.storage
 	assert(labels==hud.category_buttons.map(func(b): return b.tooltip_text))
 	for group in [c.Category.UNKNOWN,c.Category.MATERIALS,c.Category.GATHERING]:
 		await pointer_press(hud.category_buttons[group])
-		assert(hud.category==group and depot.lists[0] and depot.lists[0]==depot.lists[1],str(depot.lists))
+		assert(hud.category==group and depot.lists[0]==depot.lists[1] and (group==c.Category.UNKNOWN or not depot.lists[0].is_empty()),str(depot.lists))
 		for item in depot.lists[1]: assert(c.category(item)==group)
 	assert(depot.visible_rows[1].filter(func(row): return row[0]==44)==[[44,200],[44,200],[44,1]],str(depot.visible_rows[1]))
 	await photo("stack_depot")
+	if "--categories" in args:
+		print("PASS gathering category and silver fur in both inventory panels")
+		return
 	depot.pick(1,depot.visible_rows[1].find([44,200]))
 	depot.amount.text="201"
 	depot.update_amount()
@@ -1793,6 +1806,23 @@ func gallery():
 		assert(meshes.all(func(mesh): return mesh.material_overlay==null))
 		await photo("mint_complete")
 		print("PASS local icons, gathering and required count")
+		get_tree().quit()
+		return
+	if testing and "--feather" in args:
+		hud.play()
+		await get_tree().create_timer(1.6).timeout
+		assert(hud.npc==0)
+		send("talk",0)
+		hud.show_page("talk")
+		await get_tree().create_timer(.3).timeout
+		await pointer_press(hud.report_button)
+		await photo("feather_report")
+		assert(hud.stats.chapter==5 and hud.report_button.text.begins_with("Oddaj pióro"))
+		assert(27 in hud.stats.bag and hud.quest_badges(0)[1]==UI.Task.STORY)
+		await pointer_press(hud.report_button)
+		await get_tree().create_timer(.5).timeout
+		assert(hud.stats.chapter==Realm.STORY_END and 27 not in hud.stats.bag)
+		print("PASS bell report and feather via two distinct buttons in one conversation")
 		get_tree().quit()
 		return
 	if testing and "--task-list" in args:
@@ -2426,7 +2456,7 @@ func gallery():
 		hud.play()
 		await get_tree().create_timer(1.7).timeout
 		view.yaw=PI/2
-		if "--stacks" in args:
+		if "--stacks" in args or "--categories" in args:
 			await check_item_panels()
 			get_tree().quit()
 			return
@@ -2468,7 +2498,7 @@ func gallery():
 		assert(hud.stats.species[4]==1 and hud.stats.bestiary[3]==202)
 		send("gather",1013)
 		await get_tree().create_timer(4.5).timeout
-		assert(hud.count_item(22)>0 and hud.stats.remains.is_empty())
+		assert(hud.count_item(Realm.C.FUR)>0 and hud.stats.remains.is_empty())
 		hud.select_entry(3)
 		await photo("bear_book")
 		hud.set_tracking(8,[])

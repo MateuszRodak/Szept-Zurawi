@@ -232,6 +232,14 @@ func add(id,key,title):
 			if u.gear[i] and C.D[u.gear[i]][1]!=i: return false
 		for i in u.bag.size():
 			if (u.bag[i]==0)!=(u.qty[i]==0) or u.qty[i]<0 or u.qty[i]>C.stack(u.bag[i]): return false
+		if reconcile_story_items(u): migrate=true
+		var silver=u.knowledge.get(str(C.SILVER_FUR),{})
+		if silver is Dictionary:
+			for source in silver.keys():
+				if source.begins_with("skin:"):
+					silver.erase(source)
+					migrate=true
+			if not silver: u.knowledge.erase(str(C.SILVER_FUR))
 	else:
 		u.quality[30]=C.roll_quality()
 		give(u,26)
@@ -405,6 +413,27 @@ func credit(d,xp,gold):
 	d.gold+=gold
 	recalc(d)
 
+func clear_quest_item(u,item):
+	var removed=false
+	for i in u.bag.size():
+		if u.bag[i]==item:
+			take(u,i)
+			removed=true
+	return removed
+
+# A full bag at the guardian report keeps the feather in the journal.
+# Readiness belongs to the current step. Earlier steps must not skip it.
+func reconcile_story_items(u):
+	var changed=false
+	if u.trust[0]>0 or u.errands[0]>0 or passed(u,7):
+		changed=clear_quest_item(u,26)
+	if passed(u,5) or u.chapter==STORY_END:
+		if clear_quest_item(u,MAIN[5][1]): changed=true
+	elif MAIN[u.chapter][0]=="handover" and u.quests[u.chapter]<MAIN[u.chapter][2]:
+		u.quests[u.chapter]=MAIN[u.chapter][2]
+		changed=true
+	return changed
+
 func advance_story(d,event,target,messages):
 	var step=d.chapter
 	var row=MAIN[step]
@@ -425,12 +454,14 @@ func advance_story(d,event,target,messages):
 		d.delivery=1
 		d.errands[0]=0
 		if d.herbal==1: d.errands[4]=0
-	if step==4 and not give(d,27): messages.append("Torba pełna • pióro zabezpieczono w dzienniku")
+	if step==4 and not passed(d,5) and MAIN[5][1] not in d.bag:
+		if give(d,MAIN[5][1]): messages.append("Zachowaj pióro do powrotu po sygnale dzwonu")
+		else: messages.append("Torba pełna • pióro zabezpieczono w dzienniku")
 	if step==15 and passed(d,5): d.toll=3
 	if step==5:
 		d.toll=3
-		if 27 in d.bag: take(d,d.bag.find(27))
 	d.chapter=next_story_step(step,d.quests)
+	reconcile_story_items(d)
 	if story_target(d,"bell")==4: d.toll=1
 	if MILESTONES.has(step): messages.append("Odblokowano • "+MILESTONES[step])
 	issue_offer(d)
@@ -465,7 +496,7 @@ func campaign_event(d,event,target):
 			if row[1]!=target: continue
 			d.errands[side_slot(d,owner)]+=1
 			if ready_side(d,owner):
-				if owner==0 and event=="talk" and 26 in d.bag: take(d,d.bag.find(26))
+				if owner==0 and event=="talk": clear_quest_item(d,26)
 				messages.append(READY+" • "+resident_name(owner))
 	advance_story(d,event,target,messages)
 	if d.chapter==7: advance_story(d,"help",0,messages)

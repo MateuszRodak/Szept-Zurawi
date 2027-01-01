@@ -193,3 +193,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 01.01.2027 • Pięć profesji zaczyna się od poziomu 0 i lekcji u mieszkańców. Zapis v8 zachowuje dorobek postaci. Dodano poziomy materiałów i cztery odmiany drewna I ze stałymi źródłami, wspólnymi licznikami receptur i serwerowym losowaniem rodzaju zbioru.
 
 01.01.2027 • Torba i magazyn korzystają ze wspólnych kategorii, w tym Zbieralnictwa i Nieznanych. Stosy mieszczą 200 sztuk, Shift + LPM dzieli stos, a przeciąganie łączy. Ikony surowców pokazują tier i ilość. Zapisano zasady porządkowania mechanik na wczesnym etapie rozwoju.
+
+01.01.2027 • Rozdzielono łup niedźwiedzi i skórowanie. Ruta korzysta z rodzin skóry i futra. Mirost odbiera pióro osobnym przyciskiem po raporcie o dzwonie. Poprawiono sprzątanie przedmiotów zadaniowych i ikony kategorii.

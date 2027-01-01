@@ -123,8 +123,59 @@ func wood():
 	assert(general.qty[general.bag.find(53)]==6 and not c.supply(general,44))
 	print("PASS 21 wood sites ",counts,", rolls 1..100, four stacks, storage, reload, sale, exact and generic recipes")
 
+func fur():
+	var c=R.C
+	assert(r.add(1,"fur","Test"))
+	var u=r.users[1]
+	u.kit[3]=64
+	p.position=Vector3(32,0,-11)
+	var expected={0:[c.HIDE,c.SUPPLE_HIDE],4:[c.FUR,c.THICK_FUR],6:[c.FUR,c.THICK_FUR]}
+	assert(c.SKIN.keys()==expected.keys())
+	seed(417)
+	for kind in expected:
+		var pair=expected[kind]
+		var count=0
+		for i in 2000:
+			for drop in c.roll(kind):
+				assert(drop[0] not in pair)
+				if drop[0]==c.SILVER_FUR: count+=1
+		if kind==0: assert(count==0)
+		else: assert(c.DROPS[kind][c.SILVER_FUR]==.12 and count>0 and count<2000)
+		var site=[c.SKIN[kind]]
+		assert(T.outputs(site)==pair)
+		for level in [1,10,25,30,50,75,100]:
+			var specials=0
+			for roll in range(1,101):
+				var item=T.material_for(T.gather_rule(site),level,roll)
+				assert(item in pair)
+				if item==pair[1]: specials+=1
+			assert(specials==mini(level,50))
+		for roll in [1,2]:
+			r.carcasses[1000]=[Vector3(32,0,-12),1,r.now+100.,kind]
+			u.skills[3]=-1
+			r.action(1,p,"gather",1000,1)
+			assert(not u.task and r.carcasses.has(1000))
+			preload("res://scripts/test_progress.gd").learn(u,3)
+			var before=pair.map(func(k): return u.qty[u.bag.find(k)] if k in u.bag else 0)
+			r.die=roll
+			perform("gather",1000)
+			for i in 2:
+				var k=pair[i]
+				var diff=(u.qty[u.bag.find(k)] if k in u.bag else 0)-before[i]
+				if i==2-roll:
+					assert(diff in [1,2] and u.knowledge[str(k)].has("skin:"+str(kind)))
+				else: assert(diff==0)
+			assert(c.SILVER_FUR not in u.bag and not r.carcasses.has(1000))
+	print("PASS three carcass types, kill loot, locked skinning, actual payouts, 100 rolls per level through cap")
+
 func run():
 	r.persistent=false
+	if "--fur" in OS.get_cmdline_user_args():
+		fur()
+		p.free()
+		other.free()
+		quit()
+		return
 	if "--wood" in OS.get_cmdline_user_args():
 		wood()
 		p.free()
@@ -208,7 +259,7 @@ func run():
 	assert(not v.task)
 	perform("gather",1000)
 	r.action(1,p,"gather",1000,1)
-	assert(not u.task and 19 in u.bag and u.skills[3]>0)
+	assert(not u.task and R.C.supply(u,R.C.HIDE,true)>0 and u.skills[3]>0)
 	p.position=T.BENCH+Vector3.BACK
 	r.give(u,40,4)
 	perform("process",0,3)

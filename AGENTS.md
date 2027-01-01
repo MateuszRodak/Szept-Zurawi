@@ -14,6 +14,8 @@ Stosuj [zasady wczesnego rozwoju](docs/GAME_DESIGN.md#wczesny-etap-rozwoju). Pri
 
 Chroń rzeczywiste zapisy postaci. Jeśli zmiana wymaga resetu postępu, poinformuj użytkownika przed resetem. Nie usuwaj zapisów bez jego wyraźnego polecenia.
 
+Przy zmianach surowców, łupów i receptur stosuj [wspólną tabelę materiałów](docs/GAME_DESIGN.md#poziomy-i-naturalne-odmiany-materiałów) i [kontrolę źródeł](docs/ARCHITECTURE.md#stanowiska-profesji-i-tier-wyposażenia). Rozdziel łup z walki i zbiór profesji. Aktualizuj także wcześniejsze przepisy oraz koszty ulepszeń. Sprawdź osiągalność składników, pobieranie i śledzenie. Tier rysuj tylko na przedmiotach. Ikony kategorii pozostaw bez oznaczeń tieru.
+
 ## Środowisko i ciągłość
 
 Na nowym komputerze lub po zmianie wersji zacznij od `./bootstrap.sh --check` z trybem właściwym dla zadania. Do uruchomienia wystarczy --play, do kodu --dev, do generowania grafiki --full. Korzystaj ze zgodnych programów i lokalnego instalatora. Nie zmieniaj systemowych wersji. Repozytorium jest publiczne. Właściciel udzielił stałej zgody na standardowe operacje Git w MateuszRodak/Szept-Zurawi. Po każdym commicie wykonaj zwykły push do odpowiadającej gałęzi tego repozytorium i sprawdź wynik, chyba że użytkownik poleci inaczej. Przy rozbieżności nie wymuszaj wysłania.

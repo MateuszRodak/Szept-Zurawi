@@ -374,7 +374,13 @@ func category_tabs(origin,width,on_select):
 		tab.toggle_mode=true
 		tab.tooltip_text=C.CATEGORIES[i][0]
 		tab.add_theme_stylebox_override("pressed",tab.get_theme_stylebox("hover"))
-		tab.draw.connect(button_item.bind(tab,C.CATEGORIES[i][1],-1))
+		var symbol=C.CATEGORIES[i][1]
+		if symbol:
+			tab.icon=load(C.file(symbol,"png"))
+			tab.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+			tab.expand_icon=true
+			tab.add_theme_constant_override("icon_max_width",30)
+		else: tab.text="?"
 		category_buttons.append(tab)
 	select_category(C.Category.ALL)
 
@@ -506,8 +512,8 @@ func show_page(next):
 			talk_state=conversation_state()
 			var row=R.side(stats,npc)
 			if R.reporter(stats)==npc:
-				report_button=button("Zdaj raport • Fabuła",303 if row else 470,397,324,root.send.bind("report",npc,stats.chapter),true)
-			elif R.story_target(stats,"talk")==npc and stats.chapter in [2,5]:
+				report_button=button(R.report_label(stats.chapter)+" • Fabuła",303 if row else 470,397,324,root.send.bind("report",npc,stats.chapter),true)
+			elif R.story_target(stats,"talk")==npc and stats.chapter==2:
 				report_button=button("Porozmawiaj • Fabuła",303 if row else 470,397,324,root.send.bind("talk",npc),true)
 			if row:
 				var active_task=R.progress(stats,npc)>=0
@@ -1279,6 +1285,8 @@ func color(k):
 	return RARE[info(k)[3]+1]
 
 const TIER_COLORS=[Color("d4dce6"),Color("70d88a"),Color("62acff"),Color("be8aff"),Color("ff993f")]
+const MATERIAL_TINT={C.WET_WOOD:Color("95cced"),C.RESIN_WOOD:Color("ffcb77"),
+	C.FUR:Color("e5c4a0"),C.THICK_FUR:Color("cb884c"),C.SUPPLE_HIDE:Color("f6dd91")}
 const BADGE_BG=Color("08151ef2")
 
 func button_item(btn,k,amount):
@@ -1291,7 +1299,7 @@ func icon(k,p,w,amount=-1):
 func draw_item(canvas,k,p,w,amount):
 	if not icons.has(k): icons[k]=load(C.file(k,"png"))
 	var rect=Rect2(p,Vector2.ONE*w)
-	var tint=Color("95cced") if k==C.WET_WOOD else Color("ffcb77") if k==C.RESIN_WOOD else WHITE
+	var tint=MATERIAL_TINT.get(k,WHITE)
 	canvas.draw_texture_rect(icons[k],rect,false,tint)
 	if k in [C.WET_WOOD,C.RESIN_WOOD]:
 		var center=p+Vector2(.76,.27)*w
@@ -1989,7 +1997,7 @@ func dialogue():
 	if job>=0 and R.ready_side(stats,npc): return R.READY+" • "+R.LESSON_REPORTS[job]
 	if R.ready_side(stats,npc): return R.READY+" • "+R.side(stats,npc)[4]+"."
 	if npc==5 and stats.seal_quest==3: return R.READY+" • Pokaż mi złamaną pieczęć. Otworzę miejsce na Żurawit."
-	if npc==0 and stats.chapter==5: return "Słyszałem sygnał. Masz pióro strażnika? Przyłóż je do ostatniej pieczęci."
+	if npc==0 and stats.chapter in [14,15] and 27 in stats.bag: return "Zachowaj pióro. Gdy zabrzmi Dzwon Powrotu, wróć do mnie z wieściami."
 	if stats.chapter==0 and npc!=0: return "Mirost czeka na środku placu. Idź do niego z listem."
 	if npc==0 and stats.chapter==R.STORY_END and talk_tasks.has([Task.STORY,R.story_title(5)]): return "Słyszeliśmy dzwon. Każda rodzina poznała ten sygnał. Żurawie znów prowadzą nas przez przełęcz."
 	if npc==1 and stats.chapter==11 and talk_tasks.has([Task.STORY,R.story_title(2)]): return "Dałam ci dwa kaftany. Wybierz Ulepszanie. Nawet jeśli drugi szew puści, pierwszy kaftan zostanie u ciebie."
@@ -2615,7 +2623,7 @@ func work_hud():
 	var spec=T.TYPES[item]
 	var rule=T.gather_rule(source_list[n] if n<1000 else [item])
 	var level=T.rank(stats.skills[spec[0]],spec[0])
-	var name_text=rule.get("name",info(item)[0]) if n<1000 else ("Skórowanie wilka" if item==19 else "Skórowanie niedźwiedzia")
+	var name_text=rule.get("name",info(item)[0]) if n<1000 else ("Skórowanie wilka" if item==C.HIDE else "Skórowanie niedźwiedzia")
 	var status=""
 	if n in stats.busy: status="Zajęte"
 	elif not R.trained_for(stats,spec[0]): status=R.lesson_hint(spec[0])
@@ -2623,8 +2631,9 @@ func work_hud():
 	elif not stats.kit[spec[0]]: status=info(61+spec[0])[0]+" • stół Ruty"
 	if status=="" and not 0 in stats.bag:
 		var room=false
+		var outputs=T.outputs(source_list[n] if n<1000 else [item])
 		for i in stats.bag.size():
-			if stats.bag[i] in (T.outputs(source_list[n]) if n<1000 else [item]) and stats.qty[i]<C.stack(item): room=true
+			if stats.bag[i] in outputs and stats.qty[i]<C.stack(stats.bag[i]): room=true
 		if not room: status="Brak miejsca w torbie"
 	if status=="" and stats.focus>=0: status="Trwa walka"
 	if status=="" and stats.bandage>0: status="Opatrywanie"
@@ -3855,7 +3864,7 @@ func draw_journal():
 			if R.MAIN[i][0]=="help": title+="    ·    "+count(i)
 			txt(title,564,265,23,GOLD,442,true)
 			var description=R.MAIN[i][7]
-			if R.reporter(stats)>=0: description=objective()+"\nWróć do zleceniodawcy i wybierz „Zdaj raport”."
+			if R.reporter(stats)>=0: description=objective()+"\nWróć do zleceniodawcy i wybierz „"+R.report_label(i)+"”."
 			draw_multiline_string(ui,Vector2(578,300),description,HORIZONTAL_ALIGNMENT_CENTER,414,15)
 			if i not in R.STORY_ORDER:
 				txt("Ukończono główny wątek Doliny Mgieł",564,465,17,Color("82ddba"),442)
