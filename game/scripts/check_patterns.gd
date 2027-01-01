@@ -53,7 +53,7 @@ func test_grove():
 	world.routes=server.routes
 	world.build(false)
 	server.setup()
-	var unicorn=server.mobs.back()
+	var unicorn=server.mobs[server.mobs.find_custom(func(m): return m.kind==R.UNICORN_KIND)]
 	assert(R.Hex.region(unicorn.home)==0 and not server.routes.safe(unicorn.home))
 	assert(server.routes.clear(unicorn.home,unicorn.home+Vector3.BACK*3.2,.43))
 	assert(server.routes.clear(unicorn.home,unicorn.home+Vector3.RIGHT*3.2,.43))
@@ -71,7 +71,7 @@ func test_creature():
 	var i=server.mobs.find_custom(func(m): return m.kind==R.UNICORN_KIND)
 	var m=server.mobs[i]
 	assert(R.LEVEL[m.kind]==14 and server.mobs.filter(func(mob): return mob.kind==R.UNICORN_KIND).size()==1)
-	assert(R.Hex.region(m.home)==0 and B.attribute(B.identify(m),"style")==B.Attribute.HOOVES)
+	assert(R.Hex.region(m.home)==0 and B.has_style(m,B.Attribute.HOOVES))
 	m.home=FIELD
 	m.p=FIELD
 	bodies[1].position=point(0,1.8)

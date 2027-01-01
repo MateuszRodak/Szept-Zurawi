@@ -2,10 +2,24 @@ extends RefCounted
 
 # Array positions are append-only IDs in character saves. A variant references
 # a combat kind (model and base stats) and any number of shared attributes.
-const SPECIES=["Wolf","Goblin","Bones","Foreman","Bear","Snowman","RimeBear","Bulwark","Pikeman","Unicorn"]
-const NAMES=["Wilk mgielny","Goblin tarniny","Strażnik ruin","Sztygar Pustej Zmiany","Niedźwiedź srebrnogrzywy","Bałwan Śnieżny","Niedźwiedź śnieżny","Szkielet tarczownik","Szkielet włócznik","Mały jednorożec"]
+# One record per combat kind. Keep existing indices stable.
+const KINDS=[
+	{"model":"Wolf","name":"Wilk mgielny","level":1,"base_hp":145,"power":13,"chase":4.8,"detection":7.0,"period":2.1,"respawn":[60,90],"xp":25,"gold":[0,0],"sound":"growl","pitch":0.82,"scale":0.79},
+	{"model":"Goblin","name":"Goblin tarniny","level":3,"base_hp":210,"power":17,"chase":3.8,"detection":7.8,"period":2.4,"respawn":[90,150],"xp":40,"gold":[2,6],"sound":"slash","pitch":1.0,"coin_chance":0.65,"scale":0.83},
+	{"model":"Bones","name":"Strażnik ruin","level":5,"base_hp":320,"power":23,"chase":3.1,"detection":8.0,"period":2.8,"respawn":[120,180],"xp":65,"gold":[4,9],"sound":"ore","pitch":1.32},
+	{"model":"Foreman","name":"Sztygar Pustej Zmiany","level":6,"base_hp":350,"power":25,"chase":3.35,"detection":8.5,"period":2.65,"respawn":[240,300],"xp":85,"gold":[6,10],"sound":"ore","pitch":0.68},
+	{"model":"Bear","name":"Niedźwiedź srebrnogrzywy","level":4,"base_hp":285,"power":21,"chase":4.05,"detection":8.0,"period":2.85,"respawn":[135,185],"xp":54,"gold":[0,0],"sound":"growl","pitch":0.65},
+	{"model":"Snowman","name":"Bałwan Śnieżny","level":4,"base_hp":265,"power":20,"chase":3.2,"detection":8.6,"period":2.65,"respawn":[110,160],"xp":55,"gold":[0,0],"sound":"ore","pitch":0.92,"scale":0.86},
+	{"model":"RimeBear","name":"Niedźwiedź śnieżny","level":6,"base_hp":365,"power":25,"chase":4.25,"detection":9.0,"period":2.7,"respawn":[175,230],"xp":78,"gold":[0,0],"sound":"growl","pitch":0.59},
+	{"model":"Bulwark","name":"Szkielet tarczownik","level":6,"base_hp":335,"power":24,"chase":2.86,"detection":7.6,"period":2.85,"respawn":[135,180],"xp":78,"gold":[4,9],"sound":"ore","pitch":0.78},
+	{"model":"Pikeman","name":"Szkielet włócznik","level":6,"base_hp":285,"power":26,"chase":3.32,"detection":9.2,"period":2.95,"respawn":[125,175],"xp":76,"gold":[4,9],"sound":"slash","pitch":1.08},
+	{"model":"Unicorn","name":"Mały jednorożec","level":14,"base_hp":510,"power":34,"chase":4.35,"detection":0.0,"period":2.8,"respawn":[330,510],"xp":180,"gold":[12,21],"sound":"slash","pitch":1.02},
+	{"model":"RimeWolf","name":"Wilk śnieżny","level":5,"base_hp":160,"power":14,"chase":4.35,"detection":6.5,"period":2.7,"respawn":[130,175],"xp":42,"gold":[0,0],"sound":"growl","pitch":0.92,"scale":0.82}
+]
+static var SPECIES=KINDS.map(func(k): return k.model)
+static var NAMES=KINDS.map(func(k): return k.name)
 const CATEGORIES={"family":"Rodzaj stworzenia","style":"Styl walki"}
-enum Attribute { WOLF, GOBLIN, UNDEAD, BEAR, SNOWMAN, WARRIOR, SHIELD, SPEAR, MINER, UNICORN, CLAWS, HOOVES }
+enum Attribute { WOLF, GOBLIN, UNDEAD, BEAR, SNOWMAN, WARRIOR, SHIELD, SPEAR, MINER, UNICORN, CLAWS, HOOVES, BITE, PACK }
 const ATTRIBUTES={
 	Attribute.WOLF:{"category":"family","name":"Wilk","plural":"Wilki","specialty":"Silny na wilki","portrait":"Wolf","tip":"Wilk poluje z zasadzki. Zejdź z linii skoku, a z bliska uważaj na ugryzienie."},
 	Attribute.GOBLIN:{"category":"family","name":"Goblin","plural":"Gobliny","specialty":"Silny na gobliny","portrait":"Goblin","tip":"Goblin nabiera rozpędu z każdym trafieniem. Uskocz w bok i przerwij jego serię."},
@@ -18,7 +32,9 @@ const ATTRIBUTES={
 	Attribute.MINER:{"category":"style","name":"Górnik","plural":"Górnicy","specialty":"Silny na górników","icon":3,"tip":"Górnik kruszy skały kilofem. Zejdź z drogi odłamkom, by zachować wytrzymałość."},
 	Attribute.UNICORN:{"category":"family","name":"Jednorożec","plural":"Jednorożce","specialty":"Silny na jednorożce","portrait":"Unicorn","tip":"Płochliwy strażnik polany. Drażniąc go, wywołasz falę, w której środku można się schronić."},
 	Attribute.CLAWS:{"category":"style","name":"Pazury","plural":"Pazury","specialty":"Silny przeciw pazurom","icon":4,"tip":"Wypatruj ruchu łapy. Między śladami pazurów jest dość miejsca, by uniknąć ciosu."},
-	Attribute.HOOVES:{"category":"style","name":"Kopyta","plural":"Kopyta","specialty":"Silny przeciw kopytom","icon":5,"tip":"Kopytne bronią się gwałtownym kopnięciem obu tylnych nóg. Odskocz w bok od zadu."}
+	Attribute.HOOVES:{"category":"style","name":"Kopyta","plural":"Kopyta","specialty":"Silny przeciw kopytom","icon":5,"tip":"Kopytne bronią się gwałtownym kopnięciem obu tylnych nóg. Odskocz w bok od zadu."},
+	Attribute.BITE:{"category":"style","name":"Gryzienie","plural":"Gryzienie","specialty":"Silny przeciw gryzieniu","icon":6,"tip":"Kiedy szczęki się rozwierają, zejdź z linii pyska. Zęby zostawiają krwawiące rany."},
+	Attribute.PACK:{"category":"style","name":"Grupa","plural":"Grupa","specialty":"Silny przeciw grupom","icon":7,"tip":"Stado trzyma się razem. Skup ataki na jednym przeciwniku, aby osłabić pozostałych."}
 }
 const VARIANTS=[
 	{"kind":0,"attributes":[Attribute.WOLF]},
@@ -31,9 +47,25 @@ const VARIANTS=[
 	{"kind":7,"clips":{"Pierce":"Strike","Sweep":"Riposte"},"attributes":[Attribute.UNDEAD,Attribute.SHIELD]},
 	{"kind":8,"clips":{"Strike":"Arc","Pierce":"Thrust","Sweep":"Arc"},"attributes":[Attribute.UNDEAD,Attribute.SPEAR]},
 	{"kind":1,"attributes":[Attribute.GOBLIN,Attribute.MINER],"name":"Goblin górnik","tag":"miner","icon":61},
-	{"kind":9,"attributes":[Attribute.UNICORN,Attribute.HOOVES]}
+	{"kind":9,"attributes":[Attribute.UNICORN,Attribute.HOOVES]},
+	{"kind":10,"attributes":[Attribute.WOLF,Attribute.BITE,Attribute.PACK]}
 ]
 const MINING_GOBLIN=9
+const SNOW_WOLF=11
+
+# Optional exclusions on either side of a pair. No implicit limit on styles.
+static func compatible(keys,definitions=ATTRIBUTES):
+	var families=0
+	var seen={}
+	for key in keys:
+		if key in seen or key not in definitions: return false
+		seen[key]=true
+		if definitions[key].category=="family": families+=1
+		for other in definitions[key].get("excludes",[]):
+			if other in keys: return false
+	return families==1
+
+static var styles=[]
 
 # The combat kind and optional role tag identify a variant, even after
 # adding new base models whose kind no longer equals their catalogue ID.
@@ -42,6 +74,8 @@ static var tagged={}
 static func _static_init():
 	for id in VARIANTS.size():
 		var entry=VARIANTS[id]
+		assert(compatible(entry.attributes))
+		styles.append(entry.attributes.filter(func(key): return ATTRIBUTES[key].category=="style"))
 		if entry.has("tag"):
 			if not tagged.has(entry.kind): tagged[entry.kind]={}
 			tagged[entry.kind][entry.tag]=id
@@ -65,8 +99,8 @@ static func attribute(id,category):
 static func family(kind):
 	return attribute(primary[kind],"family")
 
-static func style(mob):
-	return attribute(identify(mob),"style")
+static func has_style(mob,key):
+	return key in styles[identify(mob)]
 
 static func members(counts,key=-1):
 	var ids=[]
@@ -138,7 +172,6 @@ static func award_group(counts,f):
 static func damage(base,counts,id):
 	# Stochastic rounding preserves small bonuses on low-damage attacks.
 	var points=3*bonus(level(counts[attribute(id,"family")]))
-	var combat_style=attribute(id,"style")
-	if combat_style>=0: points+=bonus(level(counts[combat_style]))
+	for key in styles[id]: points+=bonus(level(counts[key]))
 	var units=base*points
 	return base+units/300+int(units%300>0 and randi_range(1,300)<=units%300)

@@ -187,8 +187,9 @@ func add(id,key,title):
 			if kind>=recorded:
 				# Without a species history we cannot attribute mixed goblin wins.
 				if kind==1 and u.bestiary[Book.Attribute.MINER]>0: continue
-				var style=Book.attribute(Book.primary[kind],"style")
-				u.species[kind]=u.bestiary[style if style>=0 else Book.family(kind)]
+				# This historical roster predates multi-style variants.
+				var legacy={2:Book.Attribute.WARRIOR,7:Book.Attribute.SHIELD,8:Book.Attribute.SPEAR}
+				u.species[kind]=u.bestiary[legacy.get(kind,Book.family(kind))]
 		if recorded<=Book.MINING_GOBLIN and recorded>3 and saved.get("bestiary",[]).size()>Book.Attribute.MINER:
 			var miners=u.bestiary[Book.Attribute.MINER]-u.species[3]
 			if miners>0 and miners<=u.species[1]:
@@ -649,6 +650,7 @@ func collect(id,p,token,fresh_start=-1):
 	var draft=u.duplicate(true)
 	var received={}
 	var effects=[]
+	var discoveries=[]
 	var full=false
 	var left=[]
 	for i in draft.loot.size():
@@ -668,7 +670,11 @@ func collect(id,p,token,fresh_start=-1):
 			left.append(d)
 			full=true
 		if d[6]>=0:
-			learn_material(draft,item,"enemy:"+str(d[6]))
+			var variant=d[6]
+			learn_material(draft,item,"enemy:"+str(variant))
+			# Source hints must agree with the catalogue even when pickup is delayed.
+			var discovery=discover(draft,[item],"mob:"+str(Book.VARIANTS[variant].kind),d[0])
+			if discovery: discoveries.append(discovery)
 			draft.order_book.record(draft,"loot",item,amount,"",d[3])
 		elif item==38 and d[0]==C.PATCH:
 			learn_material(draft,item,"meadow")
@@ -686,6 +692,7 @@ func collect(id,p,token,fresh_start=-1):
 			return false
 		u.merge(draft,true)
 		for item in received: item_notice(id,item,received[item])
+		for discovery in discoveries: announce(id,discovery)
 		for label in effects: events.append([id,"bestiary",label])
 	elif not full: note(id,"Łup wygasł lub jest za daleko")
 	if full: note(id,"Brak miejsca • reszta pozostaje na ziemi")

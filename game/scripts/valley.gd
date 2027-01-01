@@ -194,6 +194,23 @@ func join(id):
 		Fixture.at_step(realm.users[id],9)
 		body.position=Vector3(-18,.1,1.3)
 		realm.give(realm.users[id],40,2)
+	elif testing and "--pack" in args:
+		var u=realm.users[id]
+		var pack=realm.squads.frost_patrol
+		var wolf=Realm.Book.SNOW_WOLF
+		body.position=pack.center+Vector3.BACK*5.
+		body.position.y=terrain.elevation(body.position.x,body.position.z)+.1
+		u.xp=Realm.C.XP[4]
+		realm.recalc(u)
+		u.species[wolf]=1
+		Realm.Book.award(u.bestiary,wolf)
+		for move in [Realm.Threat.DEEP_BITE,Realm.Threat.PACK_STRENGTH]:
+			u.imprints|=Realm.Book.egg_bit(Realm.Threat.STYLE_EGGS[move])
+		realm.give(u,21,1,null,"enemy:"+str(wolf))
+		realm.give(u,Realm.C.FUR,1,null,"skin:"+str(Realm.Book.VARIANTS[wolf].kind))
+		for i in pack.members:
+			realm.mobs[i].serial=1
+			realm.senses[i].timer=3. if i==pack.members.front() else 30.
 	elif testing and "--knowledge" in args:
 		var u=realm.users[id]
 		u.species[0]=1
@@ -259,7 +276,7 @@ func join(id):
 	elif testing and "--exploration" in args:
 		var hero=realm.users[id]
 		hero.imprints=Realm.Book.egg_bit(Realm.C.imprint(9,false))
-		var enemy=realm.mobs.back()
+		var enemy=realm.mobs[realm.mobs.find_custom(func(m): return m.kind==Realm.UNICORN_KIND)]
 		enemy.hp=1
 		enemy.p=enemy.home
 		enemy.recover=30.
@@ -1004,7 +1021,7 @@ func report(event):
 		hud.notify(event[1])
 	else:
 		if hud.target<0: hud.target=event[2]
-		hud.sound("hit",[.82,1.,1.32,.68,.65,.92,.59,.78,1.08,1.02][hud.mobs[event[2]].kind if event[2]<hud.mobs.size() else 1])
+		hud.sound("hit",Realm.Book.KINDS[hud.mobs[event[2]].kind if event[2]<hud.mobs.size() else 1].pitch)
 		if not is_instance_valid(beasts[event[2]]): return
 		burst(beasts[event[2]].position+Vector3.UP,Color("ffd982") if event[4] else Color("fff5d5"))
 		quest_markers.damage(beasts[event[2]],event[2],event[3],event[4])
@@ -1081,14 +1098,12 @@ func creature(m,chunk):
 	var model=load("res://assets/"+Realm.FOES[m.kind]+".glb").instantiate()
 	anchor.add_child(model)
 	anchor.set_meta("model",model)
+	model.scale*=Realm.Book.KINDS[m.kind].get("scale",1.)
 	if m.kind==5:
-		model.scale*=.86
 		var lance=load("res://assets/RimeSilver.glb").instantiate()
 		chunk.add_child(lance)
 		lance.visible=false
 		anchor.set_meta("ice",lance)
-	if m.kind==1: model.scale*=.83
-	if m.kind==0: model.scale*=.79
 	if m.kind in [1,2]:
 		var rig=model.find_children("*","Skeleton3D",true,false)[0]
 		var joint=BoneAttachment3D.new()
@@ -1211,7 +1226,7 @@ func update_realm(s,mobs):
 		var model=n.get_meta("model")
 		model.rotation.y=m.yaw
 		model.position=Vector3.ZERO
-		if m.hp==0 and m.kind not in [0,4,6]: model.position.y-=.49*(1.-m.fade)
+		if m.hp==0 and m.kind not in Realm.C.SKIN: model.position.y-=.49*(1.-m.fade)
 		if m.kind==5:
 			var lance=n.get_meta("ice")
 			lance.visible=m.hp>0 and m.move_id==16 and (m.wind>0 or m.recover>.48)
@@ -1239,10 +1254,10 @@ func update_realm(s,mobs):
 			if m.wind>0 and n.get_meta("warning",-1)!=m.serial:
 				n.set_meta("warning",m.serial)
 				if me.position.distance_to(m.p)<8.:
-					hud.sound("ore" if m.move_id==Realm.Threat.SHATTER else ["growl","slash","ore","ore","growl","ore","growl","ore","slash","slash"][m.kind],[1.,1.24,.71][Realm.Threat.IMPACT[m.move_id]])
+					hud.sound("ore" if m.move_id==Realm.Threat.SHATTER else Realm.Book.KINDS[m.kind].sound,[1.,1.24,.71][Realm.Threat.IMPACT[m.move_id]])
 			var release=clampf(1.-m.wind/move[2],0.,1.)
 			var extension=release if m.wind>0 else m.recover/move[3]
-			var travel=[.48,2.46,1.21,.38,.54,0.,.62,.76,1.34,0.,0.,0.,.54,2.65,.72,.44,.05,0.,0.,0.,0.,.38,0.,0.,0.,0.,.28,0.,0.,0.,0.,0.,0.,0.,0.,0.][m.move_id]
+			var travel=Realm.Threat.TRAVEL.get(m.move_id,0.)
 			model.position+=Vector3(sin(m.yaw),0,cos(m.yaw))*travel*smoothstep(0.,1.,extension)
 			if m.move_id==1 and m.wind>0: model.position.y+=.37*sin(PI*release)
 		var tag=n.get_meta("tag")
@@ -1267,7 +1282,7 @@ func update_realm(s,mobs):
 				hud.sound("ore",.8+.04*(i%4))
 			n.set_meta("chipped",contact)
 		var was=n.get_meta("clip","")
-		if m.hp==0 and m.kind in [0,4,6]:
+		if m.hp==0 and m.kind in Realm.C.SKIN:
 			if was!="Fall":
 				n.set_meta("clip","Fall")
 				player.play("Fall",.08)
@@ -1565,6 +1580,39 @@ func gallery():
 	if testing and "--resume-test" in args:
 		await check_resume()
 		return
+	if testing and "--pack" in args:
+		hud.play()
+		var ids=realm.squads.frost_patrol.members
+		var first=ids.front()
+		while not hud.active or not is_instance_valid(beasts[first]): await get_tree().process_frame
+		view.yaw=.28
+		view.pitch=-.48
+		hud.target=first
+		while hud.mobs[first].wind<=0: await get_tree().process_frame
+		assert(hud.mobs[first].move_id==Realm.Threat.DEEP_BITE and hud.mobs[first].zone)
+		assert(ids.all(func(i): return hud.mobs[i].max==192))
+		await photo("pack_attack")
+		assert(beasts[first].get_meta("anim").current_animation=="DeepBite")
+		var key=InputEventKey.new()
+		key.pressed=true
+		key.keycode=KEY_B
+		hud._input(key)
+		assert(hud.mode=="bestiary" and hud.knowledge_buttons.keys()==["family","style"])
+		await pointer_press(hud.knowledge_buttons.style)
+		assert(hud.book_ids==[Realm.Book.Attribute.BITE,Realm.Book.Attribute.PACK])
+		await photo("pack_bite")
+		await pointer_press(hud.book_entries[Realm.Book.Attribute.PACK])
+		await photo("pack_style")
+		hud.trigger("knowledge")
+		assert(hud.mode==UI.CATALOGUE and hud.book_ids==[Realm.Book.SNOW_WOLF])
+		await photo("pack_catalogue")
+		await pointer_press(hud.knowledge_buttons.materials)
+		assert(hud.mode=="materials")
+		await pointer_press(hud.knowledge_buttons.catalogue)
+		assert(hud.book_index==Realm.Book.SNOW_WOLF)
+		print("PASS three snow wolves, synchronized HP and bite, separate B panel, both styles, monster catalogue and materials")
+		get_tree().quit()
+		return
 	if testing and "--knowledge" in args:
 		hud.play()
 		while not hud.active: await get_tree().process_frame
@@ -1593,7 +1641,9 @@ func gallery():
 		hud.leaves.materials.scroll_vertical=130
 		var offset=hud.leaves.materials.scroll_vertical
 		assert(offset>0)
-		await pointer_press(hud.knowledge_buttons.bestiary)
+		await pointer_press(hud.knowledge_buttons.catalogue)
+		assert(hud.mode==UI.CATALOGUE and hud.book_ids==[0,4])
+		hud.trigger("bestiary")
 		await pointer_press(hud.book_entries[Realm.Book.Attribute.BEAR])
 		assert(hud.mode=="bestiary" and hud.book_index==Realm.Book.Attribute.BEAR)
 		await photo("knowledge_bear")
@@ -1602,8 +1652,8 @@ func gallery():
 		assert(book.item==43 and hud.leaves.materials.scroll_vertical==offset)
 		hud.show_page("hud")
 		var nav=hud.buttons().filter(func(entry): return entry[0] in ["knowledge","bestiary","materials"])
-		assert(nav.size()==1 and nav[0][0]=="knowledge")
-		hud.trigger(nav[0][0])
+		assert(nav.map(func(b): return b[0])==["bestiary","knowledge"])
+		hud.trigger("knowledge")
 		assert(hud.mode=="materials" and book.item==43)
 		key.keycode=KEY_B
 		hud._input(key)
@@ -1626,7 +1676,7 @@ func gallery():
 		for tab in ["family","style",UI.CATALOGUE]:
 			hud.select_entry(Realm.Book.Attribute.UNICORN,tab)
 			await get_tree().process_frame
-			assert(hud.book_ids.is_empty() and hud.book_index==-1 and not hud.catalogue_button and not hud.leaves)
+			assert(hud.book_ids.is_empty() and hud.book_index==-1 and not hud.leaves)
 			for node in hud.get_children():
 				if node is Button: assert(node.text not in ["???","Jednorożec","Kopyta","Mały jednorożec"])
 		await photo("unseen_catalogue")
@@ -2776,7 +2826,7 @@ func gallery():
 			print("PASS one unique row per style, no categories or scrollbar")
 			get_tree().quit()
 			return
-		await pointer_press(hud.catalogue_button)
+		hud.trigger("knowledge")
 		await photo("guide_catalogue")
 		assert(hud.book_tab==UI.CATALOGUE)
 		var miner=hud.book_entries[Realm.Book.MINING_GOBLIN]
@@ -2809,7 +2859,7 @@ func gallery():
 		assert(hud.stats.species.count(0)==Realm.Book.VARIANTS.size() and not hud.stats.imprints)
 		assert(hud.book_ids.is_empty() and hud.book_index==-1)
 		await photo("bestiary")
-		assert(not hud.catalogue_button and not hud.leaves)
+		assert(not hud.knowledge_buttons and not hud.leaves)
 		hud.show_page("hud")
 		await get_tree().create_timer(.25).timeout
 		send("skill")

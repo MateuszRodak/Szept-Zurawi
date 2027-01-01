@@ -1,25 +1,30 @@
 extends "res://scripts/trades.gd"
 const NPC = ["Elder","Smith","Trader","Scout","Healer","SnowKeeper"]
 const POS = [Vector3(1,0,1),Vector3(-5,0,-8),Vector3(5,0,-1),Vector3(2,0,-12),Vector3(-5,0,2),Vector3(19,1,121)]
-const FOES = Book.SPECIES
-const NAMES = Book.NAMES
-const BASE_HP=[145,210,320,350,285,265,365,335,285,510]
+static var FOES = Book.SPECIES
+static var NAMES = Book.NAMES
+static var BASE_HP=Book.KINDS.map(func(k): return k.base_hp)
 const HP_PER_LEVEL_PERCENT=10
 static func level_hp_bonus(base,monster_level,player_level):
 	return roundi(base*maxi(0,monster_level-player_level)*HP_PER_LEVEL_PERCENT/100.0)
 
-static func monster_hp(mob):
-	return BASE_HP[mob.kind]+C.innate_stat(mob.effect_profiles,4)
+static func monster_hp(mob,level_bonus=0):
+	var total=BASE_HP[mob.kind]+C.innate_stat(mob.effect_profiles,4)+level_bonus
+	return total+roundi(total*mob.get("pack_peers",0)*Threat.PACK_HP_PERCENT/100.)
 const Threat=preload("res://scripts/threat.gd")
-const PERIOD=[2.1,2.4,2.8,2.65,2.85,2.65,2.7,2.85,2.95,2.8]
-const CHASE=[4.8,3.8,3.1,3.35,4.05,3.2,4.25,2.86,3.32,4.35]
-const RESPAWN=[[60,90],[90,150],[120,180],[240,300],[135,185],[110,160],[175,230],[135,180],[125,175],[330,510]]
-const POWER=[13,17,23,25,21,20,25,24,26,34]
-const LEVEL=[1,3,5,6,4,4,6,6,6,14]
+static var PERIOD=Book.KINDS.map(func(k): return k.period)
+static var CHASE=Book.KINDS.map(func(k): return k.chase)
+static var RESPAWN=Book.KINDS.map(func(k): return k.respawn)
+static var POWER=Book.KINDS.map(func(k): return k.power)
+static var LEVEL=Book.KINDS.map(func(k): return k.level)
 var routes=preload("res://scripts/routes.gd").new()
 var mobs=[]
 var assists=[]
 var senses=[]
+var squads={}
+const SQUAD_SPAWNS={
+	"frost_patrol":{"center":Hex.FROST_PATROL,"members":{Book.SNOW_WOLF:3},"radius":5.2,"pace":.22}
+}
 const COLD_ROUTE=[Vector3(-130,0,-65),Vector3(-114,0,-65),Vector3(-130,0,-65),Vector3(-132,0,-60)]
 func foreman_range(m,p):
 	if m.get("west",false):
@@ -31,7 +36,7 @@ const Hex=preload("res://scripts/hex.gd")
 var sleeping={}
 const UNICORN_KIND=9
 const UNICORN_ROAM=7.
-const DETECTION=[7.,7.8,8.,8.5,8.,8.6,9.,7.6,9.2,0.]
+static var DETECTION=Book.KINDS.map(func(k): return k.detection)
 const PATROL=[Vector3(-49,0,-22.6),Vector3(-49,0,-37),Vector3(-69,0,-37),
 	Vector3(-49,0,-37),Vector3(-49,0,-22.6),Vector3(-49,0,-15),Vector3(-42,0,-15),
 	Vector3(-34.8,0,-15),Vector3(-42,0,-15),Vector3(-49,0,-15),Vector3(-49,0,-12.1),Vector3(-49,0,-15)]
@@ -56,13 +61,9 @@ func _init():
 		if k==1 and Hex.region(p)==2:
 			mob.miner=true
 			mob.working=false
-		var effects=C.combat_profiles(Book.identify(mob))
-		var hp=BASE_HP[k]+C.innate_stat(effects,4)
-		mob.merge({"effect_profiles":effects,"p":p,"home":p,"hp":hp,"max":hp,"yaw":0.,"walk":false,"wind":0.,"recover":0.,"move_id":-1,"serial":0,"zone":[],"guard":false,"hit":0.,"fade":0.})
 		if k==3 and i>=old_count: mob.west=true
-		mobs.append(mob)
-		assists.append({})
-		senses.append({"lost":0.,"heal":0.,"timer":0.,"target":0,"return":false,"respawn":0.,"alert":0.,"retreat":0.,"used":false,"holds":0.,"idle":0.})
+		spawn_member(mob,p)
+	for id in SQUAD_SPAWNS: spawn_squad(id,SQUAD_SPAWNS[id])
 
 	generator.configure(mobs,LEVEL,RESPAWN,POS)
 
@@ -77,11 +78,84 @@ func _init():
 				distance=d
 				senses[i].overseer=j
 
+func spawn_member(mob,p):
+	var effects=C.combat_profiles(Book.identify(mob))
+	var hp=BASE_HP[mob.kind]+C.innate_stat(effects,4)
+	mob.merge({"effect_profiles":effects,"p":p,"home":p,"hp":hp,"max":hp,"yaw":0.,"walk":false,"wind":0.,"recover":0.,"move_id":-1,"serial":0,"zone":[],"guard":false,"hit":0.,"fade":0.})
+	mobs.append(mob)
+	assists.append({})
+	senses.append({"lost":0.,"heal":0.,"timer":0.,"target":0,"return":false,"respawn":0.,"alert":0.,"retreat":0.,"used":false,"holds":0.,"idle":0.})
+	return mobs.size()-1
+
+func spawn_squad(id,spec):
+	assert(not squads.has(id))
+	var center=Vector3(spec.center.x,0,spec.center.y)
+	var group={"members":[],"center":center,"radius":spec.radius,"pace":spec.pace}
+	squads[id]=group
+	var size=0
+	for count in spec.members.values(): size+=count
+	for variant in spec.members:
+		var row=Book.VARIANTS[variant]
+		for n in spec.members[variant]:
+			var angle=TAU*group.members.size()/size
+			var mob={"kind":row.kind}
+			if row.has("tag"): mob[row.tag]=true
+			var offset=forward(angle)*maxf(1.85,size*.36)
+			var i=spawn_member(mob,center+offset)
+			group.members.append(i)
+			senses[i].squad=id
+			senses[i].angle=angle
+			senses[i].offset=offset
+	refresh_squad(id)
+
+# Only membership changes affect this bonus. The level term stays locked.
+func refresh_squad(id):
+	var members=squads[id].members
+	var living=members.filter(func(j): return mobs[j].hp>0)
+	for j in living:
+		var m=mobs[j]
+		if not Book.has_style(m,Book.Attribute.PACK): continue
+		var ratio=float(m.hp)/m.max
+		m.pack_peers=living.size()-1
+		m.max=monster_hp(m,senses[j].get("level_bonus",0))
+		m.hp=clampi(roundi(ratio*m.max),1,m.max)
+
+func alert_squad(i,target):
+	if not senses[i].has("squad"): return
+	for j in squads[senses[i].squad].members:
+		if mobs[j].hp<=0: continue
+		var ai=senses[j]
+		ai.target=target
+		ai.lost=0.
+		ai["return"]=false
+		ai.idle=0.
+		scale_health(j,target,true)
+
+func patrol_goal(ai):
+	var group=squads[ai.squad]
+	var t=now*group.pace
+	var path=Vector3(sin(t),0,.72*cos(t))*group.radius
+	return group.center+path+ai.offset.rotated(Vector3.UP,.24*sin(t+ai.angle))
+
+func separate(i,goal):
+	var ai=senses[i]
+	var p=mobs[i].p
+	var push=Vector3.ZERO
+	for j in squads[ai.squad].members:
+		if i==j or not mobs[j].hp: continue
+		var away=p-mobs[j].p
+		away.y=0
+		var d=away.length()
+		if d<1.6: push+=(away/d if d>.001 else forward(ai.angle))*(1.6-d)
+	if push.is_zero_approx(): return goal
+	return p+(goal-p).limit_length(1.)+push*1.8
+
 func setup():
-	for m in mobs:
+	for i in mobs.size():
+		var m=mobs[i]
 		var c=routes.free_cell(m.home)
 		m.home=Vector3(c.x,0,c.y)
-		if Hex.region(m.home) in [2,3,4]: m.home.y=preload("res://scripts/terrain.gd").elevation(c.x,c.y)
+		if Hex.region(m.home) in [2,3,4] or senses[i].has("squad"): m.home.y=preload("res://scripts/terrain.gd").elevation(c.x,c.y)
 		m.p=m.home
 
 func forward(angle):
@@ -449,8 +523,8 @@ func scale_health(i,id,engaged):
 	var ai=senses[i]
 	if ai.has("hp_locked") or m.hp!=m.max: return
 	var k=m.kind
-	m.max=monster_hp(m)
-	if id: m.max+=level_hp_bonus(BASE_HP[k],LEVEL[k],users[id].level)
+	ai.level_bonus=level_hp_bonus(BASE_HP[k],LEVEL[k],users[id].level) if id else 0
+	m.max=monster_hp(m,ai.level_bonus)
 	m.hp=m.max
 	if engaged: ai.hp_locked=true
 
@@ -482,6 +556,7 @@ func strike(id,body):
 		return
 	var m=mobs[target]
 	scale_health(target,id,true)
+	alert_squad(target,id)
 	var crit=randf()<u.crit*.01
 	var bounds=C.damage_range(k,u.power,u.combo,swing.heavy,u.quality[u.bag.size()])
 	var base=randi_range(bounds.x,bounds.y)
@@ -494,7 +569,7 @@ func strike(id,body):
 	var bonus=echo_strike(u,crit)
 	bonus+=strike_traits(u,swing.heavy)
 	if bonus: dmg=roundi(dmg*(100+bonus)*.01)
-	if m.guard and Book.style(m)==Book.Attribute.SHIELD:
+	if m.guard and m.get("counter",false):
 		dmg=maxi(1,roundi(dmg*.2))
 		m.guard=false
 		var ai=senses[target]
@@ -606,6 +681,8 @@ func defeat(i):
 	ai.idle=0.
 	ai.holds=0.
 	m.erase("raising")
+	m.erase("counter")
+	if ai.has("squad"): refresh_squad(ai.squad)
 	ai.respawn=randf_range(RESPAWN[k][0],RESPAWN[k][1])
 	m.fade=1.
 	m.zone=[]
@@ -620,8 +697,9 @@ func defeat(i):
 	var skinner=0
 	for id in assists[i]:
 		if not users.has(id) or now-assists[i][id]>12.: continue
-		var xp=[25,40,65,85,54,55,78,78,76,180][k]
-		var gold=[0,randi_range(2,6) if randf()<.65 else 0,randi_range(4,9),randi_range(6,10),0,0,0,randi_range(4,9),randi_range(4,9),randi_range(12,21)][k]
+		var spec=Book.KINDS[k]
+		var xp=spec.xp
+		var gold=randi_range(spec.gold[0],spec.gold[1]) if not spec.has("coin_chance") or randf()<spec.coin_chance else 0
 		var participant=users[id]
 		if participant.echo_job==1 and echo_target(m):
 			participant.echo_job=2
@@ -651,15 +729,13 @@ func defeat(i):
 		var book=users[id].knowledge
 		if not book.has(habitat): book[habitat]=[]
 		if sector not in book[habitat]: book[habitat].append(sector)
-		var discovery=discover(users[id],C.DROPS[k].keys(),"mob:"+str(k),m.home)
 		if collect(id,m.p,0,fresh_start):
 			if participant.species[variant]==1:
-				events.append([id,"bestiary","Nowy wpis w bestiariuszu • "+Book.title(variant)])
-			announce(id,discovery)
+				events.append([id,"bestiary","Katalog potworów • "+Book.title(variant)])
 			for message in messages: note(id,message)
 	if skinner:
 		var ground=m.p
-		if k==6: ground.y=preload("res://scripts/terrain.gd").elevation(ground.x,ground.z)
+		if Hex.region(ground)==1: ground.y=preload("res://scripts/terrain.gd").elevation(ground.x,ground.z)
 		carcasses[1000+i]=[ground,skinner,now+52.,k]
 	assists[i].clear()
 
@@ -679,6 +755,7 @@ func tick(dt,actors):
 			if u.practice<=0: note(id,"Żelis • Spróbuj ponownie. Unik na złoty sygnał.")
 		for field in ["aura","riposte","claw","slow","fervor","lock","chain","roll","flash","dead","rest","broken","stance"]: u[field]=maxf(0,u[field]-dt)
 		for j in u.cd.size(): u.cd[j]=maxf(0,u.cd[j]-dt)
+		if u.has("bleed"): tick_bleed(u,dt)
 		while u.loot.size() and u.loot[0][4]<=now: u.loot.pop_front()
 		if u.hp<=0:
 			stop_series(u)
@@ -764,6 +841,7 @@ func hurt(m,victim,body):
 	var strong=m.move_id>=0 and Threat.IMPACT[m.move_id]==2
 	if Threat.DAMAGE_SCALE.has(m.move_id):
 		damage=roundi(damage*Threat.DAMAGE_SCALE[m.move_id])
+	elif m.move_id==Threat.DEEP_BITE: damage=roundi(damage*Threat.BITE_MULTIPLIER)
 	elif strong: damage=roundi(damage*1.35)
 	var bonus=strike_traits(m,strong)
 	damage=roundi(damage*(100+bonus)*.01)
@@ -786,12 +864,29 @@ func hurt(m,victim,body):
 	victim.peace=5.
 	damage=defend_traits(victim,damage,victim.armor)
 	if victim.aura>0 and victim.support==0: damage=maxi(1,roundi(damage*(100-C.SUPPORT[0].bonus)/100.))
-	apply_damage(victim,damage)
+	if m.move_id==Threat.DEEP_BITE and damage>0:
+		# Refresh the duration without postponing the next tick or stacking bites.
+		victim.bleed={"time":victim.get("bleed",{}).get("time",Threat.BLEED_INTERVAL),"left":Threat.BLEED_TICKS}
+	enemy_damage(victim,damage)
 	if victim.hp>0 and victim.hp*2<victim.maxhp and victim.claw<=0 and 80 in equipped_eggs(victim):
 		victim.sp=minf(100,victim.sp+echo_power(victim,80))
 		victim.claw=12.
+
+func tick_bleed(victim,dt):
+	var wound=victim.bleed
+	wound.time-=dt
+	while wound.time<=0 and wound.left>0 and victim.hp>0:
+		wound.time+=Threat.BLEED_INTERVAL
+		wound.left-=1
+		if victim.task: stop_work(users.find_key(victim))
+		enemy_damage(victim,Threat.BLEED_DAMAGE)
+	if wound.left<=0 or victim.hp<=0: victim.erase("bleed")
+
+func enemy_damage(victim,damage):
+	apply_damage(victim,damage)
 	victim.flash=.2
 	if victim.hp==0:
+		victim.erase("bleed")
 		victim.erase("instinct")
 		stop_series(victim)
 		victim.aura=0.
@@ -808,6 +903,8 @@ func begin_enemy_attack(i,move):
 	var ai=senses[i]
 	m.phase=0
 	m.move_id=move
+	var slot=Book.styles[Book.identify(m)].find(Threat.owner(move))
+	if slot>=0: ai.priority=slot+1
 	m.zone=Threat.area(move,m.p,m.yaw,routes,m.get("west",false))
 	m.serial+=1
 	m.wind=Threat.duration(move)
@@ -847,13 +944,15 @@ func resolve_enemy_attack(i,actors):
 	ai.erase("strike_plan")
 	m.recover=Threat.MOVES[m.move_id][3]
 	m.zone=[]
-	if Book.style(m)==Book.Attribute.WARRIOR: ai.holds=1.15+m.recover
+	if Book.has_style(m,Book.Attribute.WARRIOR):
+		m.erase("counter")
+		ai.holds=1.15+m.recover
 
 func brain(i,dt,actors):
 	var m=mobs[i]
 	var ai=senses[i]
 	var k=m.kind
-	var style=Book.style(m)
+	var styles=Book.styles[Book.identify(m)]
 	for field in ["timer","alert","retreat","holds"]: ai[field]=maxf(0,ai[field]-dt)
 	m.hit=maxf(0,m.hit-dt)
 	m.walk=false
@@ -863,12 +962,20 @@ func brain(i,dt,actors):
 		ai.respawn-=dt
 		if ai.respawn<=0:
 			m.p=m.home
+			ai.target=0
+			ai.lost=0.
 			ai.erase("hp_locked")
+			ai.level_bonus=0
 			m.max=monster_hp(m)
 			m.hp=m.max
+			if ai.has("squad"):
+				refresh_squad(ai.squad)
+				for j in squads[ai.squad].members:
+					if senses[j].target and users.has(senses[j].target):
+						alert_squad(i,senses[j].target)
+						break
 			m.erase("instinct")
 			ai.used=false
-			ai.target=0
 			ai["return"]=false
 		return
 	if m.recover>0:
@@ -880,16 +987,18 @@ func brain(i,dt,actors):
 		if m.wind<=0 and m.move_id>=0: resolve_enemy_attack(i,actors)
 		return
 	m.guard=ai.holds>0
-	if style==Book.Attribute.SHIELD and m.has("raising"):
+	if Book.Attribute.SHIELD in styles and m.has("raising"):
 		m.raising-=dt
 		if m.raising<=0:
 			m.erase("raising")
+			m.counter=true
 			ai.holds=1.72
 			m.guard=true
 		return
-	if style==Book.Attribute.SHIELD and m.guard: return
+	if m.get("counter",false) and m.guard: return
 	var supervised=not ai.has("overseer") or mobs[ai.overseer].hp>0
 	var previous=ai.target
+	var home=squads[ai.squad].center if ai.has("squad") else m.home
 	ai.target=0
 	var best=0.
 	var nearest=0
@@ -904,7 +1013,7 @@ func brain(i,dt,actors):
 			if k==3 and not foreman_range(m,p): continue
 			if k==UNICORN_KIND and id!=previous and now-assists[i].get(id,-100.)>12.: continue
 			if not supervised and now-assists[i].get(id,-100.)>5.: continue
-			if users[id].hp<=0 or routes.safe(p) or (k!=3 and p.distance_to(m.home)>14): continue
+			if users[id].hp<=0 or routes.safe(p) or (k!=3 and p.distance_to(home)>14): continue
 			var seen=id==previous or now-assists[i].get(id,-100.)<4. or ai.alert>0
 			if m.has("miner") and not seen and d>3.2: continue
 			if not seen and (d>DETECTION[k] or not routes.clear(m.p,p)): continue
@@ -913,6 +1022,7 @@ func brain(i,dt,actors):
 				best=score
 				ai.target=id
 	if ai.target:
+		if previous!=ai.target: alert_squad(i,ai.target)
 		scale_health(i,ai.target,true)
 		ai.lost=0.
 		ai.idle=0.
@@ -931,7 +1041,7 @@ func brain(i,dt,actors):
 	var speed=3.
 	if not ai.target:
 		if ai["return"]:
-			if m.p.distance_to(m.home)<.45:
+			if Vector2(m.p.x-m.home.x,m.p.z-m.home.z).length()<.45:
 				ai["return"]=false
 				ai.used=false
 				ai.idle=0.
@@ -946,7 +1056,10 @@ func brain(i,dt,actors):
 			if m.hp==m.max:
 				ai.erase("hp_locked")
 				scale_health(i,nearest,false)
-			if k==UNICORN_KIND:
+			if ai.has("squad"):
+				goal=patrol_goal(ai)
+				speed=1.6
+			elif k==UNICORN_KIND:
 				if not ai.has("wander") or now>=ai.get("wander_until",0.):
 					ai.wander_until=now+randf_range(4.5,8.5)
 					var angle=randf_range(0.,TAU)
@@ -972,7 +1085,7 @@ func brain(i,dt,actors):
 			elif k==5:
 				goal=m.home+Vector3(3.2*sin(now*.34+i),0,2.8*cos(now*.34+i))
 				speed=1.28
-			elif style==Book.Attribute.SPEAR:
+			elif Book.Attribute.SPEAR in styles:
 				goal=m.home+Vector3(1.37*sin(now*.32),0,3.8*cos(now*.32))
 				speed=1.36
 			elif k in [4,6]:
@@ -985,28 +1098,32 @@ func brain(i,dt,actors):
 		goal=actors[ai.target].position
 		var v=goal-m.p
 		var d=v.length()
-		var at_rear=style==Book.Attribute.HOOVES and d<2.34 and facing(m.yaw,-v,.78)
+		var at_rear=Book.Attribute.HOOVES in styles and d<2.34 and facing(m.yaw,-v,.78)
 		if not at_rear: m.yaw=atan2(v.x,v.z)
-		var move=Threat.choose(Book.identify(m),d,m.move_id,m.serial,at_rear)
+		var move=Threat.choose(Book.identify(m),d,m.move_id,m.serial,at_rear,ai.get("priority",0))
 		speed=CHASE[k]
-		if style==Book.Attribute.SHIELD and d<3.65 and ai.get("ward",0.)<=now and routes.clear(m.p,goal):
+		if Book.Attribute.SHIELD in styles and d<3.65 and ai.get("ward",0.)<=now and routes.clear(m.p,goal):
 			ai.ward=now+8.5
 			m.raising=.64
 			return
-		if k==1 and m.hp<m.max*.48 and not ai.used:
+		if k==1 and m.hp<m.max*.48 and not ai.used and not ai.has("squad"):
 			ai.used=true
 			ai.retreat=.78
 			for j in mobs.size():
-				if mobs[j].kind==1 and j!=i and mobs[j].p.distance_to(m.p)<13: senses[j].alert=2.
+				if mobs[j].kind==1 and j!=i and not senses[j].has("squad") and mobs[j].p.distance_to(m.p)<13: senses[j].alert=2.
 		if ai.retreat>0:
 			goal=m.p-v.normalized()*2+Vector3(v.z,0,-v.x).normalized()*1.5
-		elif style==Book.Attribute.SPEAR and d<2.8 and ai.timer>.42:
+		elif Book.Attribute.SPEAR in styles and d<2.8 and ai.timer>.42:
 			goal=m.p-v.normalized()*1.7
 			speed=2.1
 		elif k==5 and ai.timer>.42 and d<4.4:
 			# Slide sideways after impact to set up a new firing angle.
 			goal=m.p+Vector3(v.z,0,-v.x).normalized()*(1. if m.serial%2 else -1.)-v.normalized()*.4
 			speed=2.15
+		elif ai.has("squad") and (ai.timer>0 or d>=Threat.ENGAGE[move]-.14):
+			# Approach a distinct flank, even while waiting for the next swing.
+			var flank=goal+forward(ai.angle)*1.78
+			if routes.clear(goal,flank,.35): goal=flank
 		elif d<1.38 and ai.timer>0:
 			goal=m.p-v.normalized()*.58
 			speed=2.
@@ -1021,19 +1138,20 @@ func brain(i,dt,actors):
 				speed=1.4
 			else: return
 			if m.wind>0: return
+	if ai.has("squad"): goal=separate(i,goal)
 	if goal.distance_to(m.p)<.09: return
 	var next=routes.step(Vector3(m.p.x,0,m.p.z),goal,dt*speed)
-	if k in [1,2,7,8] and Hex.region(m.home)!=0:
-		if Hex.region(next)!=Hex.region(m.home): return
+	if ai.has("squad") or (k in [1,2,7,8] and Hex.region(m.home)!=0):
+		if Hex.region(next)!=Hex.region(home): return
 		next.y=preload("res://scripts/terrain.gd").elevation(next.x,next.z)
 	if k in [5,6] and Hex.region(next)!=1: return
 	if k==3 and not foreman_range(m,next):
 		ai["return"]=true
 		return
-	if k!=3 and next.distance_to(m.home)>15: ai["return"]=true
+	if k!=3 and next.distance_to(home)>15: ai["return"]=true
 	if not ai.target: m.yaw=atan2(next.x-m.p.x,next.z-m.p.z)
 	m.walk=next.distance_to(m.p)>.001
-	if k==3 or next.distance_to(m.home)<=15: m.p=next
+	if k==3 or next.distance_to(home)<=15: m.p=next
 
 const PATHS=["Bez specjalizacji","Strażnik Szlaku","Tropiciel Mgły"]
 
@@ -1106,7 +1224,7 @@ func observed_mobs(id):
 	var result=mobs.duplicate()
 	for i in mobs.size():
 		var m=mobs[i]
-		if Book.style(m)==Book.Attribute.WARRIOR and m.guard and Threat.known(users[id],Threat.GUARD):
+		if Book.has_style(m,Book.Attribute.WARRIOR) and m.guard and not m.get("counter",false) and Threat.known(users[id],Threat.GUARD):
 			result[i]=m.duplicate()
 			result[i].read_guard=true
 		if m.zone.is_empty() or m.move_id<0: continue

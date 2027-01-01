@@ -8,6 +8,10 @@
 6. Zakończ etap celowanym testem i sprawdzeniem logu. Zaktualizuj właściwy dokument w miejscu zmiany, zastąp bieżący stan w PROGRESS.md i dopisz jeden wpis do CHANGELOG.md. NEXT_STEPS.md zmieniaj przy zmianie priorytetów. Przed przerwaniem zapisz niedokończone pliki, ostatni wynik i pierwszy krok wznowienia. Nie kopiuj pełnych raportów.
 7. Dodaj do indeksu jawnie tylko własne pliki, sprawdź `git diff --cached --check` i zakres zmian. Wykonaj lokalny commit etapu, o ile użytkownik nie zlecił inaczej. Podsumuj wykonanie, rzeczywiste testy i ograniczenia.
 
+## Skalowalność całej gry
+
+Stosuj [zasady skalowalności](docs/GAME_DESIGN.md#skalowalność) przy każdej zmianie. Dzisiejsza liczba elementów i poziomów nie wyznacza granicy świata. Składaj zachowania ze wspólnych komponentów według stabilnych ID. Wartości balansu, progi i warianty trzymaj w rozszerzalnych danych. Buduj UI z dostępnych wpisów. Uwzględnij koszt dla wielu graczy, indeksuj powiązania i reaguj na zmiany. Unikaj wyjątków po nazwie, powielania kodu oraz abstrakcji bez bieżącego zastosowania. Rozwijaj systemy stopniowo, w zakresie zleconej zmiany.
+
 ## Wczesny etap rozwoju
 
 Stosuj [zasady wczesnego rozwoju](docs/GAME_DESIGN.md#wczesny-etap-rozwoju). Priorytet mają aktualna koncepcja gry, prostota i łatwość eksperymentowania. Przy zastępowaniu mechaniki usuwaj zbędne definicje, kod i sprzeczne opisy. Możesz przebudować struktury danych. Nie buduj złożonej zgodności dla porzuconych rozwiązań. Przedmioty bez ustalonej roli kieruj do „Nieznanych” lub usuń po sprawdzeniu zależności. Nie wymyślaj im zastosowań na siłę. Historia Git pozwala wrócić do dawnych pomysłów.
@@ -36,12 +40,13 @@ Przy dłuższym zadaniu aktualizuj docs/PROGRESS.md po każdym istotnym etapie, 
 
 Przed dodaniem lub zmianą przeciwnika przeczytaj [Bestiariusz i łup](docs/ARCHITECTURE.md#bestiariusz-i-łup) oraz [Odkrywanie bestiariusza](docs/GAME_DESIGN.md#odkrywanie-bestiariusza).
 
-- Eksploracja jest podstawą gry. Dopiero pierwsze zwycięstwo postaci odsłania dany rodzaj, styl i pokonaną odmianę. Ukrywaj nieznane karty w całości. Dodanie przeciwnika, sam efekt jaja i odkrycie innej odmiany nie odsłaniają jego wpisu. Sprawdź też starszy zapis przez `--exploration`.
+- Eksploracja jest podstawą gry. Dopiero pierwsze zwycięstwo postaci odsłania dany rodzaj, wszystkie przypisane style i pokonaną odmianę. Ukrywaj nieznane karty w całości. Dodanie przeciwnika, sam efekt jaja i odkrycie innej odmiany nie odsłaniają jego wpisu. Sprawdź też starszy zapis przez `--exploration`.
 - Każdy rodzaj ma nazwę, ilustrację, opis, dokładnie trzy ataki (podstawowy, średni, mocny), jedną cechę i jeden bonus pasywny. Ataki odkrywaj wyłącznie przez „Silny na” ten rodzaj, kolejno na poziomach 3, 6 i 11.
 - Obecnie każdy styl walki, także nowy, ma dokładnie jeden unikatowy atrybut według wzoru Gardy Wojownika. Więcej wpisów dodawaj wyłącznie po wyraźnej decyzji użytkownika. Zachowaj rozszerzalną listę bez podziału na siłę ataku, cechy i bonusy. Sprawdzaj łącznie ruchy, reakcje, profile bojowe, łup i kartę stylu. Nie zostawiaj ukrytych efektów. Użyj prób `--style-rules` z ARCHITECTURE.md.
 - Zwycięstwo odkrywa kartę stylu, a mistrzostwo stylu zwiększa obrażenia. Atrybut odkrywa dopiero zebranie z łupu właściwego jaja wiedzy.
 - Przy każdym nowym ruchu powiąż wszystkie fazy z jednym wpisem bestiariusza. Czerwone pole widzi tylko postać, która zna ten konkretny atak. Serwer sprawdza `Threat.known` dla każdego obserwatora niezależnie od siły i geometrii ruchu. Zachowaj animację, efekty, dźwięk i trafienie. Sprawdź różną widoczność na dwóch klientach przez `tools/shared_hp.sh --patterns`.
-- Przed dodaniem przeciwnika wskaż jedno źródło każdej mechaniki. Odmiana w katalogu łączy ID rodzaju, stylu i pozostałych atrybutów. Zachowaj ID i indywidualne odkrycia. Sprawdź reguły galerią i testem `--book-rules` opisanymi w ARCHITECTURE.md.
+- Przed dodaniem przeciwnika wskaż jedno źródło każdej mechaniki. Skorzystaj z [instrukcji dodawania odmiany](docs/ARCHITECTURE.md#dodawanie-odmiany-lub-kategorii). Dobierz rekord `KINDS`, w `VARIANTS` połącz jeden rodzaj z dowolną liczbą zgodnych stylów. Sprawdź animacje, łup, skórowanie i spawn. Grupę zdefiniuj w `SQUAD_SPAWNS`. Zachowaj ID i indywidualne odkrycia. Sprawdź `--book-rules`, a przy zmianie grup także `--pack`.
+- Bestiariusz pod **B** służy wyłącznie wiedzy bojowej o rodzajach i stylach. Katalog potworów oraz Księga materiałów należą do Księgi Wiedzy. Pokazuj tylko potwierdzone odkrycia danej postaci.
 
 ## Gdzie szukać
 

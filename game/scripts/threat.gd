@@ -30,10 +30,11 @@ const MOVES=[
 	["Trample",.67,.28,.88,6.9,0.],
 	["Stomp",.78,.26,1.08,5.5,0.],
 	["BuckLeft",.50,.24,.77,2.9,0.],
-	["BuckRight",.29,.24,.77,2.9,0.]]
+	["BuckRight",.29,.24,.77,2.9,0.],
+	["DeepBite",.82,.18,.64,3.35,47.]]
 
 # Keep melee engagement distance independent from the footprint.
-const ENGAGE=[2.24,3.55,3.32,2.17,2.92,2.55,2.65,2.83,3.75,0.,0.,0.,2.65,4.1,3.05,2.9,6.6,3.35,0.,3.6,0.,3.45,0.,0.,0.,0.,4.7,3.5,0.,0.,0.,2.45,5.7,4.5,2.6,2.6]
+const ENGAGE=[2.24,3.55,3.32,2.17,2.92,2.55,2.65,2.83,3.75,0.,0.,0.,2.65,4.1,3.05,2.9,6.6,3.35,0.,3.6,0.,3.45,0.,0.,0.,0.,4.7,3.5,0.,0.,0.,2.45,5.7,4.5,2.6,2.6,2.55]
 const Hex=preload("res://scripts/hex.gd")
 const THRESHOLD=-10.55
 static func workings():
@@ -48,10 +49,11 @@ static func deep(p):
 	return Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),workings())
 
 const Book=preload("res://scripts/bestiary.gd")
-const LABELS=["Ugryzienie","Skok","Wypad","Cięcie","Zamach","Obrót","Rozszarpanie","Ciężkie cięcie","Pchnięcie","","","","Zamach łapą","Szarża","Przygniecenie","Lodowa gałąź","Sopel","Pęknięcie szadzi","","Blok i kontratak","","Podcięcie","","","","","Odprysk","Rozszarpanie pazurami","","","","Kopnięcie","Szarża jednorożca","Fala polany","Wierzganie",""]
+const LABELS=["Ugryzienie","Skok","Wypad","Cięcie","Zamach","Obrót","Rozszarpanie","Ciężkie cięcie","Pchnięcie","","","","Zamach łapą","Szarża","Przygniecenie","Lodowa gałąź","Sopel","Pęknięcie szadzi","","Blok i kontratak","","Podcięcie","","","","","Odprysk","Rozszarpanie pazurami","","","","Kopnięcie","Szarża jednorożca","Fala polany","Wierzganie","","Głębokie ugryzienie"]
 # Combat intensity controls damage and sound independently of book slots.
-const IMPACT=[0,1,1,0,0,2,2,2,1,0,0,0,0,1,2,0,1,2,0,2,0,1,0,0,0,0,1,1,0,0,0,0,2,2,1,1]
+const IMPACT=[0,1,1,0,0,2,2,2,1,0,0,0,0,1,2,0,1,2,0,2,0,1,0,0,0,0,1,1,0,0,0,0,2,2,1,1,1]
 const LINE=[1,2,8,13,16]
+const TRAVEL={0:.48,1:2.46,2:1.21,3:.38,4:.54,6:.62,7:.76,8:1.34,12:.54,13:2.65,14:.72,15:.44,16:.05,21:.38,26:.28,36:.83}
 const CLAW_RAKE=27
 const HOOF_KICK=31
 const UNICORN_CHARGE=32
@@ -60,6 +62,14 @@ const UNICORN_BUCK=34
 const UNICORN_BUCK_RIGHT=35
 # Every attack has one owner. A follow-up phase is never a separate skill.
 const GUARD=-1
+const PACK_STRENGTH=-2
+const PACK_HP_PERCENT=10
+const DEEP_BITE=36
+const BITE_INTERVAL=4
+const BITE_MULTIPLIER=1.2
+const BLEED_TICKS=3
+const BLEED_INTERVAL=1.
+const BLEED_DAMAGE=2
 const RIPOSTE=19
 const TRIP=21
 const SHATTER=26
@@ -75,12 +85,14 @@ const ATTACKS={
 	Book.Attribute.SPEAR:[TRIP],
 	Book.Attribute.MINER:[SHATTER],
 	Book.Attribute.CLAWS:[CLAW_RAKE],
-	Book.Attribute.HOOVES:[HOOF_KICK]}
+	Book.Attribute.HOOVES:[HOOF_KICK],
+	Book.Attribute.BITE:[DEEP_BITE],Book.Attribute.PACK:[PACK_STRENGTH]}
 const FOLLOW_UP={UNICORN_BUCK_RIGHT:UNICORN_BUCK}
 static func owner(move):
 	return owners[FOLLOW_UP.get(move,move)]
 
 static func label(move):
+	if move==PACK_STRENGTH: return "Siła stada"
 	return "Garda" if move==GUARD else LABELS[FOLLOW_UP.get(move,move)]
 
 static func clip(variant,move):
@@ -96,13 +108,15 @@ const PHASE_DELAY=.43
 const CHARGE_STEP=2.05
 
 const SPECIALS={
+	PACK_STRENGTH:{"tip":"+%d%% maks. HP za każdego innego żywego członka grupy."%PACK_HP_PERCENT},
+	DEEP_BITE:{"tip":"Mocniejsze ugryzienie i krwawienie. %d razy po %d HP co %.1f s."%[BLEED_TICKS,BLEED_DAMAGE,BLEED_INTERVAL]},
 	GUARD:{"key":"guard","tip":"Chroni przód przez 1,15 s. Ciężki cios przełamuje gardę."},
 	RIPOSTE:{"key":"riposte","tip":"Blok przez 1,72 s. Trafienie wyzwala kontrę po 1,4 s."},
 	TRIP:{"key":"trip","tip":"Trafienie spowalnia ruch o 35% na 2,5 s."},
 	SHATTER:{"key":"shatter","tip":"Wachlarz odłamków odbiera 15 pkt wytrzymałości."}}
 # Permanent item IDs. Never derive them from a card's display order.
 const STYLE_EGGS={
-	GUARD:108,RIPOSTE:112,TRIP:116,SHATTER:120,CLAW_RAKE:121,HOOF_KICK:125}
+	GUARD:108,RIPOSTE:112,TRIP:116,SHATTER:120,CLAW_RAKE:121,HOOF_KICK:125,DEEP_BITE:134,PACK_STRENGTH:135}
 const SLOW_TIME=2.5
 const SLOW_FACTOR=.65
 static var owners={}
@@ -131,6 +145,8 @@ static func known(u,move):
 static func style_move(style,distance,previous,serial,rear):
 	# Guard and riposte are reactions triggered by the server, outside the rotation.
 	match style:
+		Book.Attribute.BITE:
+			if distance<ENGAGE[DEEP_BITE]-.14 and (serial-1)%BITE_INTERVAL==0: return DEEP_BITE
 		Book.Attribute.HOOVES:
 			if rear and distance<2.35: return HOOF_KICK
 		Book.Attribute.CLAWS:
@@ -141,10 +157,13 @@ static func style_move(style,distance,previous,serial,rear):
 			if distance<3.3 and previous!=TRIP and serial%3!=2 and serial%4!=3: return TRIP
 	return null
 
-static func choose(variant,distance,previous,serial=0,rear=false):
-	var style=Book.attribute(variant,"style")
-	var move=style_move(style,distance,previous,serial,rear)
-	if move!=null: return move
+static func choose(variant,distance,previous,serial=0,rear=false,priority=0):
+	# Rotate priority on ties, otherwise let the family choose its attack.
+	var styles=Book.styles[variant]
+	for j in styles.size():
+		var style=styles[(priority+j)%styles.size()]
+		var move=style_move(style,distance,previous,serial,rear)
+		if move!=null: return move
 	var family=Book.attribute(variant,"family")
 	var moves=ATTACKS[family]
 	if family==Book.Attribute.UNICORN:
@@ -298,7 +317,7 @@ func triangle(st,a,b,c,terrain,color):
 	for p in [a,b,c]: vertex(st,p,terrain,color)
 
 func show_attack(m,terrain):
-	if (Book.style(m)==Book.Attribute.SHIELD or m.get("read_guard",false)) and m.guard and m.hp>0:
+	if (m.get("counter",false) or m.get("read_guard",false)) and m.guard and m.hp>0:
 		show()
 		var key=Vector3(m.p.x,m.yaw,m.p.z)
 		if stamp==-2-m.serial and guard_transform==key: return
@@ -308,7 +327,7 @@ func show_attack(m,terrain):
 		var ring=SurfaceTool.new()
 		ring.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var center=Vector2(m.p.x,m.p.z)
-		var half=acos(.1) if Book.style(m)==Book.Attribute.WARRIOR else PI
+		var half=PI if m.get("counter",false) else acos(.1)
 		for j in 48:
 			var start=PI*.5-m.yaw-half
 			var a=Vector2.from_angle(start+j*half/24.)

@@ -178,7 +178,8 @@ const PROFILE_EGGS={0:88,1:90,2:92,4:96,5:98,9:106}
 const STYLE_ART={
 	Book.Attribute.WARRIOR:[83,2,24],Book.Attribute.SHIELD:[86,2,27],
 	Book.Attribute.SPEAR:[87,2,27],Book.Attribute.MINER:[84,3,36],
-	Book.Attribute.CLAWS:[80,2,24],Book.Attribute.HOOVES:[79,2,20]}
+	Book.Attribute.CLAWS:[80,2,24],Book.Attribute.HOOVES:[79,2,20],
+	Book.Attribute.BITE:[85,2,26],Book.Attribute.PACK:[81,2,26]}
 static var lore_eggs={}
 static var effect_items={}
 static var effect_owner={}
@@ -338,7 +339,7 @@ static func migrate_style_lore(u):
 	for move in Threat.STYLE_EGGS:
 		var key=Threat.owner(move)
 		var learned=false
-		if move in Threat.SPECIALS:
+		if move in Threat.SPECIALS and Threat.SPECIALS[move].has("key"):
 			learned=u.style_lore.get(Threat.SPECIALS[move].key,0)==-1
 		elif move in LEGACY_VISIBLE:
 			learned=Book.discovered(u,key)
@@ -514,7 +515,7 @@ static func file(k,ext):
 	if k==73: return "res://assets/RimeSilver.glb" if ext=="glb" else "res://assets/items/i84.png"
 	return "res://assets/items/i%02d."%(83 if k==LONG_AXE else k)+ext
 # Carcasses yield gathering families. Kill loot is rolled independently.
-const SKIN={0:HIDE,4:FUR,6:FUR}
+const SKIN={0:HIDE,4:FUR,6:FUR,10:FUR}
 const SKIN_VARIANTS={HIDE:SUPPLE_HIDE,FUR:THICK_FUR}
 
 # One shared die per kill. Each row is an upper bound and its possible rewards.
@@ -524,8 +525,9 @@ const BONUS_DROPS={
 }
 
 const HEAL_COST=10.
-const EGG_ODDS=[.018,.022,.03,.065,.026,.028,.045,.035,.035,.12]
-const DROPS=[{20:.14,21:.35,33:.09,34:.09},{35:.12,23:.2,29:.14,14:.03,77:.009},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05,76:.014},{23:1.,43:1.,76:.03},{SILVER_FUR:.12,21:.68,20:.25,75:.019},{73:.72,41:.32,25:.12,SEAL:.005,75:.012},{SILVER_FUR:.12,21:.85,20:.42,25:.15,75:.025},{24:.26,35:.17,36:.14,37:.08,76:.02},{24:.24,35:.1,36:.13,23:.11,77:.02},{28:.45,21:.45}]
+const EGG_ODDS=[.018,.022,.03,.065,.026,.028,.045,.035,.035,.12,.05]
+const DROPS=[{20:.14,21:.35,33:.09,34:.09},{35:.12,23:.2,29:.14,14:.03,77:.009},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05,76:.014},{23:1.,43:1.,76:.03},{SILVER_FUR:.12,21:.68,20:.25,75:.019},{73:.72,41:.32,25:.12,SEAL:.005,75:.012},{SILVER_FUR:.12,21:.85,20:.42,25:.15,75:.025},{24:.26,35:.17,36:.14,37:.08,76:.02},{24:.24,35:.1,36:.13,23:.11,77:.02},{28:.45,21:.45},
+	{20:.20,21:.48,33:.12,34:.1}]
 static func roll(variant):
 	var kind=Book.VARIANTS[variant].kind
 	var items=[]

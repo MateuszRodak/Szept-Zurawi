@@ -24,8 +24,8 @@ func _initialize():
 	server.tick(.11,{1:body})
 	assert(u.fervor==30 and not u.slow)
 	for variant in [2,7,8]:
-		var style=R.Book.attribute(variant,"style")
-		for move in R.Threat.ATTACKS[style]: assert(R.Threat.owner(move)==style)
+		for style in R.Book.styles[variant]:
+			for move in R.Threat.ATTACKS[style]: assert(R.Threat.owner(move)==style)
 		for move in [4,8,5]: assert(R.Threat.owner(move)==R.Book.Attribute.UNDEAD)
 	body.free()
 	print("PASS interrupt, slow, cast and knowledge")

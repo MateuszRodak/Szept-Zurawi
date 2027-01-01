@@ -16,6 +16,7 @@ const CELLS=[
 const LINKS=[[0,1,Vector2(0,H),14.5,8.],[0,2,Vector2(-49,-2.*H+49.*sqrt(3.)),10.,7.2],[0,3,Vector2(0,-H),8.,3.],[3,4,Vector2(0,-3*H),8.,2.8]]
 const SPIRE=Vector2(19,128)
 const UNICORN_GROVE=Vector2(29,-30)
+const FROST_PATROL=Vector2(-13,116)
 const SNOW_CLEARINGS=[Vector2(-19,97),Vector2(25,106),Vector2(3,151),Vector2(-23,134)]
 const WINDING=[Vector2(-113,-65),Vector2(-132,-65),Vector2(-132,-42),Vector2(-105,-42)]
 const MEMORIAL=Vector3(-49.,4.1,-121.4)

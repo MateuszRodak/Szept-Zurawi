@@ -70,6 +70,8 @@ LPM wykonuje zamach wyposażoną bronią, również w powietrze. Tab tylko zmien
 
 Domyślne skróty to I (torba), C (postać), J (dziennik), K (umiejętności), M (mapa), B (bestiariusz), N (Księga Materiałów), P (profesje) i F9 (ustawienia). W pobliżu Ruty użyj L do otwarcia odblokowanego warsztatu. Własne przypisania zmienisz w ustawieniach.
 
-Ikona otwartej książki przywraca ostatnią zakładkę Księgi Wiedzy. **B** otwiera Bestiariusz, **N** Księgę Materiałów. Rozwiń grupę po lewej, wybierz ikonę wariantu i kliknij „Śledź materiał”. Ręczne znaczniki pojawią się tylko przy źródłach, z których ta postać już zdobyła ten wariant. Lista „Poszukiwane materiały” pokazuje liczbę sztuk w torbie. Przytrzymaj Alt i kliknij × w wierszu, aby przestać szukać. Możesz też wyłączyć śledzenie w księdze.
+**B** lub skrzyżowane miecze otwierają Bestiariusz z kartami rodzajów stworzeń i stylów walki. W Katalogu potworów sprawdzisz odkryte odmiany, ich style, liczbę zwycięstw i poznane źródła łupów. Kliknij otwartą książkę, aby wrócić do ostatniej zakładki Księgi Wiedzy.
+
+**N** otwiera bezpośrednio Księgę materiałów. Rozwiń grupę po lewej, wybierz ikonę wariantu i kliknij „Śledź materiał”. Ręczne znaczniki pojawią się tylko przy źródłach, z których ta postać już zdobyła ten wariant. Lista „Poszukiwane materiały” pokazuje liczbę sztuk w torbie. Przytrzymaj Alt i kliknij × w wierszu, aby przestać szukać. Możesz też wyłączyć śledzenie w księdze.
 
 Po ostatniej przysłudze u mieszkańca automatycznie rozpoczyna się jedno zlecenie. Wybierz „Zlecenie” w rozmowie, aby sprawdzić cele i nagrodę. Liczą się tylko nowe czynności. Materiały zostają u Ciebie, nawet jeśli odbierzesz zapłatę. Zielony zwój z haczykiem sygnalizuje gotowość. Wróć do tego mieszkańca, żeby odebrać pieniądze i rozpocząć kolejne zlecenie. Nie ma terminu, śledzenia ani globalnej listy. Zlecenia mogą obejmować wszystkie poznane krainy.

@@ -1,6 +1,6 @@
 # Stan przekazania • 01.01.2027
 
-Księga Wiedzy • Jeden przycisk, skróty B i N, dwie przewijane strony, siatki odkrytych wariantów. Karta i ręczne poszukiwania używają potwierdzonych źródeł postaci z zapisu v10. PASS check_discovery --materials, check_interactions --quest-targets oraz tools/reaction.sh --knowledge, --catalogue, --exploration i --quest-targets na tymczasowych danych. Obejrzano źródła rudy i drewna oraz karty ataków i cech. Kolejny krok według uwag z gry.
+Wilk śnieżny • Wiele stylów, Gryzienie i Grupa, patrol trzech wilków w zimowym biomie. B otwiera Bestiariusz, Księga Wiedzy zawiera katalog i materiały. PASS --pack (serwer, mieszana grupa i klient), --style-rules, --book-rules, --exploration, --auto-loot, --catalogue, --knowledge i --patterns na dwóch klientach. Sprawdzono ponowne wczytanie obu jaj i otwarcie modelu RimeWolf. Balans watahy do oceny w grze.
 
 Pas i bestiariusz • Pas wędrowca udostępnia dwie kieszenie. Serwer odsyła jaja z niedostępnych kieszeni do torby albo odrzuca zmianę wyposażenia. Starszy zapis z pełną torbą zachowuje jaja nieaktywne do odzyskania. Oba niedźwiedzie dzielą ataki i efekty, a karty atrybutów nie pokazują przełącznika odmian. PASS 17 testów Godota, echo-belt, catalogue i shared_hp --book na dwóch klientach. Obejrzano kieszenie przed założeniem pasa i po nim, kartę rodzaju oraz katalog.
 

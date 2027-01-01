@@ -35,13 +35,8 @@ func check_variants():
 		var mob={"kind":row.kind}
 		if row.has("tag"): mob[row.tag]=true
 		assert(B.identify(mob)==id)
-		var categories=[]
-		assert(B.VARIANTS[id].kind in range(R.FOES.size()))
-		for key in B.VARIANTS[id].attributes:
-			assert(key in B.ATTRIBUTES and B.ATTRIBUTES[key].category not in categories)
-			categories.append(B.ATTRIBUTES[key].category)
-		assert("family" in categories)
-	assert(B.attributes("family").size()==6 and B.attributes("style").size()==6)
+		assert(row.kind in range(R.FOES.size()) and B.compatible(row.attributes))
+		assert(B.styles[id]==row.attributes.filter(func(key): return B.ATTRIBUTES[key].category=="style"))
 	for kind in [6,4,4]:
 		defeat(server,1,server.mobs.find_custom(func(m): return m.kind==kind))
 		if kind==6:
@@ -166,9 +161,11 @@ func check_ownership():
 			moves.append(move)
 			labels.append(T.label(move))
 	for move in T.SPECIALS:
-		assert(move in moves and T.SPECIALS[move].key not in lore)
+		assert(move in moves and T.SPECIALS[move].tip)
+		if not T.SPECIALS[move].has("key"): continue
+		assert(T.SPECIALS[move].key not in lore)
 		lore.append(T.SPECIALS[move].key)
-	for move in range(T.GUARD,T.MOVES.size()):
+	for move in T.MOVES.size():
 		if move>=0 and T.MOVES[move]==null:
 			assert(move not in moves and move not in T.FOLLOW_UP)
 			assert(not T.LABELS[move] and not T.ENGAGE[move] and move not in T.LINE)
@@ -190,7 +187,7 @@ func check_combinations():
 		"Wolf":[A.WOLF],"Goblin":[A.GOBLIN],"Bones":[A.UNDEAD,A.WARRIOR],
 		"Foreman":[A.UNDEAD,A.MINER],"Bear":[A.BEAR,A.CLAWS],"RimeBear":[A.BEAR,A.CLAWS],
 		"Snowman":[A.SNOWMAN],"Bulwark":[A.UNDEAD,A.SHIELD],"Pikeman":[A.UNDEAD,A.SPEAR],
-		"Unicorn":[A.UNICORN,A.HOOVES],"Goblin:miner":[A.GOBLIN,A.MINER]}
+		"Unicorn":[A.UNICORN,A.HOOVES],"RimeWolf":[A.WOLF,A.BITE,A.PACK],"Goblin:miner":[A.GOBLIN,A.MINER]}
 	var roster=[]
 	for id in B.VARIANTS.size():
 		var row=B.VARIANTS[id]
@@ -215,6 +212,7 @@ func check_combinations():
 					previous=move
 		for attr in row.attributes:
 			for move in T.ATTACKS.get(attr,[]):
+				if move==T.PACK_STRENGTH: continue
 				if move in [T.GUARD,19]: assert(anim.has_animation("Guard"))
 				else: assert(move in selected,str([key,T.label(move)]))
 				if move>=0: assert(anim.has_animation(T.clip(id,move)),str([key,T.label(move)]))
@@ -283,12 +281,12 @@ func check_style_entries():
 	var u=server.users[1]
 	var seen=[]
 	var names=[]
-	var expected={A.WARRIOR:T.GUARD,A.SHIELD:T.RIPOSTE,A.SPEAR:T.TRIP,A.MINER:T.SHATTER,A.CLAWS:T.CLAW_RAKE,A.HOOVES:T.HOOF_KICK}
+	var expected={A.WARRIOR:T.GUARD,A.SHIELD:T.RIPOSTE,A.SPEAR:T.TRIP,A.MINER:T.SHATTER,A.CLAWS:T.CLAW_RAKE,A.HOOVES:T.HOOF_KICK,A.BITE:T.DEEP_BITE,A.PACK:T.PACK_STRENGTH}
 	assert(B.attributes("style").size()==expected.size() and T.STYLE_EGGS.size()==expected.size())
 	for style in B.attributes("style"):
 		assert(style not in C.PROFILES and T.ATTACKS[style]==[expected[style]])
 		assert(C.effect_items[style]==[T.STYLE_EGGS[expected[style]]])
-		var index=server.mobs.find_custom(func(m): return B.style(m)==style)
+		var index=server.mobs.find_custom(func(m): return B.has_style(m,style))
 		assert(index>=0)
 		var m=server.mobs[index]
 		var variant=B.identify(m)
@@ -340,7 +338,7 @@ func check_saved_entries():
 	assert(server.add(1,key,"Test"))
 	var u=server.users[1]
 	var path=u.path
-	var index=server.mobs.find_custom(func(m): return B.style(m)==A.HOOVES)
+	var index=server.mobs.find_custom(func(m): return B.has_style(m,A.HOOVES))
 	var item=T.STYLE_EGGS[T.HOOF_KICK]
 	var point=server.mobs[index].p
 	server.drops=[]
@@ -375,8 +373,14 @@ func check_saved_entries():
 	var mask=u.imprints
 	assert(server.save_user(1) and server.add(1,key,"Test"))
 	assert(server.users[1].imprints==mask and not T.known(server.users[1],T.SHATTER))
+	server.drops=[[T.STYLE_EGGS[T.DEEP_BITE],1],[T.STYLE_EGGS[T.PACK_STRENGTH],1]]
+	defeat(server,1,server.squads.frost_patrol.members[0])
+	assert(server.add(1,key,"Test"))
+	u=server.users[1]
+	assert(u.species[B.SNOW_WOLF]==1 and B.discovered(u,A.PACK) and B.discovered(u,A.BITE))
+	assert((u.imprints & mask)==mask and T.known(u,T.DEEP_BITE) and T.known(u,T.PACK_STRENGTH))
 	DirAccess.remove_absolute(path)
-	print("PASS sale, failed pickup, private persistence, one-time migration and no new rank unlock for styles")
+	print("PASS pack styles and eggs after reload, sale, failed pickup, private persistence, one-time migration and no new rank unlock for styles")
 	return true
 
 func check_warning_visibility():
@@ -433,7 +437,7 @@ func check_style_combat():
 	for mob in server.mobs:
 		assert(mob.effect_profiles==C.PROFILES[B.family(mob.kind)])
 	for move in [T.TRIP,T.SHATTER]:
-		var index=server.mobs.find_custom(func(m): return B.style(m)==T.owner(move) and m.kind!=3)
+		var index=server.mobs.find_custom(func(m): return B.has_style(m,T.owner(move)) and m.kind!=3)
 		assert(index>=0)
 		var mob=server.mobs[index]
 		mob.p=Vector3(32,0,-29)
@@ -506,7 +510,7 @@ func check_style_migration():
 		assert(u.gear[C.BELT_SLOT]==14 and u.bestiary[A.CLAWS]==1800)
 		assert(not T.known(u,T.CLAW_RAKE) and T.known(u,T.HOOF_KICK))
 		for retired in removed: assert(retired not in u.bag and not server.give(u,retired))
-	var index=server.mobs.find_custom(func(m): return B.style(m)==A.CLAWS)
+	var index=server.mobs.find_custom(func(m): return B.has_style(m,A.CLAWS))
 	server.drops=[[item,1]]
 	defeat(server,1,index)
 	assert(T.known(server.users[1],T.CLAW_RAKE))
@@ -578,7 +582,121 @@ func check_auto_loot():
 	assert(C.supply(u,21)==205 and not u.loot)
 	print("PASS automatic drops, private partial stacks, eggs, unclaimed herbs, skinning, save failure and retry")
 
+func check_pack():
+	assert(B.compatible([A.WOLF,A.PACK,A.BITE,A.CLAWS]))
+	assert(not B.compatible([A.WOLF,A.GOBLIN,A.PACK]) and not B.compatible([A.PACK,A.PACK]))
+	var definitions=B.ATTRIBUTES.duplicate(true)
+	definitions[A.BITE].excludes=[A.CLAWS]
+	assert(not B.compatible([A.WOLF,A.CLAWS,A.BITE],definitions))
+	var server=Trial.new()
+	server.persistent=false
+	var world=preload("res://scripts/regions.gd").new()
+	root.add_child(world)
+	world.routes=server.routes
+	world.build(false)
+	var second=R.SQUAD_SPAWNS.frost_patrol.duplicate(true)
+	second.center+=Vector2(3,0)
+	second.members={B.SNOW_WOLF:1,B.primary[6]:1}
+	server.spawn_squad("mixed",second)
+	server.setup()
+	var pair=server.squads.mixed.members
+	assert(server.mobs[pair[0]].max==176 and server.mobs[pair[1]].max==R.BASE_HP[6])
+	var pack=server.squads.frost_patrol
+	var ids=pack.members
+	var variant=B.SNOW_WOLF
+	assert(ids.size()==3 and B.styles[variant]==[A.BITE,A.PACK])
+	var actor={"position":Vector3.ZERO,"facing":0.}
+	var actors={1:actor}
+	assert(server.add(1,"a","Test"))
+	var u=server.users[1]
+	u.xp=C.XP[4]
+	server.recalc(u)
+	u.regions.append(1)
+	u.species[0]=1
+	B.award(u.bestiary,0)
+	assert(B.members(u.species,A.WOLF)==[0] and not B.discovered(u,A.PACK) and not B.discovered(u,A.BITE))
+	assert(not server.generator.pool(u).any(func(o): return o.event=="variant" and o.target==variant))
+	for i in ids:
+		var mob=server.mobs[i]
+		assert(B.identify(mob)==variant and B.family(mob.kind)==A.WOLF and mob.max==192)
+		assert(R.Hex.region(mob.home)==1 and mob.effect_profiles==[0])
+		assert(C.SKIN[mob.kind]==C.FUR and C.EGG_ODDS[mob.kind]>0)
+		assert(C.egg_pool(variant)==C.egg_pool(0)+C.effect_items[A.BITE]+C.effect_items[A.PACK])
+	for step in 160:
+		server.now+=.05
+		for i in ids: server.brain(i,.05,actors)
+	for i in ids:
+		var p=server.mobs[i].p
+		assert(p.distance_to(server.mobs[i].home)>3. and p.distance_to(pack.center)<8.)
+		for j in ids:
+			if i!=j: assert(p.distance_to(server.mobs[j].p)>1.3)
+	var target=server.mobs[ids[0]]
+	actor.position=target.p+Vector3.FORWARD*1.3
+	u.attack={"weapon":1,"dir":0.,"heavy":false,"target":ids[0]}
+	u.combo=1
+	server.strike(1,actor)
+	assert(target.hp<target.max and ids.all(func(i): return server.senses[i].target==1))
+	assert(not server.senses[0].target and server.assists[ids[1]].is_empty())
+	assert(pair.all(func(i): return not server.senses[i].target))
+	server.alert_squad(pair[1],1)
+	assert(pair.all(func(i): return server.senses[i].target==1))
+	defeat(server,1,pair[1])
+	assert(server.mobs[pair[0]].max==160 and target.max==192)
+	assert(u.materials.is_empty() and not server.events.any(func(e): return e[1]=="discovery"))
+	var other=server.mobs[ids[1]]
+	other.hp=96
+	preload("res://scripts/test_progress.gd").learn(u,3)
+	server.drops=[[21,1],[T.STYLE_EGGS[T.DEEP_BITE],1]]
+	defeat(server,1,ids[0])
+	assert(other.max==176 and other.hp==88 and server.carcasses.has(1000+ids[0]))
+	assert(u.species[variant]==1 and u.species[0]==1 and u.bestiary[A.PACK]==1 and u.bestiary[A.BITE]==1)
+	assert(T.known(u,T.DEEP_BITE) and not T.known(u,T.PACK_STRENGTH))
+	assert(u.materials["21"]==["enemy:"+str(variant)])
+	assert(u.knowledge["21"].has("mob:"+str(target.kind)) and not u.knowledge.has("20"))
+	assert(server.generator.pool(u).any(func(o): return o.event=="variant" and o.target==variant))
+	server.drops=[[T.STYLE_EGGS[T.PACK_STRENGTH],1]]
+	defeat(server,1,ids[2])
+	assert(T.known(u,T.PACK_STRENGTH) and other.max==160 and other.hp==80)
+	server.senses[ids[0]].respawn=0.
+	server.brain(ids[0],.05,actors)
+	assert(other.hp==88 and other.max==176 and target.hp==176 and server.senses[ids[0]].target==1)
+	actor.position=Vector3.ZERO
+	for step in 340:
+		server.now+=.05
+		for i in ids: server.brain(i,.05,actors)
+	assert(not server.senses[ids[1]].target and other.walk and not server.senses[ids[1]]["return"])
+	u.level=3
+	server.scale_health(ids[1],1,true)
+	assert(other.max==211)
+	var first=other.hp
+	server.refresh_squad("frost_patrol")
+	assert(other.hp==first)
+	actor.position=other.p+Vector3.BACK*1.3
+	other.yaw=0.
+	server.begin_enemy_attack(ids[1],T.DEEP_BITE)
+	var hp=u.hp
+	server.resolve_enemy_attack(ids[1],actors)
+	assert(u.hp<hp and u.bleed.left==T.BLEED_TICKS)
+	var hit_hp=u.hp
+	server.tick_bleed(u,3.)
+	assert(hit_hp-u.hp==6 and not u.has("bleed"))
+	server.begin_enemy_attack(ids[1],T.DEEP_BITE)
+	server.hurt(other,u,actor)
+	u.hp=1
+	server.tick_bleed(u,1.)
+	assert(not u.hp and u.dead==4. and not u.has("bleed"))
+	var ranks=B.empty()
+	ranks[A.BITE]=1800
+	ranks[A.PACK]=1800
+	assert(B.damage(100,ranks,variant)==120 and B.damage(100,ranks,0)==100)
+	world.free()
+	print("PASS pack patrol, mixed group isolation, aggro, HP ratios, death, respawn, return, bleed, loot, skin, commissions and mastery")
+	quit()
+
 func _initialize():
+	if "--pack" in OS.get_cmdline_user_args():
+		check_pack.call_deferred()
+		return
 	if "--auto-loot" in OS.get_cmdline_user_args():
 		check_auto_loot()
 		quit()

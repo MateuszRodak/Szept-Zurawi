@@ -436,7 +436,7 @@ var errand_button: Button
 var report_button: Button
 var talk_state=[]
 func show_page(next):
-	var turning=mode in BOOK_TABS and next in BOOK_TABS
+	var turning=(mode in BOOK_TABS and next in BOOK_TABS) or (next=="bestiary" and mode==next)
 	for key in leaves: leaf_offsets[key]=leaves[key].scroll_vertical
 	leaves.clear()
 	knowledge_buttons.clear()
@@ -476,7 +476,7 @@ func show_page(next):
 	if not probe and (not music.stream or not music.stream.resource_path.ends_with(track+".wav")):
 		music.stream=load("res://sound/"+track+".wav")
 		music.play()
-	if next in BOOK_TABS: open_knowledge()
+	if next in BOOK_VIEWS: open_knowledge()
 	match next:
 		"quests": journal_controls()
 		"production":
@@ -940,7 +940,7 @@ func _process(dt):
 	if mode=="quests" and journal_tab==0 and journal_step!=stats.chapter: show_page("quests")
 	if tree_link: tree_link.visible=has_tracked_recipe()
 	if mode=="materials": material_book.sync(self)
-	if mode=="bestiary" and book_snapshot!=[stats.species,stats.bestiary,stats.imprints]: show_page("bestiary")
+	if mode in ["bestiary",CATALOGUE] and book_snapshot!=book_state(): show_page(mode)
 	if mode=="bag" and bag_snapshot!=stats.bag:
 		drag=-1
 		rebuild_bag()
@@ -1051,10 +1051,10 @@ func _draw():
 		region_title()
 	if mode not in ["home","hud","chat"]:
 		draw_rect(Rect2(0,0,1280,720),Color(0,.02,.05,.52))
-		if mode in BOOK_TABS: draw_knowledge()
+		if mode in BOOK_VIEWS: draw_knowledge()
 		elif mode in ["bag","hero"]: panel(132,83,1016,554,Color("071722f9"))
 		else: panel(245,83,790,554,Color("071722f9"))
-		if mode!="storage" and mode not in BOOK_TABS: draw_line(Vector2(340,155),Vector2(940,155),Color("997647"))
+		if mode!="storage" and mode not in BOOK_VIEWS: draw_line(Vector2(340,155),Vector2(940,155),Color("997647"))
 		txt({"production":"Śledzone receptury","gems":"Szlif Żurawitów","passives":"Umiejętności pasywne","storage":"Magazyn poczty","trades":"Bogactwa Doliny","skills":"Umiejętności i zapasy","help":"Poradnik kuriera","upgrade":"Ulepszanie u Ruty","forge":"Warsztat Ruty","sale":"Sprzedaż • Iwo","shop":"Towary","loot":"Łupy w pobliżu","pause":"Na rozstaju","create":"Nowa postać","select":"Wybór postaci","remove":"Usuwanie postaci","checking":"Sprawdzanie postaci…","removing":"Usuwanie postaci…","settings":"Ustawienia","credits":"Autorzy","hero":"Postać","bag":"Ekwipunek","map":Hex.CELLS[Hex.region(hero)].title,"quests":"Dziennik zadań","talk":R.PEOPLE[maxi(0,npc)],"connecting":"W drodze…","offline":"Utracono połączenie"}.get(mode,""),245,136,30,GOLD,790,true)
 		match mode:
 			"select":
@@ -1567,6 +1567,7 @@ func hud():
 	var s=stats
 	var idx=s.chapter
 	panel(19,19,291,112)
+	if s.has("bleed"): txt("Krwawienie  %.1f s"%(s.bleed.time+(s.bleed.left-1)*R.Threat.BLEED_INTERVAL),328,130,14,Color("ff9880"))
 	if s.get("slow",0.)>0: txt("Podcięcie  %.1f s"%s.slow,328,110,14,Color("98cefa"))
 	if s.fervor>0:
 		var badge=Rect2(318,24,39,39)
@@ -2062,7 +2063,7 @@ func dialogue():
 var raising=false
 var art={}
 var quick=17
-const NAV=[["knowledge","Księga Wiedzy",""],["trades","Profesje",""],["bag","Ekwipunek","I"],["hero","Postać","C"],["quests","Dziennik","J"],["map","Mapa","M"],["skills","Umiejętności","K"],["forge","Warsztat Ruty",""],["settings","Ustawienia","F9"]]
+const NAV=[["bestiary","Bestiariusz",""],["knowledge","Księga Wiedzy",""],["trades","Profesje",""],["bag","Ekwipunek","I"],["hero","Postać","C"],["quests","Dziennik","J"],["map","Mapa","M"],["skills","Umiejętności","K"],["forge","Warsztat Ruty",""],["settings","Ustawienia","F9"]]
 
 func available(k):
 	return C.supply(stats,k)
@@ -2081,7 +2082,7 @@ func buttons():
 	for nav in NAV:
 		if nav[0]=="forge" and (npc!=1 or not R.service(stats,"forge")): continue
 		var binding=shortcut(nav[0]) if nav[0] in PANEL_KEYS else (OS.get_keycode_string(forge_key) if nav[0]=="forge" else nav[2])
-		if nav[0]=="knowledge": binding=shortcut("bestiary")+" / "+shortcut("materials")
+		if nav[0]=="knowledge": binding=shortcut("materials")+" · materiały"
 		result.append([nav[0],61 if nav[0]=="trades" else nav[0],nav[1]+("   ·   "+binding if binding else ""),0.,0,""])
 	var pitch=46 if result.size()>9 else 49
 	var x=1262-result.size()*pitch
@@ -2124,6 +2125,8 @@ func strips():
 			draw_texture_rect(active_icon(image_key),rect.grow(-pad),false)
 		elif image_key is String and image_key=="fervor":
 			draw_texture_rect(special_icon(C.FERVOR),rect.grow(-pad),false)
+		elif image_key is String and image_key=="bestiary":
+			root.quest_markers.swords(self,rect.get_center())
 		elif image_key is String and image_key=="knowledge":
 			material_book.symbol(self,rect.grow(-pad))
 		elif image_key is int:
@@ -2157,8 +2160,8 @@ func strips():
 
 func trigger(key):
 	if key=="knowledge":
-		var last=config.get_value("knowledge",profiles.get(selected,selected),"bestiary")
-		show_page("hud" if mode in BOOK_TABS else (last if last in BOOK_TABS else "bestiary"))
+		var last=config.get_value("knowledge",profiles.get(selected,selected),CATALOGUE)
+		show_page("hud" if mode in BOOK_TABS else (last if last in BOOK_TABS else CATALOGUE))
 		return
 	if key=="trades" and mode!="trades":
 		open_trade(0,0)
@@ -3247,7 +3250,9 @@ func draw_skills():
 const B=R.Book
 const EGG_HINT="Zdobądź jajo z tą cechą jako łup z przeciwnika"
 const CATALOGUE="catalogue"
-const BOOK_TABS={"bestiary":"Bestiariusz","materials":"Księga Materiałów"}
+const BOOK_TABS={CATALOGUE:"Katalog potworów","materials":"Księga materiałów"}
+const BOOK_VIEWS=["bestiary",CATALOGUE,"materials"]
+var combat_tab="family"
 var knowledge_buttons={}
 var leaves={}
 var leaf_offsets={}
@@ -3261,7 +3266,8 @@ func prepare_book():
 		book_owner=owner
 		book_choices.clear()
 		leaf_offsets.clear()
-		book_tab="family"
+		combat_tab="family"
+		book_tab=combat_tab
 		book_index=-1
 		attribute_page=0
 		material_book.item=0
@@ -3269,25 +3275,36 @@ func prepare_book():
 
 func open_knowledge():
 	prepare_book()
-	if config.get_value("knowledge",book_owner,"")!=mode:
-		config.set_value("knowledge",book_owner,mode)
-		store()
+	button("×",1079,84,43,show_page.bind("hud"),false,42)
+	if mode in BOOK_TABS:
+		if config.get_value("knowledge",book_owner,"")!=mode:
+			config.set_value("knowledge",book_owner,mode)
+			store()
+		book_tabs(BOOK_TABS,mode)
+	if mode=="materials":
+		material_book.open(self)
+	else:
+		book_tab=CATALOGUE if mode==CATALOGUE else combat_tab
+		book_controls()
+
+func book_tabs(tabs,current):
 	var x=514
-	var width=538/BOOK_TABS.size()
-	for key in BOOK_TABS:
-		var b=button(BOOK_TABS[key],x,84,width-10,show_page.bind(key),mode==key,42)
+	var width=538/tabs.size()
+	for key in tabs:
+		var action=show_page.bind(key) if key in BOOK_TABS else select_entry.bind(-1,key)
+		var b=button(tabs[key],x,84,width-10,action,current==key,42)
 		b.add_theme_font_size_override("font_size",19)
-		b.tooltip_text=shortcut(key)
 		knowledge_buttons[key]=b
 		x+=width
-	button("×",1079,84,43,show_page.bind("hud"),false,42)
-	if mode=="materials": material_book.open(self)
-	else: book_controls()
 
 func draw_knowledge():
 	panel(132,66,1016,573,Color("071722fc"))
-	material_book.symbol(self,Rect2(161,82,47,47))
-	txt("Księga Wiedzy",222,115,29,GOLD,-1,true)
+	if mode=="bestiary":
+		root.quest_markers.swords(self,Vector2(185,105))
+		txt("Bestiariusz",222,115,29,GOLD,-1,true)
+	else:
+		material_book.symbol(self,Rect2(161,82,47,47))
+		txt("Księga Wiedzy",222,115,29,GOLD,-1,true)
 	for rect in [Rect2(151,144,421,475),Rect2(595,144,534,475)]:
 		panel(rect.position.x,rect.position.y,rect.size.x,rect.size.y,Color("102932"))
 		draw_rect(rect.grow(-6),Color("967c5377"),false,1)
@@ -3295,7 +3312,7 @@ func draw_knowledge():
 		draw_line(Vector2(569,y),Vector2(598,y-4),Color("b69059"),2,true)
 		draw_circle(Vector2(569,y),2,GOLD)
 		draw_circle(Vector2(598,y-4),2,GOLD)
-	if (mode=="materials" and not material_book.item) or (mode=="bestiary" and not book_ids):
+	if (mode=="materials" and not material_book.item) or (mode!="materials" and not book_ids):
 		material_book.symbol(self,Rect2(296,313,126,126))
 		var hint="Zdobądź pierwszy materiał." if mode=="materials" else "Pokonaj pierwszego przeciwnika."
 		txt(hint,605,386,21,GOLD,514,true)
@@ -3343,14 +3360,16 @@ var book_tab="family"
 var material_book=preload("res://scripts/material_book.gd").new()
 var book_snapshot=[]
 var book_ids=[]
-var catalogue_button: Button
+func book_state():
+	return [stats.species,stats.bestiary,stats.imprints,stats.materials if mode==CATALOGUE else null]
 
 func select_entry(index,tab="family"):
 	prepare_book()
-	book_index=book_choices.get(tab,-1) if index<0 else index
-	if book_tab!=tab or tab!="family": attribute_page=0
-	book_tab=tab
-	show_page("bestiary")
+	if index>=0: book_choices[tab]=index
+	if tab!=CATALOGUE:
+		if combat_tab!=tab: attribute_page=0
+		combat_tab=tab
+	show_page(CATALOGUE if tab==CATALOGUE else "bestiary")
 
 func select_attribute_page(page):
 	attribute_page=page
@@ -3370,36 +3389,29 @@ func book_icon(key):
 func book_controls():
 	style_items.clear()
 	book_entries.clear()
-	catalogue_button=null
-	book_snapshot=[stats.species,stats.bestiary,stats.imprints].duplicate(true)
-	var tabs={}
-	for tab in B.CATEGORIES:
-		var known=B.attributes(tab).filter(book_entry_known)
-		if known: tabs[tab]=known
-	var variants=B.members(stats.species)
-	if variants: tabs[CATALOGUE]=variants
-	if not tabs:
-		book_ids=[]
+	book_snapshot=book_state().duplicate(true)
+	var catalogue=mode==CATALOGUE
+	if catalogue:
+		book_ids=B.members(stats.species)
+	else:
+		var tabs={}
+		for tab in B.CATEGORIES:
+			var known=B.attributes(tab).filter(book_entry_known)
+			if known: tabs[tab]=known
+		if tabs:
+			if book_tab not in tabs: book_tab=tabs.keys()[0]
+			combat_tab=book_tab
+			var captions={}
+			for key in tabs: captions[key]=B.CATEGORIES[key]
+			book_tabs(captions,book_tab)
+		book_ids=tabs.get(book_tab,[])
+	if not book_ids:
 		book_index=-1
 		return
-	if book_tab not in tabs: book_tab=tabs.keys()[0]
-	book_ids=tabs[book_tab]
+	book_index=book_choices.get(book_tab,-1)
 	if book_index not in book_ids: book_index=book_ids.front()
 	book_choices[book_tab]=book_index
-	var x=167
-	for tab in tabs:
-		var width=158 if tab=="family" else 115
-		var b=button(B.CATEGORIES.get(tab,"Katalog"),x,162,width-5,select_entry.bind(-1,tab),book_tab==tab,36)
-		b.add_theme_font_size_override("font_size",14)
-		if tab==CATALOGUE:
-			catalogue_button=b
-			b.icon=preload("res://assets/hud/catalogue.svg")
-			b.expand_icon=true
-			b.add_theme_constant_override("icon_max_width",21)
-			b.tooltip_text="Katalog przeciwników"
-		x+=width
-	var catalogue=book_tab==CATALOGUE
-	var left=book_leaf("list:"+book_tab,Rect2(168,209,389,356))
+	var left=book_leaf("list:"+book_tab,Rect2(168,162,389,403))
 	for key in book_ids:
 		var title=B.title(key) if catalogue else B.ATTRIBUTES[key].name
 		var pick=book_button(left,title,select_entry.bind(key,book_tab),key==book_index,49,17)
@@ -3419,7 +3431,7 @@ func book_controls():
 	footer.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	var right=book_leaf(book_tab+":"+str(book_index),Rect2(612,163,500,438))
 	if catalogue:
-		book_canvas(right,237,draw_variant)
+		variant_card(right,book_index)
 		return
 	book_canvas(right,150,draw_mastery)
 	book_label(right,B.ATTRIBUTES[book_index].tip,15).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -3427,6 +3439,8 @@ func book_controls():
 		for egg in C.effect_items[book_index]:
 			if C.imprint_known(stats.imprints,egg): style_items.append(egg)
 		for egg in style_items: book_canvas(right,66,draw_effect.bind(egg))
+		if style_items.size()<C.effect_items[book_index].size():
+			book_label(right,"Zdobądź jajo wiedzy tego stylu jako łup z przeciwnika.",14,GOLD)
 	elif book_tab=="family":
 		var pages={}
 		for move in R.Threat.ATTACKS[book_index]:
@@ -3439,6 +3453,10 @@ func book_controls():
 				if C.imprint_known(stats.imprints,egg):
 					if not pages.has(page): pages[page]=[]
 					pages[page].append(egg)
+		var unlocked=pages.get(0,[]).size()
+		if unlocked<B.UNLOCK.size():
+			var rank=B.level(stats.bestiary[book_index])
+			book_label(right,"%s   ·   Silny na  %d / %d"%[B.ATTACK_NAMES[unlocked],rank,B.UNLOCK[unlocked]],14,GOLD)
 		if not pages: return
 		if attribute_page not in pages: attribute_page=pages.keys()[0]
 		var row=HBoxContainer.new()
@@ -3475,24 +3493,50 @@ func draw_mastery():
 	if not capped: txt("Dalej  +%.2f%%"%B.percent(book_index,rank+1),215,125,15,DIM)
 	ink.draw_line(Vector2(8,145),Vector2(483,145),Color("997647"))
 
-func draw_variant():
-	var id=book_index
+func variant_card(right,id):
 	var kind=B.VARIANTS[id].kind
-	portrait(Vector2(85,109),73,R.FOES[kind])
-	if B.VARIANTS[id].has("icon"): icon(B.VARIANTS[id].icon,Vector2(116,142),42)
-	txt(B.title(id),167,50,19,GOLD,330,true)
-	txt("Poz. %d    •    Bazowe HP %d"%[R.LEVEL[kind],R.BASE_HP[kind]],167,81,15,WHITE,330)
-	txt("Pokonano %d"%stats.species[id],167,106,15,WHITE,330)
-	var y=149
+	book_canvas(right,163,draw_variant.bind(id,kind))
 	for category in B.CATEGORIES:
-		var key=B.attribute(id,category)
-		if key>=0:
-			txt(B.CATEGORIES[category]+"   ·   "+B.ATTRIBUTES[key].name,167,y,15,GOLD,330)
-			y+=26
+		var labels=[]
+		for key in B.VARIANTS[id].attributes:
+			if B.ATTRIBUTES[key].category==category and book_entry_known(key):
+				labels.append(B.ATTRIBUTES[key].name)
+		if labels:
+			var heading="Style walki" if category=="style" else B.CATEGORIES[category]
+			book_label(right,heading.to_upper(),13,GOLD)
+			book_label(right,"   •   ".join(labels),18)
+	# Invert only personal receipts. A kill never reveals a loot table.
+	var drops={}
+	for token in stats.materials:
+		var item=int(token)
+		var sources=material_book.confirmed(item,stats.materials)
+		for source in ["enemy:"+str(id),"skin:"+str(kind)]:
+			if not sources.has(source): continue
+			var group="Skórowanie" if source.begins_with("skin:") else "Łup z walki"
+			if not drops.has(group): drops[group]=[]
+			drops[group].append(item)
+	for group in drops:
+		book_label(right,group.to_upper(),13,GOLD)
+		var grid=GridContainer.new()
+		grid.columns=8
+		right.add_child(grid)
+		for item in drops[group]:
+			var tile=TextureRect.new()
+			tile.custom_minimum_size=Vector2(50,50)
+			tile.tooltip_text=C.D[item][0]
+			tile.draw.connect(draw_item.bind(tile,item,Vector2.ONE,48,-1))
+			grid.add_child(tile)
+
+func draw_variant(id,kind):
+	portrait(Vector2(85,79),70,R.FOES[kind])
+	if B.VARIANTS[id].has("icon"): icon(B.VARIANTS[id].icon,Vector2(116,110),42)
+	txt(B.title(id),167,55,21,GOLD,322,true)
+	txt("Poz. %d    •    Bazowe HP %d"%[R.LEVEL[kind],R.BASE_HP[kind]],167,86,15,WHITE,322)
+	txt("Pokonano %d"%stats.species[id],167,114,15,WHITE,322)
 
 func draw_effect(egg):
 	panel(2,2,ink.size.x-4,61,Color("153b3a"))
-	if egg in C.lore_eggs: draw_footprint(C.lore_eggs[egg],Vector2(35,32))
+	if egg in C.lore_eggs and C.lore_eggs[egg]!=R.Threat.PACK_STRENGTH: draw_footprint(C.lore_eggs[egg],Vector2(35,32))
 	else: icon(egg,Vector2(14,11),41)
 	txt(C.imprint_name(egg),69,22,16,GOLD)
 	ink.draw_multiline_string(ui,Vector2(69,41),C.imprint_text(egg),HORIZONTAL_ALIGNMENT_LEFT,ink.size.x-80,13)

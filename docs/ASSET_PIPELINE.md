@@ -7,6 +7,10 @@
 ## Puste jajo Miry
 Samo Puste jajo Miry wygenerujesz przez `.local/blender -b --factory-startup --python-exit-code 1 -P blender/scripts/echoes.py -- --empty`. Model i ikona `EmptyEgg` mają jasną skorupkę bez znaku rodzaju ani stylu.
 
+## Wilk śnieżny
+
+`.local/blender -b --factory-startup --python-exit-code 1 -P blender/scripts/bestiary.py -- --snow-wolf` generuje wyłącznie `RimeWolf` ze wspólnej geometrii wilka. Odmiana ma własne umaszczenie, portret i klip `DeepBite` z cofnięciem szyi i zwarciem szczęk. Po `./import.sh` sprawdź animację i portret przez `tools/reaction.sh --pack` z tymczasowym katalogiem danych.
+
 ## Mały jednorożec
 `.local/blender -b --factory-startup --python-exit-code 1 -P blender/scripts/unicorn.py` odtwarza źródło BLEND, model GLB, podgląd i portret Unicorn. Siatka ma segmenty ważone do stawów, a kontakt kopyt jest kluczowany przy 75% animacji ataku. Ruchy oparte na kopytach mają osobne klipy kopnięcia, tratowania, tupnięcia oraz obu stron wierzgania. Po eksporcie uruchom `./import.sh`.
 

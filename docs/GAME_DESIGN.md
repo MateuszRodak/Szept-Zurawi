@@ -2,6 +2,12 @@
 
 Kurier odkrywa świat przez podróże, zlecenia, walkę i pracę. Rozwój ma otwierać sensowne wybory wyposażenia, specjalizacji i szlaków zdobywania materiałów. Dostęp do trudniejszych miejsc wynika z geografii, zagrożeń i wiedzy zdobytej w grze. Pierwsze lekcje profesji prowadzą przez początek fabuły. Dalsza specjalizacja jest dobrowolna.
 
+## Skalowalność
+
+Skalowalność jest zasadą projektowania całej gry od pierwszego prototypu. Nie znamy docelowych poziomów postaci i profesji ani liczby profesji, przedmiotów, wariantów materiałów, tierów, rodzajów stworzeń, stylów, atrybutów, umiejętności, przeciwników, NPC, lokacji, biomów, plastrów mapy, zadań czy receptur. Aktualna zawartość i progi balansu mogą się zmieniać.
+
+Dodanie kolejnego elementu znanej kategorii powinno polegać głównie na dopisaniu definicji. Łącz komponenty i szablony przez trwałe ID. Nazwy służą prezentacji. Oddziel tabele progresji, parametry i warunki zgodności od kodu wykonującego mechanikę. Listy, siatki i przewijanie dostosuj do liczby widocznych wpisów. Sprawdzaj koszt przy większej liczbie graczy i obiektów. Relacje wyznaczaj raz albo po zdarzeniu, przetwarzaj tylko zainteresowane obiekty. Rozwiązuj rzeczywiste problemy bieżącej zmiany, bez przebudowy niezależnych systemów na zapas.
+
 ## Wczesny etap rozwoju
 
 Twórca regularnie gra w Szept Żurawi. Osobiście ocenia grywalność, balans, ergonomię, wygląd i progresję postaci. W kolejnych poleceniach zgłasza błędy wizualne i funkcjonalne oraz uwagi do mechanik. Każdą iterację kończymy techniczną weryfikacją zmienionych funkcji i ich bezpośrednich zależności. Wybieramy krótkie, celowane próby. Unikamy rutynowego uruchamiania pełnego zestawu, symulowania całej rozgrywki i budowania zbędnej infrastruktury.
@@ -124,6 +130,7 @@ Obecnie warianty mają drewno, skóra, futro i ryby. Każde źródło z warianta
 | Źródło | Skórowanie | Baza | Odmiana specjalna |
 |---|---:|---|---|
 | Wilk mgielny | 1 | Skóra I | Elastyczna skóra I |
+| Wilk śnieżny | 1 | Futro I | Grube futro I |
 | Niedźwiedź srebrnogrzywy | 1 | Futro I | Grube futro I |
 | Niedźwiedź śnieżny | 1 | Futro I | Grube futro I |
 
@@ -206,7 +213,7 @@ Panel „Zlecenie” otwieraj w rozmowie. Odcień zieleni zwoju przy imieniu i r
 
 **Księga Wiedzy gromadzi wyłącznie wiedzę zdobytą przez postać podczas eksploracji.** Nowa zawartość świata pojawia się w niej stopniowo. Nie pokazuj pustych działów, zablokowanych informacji, zastępczych ikon, luk w siatce ani liczby niepoznanych źródeł. Dwie główne zakładki są zawsze dostępne. Wewnątrz nich pokazuj tylko grupy, podgrupy i sekcje z odkryciami.
 
-Jedna ikona otwartej książki przywraca ostatnią zakładkę postaci. **B** otwiera [Bestiariusz](#odkrywanie-bestiariusza), **N** Księgę Materiałów. Skróty można zmienić w F9. Obie strony przewijają się niezależnie. Przy przełączaniu zachowaj wybór i położenie list.
+Ikona otwartej książki przywraca ostatnią zakładkę postaci. **Katalog potworów** pokazuje portret, nazwę, poziom, bazowe HP, liczbę zwycięstw nad konkretną odmianą, rodzaj i wszystkie jej odkryte style. Wyświetlaj osobno łup z walki i skórowania, wyłącznie po zdobyciu danego materiału z tego źródła. Nie kopiuj tu kart umiejętności. **Księga materiałów** otwiera się też bezpośrednio pod **N**. Skróty można zmienić w F9. Obie strony przewijają się niezależnie. Przy przełączaniu zachowaj wybór i położenie list.
 
 Księga Materiałów zaczyna się pusta. Pierwsze zdobycie konkretnego wariantu dodaje go na stałe, także po sprzedaży, zużyciu lub utracie. Po lewej rozwijaj kategorie ekwipunku i grupy surowców. Siatka pokazuje ikony z tierem przedmiotu, nazwą po najechaniu i zakładką dla poszukiwanych wariantów. Po prawej podaj zastosowanie i dokładne ilości w torbie i magazynie.
 
@@ -243,13 +250,13 @@ Projektując kolejną umiejętność, określ osobno jej podatność na ruch i n
 
 ### Odkrywanie bestiariusza
 
-W Księdze Wiedzy klawisz **B** wybiera Bestiariusz. Wewnętrzne zakładki pojawiają się wraz z pierwszym odkrytym wpisem. Licznik „Odkryto” dotyczy bieżącej zakładki. Efekty jaj mają osobny licznik. Na karcie wyświetlaj tylko poznane ataki oraz efekty i wyłącznie podstrony, które mają już treść.
+Klawisz **B** lub ikona skrzyżowanych mieczy otwiera osobny Bestiariusz. Dwie zakładki służą rozwijaniu wiedzy bojowej. Wewnętrzne zakładki pojawiają się wraz z pierwszym odkrytym wpisem. Licznik „Odkryto” dotyczy bieżącej zakładki. Efekty jaj mają osobny licznik. Na karcie wyświetlaj tylko poznane ataki oraz efekty i wyłącznie podstrony, które mają już treść.
 
-**Eksploracja i samodzielne odkrywanie świata są podstawą gry.** Pierwsze zwycięstwo zaliczone danej postaci przez serwer odsłania pokonaną odmianę, jej rodzaj i ewentualny styl. Inne odmiany nadal trzeba pokonać osobno. Nieznane karty są całkowicie ukryte, bez pustych wierszy i zastępczych nazw. Samo spotkanie, rozpoczęcie walki ani posiadanie efektu jaja nie odkrywają karty. Ta sama reguła obowiązuje po aktualizacji świata na istniejących zapisach. Nowy przeciwnik pozostaje niespodzianką.
+**Eksploracja i samodzielne odkrywanie świata są podstawą gry.** Pierwsze zwycięstwo zaliczone danej postaci przez serwer odsłania pokonaną odmianę, jej rodzaj i wszystkie jej style. Inne odmiany nadal trzeba pokonać osobno. Nieznane karty są całkowicie ukryte, bez pustych wierszy i zastępczych nazw. Samo spotkanie, rozpoczęcie walki ani posiadanie efektu jaja nie odkrywają karty. Ta sama reguła obowiązuje po aktualizacji świata na istniejących zapisach. Nowy przeciwnik pozostaje niespodzianką.
 
 - **Rodzaj stworzenia** ma nazwę, ilustrację, opis i trzy podstrony. „Ataki” zawierają dokładnie trzy ruchy. „Cechy” i „Bonusy pasywne” zawierają po jednym efekcie. Odmiany tego samego rodzaju współdzielą kartę, mistrzostwo i odkrycia.
 - **Styl walki** ma obecnie dokładnie jeden unikatowy atrybut na jednej liście bez podziału na siłę ataku, cechy i bonusy. Ta reguła obowiązuje też nowe style, dopóki właściciel gry wyraźnie nie zdecyduje o rozszerzeniu. Zwycięstwo odsłania kartę stylu. Atrybut poznajesz po zebraniu odpowiedniego jaja wiedzy z łupu. Mistrzostwo stylu nadal daje premię do obrażeń.
-- **Katalog przeciwników** w Bestiariuszu zawiera wyłącznie odkryte odmiany. Karta pokazuje portret, nazwę, poziom, bazowe HP, liczbę pokonanych przeciwników tej odmiany i kombinację jej atrybutów. Goblin tarniny i goblin górnik mają osobne liczniki.
+- Odmiany mają osobne liczniki w [Księdze Wiedzy](#księga-wiedzy). Pokonanie Wilka mgielnego nie odsłania Wilka śnieżnego ani jego stylów.
 
 Ataki rodzaju odkrywasz wyłącznie na podstawie parametru „Silny na” ten rodzaj. Poziom postaci nie ma wpływu na odkrycia. Obowiązują te same progi również dla ataków wielofazowych.
 
@@ -325,7 +332,7 @@ Serwer dodaje do maksymalnego HP potwora 10% bazowego HP za każdy poziom przewa
 
 Przed walką zdrowy potwór skaluje się do najbliższego żywego gracza w promieniu 19 m. Pierwsze obranie celu przez potwora lub pierwsze trafienie gracza ustala jedną pulę HP na serwerze. Zmiana celu, awans i dołączenie innych graczy nie zmieniają jej do pełnej regeneracji poza walką lub odrodzenia. Kolor poziomu zależy od obserwatora. Przy przewadze 1–2 poziomów jest żółty, 3–4 pomarańczowy, od 5 czerwony. Równy lub niższy poziom zachowuje zwykły kolor.
 
-Przeciwnik korzysta równocześnie z właściwości rodzaju i stylu. Obie odmiany niedźwiedzia dzielą Furię, Grubą skórę i ten sam ruch Pazurów. Sztygar i goblin górnik współdzielą styl Górnik. Przy pierwszym wczytaniu starszej postaci wycofane jaja z torby i pasa są rozliczane po dawnej cenie sprzedaży.
+Przeciwnik łączy właściwości jednego rodzaju z dowolną liczbą zgodnych stylów. Każdy styl przyznaje własne mistrzostwo. Premie do obrażeń sumują się. Obie odmiany niedźwiedzia dzielą Furię, Grubą skórę i ten sam ruch Pazurów. Sztygar i goblin górnik współdzielą styl Górnik. Przy pierwszym wczytaniu starszej postaci wycofane jaja z torby i pasa są rozliczane po dawnej cenie sprzedaży.
 
 | Rodzaj | Cecha | Stały bonus |
 |---|---|---|
@@ -344,6 +351,16 @@ Przeciwnik korzysta równocześnie z właściwości rodzaju i stylu. Obie odmian
 | Górnik | Odprysk | Wachlarz odłamków odbiera 15 pkt wytrzymałości. |
 | Pazury | Rozszarpanie pazurami | Trzy równoległe cięcia z bezpiecznymi przerwami. |
 | Kopyta | Kopnięcie | Uderza w dwóch miejscach za stworzeniem. |
+| Gryzienie | Głębokie ugryzienie | Z bliska od drugiego ataku co cztery ataki. Obrażenia ×1,2 oraz krwawienie po 2 HP co sekundę przez 3 s. Kolejne ugryzienie odnawia czas bez kumulacji obrażeń okresowych. |
+| Grupa | Siła stada | +10% maksymalnego HP za każdego innego żywego członka własnej grupy. |
+
+### Wataha w zimowym biomie
+
+Trzy Wilki śnieżne na poziomie 5 wspólnie patrolują polanę. Każdy dziedziczy Ugryzienie, Skok, Rozszarpanie, Zasadzkę i Łowcę od rodzaju Wilk. Gryzienie dodaje osobny atak z sekundą przygotowania i stożkiem 94° o zasięgu 3,35 m. Tylko jajo Głębokiego ugryzienia odsłania pole tego ataku. Grupa dodaje efekt pasywny. Wiedza gracza o efekcie nie warunkuje jego działania.
+
+Wykrycie zagrożenia lub trafienie jednego członka mobilizuje jego grupę. Członkowie zajmują różne pozycje, po walce wracają do patrolu i odradzają się niezależnie po 130–175 s. Siła stada mnoży sumę bazowego HP, stałych premii i bonusu poziomu. Przy równym poziomie gracza i wilka wilk ma 160 HP samotnie, 176 w parze i 192 w trójce. Śmierć lub powrót członka zmienia maksimum przy zachowaniu procentu zdrowia z zaokrągleniem do punktu. Zmiana składu nie zmienia ustalonej premii poziomu.
+
+Pokonanie wilka daje 42 PD. Przy 5% szansy na jajo losowany jest jeden efekt spośród dwóch efektów rodzaju i po jednym z każdego stylu. Skórowanie pozostaje osobną czynnością. Zlecenia na konkretną odmianę wymagają jej odkrycia.
 
 ### Huta goblinów
 

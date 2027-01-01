@@ -66,7 +66,7 @@ def export(name,h,custom=None,actions=None):
     mesh.modifiers.new(name='Armature',type='ARMATURE').object=arm
     arm.animation_data_create()
     scene.frame_start=1;scene.frame_end=25
-    wolf=name in ('Wolf','Bear','RimeBear')
+    wolf=name in ('Wolf','RimeWolf','Bear','RimeBear')
     clips=actions or ['Idle','Walk','Strike','Guard','Hurt','Fall',{'Wolf':'Pounce','Goblin':'Lunge','Bones':'Sweep','Foreman':'Bore','Bear':'Rush','Snowman':'Lance'}['Bear' if name=='RimeBear' else name],{'Wolf':'Maul','Goblin':'Cleave','Bones':'Pierce','Foreman':'Quake','Bear':'Crush','Snowman':'Burst'}['Bear' if name=='RimeBear' else name]]
     for title in clips:
         action=b.data.actions.new(title)
@@ -221,6 +221,9 @@ def export(name,h,custom=None,actions=None):
         b.ops.render.render(write_still=True)
 
 fur='445b78';dark='213249';silver='8caaba';cream='f2ddb5';night='14142b';glow='ffb932'
+snow_wolf='--snow-wolf' in __import__('sys').argv
+if snow_wolf:
+    fur,dark,silver,cream,glow='cadcea','586e89','f5fbff','fff6df','77f1ff'
 reset()
 oval((0,.03,.87),(.316,.804,.37),fur)
 oval((0,-.38,.93),(.39,.46,.48),dark)
@@ -266,6 +269,30 @@ for k,s in [(-1,'L'),(1,'R')]:
         link((x,y+.05,.27),(x,y,.094),.07,.062,silver)
         oval((x,y-.043,.088),(.112,.165,.086),silver)
         for dx in [-.049,.049]:oval((x+dx,y-.163,.055),(.045,.057,.044),cream)
+if snow_wolf:
+    def bite(pose,title,t,side,draw,hit,angles,frame):
+        if title!='DeepBite': return angles
+        # Brace, expose the fangs, then snap the jaws at the server contact frame.
+        k=pose.name
+        if k=='Jaw': return (.84*draw,0,0)
+        if k=='Neck': return (-.46*draw+.54*hit,0,.26*draw-.21*hit)
+        if k=='Spine': return (-.16*draw+.22*hit,.1*hit,0)
+        if k.startswith('Ear'): return (-.78*draw,0,0)
+        if k.startswith('Joint_Arm'): return (.31*draw-.6*hit,0,0)
+        if k.startswith('Fore'): return (-.41*draw,0,0)
+        if k=='Tail': return (-.6*draw,.24*hit,0)
+        return angles
+    export('RimeWolf',1.91,bite,['Idle','Walk','Strike','Guard','Hurt','Fall','Pounce','Maul','DeepBite'])
+    scene=b.context.scene
+    scene.render.film_transparent=True
+    scene.render.resolution_x=scene.render.resolution_y=256
+    cam=scene.camera
+    cam.location=(1.74,-4.2,2.18)
+    cam.rotation_euler=(Vector((0,-.83,1.205))-cam.location).to_track_quat('-Z','Y').to_euler()
+    cam.data.ortho_scale=1.28
+    scene.render.filepath=str(root/'game/assets/faces/RimeWolf.png')
+    b.ops.render.render(write_still=True)
+    raise SystemExit(0)
 export('Wolf',1.91)
 
 green='78a449';shade='40532b';nose='a3bf57';leather='69302a';copper='d48137'

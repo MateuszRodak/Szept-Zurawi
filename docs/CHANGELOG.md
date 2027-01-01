@@ -203,3 +203,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 01.01.2027 • Jedno proceduralne zlecenie na NPC ze wspólnej puli, trzy poziomy, indeks nowych czynności, lokalne zielone zwoje i ręczny odbiór pieniędzy bez oddawania materiałów. Zapis v10.
 
 - 01.01.2027 • Księga Wiedzy łączy Bestiariusz i Księgę Materiałów. Rozwijane siatki wariantów i ręczne znaczniki uwzględniają wyłącznie potwierdzone odkrycia postaci.
+
+- 01.01.2027 • Wiele stylów jednej odmiany, Gryzienie i Grupa, patrol trzech Wilków śnieżnych, osobny Bestiariusz pod B i Katalog potworów w Księdze Wiedzy.

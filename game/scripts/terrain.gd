@@ -897,7 +897,7 @@ func snowfield():
 		var scale_factor=rng.randf_range(.85,1.58) if fir else rng.randf_range(1.7,3.)
 		var clearing=point.distance_to(tower)<8. or (absf(x-19.)<9. and absf(z-122.)<7.)
 		if z>126 and z<155 and absf(x-Hex.SPIRE.x)<4.+sin(z*.42): clearing=true
-		for home in Hex.SNOW_CLEARINGS:
+		for home in Hex.SNOW_CLEARINGS+[Hex.FROST_PATROL]:
 			if Vector2(x,z).distance_to(home)<8.: clearing=true
 		for grove in T.WINTER_GROVES:
 			if Vector2(x,z).distance_squared_to(grove)<12.25: clearing=true
