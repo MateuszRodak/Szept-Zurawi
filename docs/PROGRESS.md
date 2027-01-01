@@ -1,6 +1,6 @@
 # Stan przekazania • 01.01.2027
 
-Atlas i Magazynowanie • atlas_style.gd udostępnia Theme wszystkich okien. W player_skills.gd i catalog.gd pojemność materiałów w torbie wynika z pasywki, pack.gd filtruje łup Witosza. Podgląd źródeł, krople odmian i liczniki w interface.gd. PASS na danych tymczasowych dla stosów, pieczęci, pióra, czasu umiejętności, źródeł i śledzenia materiałów. Klient PASS --storage --stacks, --brake, --knowledge, --cast-test, --living --pine --wet, --orders --dialogue i --intro. Uruchamiaj zgodne wersje klienta i serwera ze względu na nowy token stosu. W grze do oceny czytelność małych ikon i liczników.
+Profesje pod P • interface.gd rozdziela rozwój profesji i receptury stanowisk. resources.gd i trades.gd współdzielą obliczenia premii. Poprawiona wskazówka pieca w campaign.gd i próby klawisza w valley.gd. PASS check_trades --stations oraz reaction.sh z --station-ui, --professions, --workshop, --provisions --dialogue, --forge-yard i --foundry --station. Obejrzano listę przed nauką i po niej. Następnie ocena czytelności podczas gry.
 
 Pas i bestiariusz • Pas wędrowca udostępnia dwie kieszenie. Serwer odsyła jaja z niedostępnych kieszeni do torby albo odrzuca zmianę wyposażenia. Starszy zapis z pełną torbą zachowuje jaja nieaktywne do odzyskania. Oba niedźwiedzie dzielą ataki i efekty, a karty atrybutów nie pokazują przełącznika odmian. PASS 17 testów Godota, echo-belt, catalogue i shared_hp --book na dwóch klientach. Obejrzano kieszenie przed założeniem pasa i po nim, kartę rodzaju oraz katalog.
 

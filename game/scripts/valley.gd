@@ -215,7 +215,11 @@ func join(id):
 		var user=realm.users[id]
 		Fixture.at_step(user,4)
 		body.position=Vector3(0,.15,-19)
-		user.materials[str(Realm.T.SCRAP_PLAN[0])]=["recipe:"+str(Realm.T.REMELT)]
+		for job in Realm.T.JOBS.size(): Fixture.learn(user,job)
+		user.skills[0]=Realm.T.threshold(0,Realm.T.max_rank(0))
+		user.skills[1]=Realm.T.threshold(1,4)+7
+		user.skills[2]=Realm.T.threshold(2,2)
+		user.kit[1]=67
 		realm.give(user,44,4)
 		for m in realm.mobs: m.wind=80.
 	elif testing and "--bog-gate" in args:
@@ -432,6 +436,7 @@ func join(id):
 		Fixture.at_step(user,4)
 		user.gear[0]=Realm.C.LONG_AXE
 		user.skills[4]=100
+		for job in Realm.T.JOBS.size(): Fixture.learn(user,job)
 		user.satiety=54.
 		realm.recalc(user)
 		for k in [46,46,50,59,28,30,18,31,57]: realm.give(user,k)
@@ -592,7 +597,7 @@ func join(id):
 		courier.kit=[61,62,63,64,65]
 		if "--wet" in args: courier.skills[1]=Realm.T.threshold(1,17)
 	elif testing and "--workshop" in args:
-		Fixture.at_step(realm.users[id],1)
+		Fixture.at_step(realm.users[id],4)
 		realm.users[id].kit=[61,0,63,64,65]
 		body.position=Realm.T.BENCH+Vector3(0,.1,1.28)
 		realm.give(realm.users[id],44,3)
@@ -811,6 +816,7 @@ func _physics_process(delta):
 			var age=clock-visitor.get_meta("arrival")
 			if age==250: visitor.position=Realm.T.BENCH+Vector3.BACK*1.3
 			if age==380: visitor.position=Vector3(0,.15,-19)
+			if age==480: visitor.position=Realm.T.FORGE+Vector3.LEFT*1.45
 		if testing and "--forge-yard" in args and actors.size():
 			var smith_guest=actors.values()[0]
 			if not smith_guest.has_meta("arrival"): smith_guest.set_meta("arrival",clock)
@@ -1474,9 +1480,28 @@ func check_item_panels():
 	depot.submit()
 	await get_tree().create_timer(.45).timeout
 	assert(hud.stats.stock[44]==200 and hud.stats.bag.count(44)==3)
-	hud.open_trade(1,0)
-	await photo("stack_recipes")
-	print("PASS shared filters, split and merge over ENet, 401 stock, 201 withdrawal, bag and recipes")
+	await check_profession_key()
+	print("PASS shared filters, split and merge over ENet, 401 stock, 201 withdrawal, bag and professions")
+
+func press_panel_key(code):
+	for pressed in [true,false]:
+		var event=InputEventKey.new()
+		event.keycode=code
+		event.pressed=pressed
+		get_viewport().push_input(event,true)
+		await get_tree().process_frame
+
+func check_profession_key():
+	await press_panel_key(KEY_P)
+	assert(hud.mode=="trades" and hud.has_node("ProfessionList"))
+	var list=hud.get_node("ProfessionList")
+	assert(list.get_child(0).get_child_count()==Realm.T.JOBS.size())
+	assert(list.find_children("*","Button",true,false).is_empty())
+	var trained=Realm.T.JOBS.size()-hud.stats.skills.count(-1)
+	assert(list.find_children("*","ProgressBar",true,false).size()==trained)
+	assert(not hud.recipe_ids and not hud.trade_actions and not hud.track_buttons and not hud.tree_link)
+	for node in hud.get_children():
+		if node is Button: assert(node.text=="×")
 
 func photo(key):
 	await get_tree().create_timer(.6).timeout
@@ -1684,28 +1709,38 @@ func gallery():
 		hud.play()
 		while not hud.active: await get_tree().process_frame
 		await get_tree().create_timer(.4).timeout
-		var key=InputEventKey.new()
-		key.pressed=true
-		key.keycode=KEY_P
-		hud._input(key)
+		await check_profession_key()
+		await photo("professions_forest")
+		await press_panel_key(KEY_P)
+		assert(hud.mode=="hud")
+		hud.trigger("trades")
+		assert(hud.has_node("ProfessionList"))
+		hud.open_station("bench")
+		hud.focus_production(3,1)
 		assert(hud.mode=="trades")
-		hud.open_trade(1)
-		assert(hud.trade_actions[3].disabled and hud.available(44)>=4)
-		assert(hud.trade_entry(hud.recipe_ids.size()-1)==["work",Realm.T.REMELT,1])
-		await pointer_press(hud.track_buttons[3])
-		assert(["work",3,1] in hud.tracked_entries())
 		send("process",3,1)
 		await get_tree().create_timer(1.75).timeout
 		assert(not hud.stats.task and hud.count_item(52)==0 and hud.count_item(44)==4)
-		assert(hud.trade_actions[0].text=="Piec Ruty" and hud.trade_actions[3].text=="Stół Ruty")
-		await photo("station_remote")
 		while not hud.at_station("bench"): await get_tree().process_frame
-		await get_tree().process_frame
-		assert(not hud.trade_actions[3].disabled and hud.trade_actions[0].disabled)
+		await press_panel_key(KEY_P)
+		await press_panel_key(KEY_E)
+		assert(hud.mode=="station" and hud.station_key=="bench")
+		assert(hud.recipe_ids.all(func(id): return Realm.T.station(id)=="bench"))
+		await pointer_press(hud.track_buttons[hud.recipe_ids.find(3)])
+		await check_profession_key()
+		await press_panel_key(KEY_P)
+		await press_panel_key(KEY_E)
+		assert(hud.mode=="station")
 		while hud.at_station("bench"): await get_tree().process_frame
 		await get_tree().process_frame
-		assert(hud.trade_actions[3].disabled and ["work",3,1] in hud.tracked_entries())
-		print("PASS P remote disabled, tracking enabled, remote process rejected, open window rechecked")
+		assert(hud.mode=="hud" and ["work",3,1] in hud.tracked_entries())
+		await check_profession_key()
+		await press_panel_key(KEY_P)
+		while not hud.at_smelter(): await get_tree().process_frame
+		await press_panel_key(KEY_E)
+		assert(hud.mode=="station" and 0 in hud.recipe_ids and hud.recipe_ids.all(func(id): return Realm.T.station(id)=="smelter"))
+		await check_profession_key()
+		print("PASS P and icon in forest, P at bench and smelter, no recipes, remote rejection, station closed on departure")
 		get_tree().quit()
 		return
 	if testing and "--bog-gate" in args:
@@ -2036,7 +2071,7 @@ func gallery():
 		await get_tree().create_timer(1.6).timeout
 		assert(hud.npc==4 and Realm.lesson(hud.stats,4)==2)
 		for job in Realm.MENTORS.size(): assert(Realm.T.rank(hud.stats.skills[job],job)==0)
-		hud.open_trade(0,0)
+		await check_profession_key()
 		await photo("lessons_locked")
 		hud.show_page("talk")
 		await photo("lesson_offer")
@@ -2132,13 +2167,10 @@ func gallery():
 		assert(not quest_markers.active.has(drops[2].get_instance_id()))
 		await photo("mint_needed")
 		assert(quest_markers.shown.has(plant.get_instance_id()))
-		hud.open_trade(3)
-		hud.change_batch(2)
-		hud.track_buttons[hud.recipe_ids.find(2)].pressed.emit()
-		hud.change_batch(2)
-		hud.track_buttons[hud.recipe_ids.find(3)].pressed.emit()
+		# These bookmarks were set earlier at Malwa's hearth.
+		hud.toggle_tracking(["work",Realm.T.MILL.size()+2,3])
+		hud.toggle_tracking(["work",Realm.T.MILL.size()+3,5])
 		assert(hud.tracked_entries().size()==2)
-		await photo("mint_bookmarks")
 		hud.show_page("hud")
 		await photo("mint_recipes")
 		assert(quest_markers.active[unknown].tiles[46].keys()==[Vector2i(2,8)])
@@ -2236,6 +2268,12 @@ func gallery():
 		assert(lights>0 and lights<=fire_set.LIMIT)
 		print("Active fires ",lights," of ",fire_set.fires.size())
 		await photo("haul" if "--haul" in args else "junction" if "--junction" in args else "west" if "--west" in args else "workpit" if "--pit" in args else "foundry")
+		if "--station" in args:
+			await press_panel_key(KEY_E)
+			assert(hud.mode=="station" and hud.recipe_ids==[Realm.T.REMELT])
+			await pointer_press(hud.track_buttons[0])
+			assert(["work",Realm.T.REMELT,1] in hud.tracked_entries())
+			await check_profession_key()
 		print("PASS foundry view")
 		get_tree().quit()
 		return
@@ -2456,6 +2494,10 @@ func gallery():
 		hud.show_page(hud.smith_station())
 		await get_tree().create_timer(.25).timeout
 		assert(hud.mode=="forge")
+		var fixed=hud.get_children().filter(func(node): return node is Button and node.text=="Stałe receptury")
+		await pointer_press(fixed.front())
+		assert(hud.mode=="station" and hud.recipe_ids.has(8))
+		await check_profession_key()
 		hud.show_page("hud")
 		view.yaw=1.24
 		await photo("forge_side")
@@ -2577,7 +2619,7 @@ func gallery():
 		hud.play()
 		await get_tree().create_timer(1.45).timeout
 		hud.set_tracking(15,[])
-		hud.open_trade(1)
+		hud.open_station("smelter")
 		assert(hud.tree_link.visible)
 		await pointer_press(hud.tree_link)
 		assert(hud.mode=="production")
@@ -2773,9 +2815,9 @@ func gallery():
 			hud.previous_service()
 			var kitchen=hud.get_children().filter(func(n): return n is Button and n.text=="Kuchnia")
 			await pointer_press(kitchen[0])
-			assert(hud.trade_tab==3 and hud.recipe_ids.size()==8)
-			for item in [30,31,32]: assert(hud.trade_rows.filter(func(r): return r[0]==item).size()==1)
-			hud.focus_meal(2)
+			assert(hud.mode=="station" and hud.station_key=="hearth" and hud.recipe_ids.size()==8)
+			for item in [30,31,32]: assert(hud.recipe_ids.filter(func(index): return hud.planner.recipes[index][0]==item).size()==1)
+			hud.focus_production(hud.planner.meal_start+2,1)
 			assert(hud.trade_entry(hud.recipe_focus)==["meal",2,1])
 			assert(not hud.trade_actions[hud.recipe_focus].disabled)
 			hud.track_trade(hud.recipe_focus)
@@ -2785,7 +2827,12 @@ func gallery():
 			await pointer_press(hud.trade_actions[hud.recipe_focus])
 			await get_tree().create_timer(.4).timeout
 			assert(32 in hud.stats.bag)
-			print("PASS Malwa services, shop, distinct kitchen recipes, single meal at hearth")
+			await check_profession_key()
+			await photo("professions_after_kitchen")
+			await press_panel_key(KEY_P)
+			assert(hud.mode=="hud")
+			await check_profession_key()
+			print("PASS Malwa kitchen, meal, P directly from kitchen, close and reopen P")
 			get_tree().quit()
 			return
 		var me=visuals[multiplayer.get_unique_id()]
@@ -2806,7 +2853,7 @@ func gallery():
 		assert(not hud.list_bar.visible and hud.market()[0][0]==28)
 		hud.previous_service()
 		assert(hud.mode=="talk")
-		hud.open_trade(3,0)
+		hud.open_station("hearth")
 		assert(hud.list_bar.visible and hud.recipe_ids.size()==8)
 		var wheel=InputEventMouseButton.new()
 		wheel.button_index=MOUSE_BUTTON_WHEEL_DOWN
@@ -2818,10 +2865,8 @@ func gallery():
 		hud.trade_actions[7].pressed.emit()
 		await get_tree().create_timer(2.).timeout
 		assert(60 in hud.stats.bag)
-		hud.open_trade(2,0)
-		hud.list_bar.value=5
-		hud.previous_service()
-		assert(hud.trade_tab==3)
+		hud.open_station("bench")
+		assert(hud.station_key=="hearth")
 		hud.previous_service()
 		assert(hud.mode=="talk")
 		hud.show_page("sale")
@@ -3050,7 +3095,7 @@ func gallery():
 			await photo("book_locked")
 			hud.select_entry(1)
 			await photo("book_progress")
-			hud.open_trade(0)
+			await check_profession_key()
 			await photo("herbal_progress")
 			hud.show_page("hero")
 			await photo("hero_food")
@@ -3379,22 +3424,26 @@ func gallery():
 		event.keycode=KEY_E
 		event.pressed=true
 		hud._input(event)
-		assert(hud.mode=="trades" and hud.trade_tab==2 and not hud.trade_actions[0].disabled)
-		hud.trade_actions[0].pressed.emit()
+		assert(hud.mode=="station" and hud.station_key=="bench" and not hud.trade_actions[0].disabled)
+		assert(hud.planner.recipes[hud.recipe_ids[0]][0]==62)
+		await pointer_press(hud.trade_actions[0])
 		await get_tree().create_timer(1.95).timeout
-		assert(hud.stats.kit[0]==61 and hud.stats.kit[1]==62 and hud.trade_actions[0].disabled and 0 not in hud.recipe_ids)
-		hud.open_trade(1,0)
+		assert(hud.stats.kit[0]==61 and hud.stats.kit[1]==62)
+		assert(hud.recipe_ids.all(func(id): return not hud.planner.recipes[id][1].is_empty()))
 		hud.change_batch(2)
-		await pointer_press(hud.track_buttons[3])
-		assert(hud.tracking().needs=={44:3} and hud.trade_actions[0].disabled)
-		hud.trade_actions[3].pressed.emit()
+		var row=hud.recipe_ids.find(3)
+		assert(row>=0 and not hud.trade_actions[row].disabled)
+		await pointer_press(hud.track_buttons[row])
+		assert(hud.tracking().needs=={44:3})
+		await pointer_press(hud.trade_actions[row])
 		await photo("batch")
 		await get_tree().create_timer(1.82).timeout
 		assert(hud.count_item(52)==3 and hud.count_item(44)==0)
 		assert(hud.known(52).has("bench"))
-		await pointer_press(hud.track_buttons[3])
+		await pointer_press(hud.track_buttons[row])
 		assert(not hud.tracking())
-		print("PASS workshop, batch tracking, discovery after processing")
+		await check_profession_key()
+		print("PASS tool recovery, bench batch, tracking, discovery, P after working")
 		get_tree().quit()
 		return
 	if "--resources" in args:
@@ -3425,10 +3474,9 @@ func gallery():
 			return
 		await get_tree().create_timer(3.55).timeout
 		assert(0 not in hud.stats.spent and hud.stats.veins[0][0]==hud.stats.veins[0][1]-1 and hud.stats.skills[0]==10 and hud.count_item(40)>=5)
-		for j in 5:
-			hud.open_trade(j,0)
-			await photo("trade"+str(j))
-		print("PASS resource E, ENet, profession XP, depletion and panels")
+		await check_profession_key()
+		await photo("professions_ore")
+		print("PASS resource E, ENet, profession XP, depletion and professions")
 		get_tree().quit()
 		return
 	if "--forge-test" in args:

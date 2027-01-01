@@ -165,7 +165,7 @@ func start_work(id,body,op,n,amount,nav):
 			note(id,"Ktoś już tu pracuje")
 			return
 		tool=u.kit[job]
-		duration=rule.seconds*(.82 if tool>=66 else 1.)*T.gather_time(mini(level,4) if job==0 else level)
+		duration=rule.seconds*T.work_time_factor(job,level,tool)
 		amount=1
 	else:
 		if n<0 or n>T.REMELT or amount<1 or amount>10 or not service(u,work_service(n)): return
@@ -282,7 +282,7 @@ func work_tick(id,body,nav):
 		var rule=T.gather_rule(target_site(id,n))
 		if rank_before<rule.rank: return
 		var bonus=randf()<T.extra_chance(rank_before,t.tool)
-		amount=rule.get("amount",1)+int(bonus)+int(rank_before>=4 and rule.rank==1)
+		amount=rule.get("amount",1)+int(bonus)+T.guaranteed_extra(rank_before,rule.rank)
 		if rule.has("variant"): product=T.material_for(rule,rank_before,material_roll())
 		var origin="skin:"+str(carcasses[n][3] if carcasses[n].size()>3 else 0) if j==3 else "site:"+str(n)
 		if not give(d,product,amount,null,origin):

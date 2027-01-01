@@ -76,7 +76,7 @@ Na mapie **M** wskaż odwiedzoną krainę, aby sprawdzić postęp. Złota piecz�
 
 W Księdze umiejętności rozwiń **Pasywne → Magazynowanie → Magazynowanie materiałów**, aby sprawdzić limit stosu materiału w torbie (bazowo 200). Przy źródle zobaczysz możliwą odmianę i szansę zbioru. Rzymska cyfra i ramka oznaczają tier, a kropelki rozróżniają odmiany. Po odbiorze sprawdź ikonę faktycznego wyniku.
 
-W **P** możesz wszędzie przeglądać profesje, składniki i śledzić receptury. Podejdź do [stanowiska wskazanego na przycisku](docs/GAME_DESIGN.md#dostęp-do-stanowisk), aby rozpocząć pracę. Odejście przerywa obróbkę.
+**P – Profesje.** Klawisz P i ikona kilofa otwierają wyłącznie listę profesji i ich postępy. Przy [odpowiednim stanowisku](docs/GAME_DESIGN.md#dostęp-do-stanowisk) użyj **E**, aby wybrać recepturę. Przy palenisku Malwy wybierz w rozmowie **Kuchnia**. Odejście przerywa obróbkę.
 
 Pod paskami postaci widać wzmocnienia, a poniżej osłabienia. Przytrzymaj **Alt** i najedź na ikonę, aby sprawdzić działanie efektu. Kropla krwi oznacza krwawienie.
 

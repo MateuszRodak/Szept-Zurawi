@@ -1,9 +1,13 @@
 extends RefCounted
 const GOODS=preload("res://scripts/catalog.gd")
 const JOBS=["Górnictwo","Drwalstwo","Zielarstwo","Skórowanie","Rybołówstwo"]
-const DIRECTIONS=["Sztolnia na zachodzie","Powalone pnie przy przecince","Brzegi stawu i leśne polany","Pokonany wilk na północy","Staw na wschodzie"]
+const JOB_DESCRIPTIONS=[
+	"Wydobywaj rudy i węgiel z żył skalnych.",
+	"Ścinaj drzewa i pozyskuj drewno z powalonych pni.",
+	"Zbieraj zioła, grzyby i owoce leśne.",
+	"Pozyskuj skóry i futra z pokonanych zwierząt.",
+	"Łów ryby w ławicach przy brzegu."]
 const XP=[0,30,80,150]
-const UNLOCK=["Żelazo • Srebro","Dąb • Siekiera mistrza","Borowiki • Jagody","Podwójna wyprawa • Lepszy uzysk","Pstrąg • Lepszy uzysk"]
 # Profession, required rank, seconds per action, replenishment seconds, world asset
 const TYPES={
 	40:[0,1,3.8,245,72],41:[0,1,3.4,240,73],42:[0,2,4.4,320,74],43:[0,3,5.,680,75],
@@ -160,6 +164,12 @@ static func rank(xp,job=-1):
 
 static func gather_time(level):
 	return 1.-.04*mini(level-1,3)-.005*maxi(0,level-4)
+
+static func work_time_factor(job,level,tool):
+	return (.82 if tool>=66 else 1.)*gather_time(mini(level,4) if job==0 else level)
+
+static func guaranteed_extra(level,required):
+	return int(level>=4 and required==1)
 
 static func extra_chance(level,tool):
 	return .08+.085*mini(level-1,3)+.01*maxi(0,level-4)+(.2 if tool>=66 else 0.)

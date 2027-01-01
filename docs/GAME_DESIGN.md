@@ -55,7 +55,9 @@ Sakwa zwiększa wspólną pojemność. Magazyn przy skrzyni przechowuje materia�
 
 ### Dostęp do stanowisk
 
-Panel **P** pozwala w dowolnym miejscu przeglądać postępy profesji i poznane receptury, sprawdzać składniki oraz zmieniać śledzenie. Poza zasięgiem przycisk wykonania wskazuje wymagane stanowisko. Odejście przerywa pracę bez pobrania składników. Te same zasady obowiązują przy produkcji ze śledzonego planu. Zbieranie surowców w terenie nadal wymaga odpowiedniej profesji i przenośnego narzędzia.
+**P – Profesje.** Klawisz i ikona kilofa zawsze otwierają bezpośrednio przewijaną listę profesji. Każdy wpis pokazuje ikonę, nazwę, opis i narzędzie. Przed nauką wskazuje zadanie i nauczyciela. Po nauce pokazuje poziom, PD w bieżącym poziomie, pasek postępu, aktualne premie i odblokowane możliwości. Przy maksymalnym poziomie podaje sumę PD. Panel nie ma zakładek, receptur, sterowania produkcją ani pamięci ostatniego stanowiska.
+
+Receptury wybierasz i przypinasz przy właściwym stanowisku. Użyj interakcji w świecie (domyślnie **E**) albo odpowiedniej usługi mieszkańca. Śledzenie składników nadal działa w terenie. Odejście przerywa pracę bez pobrania składników. Te same zasady obowiązują przy produkcji ze śledzonego planu. Zbieranie surowców w terenie nadal wymaga odpowiedniej profesji i przenośnego narzędzia.
 
 | Stanowisko | Czynności |
 |---|---|
@@ -66,7 +68,7 @@ Panel **P** pozwala w dowolnym miejscu przeglądać postępy profesji i poznane 
 | Palenisko Malwy | Gotowanie, również z rozmowy |
 | Huta goblinów | Przetop odłamków metalu na żelazo |
 
-Ruta obsługuje też projekty i ulepszenia osobiście przy kuźni. Po pierwszym przetopie złomu poznany przepis z huty pozostaje dostępny do śledzenia w Obróbce.
+Ruta obsługuje też projekty i ulepszenia osobiście przy kuźni. W warsztacie wybierz „Stałe receptury”, aby wykonać kord. Przy stole Ruty po nauce fachu można odzyskać brakujące narzędzie ucznia, a od poziomu 3 wykonać narzędzie mistrza. Narzędzia wykonuje się pojedynczo. Przy palenisku wybierz „Kuchnia” w rozmowie z Malwą.
 
 Drzewo produkcji rozlicza wspólne zapasy, braki i wydajność półproduktów. Mapa podaje obszary znanych źródeł. Wiedza o łupie nie przyznaje przedmiotu. U NPC złota gwiazda wskazuje fabułę, niebieski romb zadanie poboczne, a stonowana zielona kartka zlecenie. Przy rozmowie rozpoczynającej zadanie gracz widzi kategorię przed interakcją. „Skórzane mocowania” i „Serce ze śniegu” są zadaniami pobocznymi. Dziennik zachowuje osobną zakładkę rozwoju.
 
@@ -485,7 +487,7 @@ Za przejściem jest mały obóz przeładunkowy z ogniskiem i zadaszeniem. Dalej 
 
 ### Huta goblinów
 
-Od zachodniego wyciągu w Nawiedzonej Kopalni odchodzi południowy chodnik. Sześciu goblinów pracuje przy kamieniu. Pod nadzorem reagują z bliska (3,2 m). Gdy zginie przypisany nieumarły, przestają pracować i zaczepiać graczy do jego odrodzenia. Nadal odpowiadają na atak. Przy rynnie pieca interakcja przetapia dwa Odłamki metalu w jedno Żelazo z wykorzystaniem torby i magazynu. Piec zapewnia opał. Receptura działa wyłącznie w hucie.
+Od zachodniego wyciągu w Nawiedzonej Kopalni odchodzi południowy chodnik. Sześciu goblinów pracuje przy kamieniu. Pod nadzorem reagują z bliska (3,2 m). Gdy zginie przypisany nieumarły, przestają pracować i zaczepiać graczy do jego odrodzenia. Nadal odpowiadają na atak. Przy rynnie pieca interakcja otwiera recepturę huty. Wybierz liczbę partii i „Wykonaj” lub przypnij przepis do śledzenia. Jedna partia przetapia dwa Odłamki metalu w jedno Żelazo z wykorzystaniem torby i magazynu. Piec zapewnia opał. Receptura działa wyłącznie w hucie.
 
 Na rozjeździe po południowej stronie stawu kilof prowadzi na zachód do dodatkowego przodka z jedną odnawialną żyłą żelaza na dwóch ścianach. Piec wskazuje wschodni chodnik do huty. Drugi Sztygar patroluje zimną galerię na północny zachód od stawu.
 
