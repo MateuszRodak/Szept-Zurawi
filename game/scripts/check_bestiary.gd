@@ -132,7 +132,7 @@ func check_ownership():
 	var moves=[]
 	var labels=[]
 	var lore=[]
-	assert(B.ATTRIBUTES.size()==A.size() and C.TRAITS.size()==C.INNATE.size())
+	assert(B.ATTRIBUTES.size()==A.size() and C.TRAITS.size()==C.TRAIT_ITEMS.size() and C.INNATE.size()==C.PASSIVE_ITEMS.size())
 	for key in A.values():
 		var entry=B.ATTRIBUTES[key]
 		assert(entry.name and entry.name not in names and entry.tip)
@@ -146,13 +146,16 @@ func check_ownership():
 	for key in C.PROFILES:
 		assert(key in B.ATTRIBUTES)
 		for profile in C.PROFILES[key]:
-			assert(profile not in profiles and profile in C.TRAITS and profile in C.INNATE)
+			assert(profile not in profiles and (profile in C.TRAITS or profile in C.INNATE))
 			profiles.append(profile)
 			for passive in [false,true]:
-				var effect=C.imprint_name(C.imprint(profile,passive))
+				var item=C.imprint(profile,passive)
+				if item<0: continue
+				assert(C.effect_owner[item]==key)
+				var effect=C.imprint_name(item)
 				assert(effect and effect not in effects)
 				effects.append(effect)
-	assert(profiles.size()==C.TRAITS.size())
+	assert(effects.size()==C.TRAITS.size()+C.INNATE.size())
 	for key in T.ATTACKS:
 		assert(key in B.ATTRIBUTES)
 		for move in T.ATTACKS[key]:
@@ -187,7 +190,7 @@ func check_combinations():
 		"Wolf":[A.WOLF],"Goblin":[A.GOBLIN],"Bones":[A.UNDEAD,A.WARRIOR],
 		"Foreman":[A.UNDEAD,A.MINER],"Bear":[A.BEAR,A.CLAWS],"RimeBear":[A.BEAR,A.CLAWS],
 		"Snowman":[A.SNOWMAN],"Bulwark":[A.UNDEAD,A.SHIELD],"Pikeman":[A.UNDEAD,A.SPEAR],
-		"Unicorn":[A.UNICORN,A.HOOVES],"RimeWolf":[A.WOLF,A.BITE,A.PACK],"Goblin:miner":[A.GOBLIN,A.MINER]}
+		"Unicorn":[A.UNICORN,A.HOOVES],"RimeWolf":[A.WOLF,A.BITE,A.PACK],"Goblin:miner":[A.GOBLIN,A.MINER],"Porter":[A.GOBLIN,A.PACK]}
 	var roster=[]
 	for id in B.VARIANTS.size():
 		var row=B.VARIANTS[id]
@@ -255,7 +258,7 @@ func check_family_ranks():
 	var u={"bestiary":B.empty(),"level":1,"imprints":C.imprint_mask}
 	for key in B.attributes("family"):
 		var moves=T.ATTACKS[key]
-		assert(moves.size()==3 and C.PROFILES[key].size()==1)
+		assert(moves.size()==3 and C.PROFILES[key])
 		for tier in 3:
 			var move=moves[tier]
 			var rank=B.UNLOCK[tier]
@@ -328,7 +331,7 @@ func check_style_entries():
 			assert(notices(server,1)==messages+1 and u.imprints==(before|B.egg_bit(item)))
 			server.take(u,u.bag.find(item))
 	assert(not server.users[2].imprints and seen.size()==expected.size())
-	assert(C.effect_owner.size()==2*B.attributes("family").size()+expected.size())
+	assert(C.effect_owner.size()==C.TRAIT_ITEMS.size()+C.PASSIVE_ITEMS.size()+expected.size())
 	print("PASS ",seen.size()," unique style entries, correct sources, kills alone, one egg per effect, repeats and observer")
 	return true
 
@@ -389,6 +392,17 @@ func check_warning_visibility():
 	assert(server.add(1,"a","Test") and server.add(2,"b","Gość"))
 	var u=server.users[1]
 	var observer=server.users[2]
+	for reaction in [T.GUARD,T.RIPOSTE]:
+		var index=server.mobs.find_custom(func(m): return B.has_style(m,T.owner(reaction)))
+		var guard=server.mobs[index]
+		guard.guard=true
+		guard.counter=reaction==T.RIPOSTE
+		assert(not server.observed_mobs(1)[index].get("read_guard",false))
+		u.imprints=B.learn(u.imprints,T.STYLE_EGGS[reaction])
+		assert(server.observed_mobs(1)[index].read_guard)
+		assert(not server.observed_mobs(2)[index].get("read_guard",false))
+		assert(guard.guard and not guard.has("read_guard"))
+		guard.guard=false
 	var checked=0
 	for move in T.MOVES.size():
 		if T.MOVES[move]==null:
@@ -610,6 +624,7 @@ func check_pack():
 	assert(server.add(1,"a","Test"))
 	var u=server.users[1]
 	u.xp=C.XP[4]
+	u.level=5 # Compare unscaled pack HP with an existing level-five hero.
 	server.recalc(u)
 	u.regions.append(1)
 	u.species[0]=1
@@ -693,7 +708,129 @@ func check_pack():
 	print("PASS pack patrol, mixed group isolation, aggro, HP ratios, death, respawn, return, bleed, loot, skin, commissions and mastery")
 	quit()
 
+func check_marsh():
+	var server=Trial.new()
+	var key=Crypto.new().generate_random_bytes(24).hex_encode()
+	var world=preload("res://scripts/regions.gd").new()
+	root.add_child(world)
+	world.routes=server.routes
+	world.build(false)
+	server.setup()
+	var body=preload("res://scripts/motor.gd").new()
+	root.add_child(body)
+	await physics_frame
+	await physics_frame
+	assert(server.add(1,key,"Próba"))
+	var u=server.users[1]
+	var cap=u.completed.duplicate()
+	assert(R.Hex.BOG not in u.regions and not R.Hex.CELLS[R.Hex.BOG].has("finale"))
+	var path=[Vector2(-49,-4),Vector2(-49,24)]+R.Hex.BOG_TRAILS[0]
+	for trail in [path]+R.Hex.BOG_TRAILS.slice(1):
+		for j in range(1,trail.size()):
+			var a=trail[j-1]
+			var b=trail[j]
+			var steps=ceili(a.distance_to(b)*3.)
+			for step in steps:
+				var p=a.lerp(b,float(step)/steps)
+				var spot=Vector3(p.x,0,p.y)
+				assert(server.routes.clear(spot,spot,.35),str(p))
+				assert(world.landing(body,spot,R.Hex.region(spot))!=null,str(p))
+	for route in [path, [path[3],path[2],path[1]]]:
+		for v in route:
+			body.position=Vector3(v.x,.1,v.y)
+			for i in 12: body.advance(.016)
+			assert(body.is_on_floor(),str(v))
+			world.remember_location(u,body)
+			assert(u.location.region==R.Hex.region(body.position))
+	assert(R.Hex.BOG in u.regions and u.completed==cap and u.location.region==0)
+	var actors={1:{"position":Vector3.ZERO}}
+	var porters=[]
+	for i in server.mobs.size():
+		var m=server.mobs[i]
+		var variant=B.identify(m)
+		if B.family(m.kind)!=A.GOBLIN: continue
+		var copy=m.duplicate()
+		copy.max=100
+		for hp in [30,29,25,30,31,10]:
+			copy.hp=hp
+			assert(C.movement_factor(copy)==(1.25 if hp<30 else 1.))
+			assert(C.innate_stat(copy.effect_profiles,3)==5)
+		assert(C.imprint(10,false) in C.egg_pool(variant))
+		if variant!=B.PORTER: continue
+		assert(R.Hex.region(m.home)==R.Hex.BOG)
+		assert(world.connected_floor(m.home,R.Hex.BOG),str(m.home))
+		porters.append(i)
+	assert(porters and B.styles[B.PORTER]==[A.PACK])
+	for model in B.KINDS[B.VARIANTS[B.PORTER].kind].loads:
+		var avatar=load("res://assets/"+model+".glb").instantiate()
+		var anim=avatar.find_child("AnimationPlayer",true,false)
+		for move in T.ATTACKS[A.GOBLIN]: assert(anim.has_animation(T.clip(B.PORTER,move)))
+		avatar.free()
+	var limits={}
+	for i in porters: limits[i]=[INF,-INF]
+	for step in 850:
+		server.now+=.05
+		for i in porters:
+			server.brain(i,.05,actors)
+			var m=server.mobs[i]
+			var ai=server.senses[i]
+			var squad=server.squads[ai.squad]
+			var t=(m.p-squad.center-ai.offset).dot(squad.delta)/squad.delta.length_squared()
+			limits[i]=[minf(t,limits[i][0]),maxf(t,limits[i][1])]
+			assert(server.routes.clear(m.p,m.p,.14),str(m.p))
+	for i in porters:
+		assert(limits[i][0]<-.87 and limits[i][1]>.87,str([server.senses[i].squad,limits[i]]))
+	var duo=server.squads.landing.members
+	actors[1].position=server.mobs[duo[0]].p+Vector3.RIGHT
+	server.brain(duo[0],.05,actors)
+	assert(duo.all(func(i): return server.senses[i].target==1))
+	assert(not server.senses[server.squads.tally.members[0]].target)
+	var old=C.imprint(1,false)
+	var egg=C.imprint(10,false)
+	u.imprints=B.learn(0,old)
+	assert(not C.imprint_known(u.imprints,egg) and not u.species[B.PORTER])
+	var wearer={"gear":u.gear.duplicate(),"eggs":[egg,egg],"hp":20,"maxhp":100}
+	assert(C.movement_factor(wearer)==1.)
+	wearer.gear[C.BELT_SLOT]=14
+	assert(C.movement_factor(wearer)==1.25)
+	wearer.hp=30
+	assert(C.movement_factor(wearer)==1.)
+	server.drops=[[egg,1],[C.WOOD,1]]
+	defeat(server,1,duo[0])
+	assert(C.imprint_known(u.imprints,egg) and C.imprint_known(u.imprints,old))
+	assert(not C.imprint_known(u.imprints,C.imprint(1,true)))
+	assert(u.species[B.PORTER]==1 and B.members(u.species)==[B.PORTER])
+	assert(u.knowledge["range:"+str(B.PORTER)]==[R.Hex.BOG])
+	assert(u.materials.has(str(C.WOOD)) and not u.loot)
+	var hunter=u.duplicate(true)
+	hunter.level=4
+	assert(server.generator.pool(hunter).any(func(o): return o.event=="variant" and o.target==B.PORTER))
+	assert(server.mobs[duo[1]].pack_peers==0)
+	server.senses[duo[0]].respawn=0.
+	server.brain(duo[0],.05,actors)
+	assert(server.mobs[duo[0]].hp>0 and server.mobs[duo[1]].pack_peers==1)
+	body.position=Vector3(-101,.1,77)
+	for j in 12: body.advance(.016)
+	world.remember_location(u,body)
+	assert(server.save_user(1))
+	var again=Trial.new()
+	assert(again.add(1,key,"Próba"))
+	var restored=again.users[1]
+	assert(restored.imprints==u.imprints and restored.species==u.species and restored.completed==cap)
+	body.position=Vector3.ZERO
+	assert(world.restore_location(restored,body,again))
+	assert(body.position.distance_to(Vector3(-101,0,77))<.2)
+	var memory=B.learn(u.imprints,241)
+	assert(B.knows(memory,egg) and B.knows(memory,241) and not B.knows(memory,240))
+	print("PASS marsh routes both ways, ",porters.size()," patrols, aggro, HP threshold, distinct eggs, loot, catalogue, cap and restored position")
+	body.free()
+	world.free()
+	quit()
+
 func _initialize():
+	if "--bog" in OS.get_cmdline_user_args():
+		check_marsh.call_deferred()
+		return
 	if "--pack" in OS.get_cmdline_user_args():
 		check_pack.call_deferred()
 		return
@@ -823,6 +960,7 @@ func _initialize():
 	for kind in C.TRAITS:
 		for passive_slot in [false,true]:
 			var item=C.imprint(kind,passive_slot)
+			if item<0: continue
 			expected_mask|=B.egg_bit(item)
 			if C.imprint_known(u.imprints,item): continue
 			var source=B.VARIANTS.find_custom(func(row): return row.attributes.any(func(key): return kind in C.PROFILES.get(key,[])))
@@ -830,7 +968,7 @@ func _initialize():
 			var previous=u.imprints
 			again.collect(1,point,0)
 			assert((u.imprints^previous)==1<<(item-C.FIRST_IMPRINT))
-	assert(u.imprints==expected_mask and notices(again,1)==2*C.TRAITS.size()-1)
+	assert(u.imprints==expected_mask and notices(again,1)==C.TRAITS.size()+C.INNATE.size()-1)
 	print("PASS loot-only discovery, all effects, full bag, failed save, replay and reload")
 	check_old_goblins(server,key,path)
 	DirAccess.remove_absolute(path)

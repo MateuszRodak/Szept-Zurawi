@@ -138,7 +138,7 @@ static func mastery_rank(move):
 static func known(u,move):
 	var attack=FOLLOW_UP.get(move,move)
 	if attack not in owners: return false
-	if attack in STYLE_EGGS: return (u.imprints & Book.egg_bit(STYLE_EGGS[attack]))!=0
+	if attack in STYLE_EGGS: return Book.knows(u.imprints,STYLE_EGGS[attack])
 	return Book.level(u.bestiary[owner(move)])>=mastery_rank(move)
 
 # A style can propose a move or yield to the family rotation.
@@ -316,8 +316,14 @@ func triangle(st,a,b,c,terrain,color):
 		return
 	for p in [a,b,c]: vertex(st,p,terrain,color)
 
+static func warning(m):
+	return m.hp>0 and m.wind>0 and not m.zone.is_empty()
+
+static func defense_label(m):
+	return "KONTRA" if m.get("counter",false) else "GARDA"
+
 func show_attack(m,terrain):
-	if (m.get("counter",false) or m.get("read_guard",false)) and m.guard and m.hp>0:
+	if m.get("read_guard",false) and m.guard and m.hp>0:
 		show()
 		var key=Vector3(m.p.x,m.yaw,m.p.z)
 		if stamp==-2-m.serial and guard_transform==key: return
@@ -336,7 +342,7 @@ func show_attack(m,terrain):
 			for v in [a,a*1.1,b*1.1,a,b*1.1,b]: vertex(ring,center+v*1.25,terrain,Color(.21,.76,1.))
 		mesh=ring.commit()
 		return
-	visible=m.hp>0 and m.wind>0 and not m.zone.is_empty()
+	visible=warning(m)
 	if not visible: return
 	tint.albedo_color=Color(1.,1.,1.,.68+.32*(1.-m.wind/duration(m.move_id)))
 	var phase_stamp=m.serial*4+int(m.get("phase",0))

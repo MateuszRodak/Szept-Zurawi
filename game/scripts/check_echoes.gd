@@ -126,8 +126,8 @@ func _initialize():
 		for actor in [{"kind":0,"effect_profiles":[kind],"hp":35,"max":100},{"gear":gear,"eggs":[C.imprint(kind,false),0],"hp":35,"maxhp":100}]:
 			var received=server.defend_traits(actor,20,0)
 			var hit=server.strike_traits(actor,true)
-			assert(hit=={0:20,1:0,2:0,4:18,5:0,9:15}[kind])
-			assert(server.strike_traits(actor,true)=={0:0,1:4,2:0,4:18,5:0,9:15}[kind])
+			assert(hit=={0:20,1:0,2:0,4:18,5:0,9:15,10:0}[kind])
+			assert(server.strike_traits(actor,true)=={0:0,1:4,2:0,4:18,5:0,9:15,10:0}[kind])
 			actor.hp=100
 			assert(received==20 and server.defend_traits(actor,20,0)==(19 if kind==2 else 16 if kind==5 else 20))
 	u.lock=0.

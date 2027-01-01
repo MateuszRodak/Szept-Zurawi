@@ -127,6 +127,13 @@ func add(id,key,title):
 			if field in ["trust","skills","kit"] and (not saved[field] is Array or saved[field].size()!=5): return false
 			if field=="imprints":
 				var mask=saved.imprints
+				if mask is Dictionary:
+					u.imprints=0
+					for item in C.effect_owner:
+						var page=str((item-Book.FIRST_IMPRINT)/53)
+						if typeof(mask.get(page,0)) not in [TYPE_INT,TYPE_FLOAT]: return false
+						if Book.knows(mask,item): u.imprints=Book.learn(u.imprints,item)
+					continue
 				if typeof(mask) not in [TYPE_INT,TYPE_FLOAT] or mask<0 or (int(mask) & ~(C.imprint_mask|C.retired_mask))!=0 or mask!=int(mask): return false
 			if field=="eggs" and (not saved.eggs is Array or saved.eggs.size()!=C.MAX_EGG_SLOTS): return false
 			if field=="style_lore":
@@ -229,7 +236,7 @@ func add(id,key,title):
 		if u.echo_job in C.EGGS or C.retired_price(u.echo_job):
 			u.echo_job=2
 			migrate=true
-		if u.imprints & C.retired_mask:
+		if u.imprints is int and u.imprints & C.retired_mask:
 			u.imprints&=~C.retired_mask
 			migrate=true
 		# Redeem bag and belt items in the same save, even with no free slots.
@@ -742,7 +749,7 @@ func collect(id,p,token,fresh_start=-1):
 			draft.order_book.record(draft,"gather",item,amount,"",d[3])
 		received[item]=received.get(item,0)+amount
 		if C.sealed(draft.imprints,item) and C.imprint_matches_variant(item,d[6]):
-			draft.imprints|=Book.egg_bit(item)
+			draft.imprints=Book.learn(draft.imprints,item)
 			var effect=C.imprint_type(item)
 			var label="Nowa cecha" if effect=="Cecha" else "Nowy "+effect.to_lower()
 			effects.append(label+" • "+C.imprint_name(item))

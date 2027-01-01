@@ -31,6 +31,7 @@ Maksymalny dostępny poziom równa się liczbie **różnych trwale ukończonych 
 | Nawiedzona kopalnia | Finał do zaprojektowania. „List spod skał” i prace górników nie zamykają historii kopalni. |
 | Kraina Ruin | Zakończyć „Dzwon powrotu” z raportem u Mirosta i oddać mu pióro w „Ostatniej pieczęci”. W ten sposób kończy się wątek warty i rodzin kurierów. |
 | Plac Zamkowy | Finał do zaprojektowania. Poszukiwania z „Ostatniego transportu” łączą kilka krain i pozostają opcjonalne. |
+| Grzęzawisko | Finał do zaprojektowania. Wejście, badanie obozów i polowanie nie zwiększają limitu. |
 
 Dla kolejnej krainy określ, jaki problem gracz rozwiąże po poznaniu miejsca. Może to być finał lokalnej historii, boss lub uruchomienie istotnego mechanizmu. Podstawowe narzędzia, nauka profesji, pierwszy zbiór, rozmowa czy zwykłe zwycięstwo wprowadzają w przygodę. Jeśli brakuje zakończenia, pomiń warunek. Sprawdź progi poziomu postaci, dostępność sprzętu i osiągalność finału przed zwiększeniem limitu.
 
@@ -258,7 +259,7 @@ Do 25 m pokazuj odbiory z haczykiem, mocnym konturem, delikatnym pulsowaniem i r
 
 Księga Wiedzy ma trzy zakładki w kolejności **Katalog potworów**, **Księga materiałów**, **Księga umiejętności**. Pierwsze dwie odsłaniają świat stopniowo, wyłącznie na podstawie odkryć postaci. Ukrywaj puste działy, zablokowane informacje, zastępcze ikony, luki w siatce i liczbę niepoznanych źródeł. Trzecia opisuje dostępny katalog technik kuriera z warunkami użycia. Osobny Bestiariusz pod **B** służy wiedzy o rodzajach stworzeń i stylach walki.
 
-Ikona otwartej książki przywraca ostatnią zakładkę postaci. **Katalog potworów** pokazuje portret, nazwę, poziom, bazowe HP, liczbę zwycięstw nad konkretną odmianą, rodzaj i wszystkie jej odkryte style. Wyświetlaj osobno łup z walki i skórowania, wyłącznie po zdobyciu danego materiału z tego źródła. Nie kopiuj tu kart umiejętności. **Księga materiałów** otwiera się też bezpośrednio pod **N**. Skróty można zmienić w F9. Obie strony przewijają się niezależnie. Przy przełączaniu zachowaj wybór i położenie list.
+Ikona otwartej książki przywraca ostatnią zakładkę postaci. **Katalog potworów** pokazuje portret, nazwę, poziom, bazowe HP, liczbę zwycięstw nad konkretną odmianą, rodzaj, wszystkie jej odkryte style i odwiedzone krainy potwierdzone zwycięstwem nad daną odmianą. Wyświetlaj osobno łup z walki i skórowania, wyłącznie po zdobyciu danego materiału z tego źródła. Nie kopiuj tu kart umiejętności. **Księga materiałów** otwiera się też bezpośrednio pod **N**. Skróty można zmienić w F9. Obie strony przewijają się niezależnie. Przy przełączaniu zachowaj wybór i położenie list.
 
 Księga Materiałów zaczyna się pusta. Pierwsze zdobycie konkretnego wariantu dodaje go na stałe, także po sprzedaży, zużyciu lub utracie. Po lewej rozwijaj kategorie ekwipunku i grupy surowców. Siatka pokazuje ikony z tierem przedmiotu, nazwą po najechaniu i zakładką dla poszukiwanych wariantów. Po prawej podaj zastosowanie i dokładne ilości w torbie i magazynie. Przy każdym rodzaju źródła grupuj potwierdzone miejsca pozyskania według odkrytych krain. Nie powtarzaj poszczególnych drzew ani nie przypisuj lokalizacji na podstawie samego posiadania materiału. Wymagany poziom profesji pokazuj przy interakcji w świecie.
 
@@ -316,11 +317,13 @@ Klawisz **B** lub ikona skrzyżowanych mieczy otwiera osobny Bestiariusz. Dwie z
 
 **Eksploracja i samodzielne odkrywanie świata są podstawą gry.** Pierwsze zwycięstwo zaliczone danej postaci przez serwer odsłania pokonaną odmianę, jej rodzaj i wszystkie jej style. Inne odmiany nadal trzeba pokonać osobno. Nieznane karty są całkowicie ukryte, bez pustych wierszy i zastępczych nazw. Samo spotkanie, rozpoczęcie walki ani posiadanie efektu jaja nie odkrywają karty. Ta sama reguła obowiązuje po aktualizacji świata na istniejących zapisach. Nowy przeciwnik pozostaje niespodzianką.
 
-- **Rodzaj stworzenia** ma nazwę, ilustrację, opis i trzy podstrony. „Ataki” zawierają dokładnie trzy ruchy. „Cechy” i „Bonusy pasywne” zawierają po jednym efekcie. Odmiany tego samego rodzaju współdzielą kartę, mistrzostwo i odkrycia.
+- **Rodzaj stworzenia** ma nazwę, ilustrację, opis i trzy podstrony. „Ataki” zawierają dokładnie trzy ruchy. „Cechy” i „Bonusy pasywne” to niezależne listy dowolnej długości. Każdy efekt ma własne ID, ikonę, nazwę, opis, parametry i odkrycie po zdobyciu odpowiedniego jaja. Do tego czasu ukrywaj całą pozycję. Odmiany tego samego rodzaju współdzielą kartę, mistrzostwo i odkrycia.
 - **Styl walki** ma obecnie dokładnie jeden unikatowy atrybut na jednej liście bez podziału na siłę ataku, cechy i bonusy. Ta reguła obowiązuje też nowe style, dopóki właściciel gry wyraźnie nie zdecyduje o rozszerzeniu. Zwycięstwo odsłania kartę stylu. Atrybut poznajesz po zebraniu odpowiedniego jaja wiedzy z łupu. Mistrzostwo stylu nadal daje premię do obrażeń.
 - Odmiany mają osobne liczniki w [Księdze Wiedzy](#księga-wiedzy). Pokonanie Wilka mgielnego nie odsłania Wilka śnieżnego ani jego stylów.
 
 Ataki rodzaju odkrywasz wyłącznie na podstawie parametru „Silny na” ten rodzaj. Poziom postaci nie ma wpływu na odkrycia. Obowiązują te same progi również dla ataków wielofazowych.
+
+**Wiedza bojowa.** Każda dodatkowa wizualizacja działania przeciwnika wymaga poznania konkretnego wpisu. Dotyczy to również zasięgów pasywek, podpowiedzi, odliczania ciosów i obrony. Niebieskie koło Tarczownika wymaga jaja wiedzy „Blok i kontratak”, a wycinek przed Wojownikiem wymaga Gardy. Uniesienie tarczy widać zawsze.
 
 **Przewidywanie ataków.** Czerwone pole na ziemi widzisz dopiero po odblokowaniu konkretnej umiejętności w bestiariuszu. Dla ataku rodzaju liczy się jego własny próg „Silny na”, a dla ruchu stylu zebranie właściwego jaja z łupu. Odkrycie odsłania wszystkie fazy tego ruchu. Pozostałe ruchy mają własne warunki. Dwaj gracze przy tym samym przeciwniku mogą widzieć różne ostrzeżenia. Każdy nadal widzi przygotowanie i wykonanie ataku. Efekty, dźwięki, obszar trafienia i obrażenia pozostają takie same.
 
@@ -338,7 +341,7 @@ Prawa strona grupuje wartości w przewijanych kolumnach. Kondycja, obrona, mobil
 
 ### Ekwipunek i jaja echa
 
-**Tier wyposażenia określa lokacja, z której pochodzi dany model przedmiotu.** Wszystkie pięć obecnych regionów tworzy pierwszą lokację. Każda broń, część pancerza, tarcza, pas, ozdoba, sakwa, narzędzie, Żurawit i jajo na pas ma tu T1. Sprzęt tego samego modelu zachowuje tier niezależnie od sposobu zdobycia. Materiały i jaja wiedzy nie są wyposażeniem.
+**Tier wyposażenia określa lokacja, z której pochodzi dany model przedmiotu.** Wszystkie obecne regiony, łącznie z Grzęzawiskiem, tworzą pierwszą lokację. Każda broń, część pancerza, tarcza, pas, ozdoba, sakwa, narzędzie, Żurawit i jajo na pas ma tu T1. Sprzęt tego samego modelu zachowuje tier niezależnie od sposobu zdobycia. Materiały i jaja wiedzy nie są wyposażeniem.
 
 Tier pozostaje niezależny od wymaganego poziomu postaci, rzadkości, jakości, bonusów oraz stopnia ulepszenia od +0 do +9. Słabszy i mocniejszy sprzęt mogą należeć do T1. Wyższe tiery wprowadzaj dopiero z nowymi lokacjami, zachowując klasyfikację starszych przedmiotów.
 
@@ -412,10 +415,10 @@ Przed walką zdrowy potwór skaluje się do najbliższego żywego gracza w promi
 
 Przeciwnik łączy właściwości jednego rodzaju z dowolną liczbą zgodnych stylów. Każdy styl przyznaje własne mistrzostwo. Premie do obrażeń sumują się. Obie odmiany niedźwiedzia dzielą Furię, Grubą skórę i ten sam ruch Pazurów. Sztygar i goblin górnik współdzielą styl Górnik. Przy pierwszym wczytaniu starszej postaci wycofane jaja z torby i pasa są rozliczane po dawnej cenie sprzedaży.
 
-| Rodzaj | Cecha | Stały bonus |
+| Rodzaj | Cechy | Stałe bonusy |
 |---|---|---|
 | Wilk | Zasadzka • +20% obrażeń na otwarcie i po 5 s bez trafienia | Łowca • +10% szybkości ataku |
-| Goblin | Rozpęd • +4% obrażeń po trafieniu na 4 s, do 4 kumulacji | Zwinność • +1 obrażeń, +5% szybkości ataku |
+| Goblin | Rozpęd • +4% obrażeń po trafieniu na 4 s, do 4 kumulacji. Nogi za pas • poniżej 30% HP +25% szybkości ruchu | Zwinność • +1 obrażeń, +5% szybkości ataku |
 | Nieumarły | Kamienna skóra • +1 pancerza po otrzymaniu ciosu na 5 s, do 3 kumulacji | Żelazna warta • +1 obrażeń i pancerza |
 | Niedźwiedź | Furia • +18% obrażeń poniżej połowy własnego HP | Gruba skóra • +2 pancerza |
 | Bałwan | Lodowa skorupa • −20% otrzymywanych obrażeń powyżej 75% HP | Zmarzlina • +24 maks. HP |
@@ -439,6 +442,16 @@ Trzy Wilki śnieżne na poziomie 5 wspólnie patrolują polanę. Każdy dziedzic
 Wykrycie zagrożenia lub trafienie jednego członka mobilizuje jego grupę. Członkowie zajmują różne pozycje, po walce wracają do patrolu i odradzają się niezależnie po 130–175 s. Siła stada mnoży sumę bazowego HP, stałych premii i bonusu poziomu. Przy równym poziomie gracza i wilka wilk ma 160 HP samotnie, 176 w parze i 192 w trójce. Śmierć lub powrót członka zmienia maksimum przy zachowaniu procentu zdrowia z zaokrągleniem do punktu. Zmiana składu nie zmienia ustalonej premii poziomu.
 
 Pokonanie wilka daje 42 PD. Przy 5% szansy na jajo losowany jest jeden efekt spośród dwóch efektów rodzaju i po jednym z każdego stylu. Skórowanie pozostaje osobną czynnością. Zlecenia na konkretną odmianę wymagają jej odkrycia.
+
+### Grzęzawisko
+
+Na drodze z wioski do kopalni skręć na południe przed sztolnią. Miniesz porzucony wóz i namioty. Drogowskaz wskazuje przejście między kamiennymi słupami. Wrócisz tą samą drogą. Woda jest płytka i bezpieczna. Bagna nie zatruwają i nie ograniczają ruchu.
+
+Za przejściem jest mały obóz przeładunkowy z ogniskiem i zadaszeniem. Dalej na południowy zachód trakt prowadzi przez kładkę do wozów obozu transportowego. Na zachodzie za palisadą leży główny skład. Północny skrót i droga południowym brzegiem dają alternatywne podejścia. Patrole i postoje budują wrażenie ruchu towarów. Nie symulujemy gospodarki.
+
+**Goblin Tragarz** ma poziom 4, 225 bazowych HP, moc 17 i szybkość pościgu 3,55 m/s. Dziedziczy trzy ataki Goblina, obie cechy i Zwinność. Styl Grupa daje Siłę stada w obrębie jednej ekipy. Samotny tragarz pozostaje bez premii. Trzy ładunki dzielą jeden wpis, licznik i tabelę łupu T1. Zwycięstwo daje 43 PD przed limitem, 65% szansy na 2–6 zł i 3% szansy na jedno jajo spośród czterech efektów. Przewożone drewno może wypaść bezpośrednio.
+
+**Nogi za pas** działa u wszystkich goblinów oraz u kuriera noszącego odpowiednie jajo echa na pasie. „Goblin może nie grzeszy odwagą, ale kiedy robi się gorąco, nagle przypomina sobie, do czego służą nogi.” Mnożnik ruchu 1,25 działa wyłącznie poniżej 30% aktualnego maksymalnego HP. Od 30% znika. Nie kumuluje się, nie przyśpiesza ataków i nie uruchamia ucieczki. Rozpęd i Zwinność pozostają niezależne. Jajo dowolnej odmiany Goblina z tym konkretnym efektem odkrywa go na wspólnej karcie.
 
 ### Huta goblinów
 

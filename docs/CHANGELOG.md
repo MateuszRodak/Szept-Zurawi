@@ -213,3 +213,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 - 01.01.2027 • Karta postaci C w stylu atlasu, podpowiedzi ze źródłami statystyk, jedno zlecenie rozmówcy i wspólna lista potraw w Kuchni Malwy.
 
 - 01.01.2027 • Księga umiejętności, Ostatni Hamulec ze wspólną animacją sieciową, grafitowa karta C i wyróżnione odbiory zadań oraz zleceń.
+
+- 01.01.2027 • Grzęzawisko połączone z obozem w Dolinie, trzy obozy i patrole Goblinów Tragarzy. Niezależne cechy i bonusy rodzaju, „Nogi za pas”, siedliska w katalogu oraz oznaczenia obrony i ataków zależne od wiedzy obserwatora.

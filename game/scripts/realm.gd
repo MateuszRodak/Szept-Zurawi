@@ -23,7 +23,17 @@ var assists=[]
 var senses=[]
 var squads={}
 const SQUAD_SPAWNS={
-	"frost_patrol":{"center":Hex.FROST_PATROL,"members":{Book.SNOW_WOLF:3},"radius":5.2,"pace":.22}
+	"frost_patrol":{"center":Hex.FROST_PATROL,"members":{Book.SNOW_WOLF:3},"radius":5.2,"pace":.22},
+	"landing":{"center":Hex.BOG_CAMPS[0],"members":{Book.PORTER:2},"legs":Vector2(4,0)},
+	"tally":{"center":Hex.BOG_CAMPS[0]+Vector2(1,5),"members":{Book.PORTER:1},"legs":Vector2(3,0)},
+	"wagons":{"center":Hex.BOG_CAMPS[1],"members":{Book.PORTER:2},"legs":Vector2(5,0)},
+	"cart":{"center":Hex.BOG_CAMPS[1]+Vector2(-2,6),"members":{Book.PORTER:2},"legs":Vector2(4,0)},
+	"stock":{"center":Hex.BOG_CAMPS[2],"members":{Book.PORTER:3},"legs":Vector2(5,0)},
+	"palisade":{"center":Hex.BOG_CAMPS[2]+Vector2(0,-6),"members":{Book.PORTER:2},"legs":Vector2(5,0)},
+	"causeway":{"center":Hex.BOG_TRAILS[0][3],"members":{Book.PORTER:1},"legs":Vector2(8,-8)},
+	"cargo":{"center":Hex.BOG_TRAILS[0][5],"members":{Book.PORTER:2},"legs":Vector2(8,7)},
+	"shortcut":{"center":Vector2(-101,31),"members":{Book.PORTER:1},"legs":Vector2(10,1)},
+	"bank":{"center":Vector2(-131,91),"members":{Book.PORTER:2},"legs":Vector2(9,3.6)}
 }
 const COLD_ROUTE=[Vector3(-130,0,-65),Vector3(-114,0,-65),Vector3(-130,0,-65),Vector3(-132,0,-60)]
 func foreman_range(m,p):
@@ -90,7 +100,11 @@ func spawn_member(mob,p):
 func spawn_squad(id,spec):
 	assert(not squads.has(id))
 	var center=Vector3(spec.center.x,0,spec.center.y)
-	var group={"members":[],"center":center,"radius":spec.radius,"pace":spec.pace}
+	var group={"members":[],"center":center,"route":spec}
+	if spec.has("legs"):
+		group.delta=Vector3(spec.legs.x,0,spec.legs.y)
+		group.duration=2.*group.delta.length()/1.24
+		group.phase=squads.size()*2.13
 	squads[id]=group
 	var size=0
 	for count in spec.members.values(): size+=count
@@ -100,7 +114,11 @@ func spawn_squad(id,spec):
 			var angle=TAU*group.members.size()/size
 			var mob={"kind":row.kind}
 			if row.has("tag"): mob[row.tag]=true
-			var offset=forward(angle)*maxf(1.85,size*.36)
+			var offset=forward(angle)*maxf(1.85,size*.36) if size>1 else Vector3.ZERO
+			if spec.has("legs") and size==2:
+				offset=group.delta.cross(Vector3.UP).normalized()*(1.15 if n==0 else -1.15)
+			var loads=Book.KINDS[mob.kind].get("loads",[])
+			if loads: mob.load_id=mobs.size()%loads.size()
 			var i=spawn_member(mob,center+offset)
 			group.members.append(i)
 			senses[i].squad=id
@@ -133,8 +151,13 @@ func alert_squad(i,target):
 
 func patrol_goal(ai):
 	var group=squads[ai.squad]
-	var t=now*group.pace
-	var path=Vector3(sin(t),0,.72*cos(t))*group.radius
+	if group.has("delta"):
+		var leg=group.duration+group.route.get("pause",2.4)
+		var elapsed=fposmod(now+group.phase,2.*leg)
+		var along=minf(1.,fmod(elapsed,leg)/group.duration)*2.-1.
+		return group.center+group.delta*(along if elapsed<leg else -along)+ai.offset
+	var t=now*group.route.pace
+	var path=Vector3(sin(t),0,.72*cos(t))*group.route.radius
 	return group.center+path+ai.offset.rotated(Vector3.UP,.24*sin(t+ai.angle))
 
 func separate(i,goal):
@@ -593,10 +616,10 @@ func strike(id,body):
 		if k==8 or swing.heavy:
 			senses[target].holds=0.
 			m.guard=false
-			note(id,"Garda przełamana")
+			if Threat.known(u,Threat.GUARD): note(id,"Garda przełamana")
 		else:
 			dmg=maxi(1,dmg/4)
-			note(id,"Garda • obejdź cel lub użyj ciężkiego ciosu")
+			if Threat.known(u,Threat.GUARD): note(id,"Garda • obejdź cel lub użyj ciężkiego ciosu")
 	dmg=Book.damage(dmg,u.bestiary,Book.identify(m))
 	u.peace=5.
 	dmg=defend_traits(m,dmg,C.innate_stat(m.effect_profiles,2))
@@ -739,6 +762,10 @@ func defeat(i):
 		var book=users[id].knowledge
 		if not book.has(habitat): book[habitat]=[]
 		if sector not in book[habitat]: book[habitat].append(sector)
+		var location="range:"+str(variant)
+		var region=Hex.region(m.home)
+		if not book.has(location): book[location]=[]
+		if region not in book[location]: book[location].append(region)
 		if collect(id,m.p,0,fresh_start):
 			if participant.species[variant]==1:
 				events.append([id,"bestiary","Katalog potworów • "+Book.title(variant)])
@@ -793,7 +820,7 @@ func tick(dt,actors):
 		u.block=u.gear[2]==9 and u.guard and u.lock<=0 and u.broken<=0 and u.sp>=2 and Time.get_ticks_msec()-body.last_input<=350
 		body.stance=u.block or u.stance>0
 		if u.focus>=0 and u.bandage<=0: continue_series(id,body,u)
-		body.movement_scale=1.+u.movement_bonus*.01
+		body.movement_scale=(1.+u.movement_bonus*.01)*C.movement_factor(u)
 		if u.sp<2 or u.block: body.sprint=false
 		if u.roll>0: body.override_move=u.dash*(10. if u.pathway==2 else 8.)
 		elif u.block: body.override_move=body.command*1.4
@@ -1154,9 +1181,11 @@ func brain(i,dt,actors):
 				speed=1.4
 			else: return
 			if m.wind>0: return
-	if ai.has("squad"): goal=separate(i,goal)
+	if ai.has("squad"):
+		goal=separate(i,goal)
+		if squads[ai.squad].has("delta"): goal.y=m.p.y
 	if goal.distance_to(m.p)<.09: return
-	var next=routes.step(Vector3(m.p.x,0,m.p.z),goal,dt*speed)
+	var next=routes.step(Vector3(m.p.x,0,m.p.z),goal,dt*speed*C.movement_factor(m))
 	if ai.has("squad") or (k in [1,2,7,8] and Hex.region(m.home)!=0):
 		if Hex.region(next)!=Hex.region(home): return
 		next.y=preload("res://scripts/terrain.gd").elevation(next.x,next.z)
@@ -1242,12 +1271,13 @@ func observed_mobs(id):
 	var result=mobs.duplicate()
 	for i in mobs.size():
 		var m=mobs[i]
-		if Book.has_style(m,Book.Attribute.WARRIOR) and m.guard and not m.get("counter",false) and Threat.known(users[id],Threat.GUARD):
+		var reaction=Threat.RIPOSTE if m.get("counter",false) else Threat.GUARD
+		if m.guard and Book.has_style(m,Threat.owner(reaction)) and Threat.known(users[id],reaction):
 			result[i]=m.duplicate()
 			result[i].read_guard=true
 		if m.zone.is_empty() or m.move_id<0: continue
 		if not Threat.known(users[id],m.move_id):
-			result[i]=m.duplicate()
+			result[i]=result[i].duplicate()
 			result[i].zone=[]
 	for i in result.size():
 		if result[i].has("instinct"):

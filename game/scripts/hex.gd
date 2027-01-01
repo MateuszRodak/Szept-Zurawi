@@ -5,15 +5,23 @@ const SEAL_Z=-55.
 const R=68.
 const H=R*sqrt(3.)*.5
 # Append only: stable indices are used by gates, actor homes and local maps.
+const BOG=5
+const BOG_GATE=Vector2(-49,2.*H-49.*sqrt(3.))
+const BOG_CAMPS=[Vector2(-69,44),Vector2(-101,77),Vector2(-134,47)]
+const BOG_TRAILS=[
+	[BOG_GATE,Vector2(-55,38),BOG_CAMPS[0],Vector2(-85,60),BOG_CAMPS[1],Vector2(-118,62),BOG_CAMPS[2]],
+	[BOG_CAMPS[2],Vector2(-113,30),Vector2(-90,32),BOG_CAMPS[0]],
+	[BOG_CAMPS[1],Vector2(-121,95),Vector2(-141,87),Vector2(-150,67),BOG_CAMPS[2]]]
 const CELLS=[
 	{"axial":Vector2i.ZERO,"title":"Dolina Mgieł","start":true,"color":Color("315947"),"assets":["Wings","SealGate","Rootstock","MailChest","Arch","AnvilBlock","ArmourersTable","RutaHearth","FruitExchange","Apothecary","items/i38","items/i46","items/i47","items/i48","items/i72","items/i73","items/i74","items/i75","items/i76","items/i77","items/i80","items/i81","items/i82","DriftFrame","Fir","Alder","Birch","Sunleaf","Lodge","Fern","Shrine","Schist","Stone","Unicorn"]},
 	{"axial":Vector2i(0,1),"title":"Zimowa kraina","finale":{"show":"seal_quest","steps":[["field","seal_quest",2,"Zdaj raport u Witosza"],["field","orb_used",1,"Osadź Żurawit"]]},"color":Color("406686"),"assets":["RimeCrag0","RimeCrag1","RimeFir0","RimeFir1","Rootstock","Watchspire","RimeBear","SnowKeeper","FrostNursery","WoodBay","Windbreak","WinterStore","Lapidary","SnowSupplies"]},
 	{"axial":Vector2i(-1,0),"title":"Nawiedzona kopalnia","color":Color("524657"),"assets":["DriftFrame","SlateBeds","Crosscut","OreCart","Choir0","Choir1","GaugePier","items/i50","CinderBasket","GoblinShoring","PitchStake","ShiftHearth","LogStage","HaulGate","PierApproach","PitBellows","ScrapBin","SlagFloor","AnvilBlock","Bloomery","ChainWinch","PitRails","BlueDruse","Ledger","items/i79","items/i75","Schist","Stone"]},
 	{"axial":Vector2i(0,-1),"title":"Kraina Ruin","finale":{"after":14,"steps":[["story",15,"Zdaj raport o dzwonie"],["story",5,"Oddaj pióro Mirostowi"]]},"color":Color("786b47"),"assets":["Ledger","ArchiveArch","PilgrimSeat","CourtLamp","ReturnBell","Remnant","Pillar","Procession","AshSnag","Fern","BrokenRampart","Stone","HighPassage","Bulwark","Pikeman"]},
-	{"axial":Vector2i(0,-2),"title":"Plac Zamkowy","color":Color("714653"),"assets":["BellWalk","MailChest","MourningKeep","CourierMonument","Ledger","BrokenRampart","AshSnag","Remnant","Stone","Fern","Pillar"]}
+	{"axial":Vector2i(0,-2),"title":"Plac Zamkowy","color":Color("714653"),"assets":["BellWalk","MailChest","MourningKeep","CourierMonument","Ledger","BrokenRampart","AshSnag","Remnant","Stone","Fern","Pillar"]},
+	{"axial":Vector2i(-1,1),"title":"Grzęzawisko","color":Color("516444"),"assets":["Stone","Fern","Porter","Porter1","Porter2"]}
 ]
 # Endpoints, shared gate in XZ, setback for peaks, traversable half-width.
-const LINKS=[[0,1,Vector2(0,H),14.5,8.],[0,2,Vector2(-49,-2.*H+49.*sqrt(3.)),10.,7.2],[0,3,Vector2(0,-H),8.,3.],[3,4,Vector2(0,-3*H),8.,2.8]]
+const LINKS=[[0,1,Vector2(0,H),14.5,8.],[0,2,Vector2(-49,-2.*H+49.*sqrt(3.)),10.,7.2],[0,3,Vector2(0,-H),8.,3.],[3,4,Vector2(0,-3*H),8.,2.8],[0,BOG,BOG_GATE,16.,10.]]
 const SPIRE=Vector2(19,128)
 const UNICORN_GROVE=Vector2(29,-30)
 const FROST_PATROL=Vector2(-13,116)

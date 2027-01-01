@@ -49,7 +49,7 @@ static func egg_slots(gear):
 static func active_eggs(gear,eggs):
 	return eggs.slice(0,egg_slots(gear))
 
-# All five regions currently form the first equipment location. Later locations
+# All current regions form the first equipment location. Later locations
 # can assign a tier to their own item IDs without changing saved instances.
 const FIRST_LOCATION_TIER=1
 const EQUIPMENT_TIERS={}
@@ -160,14 +160,14 @@ static func echo_description(k):
 	return trait_data[1]%trait_data[2] if trait_data.size()>2 else trait_data[1]
 
 # Legacy relics supply art and item quality, indexed by effect profile.
-const ECHOES={0:79,1:82,2:83,4:80,5:81,9:79}
+const ECHOES={10:82,0:79,1:82,2:83,4:80,5:81,9:79}
 const Book=preload("res://scripts/bestiary.gd")
 const Threat=preload("res://scripts/threat.gd")
 # Keep the original profile and item IDs even where retired entries left gaps.
-# Each profile pairs a triggered trait with a passive from one attribute.
+# Profiles can provide a conditional trait, a flat passive, or both.
 const PROFILES={
 	Book.Attribute.WOLF:[0],
-	Book.Attribute.GOBLIN:[1],
+	Book.Attribute.GOBLIN:[1,10],
 	Book.Attribute.UNDEAD:[2],
 	Book.Attribute.BEAR:[4],
 	Book.Attribute.SNOWMAN:[5],
@@ -175,9 +175,11 @@ const PROFILES={
 }
 
 const FIRST_IMPRINT=Book.FIRST_IMPRINT
-# First of each pair of permanent item IDs. Style lore items are interleaved
-# with future pairs, so a profile index must not determine a new item's ID.
-const PROFILE_EGGS={0:88,1:90,2:92,4:96,5:98,9:106}
+# Independent, permanent item IDs for conditional traits and flat bonuses.
+const TRAIT_ITEMS={0:88,1:90,2:92,4:96,5:98,9:106,10:137}
+const PASSIVE_ITEMS={0:89,1:91,2:93,4:97,5:99,9:107}
+const HASTE={10:{"threshold":30,"speed":25,"icon":WALKER_BOOTS,
+	"story":"Goblin może nie grzeszy odwagą, ale kiedy robi się gorąco, nagle przypomina sobie, do czego służą nogi."}}
 # Style egg art, grade and value are independent of old inventory items.
 const STYLE_ART={
 	Book.Attribute.WARRIOR:[83,2,24],Book.Attribute.SHIELD:[86,2,27],
@@ -193,6 +195,7 @@ const RETIRED_ECHO={84:12,87:9,94:12,95:12,100:10,101:10,102:9,103:9,104:9,105:9
 const RETIRED_LORE={109:9,110:9,111:9,113:9,114:9,115:9,117:12,118:12,119:12,122:8,123:8,124:8}
 static var retired_mask=0
 const TRAITS={
+	10:["Nogi za pas","Poniżej %d%% HP • +%d%% szybkości ruchu"%[HASTE[10].threshold,HASTE[10].speed]],
 	0:["Zasadzka","Pierwsze trafienie po 5 s bez trafień • +20% obrażeń"],
 	1:["Rozpęd","Każdy cios daje +4% obrażeń na 4 s, do 4 ładunków"],
 	2:["Kamienna skóra","Po trafieniu +1 pancerza na 5 s, do 3 ładunków"],
@@ -217,7 +220,24 @@ static func passive_text(profile):
 	return " • ".join(parts)
 
 static func imprint(profile,passive):
-	return PROFILE_EGGS[profile]+int(passive)
+	return (PASSIVE_ITEMS if passive else TRAIT_ITEMS).get(profile,-1)
+
+static func effect_story(item):
+	if item not in EGGS or EGGS[item][1]: return ""
+	return HASTE.get(EGGS[item][0],{}).get("story","")
+
+static func effect_icon(item):
+	if item not in EGGS or EGGS[item][1]: return item
+	return HASTE.get(EGGS[item][0],{}).get("icon",item)
+
+static func movement_factor(actor):
+	var factor=1.
+	for profile in HASTE:
+		var rule=HASTE[profile]
+		if actor.hp<=0 or actor.hp*100>=actor.get("max",actor.get("maxhp",0))*rule.threshold: continue
+		var active=profile in actor.effect_profiles if actor.has("effect_profiles") else imprint(profile,false) in active_eggs(actor.gear,actor.eggs)
+		if active: factor*=1.+rule.speed*.01
+	return factor
 
 static func combat_profiles(variant):
 	var profiles=[]
@@ -259,7 +279,7 @@ static func imprint_text(item):
 	return passive_text(effect[0]) if effect[1] else TRAITS[effect[0]][1]
 
 static func imprint_known(mask,item):
-	return item in effect_owner and (mask & Book.egg_bit(item))!=0
+	return item in effect_owner and Book.knows(mask,item)
 
 static func sealed(mask,item):
 	return item in effect_owner and not imprint_known(mask,item)
@@ -292,7 +312,7 @@ static func egg_icon(k):
 	return ECHOES[EGGS[k][0]] if k>=FIRST_IMPRINT else k
 
 static func register_egg(key,item):
-	assert(item>=FIRST_IMPRINT and item-FIRST_IMPRINT<53)
+	assert(item>=FIRST_IMPRINT)
 	if item>=D.size(): D.resize(item+1)
 	assert(D[item]==null)
 	var owner=Book.ATTRIBUTES[key]
@@ -323,10 +343,10 @@ static func _static_init():
 				var item=Threat.STYLE_EGGS[move]
 				lore_eggs[item]=move
 				register_egg(key,item)
-		if Book.ATTRIBUTES[key].category=="family": assert(PROFILES[key].size()==1)
 		for profile in PROFILES.get(key,[]):
 			for passive in [false,true]:
 				var item=imprint(profile,passive)
+				if item<0: continue
 				EGGS[item]=[profile,passive]
 				register_egg(key,item)
 	for item in RETIRED_ECHO.keys()+RETIRED_LORE.keys():
@@ -348,12 +368,12 @@ static func migrate_style_lore(u):
 			learned=u.style_lore.get(Threat.SPECIALS[move].key,0)==-1
 		elif move in LEGACY_VISIBLE:
 			learned=Book.discovered(u,key)
-		if learned: u.imprints|=Book.egg_bit(Threat.STYLE_EGGS[move])
+		if learned: u.imprints=Book.learn(u.imprints,Threat.STYLE_EGGS[move])
 
 static func innate_stat(profiles,column):
 	var result=0
 	for profile in profiles:
-		result+=INNATE[profile][column]
+		if profile in INNATE: result+=INNATE[profile][column]
 	return result
 
 static func belt_stat(eggs,column):
@@ -552,13 +572,13 @@ const BONUS_DROPS={
 }
 
 const HEAL_COST=10.
-const EGG_ODDS=[.018,.022,.03,.065,.026,.028,.045,.035,.035,.12,.05]
+const EGG_ODDS=[.018,.022,.03,.065,.026,.028,.045,.035,.035,.12,.05,.03]
 # Independent rolls per eligible player, including before the quest starts.
 const SNOW_SEAL_CHANCE=.10
 const SNOW_ORB_CHANCE=.012
 const SNOW_DROPS={73:.72,41:.32,25:.12,SEAL:SNOW_SEAL_CHANCE,75:SNOW_ORB_CHANCE}
 const DROPS=[{20:.14,21:.35,33:.09,34:.09},{35:.12,23:.2,29:.14,14:.03,77:.009},{24:.25,35:.08,36:.11,37:.08,25:.15,23:.05,76:.014},{23:1.,43:1.,76:.03},{SILVER_FUR:.12,21:.68,20:.25,75:.019},SNOW_DROPS,{SILVER_FUR:.12,21:.85,20:.42,25:.15,75:.025},{24:.26,35:.17,36:.14,37:.08,76:.02},{24:.24,35:.1,36:.13,23:.11,77:.02},{28:.45,21:.45},
-	{20:.20,21:.48,33:.12,34:.1}]
+	{20:.20,21:.48,33:.12,34:.1},{35:.15,23:.28,29:.14,14:.03,77:.009,WOOD:.25}]
 static func roll(variant):
 	var kind=Book.VARIANTS[variant].kind
 	var items=[]

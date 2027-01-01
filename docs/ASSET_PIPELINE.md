@@ -7,6 +7,10 @@
 ## Puste jajo Miry
 Samo Puste jajo Miry wygenerujesz przez `.local/blender -b --factory-startup --python-exit-code 1 -P blender/scripts/echoes.py -- --empty`. Model i ikona `EmptyEgg` mają jasną skorupkę bez znaku rodzaju ani stylu.
 
+## Goblin Tragarz
+
+Uruchom `.local/blender -b --factory-startup --python-exit-code 1 -P blender/scripts/bestiary.py -- --porter=0` dla wersji ze skrzynią i portretu. Powtórz z `--porter=1` dla worków i `--porter=2` dla tkanin. Eksport obejmuje wybraną wersję, wspólne klipy i pochyloną postawę. Po `./import.sh` sprawdź `tools/reaction.sh --bog` na tymczasowych danych. Rekwizyty i roślinność mokradeł powstają bezpośrednio w Godocie.
+
 ## Wilk śnieżny
 
 `.local/blender -b --factory-startup --python-exit-code 1 -P blender/scripts/bestiary.py -- --snow-wolf` generuje wyłącznie `RimeWolf` ze wspólnej geometrii wilka. Odmiana ma własne umaszczenie, portret i klip `DeepBite` z cofnięciem szyi i zwarciem szczęk. Po `./import.sh` sprawdź animację i portret przez `tools/reaction.sh --pack` z tymczasowym katalogiem danych.

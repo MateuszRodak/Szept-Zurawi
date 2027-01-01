@@ -89,6 +89,7 @@ func place(kind: String, p: Vector3, scale_factor: float, angle: float):
 	return item
 
 const Hex=preload("res://scripts/hex.gd")
+const Marsh=preload("res://scripts/marsh.gd")
 var region=0
 var offset=Vector3.ZERO
 
@@ -105,6 +106,9 @@ func build(render: bool,id=0):
 		await get_tree().process_frame
 	await rim()
 	if paced: await get_tree().process_frame
+	if region==Hex.BOG:
+		await Marsh.new().build(self)
+		return
 	if region==4:
 		await castle_square()
 		return
@@ -147,7 +151,7 @@ func build(render: bool,id=0):
 	for i in 30:
 		var h := rng.randf_range(13,36)
 		var bearing=Vector3.BACK.rotated(Vector3.UP,i*TAU/30)
-		if bearing.x< -.3 and bearing.z<0: continue
+		if bearing.x< -.3: continue # Keep the mine and marsh clear of distant scenery.
 		if visible_world:
 			var ridge=load("res://assets/Schist.glb").instantiate()
 			add_child(ridge)
@@ -329,6 +333,7 @@ static func elevation(x,z):
 			var bed=-1.87+.96*smoothstep(.55,1.19,shore+.045*sin(x*2.+z))
 			return lerpf(bed,-.85-.43*sin(z*.23),smoothstep(1.18,1.53,shore))
 		return -smoothstep(90.,112.,-x)*(.85+.43*sin(z*.23))
+	if x<=-34. and z>=0. and Hex.region(Vector3(x,0,z))==Hex.BOG: return Marsh.height(Vector2(x,z))
 	if z>45.: return Hex.snow_height(x,z)
 
 	return smoothstep(30.,54.,absf(x))*(1. if x>0 else smoothstep(6.,14.,absf(z)-maxf(0.,-x-31.)*2.7))*(5.+2.*sin(.24*z+.07*x)+1.6*cos(.45*x+.13*z))
@@ -345,7 +350,12 @@ static func land_surface(region_id):
 			var pos=center+Vector2(q+.5*r,r*Hex.H/68.)
 			var key=Vector2i(q,r)
 			cells[key]=cells.size()
-			terrain.add_vertex(Vector3(pos.x,elevation(pos.x,pos.y),pos.y))
+			if region_id==Hex.BOG:
+				var lane=Marsh.distance_to_trail(pos)
+				terrain.set_color(Color(minf(lane/6.,1.),0.,0.))
+				terrain.add_vertex(Vector3(pos.x,Marsh.height(pos,lane),pos.y))
+			else:
+				terrain.add_vertex(Vector3(pos.x,elevation(pos.x,pos.y),pos.y))
 	for key in cells:
 		var east=key+Vector2i.RIGHT
 		var south=key+Vector2i.DOWN
@@ -368,6 +378,9 @@ func meadow():
 	land.get_child(0).set_meta("ground",true)
 	land.visible=visible_world
 	if not visible_world: return
+	if region==Hex.BOG:
+		land.material_override=Marsh.ground()
+		return
 	var earth=ShaderMaterial.new()
 	earth.shader=Shader.new()
 	earth.shader.code="""shader_type spatial;
@@ -683,6 +696,7 @@ func valley_trails():
 	for p in [Vector3(-44,0,15),Vector3(-53,0,21)]:
 		place("items/i80",p,1.,-.69 if p.z==15 else 2.15)
 		barrier(p+Vector3.UP*.68,Vector3(2.1,1.36,1.92))
+	Marsh.new().approach(self)
 	# Keep paired plinths apart and inside the rock rim, flanking the track.
 	for p in [Vector3(-52,0,23),Vector3(-51,0,27),Vector3(-46,0,29),Vector3(-42,0,30)]:
 		place("items/i82",p,1.,0.)

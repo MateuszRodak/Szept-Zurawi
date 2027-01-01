@@ -7,6 +7,12 @@ W zachodnim lesie ruin plac zgromadzeń ma kamienne siedziska i ciepłe światł
 
 W części przemysłowej kopalni modele CinderBasket, PitchStake i ShiftHearth zawierają emisyjny żar. Węzeł pit_fire.gd wybiera co 0,2 s maksymalnie cztery najbliższe źródła w promieniu 19 m dla płomieni i lokalnego światła bez cieni. Efekty należą do heksagonu. Przy ustawianiu kolejnych obudów zostaw wolny środek toru i sprawdź check_mine.gd. W mieście położenie ognia paleniska Ruty wynika z Resources.FORGE.
 
+## Grzęzawisko
+
+W bagiennym lesie używaj oliwkowych koron ze zwisającymi gałęziami, korzeni wystających z błota, omszałych pni i kamieni, paproci oraz ciepłych kapeluszy grzybów. Turkusowe rozlewiska z trzciną i liśćmi wodnymi przecinają suche wyspy. Szarozielona mgła zostawia czytelny pierwszy plan. Koleiny i kładki prowadzą pomiędzy obozami. Ciepłe płótno, skrzynie i ogień odcinają się od mokrego lasu.
+
+Tragarza wyróżnia pochylony tułów i wysoka sylwetka tobołu ponad uszami. Utrzymuj liny, pasy, worki i kontrastowy rulon także w oddaleniu. Zmieniaj ładunek, zachowując animacje Goblina. Nie dodawaj oznaczeń zdradzających niepoznane efekty.
+
 ## Umiejętności kuriera
 
 Projektuj kulminację czytelną z normalnej odległości kamery. Ruch buduj od nóg przez biodra i tułów do dłoni i głowy. Po napięciu daj chwilę na odczytanie gestu. Wzmocnienie powinno mieć charakterystyczny wygląd aż do wygaśnięcia. Pozostaw odsłonięte sylwetki, pola ataków i interfejs. Sprawdź perspektywę drugiego gracza.

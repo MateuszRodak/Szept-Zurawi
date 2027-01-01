@@ -46,7 +46,10 @@ func _ready():
 func update(hud,dt):
 	time+=dt
 	var volume=hud.options[9]*.25
-	var mine=preload("res://scripts/hex.gd").region(hud.hero)==2
+	var hex=preload("res://scripts/hex.gd")
+	var region=hex.region(hud.hero)
+	var mine=region==2
+	var marsh=smoothstep(0.,10.,Vector2(hud.hero.x,hud.hero.z).distance_to(hex.BOG_GATE)) if region==hex.BOG else 0.
 	var distance=Vector2(hud.hero.x,hud.hero.z).distance_to(preload("res://scripts/hex.gd").VAULT)
 	if not in_choir and mine and distance<8.8:
 		in_choir=true
@@ -62,7 +65,7 @@ func update(hud,dt):
 		echo.pitch_scale=randf_range(.35,.52)
 		echo.play()
 		drip=randf_range(5.,10.)
-	var winter=smoothstep(43.,58.,hud.hero.z)
+	var winter=0. if region==hex.BOG else smoothstep(43.,58.,hud.hero.z)
 	flakes.position=hud.hero+Vector3.UP*7.
 	flakes.emitting=winter>0 and hud.options[7]>0
 	flakes.mesh.material.albedo_color=Color(.87,.95,1.,winter*.74)
@@ -76,10 +79,14 @@ func update(hud,dt):
 		env.fog_light_color=env.fog_light_color.lerp(Color("23404b"),depth)
 		env.fog_density=.01+.012*winter+.045*depth+.013*dusk
 		env.fog_light_color=env.fog_light_color.lerp(Color("303948"),dusk).lerp(Color("644955"),court).lerp(Color("564947"),heat*.48)
+		env.fog_light_color=env.fog_light_color.lerp(Color("79978a"),marsh)
+		env.fog_density+=.019*marsh
+		env.fog_height=.8*marsh
+		env.fog_height_density=.19*marsh
 		env.ambient_light_energy=.38-.135*dusk+.058*court
 		env.sky.sky_material.sky_horizon_color=Color("f2c7a2").lerp(Color("d2e7fb"),winter).lerp(Color("566076"),dusk)
 	hud.root.view.sun.light_color=Color("ffe6bf").lerp(Color("dbeaff"),winter).lerp(Color("99b8da"),dusk).lerp(Color("ffd1a4"),court)
-	hud.root.view.sun.light_energy=.52-.29*dusk
+	hud.root.view.sun.light_energy=.52-.29*dusk-.12*marsh
 	var proximity=clampf(1.-hud.hero.distance_to(Vector3(-3.65,0,4))/9.,0.,1.)
 	for i in loops.size():
 		loops[i].stream_paused=i!=0 and (depth>.85 or winter>.8 or loops[i].position.distance_squared_to(hud.hero)>2500.)

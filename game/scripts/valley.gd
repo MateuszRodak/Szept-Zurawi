@@ -19,10 +19,16 @@ var realm=BookTrial.new() if "--probe" in args and "--book" in args else Realm.n
 # Each packet stands alone, even when the previous unreliable packet was lost.
 var roster=realm.mobs.duplicate(true)
 
-func compact_mobs(observed):
+func compact_mobs(observed,pos):
+	# Send motion only for the current region and its streamed neighbours.
+	# Stable array slots still address gates, loot, markers and combat events.
+	var nearby=Realm.Hex.nearby(pos,32.)
 	for i in observed.size():
 		var changes={}
 		var base=roster[i]
+		if Realm.Hex.region(observed[i].home) not in nearby:
+			observed[i]={}
+			continue
 		for key in observed[i]:
 			if not base.has(key) or observed[i][key]!=base[key]:
 				changes[key]=observed[i][key]
@@ -212,6 +218,17 @@ func join(id):
 		user.materials[str(Realm.T.SCRAP_PLAN[0])]=["recipe:"+str(Realm.T.REMELT)]
 		realm.give(user,44,4)
 		for m in realm.mobs: m.wind=80.
+	elif testing and "--bog-gate" in args:
+		body.position=Vector3(-49,.1,22)
+	elif testing and "--bog" in args:
+		body.position=Vector3(-67,.14,53)
+		var u=realm.users[id]
+		u.regions.append(Realm.Hex.BOG)
+		u.species[Realm.Book.PORTER]=1
+		u.knowledge["range:"+str(Realm.Book.PORTER)]=[Realm.Hex.BOG]
+		Realm.Book.award(u.bestiary,Realm.Book.PORTER)
+		u.imprints=Realm.Book.learn(u.imprints,Realm.C.imprint(10,false))
+		for ai in realm.senses: ai.timer=60.
 	elif testing and "--pack" in args:
 		var u=realm.users[id]
 		var pack=realm.squads.frost_patrol
@@ -219,6 +236,7 @@ func join(id):
 		body.position=pack.center+Vector3.BACK*5.
 		body.position.y=terrain.elevation(body.position.x,body.position.z)+.1
 		u.xp=Realm.C.XP[4]
+		u.level=5
 		realm.recalc(u)
 		u.species[wolf]=1
 		Realm.Book.award(u.bestiary,wolf)
@@ -495,6 +513,14 @@ func join(id):
 		realm.discover(test,[55],"bench",Realm.T.BENCH)
 		realm.discover(test,[42],"job:0",Vector3(-49,0,-18))
 	elif testing and "--patterns" in args:
+		var shield=realm.mobs.find_custom(func(m): return Realm.Book.has_style(m,Realm.Book.Attribute.SHIELD))
+		realm.mobs[shield].home=Vector3(24,0,-29)
+		realm.mobs[shield].p=realm.mobs[shield].home
+		realm.senses[shield].holds=60.
+		realm.mobs[shield].guard=true
+		realm.mobs[shield].counter=true
+		if slot==0:
+			realm.users[id].imprints=Realm.Book.learn(0,Realm.Threat.STYLE_EGGS[Realm.Threat.RIPOSTE])
 		var index=realm.mobs.find_custom(func(m): return m.kind==Realm.UNICORN_KIND)
 		var m=realm.mobs[index]
 		var rank=11 if slot==0 else 6
@@ -850,7 +876,7 @@ func _physics_process(delta):
 				data.cache_blocked=pos.distance_to(Realm.T.CACHE)<=2.1 and not realm.reachable(realm.routes,pos,Realm.T.CACHE)
 				data.now=realm.now
 				data.safe=realm.routes.safe(actors[id].position)
-				snapshot.rpc_id(id,var_to_bytes([states,data,compact_mobs(realm.observed_mobs(id))]).compress(FileAccess.COMPRESSION_DEFLATE))
+				snapshot.rpc_id(id,var_to_bytes([states,data,compact_mobs(realm.observed_mobs(id),pos)]).compress(FileAccess.COMPRESSION_DEFLATE))
 			for event in realm.events:
 				if actors.has(event[0]): report.rpc_id(event[0],event)
 			realm.events.clear()
@@ -871,6 +897,8 @@ func _physics_process(delta):
 		if stage==2: move=Vector2.LEFT
 	if testing and "--haunt" in args and stage==1: move=Vector2.UP
 	if testing and "--winter" in args and stage==1: move=Vector2.DOWN
+	if testing and "--bog-gate" in args:
+		move=Vector2.DOWN if stage==1 else Vector2.UP if stage==2 else Vector2.ZERO
 	if testing and probe_side: move=Vector2.RIGHT
 	if testing and probe_back: move=Vector2.DOWN
 	if testing and "--fall" in args and hud.stats.get("remains",{}).has(1000):
@@ -1131,7 +1159,8 @@ func creature(m,chunk):
 	var anchor=EnemyAnchor.new()
 	chunk.add_child(anchor)
 	anchor.position=m.home
-	var model=load("res://assets/"+Realm.FOES[m.kind]+".glb").instantiate()
+	var loads=Realm.Book.KINDS[m.kind].get("loads",[Realm.FOES[m.kind]])
+	var model=load("res://assets/"+loads[m.get("load_id",0)]+".glb").instantiate()
 	anchor.add_child(model)
 	anchor.set_meta("model",model)
 	model.scale*=Realm.Book.KINDS[m.kind].get("scale",1.)
@@ -1140,12 +1169,12 @@ func creature(m,chunk):
 		chunk.add_child(lance)
 		lance.visible=false
 		anchor.set_meta("ice",lance)
-	if m.kind in [1,2]:
+	if m.kind==2 or Realm.Book.family(m.kind)==Realm.Book.Attribute.GOBLIN:
 		var rig=model.find_children("*","Skeleton3D",true,false)[0]
 		var joint=BoneAttachment3D.new()
 		rig.add_child(joint)
 		joint.bone_name="ForeR"
-		var weapon=load(Realm.C.file(61 if m.has("miner") else 8 if m.kind==1 else 6,"glb")).instantiate()
+		var weapon=load(Realm.C.file(61 if m.has("miner") else 6 if m.kind==2 else 8,"glb")).instantiate()
 		joint.add_child(weapon)
 		weapon.position.y=.221
 		weapon.rotation.x=.37
@@ -1339,7 +1368,7 @@ func update_realm(s,mobs):
 			pouch.set_meta("nameplate",label3(pouch,"",1.24))
 			drops.append(pouch)
 		drops[index].position=point+Vector3.UP*(.1+.05*sin(t*3))
-		if point.z>45: drops[index].position.y+=terrain.elevation(point.x,point.z)
+		if point.z>45 and Realm.Hex.region(point)==1: drops[index].position.y+=terrain.elevation(point.x,point.z)
 		var label=drops[index].get_meta("nameplate")
 		label.text=("Zbiory" if point==Realm.C.PATCH else "Łup")+Realm.C.quantity(piles[point][0])
 		label.modulate=hud.color(piles[point][1])
@@ -1349,7 +1378,7 @@ func update_realm(s,mobs):
 	if me.goal[2]>1 and not me.goal[3] and clock-last_step>17:
 		last_step=clock
 		var road=absf(me.position.x-.63*sin(me.position.z*.38))<1.6 or me.position.length()<5.4
-		hud.sound("snowstep" if me.position.z>50 else "foot",(1.12 if road else .8)*randf_range(.96,1.04))
+		hud.sound("snowstep" if me.position.z>50 and Realm.Hex.region(me.position)==1 else "foot",(1.12 if road else .8)*randf_range(.96,1.04))
 
 func update_signs(i,distance,t):
 	var marks=[]
@@ -1665,6 +1694,39 @@ func gallery():
 		await get_tree().process_frame
 		assert(hud.trade_actions[3].disabled and ["work",3,1] in hud.tracked_entries())
 		print("PASS P remote disabled, tracking enabled, remote process rejected, open window rechecked")
+		get_tree().quit()
+		return
+	if testing and "--bog-gate" in args:
+		hud.play()
+		while not hud.active: await get_tree().process_frame
+		view.yaw=PI
+		await photo("bog_gate")
+		stage=1
+		while hud.hero.z<36.: await get_tree().physics_frame
+		assert(Realm.Hex.region(hud.hero)==Realm.Hex.BOG and hud.hero.y>-.4)
+		stage=2
+		while hud.hero.z>24.: await get_tree().physics_frame
+		assert(Realm.Hex.region(hud.hero)==0 and hud.hero.y>-.4)
+		print("PASS walk from valley through marsh gate and back")
+		get_tree().quit()
+		return
+	if testing and "--bog" in args:
+		hud.play()
+		var index=realm.squads.landing.members.front()
+		while not hud.active or not is_instance_valid(beasts[index]): await get_tree().process_frame
+		view.yaw=.27
+		view.pitch=-.41
+		await photo("bog")
+		view.yaw=2.38
+		await photo("bog_trail")
+		hud.trigger("knowledge")
+		assert(hud.mode==UI.CATALOGUE and hud.book_ids==[Realm.Book.PORTER])
+		await photo("bog_entry")
+		hud.show_page("bestiary")
+		await photo("bog_trait")
+		hud.show_page("map")
+		await photo("bog_map")
+		print("PASS marsh stream, porter, catalogue, trait and map")
 		get_tree().quit()
 		return
 	if testing and "--pack" in args:
@@ -2969,6 +3031,11 @@ func gallery():
 		else: hud.play()
 		while visuals.size()<2: await get_tree().process_frame
 		await get_tree().create_timer(1.25).timeout
+		var shield=hud.mobs.filter(func(m): return Realm.Book.has_style(m,Realm.Book.Attribute.SHIELD)).front()
+		assert(shield.guard and shield.counter and shield.get("read_guard",false)!=observer)
+		var shield_index=hud.mobs.find(shield)
+		assert(beasts[shield_index].get_meta("area").visible!=observer)
+		print("PASS private shield warning ",not observer)
 		var index=hud.mobs.find_custom(func(m): return m.kind==Realm.UNICORN_KIND)
 		assert(index>=0 and hud.mobs[index].wind==0.)
 		view.yaw=0.

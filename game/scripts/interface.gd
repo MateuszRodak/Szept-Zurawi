@@ -750,7 +750,7 @@ func remember():
 	var zone="Świerkowa Przystań" if abs(hero.z)<14 else ("Tarniny" if hero.z>0 else ("Ruiny" if hero.z< -33 else "Mglisty las"))
 	if R.Threat.deep(hero): zone="Pusta Zmiana"
 	elif absf(hero.x+49)<5 and hero.z< -4: zone="Sztolnia poczty"
-	if Hex.region(hero) in [2,4]: zone=Hex.CELLS[Hex.region(hero)].title
+	if Hex.region(hero) in [2,4,Hex.BOG]: zone=Hex.CELLS[Hex.region(hero)].title
 	var entry=[stats.get("look",0),stats.gear.duplicate(),stats.level,zone]
 	if records.get(selected)!=entry:
 		records[selected]=entry
@@ -1232,7 +1232,7 @@ func tree_layer(id,zoom,r):
 	for tree in root.terrain.trees:
 		var at=Vector2(tree.position.x,tree.position.z)
 		if at.distance_to(center)*zoom>=r-5: continue
-		var tint=Color("cee9f3") if at.y>48 else Color("305747")
+		var tint=Color("cee9f3") if id==1 else Color("305747")
 		var base=vertices.size()
 		for offset in ring:
 			vertices.append(at*zoom+offset)
@@ -1296,6 +1296,12 @@ func radar(origin,r,zoom):
 			if r>100: txt("List Miry",letter.x+8,letter.y-5,13,GOLD)
 		for z in [-93,-122,-146]:
 			draw_rect(Rect2(p+Vector2(-9,z-8)*zoom,Vector2(18,16)*zoom),GOLD,false,2)
+	elif id==Hex.BOG:
+		for path in Hex.BOG_TRAILS:
+			for j in range(1,path.size()):
+				draw_line(p+path[j-1]*zoom,p+path[j]*zoom,Color("947954"),3.2*zoom)
+		for camp in Hex.BOG_CAMPS:
+			draw_circle(p+camp*zoom,6.*zoom,Color("987554"))
 	elif id==4:
 		var square=p+Vector2(0,-234)*zoom
 		draw_line(p+Vector2(0,-177)*zoom,p+Vector2(0,-275)*zoom,Color("d4ba91"),5*zoom)
@@ -1631,11 +1637,11 @@ func enemy_health(index,tag,point):
 	draw_string_outline(ui,baseline,text,HORIZONTAL_ALIGNMENT_CENTER,box.size.x,13,3,Color("150d14"))
 	draw_string(ui,baseline,text,HORIZONTAL_ALIGNMENT_CENTER,box.size.x,13,WHITE)
 	var bounds=name_box.merge(box)
-	if index!=target and (m.wind>0 or m.guard):
-		var status="!   %.1f s"%m.wind if m.wind>0 else "GARDA"
+	if index!=target and (R.Threat.warning(m) or m.get("read_guard",false)):
+		var status="!   %.1f s"%m.wind if R.Threat.warning(m) else R.Threat.defense_label(m)
 		var pos=baseline+Vector2.DOWN*17
 		draw_string_outline(ui,pos,status,HORIZONTAL_ALIGNMENT_CENTER,box.size.x,12,3,Color("071220"))
-		draw_string(ui,pos,status,HORIZONTAL_ALIGNMENT_CENTER,box.size.x,12,Color("ffcd75") if m.wind>0 else Color("90cbff"))
+		draw_string(ui,pos,status,HORIZONTAL_ALIGNMENT_CENTER,box.size.x,12,Color("ffcd75") if R.Threat.warning(m) else Color("90cbff"))
 		bounds.size.y+=17
 	return {"box":box,"bounds":bounds,"fill":fill,"text":text}
 
@@ -1699,7 +1705,7 @@ func hud():
 		txt("Po walce   +%.1f%% HP/s"%C.regen(s.satiety)+("   •   przerwa" if s.peace>0 else ""),116,188,15)
 	radar(Vector2(1164,110),85,.92)
 	if cursor: panel(1052,204,208,32)
-	if cursor: txt(tr("TOWN") if s.safe else ("Północny trakt" if hero.z<0 else "Kotlina Szadzi" if hero.z>50 else "Tarnina"),1052,226,16,GOLD,208,true)
+	if cursor: txt(Hex.CELLS[Hex.BOG].title if Hex.region(hero)==Hex.BOG else tr("TOWN") if s.safe else ("Północny trakt" if hero.z<0 else "Kotlina Szadzi" if hero.z>50 else "Tarnina"),1052,226,16,GOLD,208,true)
 	if s.chapter!=R.STORY_END or cursor or not s.safe:
 		panel(955,254,310,78)
 		txt(R.story_title(idx),966,281,17,GOLD,290,true)
@@ -1713,8 +1719,8 @@ func hud():
 		txt(enemy_name(m),491,41,name_size,GOLD,232)
 		txt("Poz. "+str(R.LEVEL[m.kind]),727,41,17,level_color(R.LEVEL[m.kind]-s.level,GOLD),68)
 		meter(496,49,288,16,100.*m.hp/m.max,"b53745",str(m.hp)+" / "+str(m.max))
-		if m.wind>0: meter(496,71,288,16,100.*(1.-m.wind/R.Threat.duration(maxi(m.move_id,0))),"c45824","ATAK")
-		else: txt("GARDA" if m.guard else "%.1f m"%hero.distance_to(m.p),475,85,13,GOLD,330)
+		if R.Threat.warning(m): meter(496,71,288,16,100.*(1.-m.wind/R.Threat.duration(maxi(m.move_id,0))),"c45824","ATAK")
+		else: txt(R.Threat.defense_label(m) if m.get("read_guard",false) else "%.1f m"%hero.distance_to(m.p),475,85,13,GOLD,330)
 	if mode=="chat" or chat_time>0:
 		panel(17,523,327,111,Color("051420ce"))
 		txt("LOKALNY    /    Enter",30,546,13,GOLD)
@@ -3540,7 +3546,7 @@ var material_book=preload("res://scripts/material_book.gd").new()
 var book_snapshot=[]
 var book_ids=[]
 func book_state():
-	return [stats.species,stats.bestiary,stats.imprints,stats.materials if mode==CATALOGUE else null]
+	return [stats.species,stats.bestiary,stats.imprints,[stats.materials,stats.knowledge] if mode==CATALOGUE else null]
 
 func select_entry(index,tab="family"):
 	prepare_book()
@@ -3626,12 +3632,11 @@ func book_controls():
 			if R.Threat.known(stats,move):
 				if not pages.has(0): pages[0]=[]
 				pages[0].append(move)
-		for page in [1,2]:
-			for profile in C.PROFILES[book_index]:
-				var egg=C.imprint(profile,page==2)
-				if C.imprint_known(stats.imprints,egg):
-					if not pages.has(page): pages[page]=[]
-					pages[page].append(egg)
+		for egg in C.effect_items[book_index]:
+			if not C.imprint_known(stats.imprints,egg): continue
+			var page=2 if C.EGGS[egg][1] else 1
+			if not pages.has(page): pages[page]=[]
+			pages[page].append(egg)
 		var unlocked=pages.get(0,[]).size()
 		if unlocked<B.UNLOCK.size():
 			var rank=B.level(stats.bestiary[book_index])
@@ -3644,7 +3649,10 @@ func book_controls():
 			book_button(row,ATTRIBUTE_PAGES[page],select_attribute_page.bind(page),attribute_page==page,34,15)
 		for entry in pages[attribute_page]:
 			if attribute_page==0: book_canvas(right,55,draw_attack.bind(entry))
-			else: book_canvas(right,66,draw_effect.bind(entry))
+			else:
+				book_canvas(right,66,draw_effect.bind(entry))
+				var flavor=C.effect_story(entry)
+				if flavor: book_label(right,flavor,14,DIM)
 
 func book_canvas(parent,height,paint):
 	var canvas=Control.new()
@@ -3684,6 +3692,13 @@ func variant_card(right,id):
 			var heading="Style walki" if category=="style" else B.CATEGORIES[category]
 			book_label(right,heading.to_upper(),13,GOLD)
 			book_label(right,"   •   ".join(labels),18)
+	var places=[]
+	for area in stats.knowledge.get("range:"+str(id),[]):
+		var region=int(area)
+		if region in stats.regions: places.append(R.Hex.CELLS[region].title)
+	if places:
+		book_label(right,"WYSTĘPOWANIE",13,GOLD)
+		book_label(right,"   •   ".join(places),18)
 	# Invert only personal receipts. A kill never reveals a loot table.
 	var drops={}
 	for token in stats.materials:
@@ -3716,7 +3731,7 @@ func draw_variant(id,kind):
 func draw_effect(egg):
 	panel(2,2,ink.size.x-4,61,Color("153b3a"))
 	if egg in C.lore_eggs and C.lore_eggs[egg]!=R.Threat.PACK_STRENGTH: draw_footprint(C.lore_eggs[egg],Vector2(35,32))
-	else: icon(egg,Vector2(14,11),41)
+	else: icon(C.effect_icon(egg),Vector2(14,11),41)
 	txt(C.imprint_name(egg),69,22,16,GOLD)
 	ink.draw_multiline_string(ui,Vector2(69,41),C.imprint_text(egg),HORIZONTAL_ALIGNMENT_LEFT,ink.size.x-80,13)
 

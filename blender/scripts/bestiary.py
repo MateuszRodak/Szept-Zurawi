@@ -293,7 +293,8 @@ if snow_wolf:
     scene.render.filepath=str(root/'game/assets/faces/RimeWolf.png')
     b.ops.render.render(write_still=True)
     raise SystemExit(0)
-export('Wolf',1.91)
+porter=next((v.split('=')[1] for v in __import__('sys').argv if v.startswith('--porter=')),None)
+if not porter: export('Wolf',1.91)
 
 green='78a449';shade='40532b';nose='a3bf57';leather='69302a';copper='d48137'
 reset()
@@ -307,6 +308,37 @@ oval((0,.332,1.1),(.29,.194,.31),leather)
 for k in [-1,1]:
     link((k*.14,.43,.89),(k*.14,.47,1.33),.049,.049,copper)
     for j in range(3):shard((k*(.09+j*.076),-.19,.7),(k*(.145+j*.07),-.242,.43+.025*j),.08,hide)
+if porter:
+    rope='d9b677'
+    box((0,.456,1.225),(.84,.5,.95),'533325')
+    for j in range(5):
+        box((0,.48,.88+j*.174),(.88,.52,.163),['9b542b','b67239'][j%2])
+    for side in (-1,1):
+        x=side*.29
+        box((x,.48,1.25),(.073,.57,.97),'482a21')
+        link((x,.51,1.65),(x,-.15,1.22),.049,.056,hide)
+        link((x,-.15,1.22),(x,-.2,.78),.056,.042,hide)
+        link((-x,.78,.85),(x,.78,1.66),.018,.018,rope)
+        x=side*.5
+        oval((x,.42,1.22),(.191,.225,.25),'bda065')
+        link((x,.42,1.41),(x,.42,1.55),.046,.102,rope)
+        ring((x,.61,1.22),.105,leather)
+    if porter=='0':
+        box((0,.46,1.94),(.68,.46,.43),'cb8542')
+        for side in (-1,1): box((side*.225,.46,1.94),(.06,.49,.45),leather)
+    if porter=='1':
+        for side in (-1,1):
+            x=.24*side
+            oval((x,.5,1.93),(.27,.29,.34),'ac8954')
+            link((x,.5,2.18),(x,.5,2.33),.047,.139,rope)
+    z=[2.31,1.68,1.9][int(porter)]
+    for j in range(3 if porter=='2' else 1):
+        z0=z+j*.291
+        fabric=['338783','a63926','d78928'][(int(porter)+j)%3]
+        link((-.62,.47,z0),(.62,.47,z0),.166,.166,fabric,12)
+        for side in (-1,1):
+            link((.29*side,.47,z0),(.36*side,.47,z0),.18,.18,rope,12)
+            ring((.625*side,.47,z0),.09,rope,'x')
 joint('Neck',(0,-.099,1.16))
 oval((0,-.204,1.456),(.362,.326,.343),green)
 oval((0,-.396,1.325),(.261,.185,.176),shade)
@@ -342,6 +374,26 @@ for k,s in [(-1,'L'),(1,'R')]:
     link((k*.226,-.093,.36),(k*.211,0,.107),.109,.083,leather)
     band(k*.222,.26,.121,.121,.068,copper,-.06)
     oval((k*.214,-.075,.104),(.14,.223,.105),hide)
+if porter:
+    def laden(pose,title,t,side,draw,hit,angles,frame):
+        a,y,z=angles
+        lean=.19*(1-t if title=='Fall' else 1)
+        if pose.name=='Spine': a+=lean
+        if pose.name=='Neck' or pose.name.startswith('Joint_Leg'): a-=lean
+        return a,y,z
+    export('Porter'+(porter if porter!='0' else ''),2.72,laden,
+           ['Idle','Walk','Strike','Guard','Hurt','Fall','Lunge','Cleave'])
+    if porter=='0':
+        scene=b.context.scene
+        scene.render.film_transparent=True
+        scene.render.resolution_x=scene.render.resolution_y=256
+        cam=scene.camera
+        cam.location=(3.4,-3.3,2.6)
+        cam.rotation_euler=(Vector((0,0,1.56))-cam.location).to_track_quat('-Z','Y').to_euler()
+        cam.data.ortho_scale=2.35
+        scene.render.filepath=str(root/'game/assets/faces/Porter.png')
+        b.ops.render.render(write_still=True)
+    raise SystemExit(0)
 export('Goblin',2.03)
 
 reset()

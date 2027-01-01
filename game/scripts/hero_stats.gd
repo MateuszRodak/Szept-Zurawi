@@ -103,7 +103,11 @@ static func sections(s):
 		[Icon.DODGE,"Koszt uniku",str(C.Skills.dodge_cost(s.pathway))+" WYT",C.Skills.DODGE.requires.format(C.Skills.DODGE)]]
 	if s.reduction: defense.append([Icon.ARMOR,"Blok tarczą",str(s.reduction)+"%",explain(parts,"block","Redukcja przy osłonie od przodu",str(s.reduction)+"%")])
 	if s.aura>0 and s.support==0: defense.append([Icon.EFFECT,"Redukcja",str(C.SUPPORT[0].bonus)+"%",C.SUPPORT[0].title+" • po uwzględnieniu pancerza."])
-	var speed=100+s.movement_bonus
+	var speed=100.+s.movement_bonus
+	var factor=C.movement_factor(s)
+	if factor!=1.:
+		add_source(parts,"movement","Cechy jaj",speed*(factor-1.))
+		speed*=factor
 	if s.slow>0:
 		add_source(parts,"movement",Effects.TIMED.slow.title,speed*(C.Threat.SLOW_FACTOR-1.))
 		speed*=C.Threat.SLOW_FACTOR

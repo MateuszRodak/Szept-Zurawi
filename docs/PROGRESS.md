@@ -1,6 +1,6 @@
 # Stan przekazania • 01.01.2027
 
-Księga umiejętności • player_skills.gd i catalog.gd oddzielają katalog od wyboru pod K. Ostatni Hamulec jest dostępny testowo od poziomu 1 w slocie I. C korzysta z ciemnej palety, npc_markers.gd steruje odbiorami. PASS check_special --brake, check_keeper --casts, tools/reaction.sh z --brake, --atlas-card i --orders --dialogue oraz tools/shared_hp.sh --brake na dwóch klientach. Wszystkie próby na osobnych danych. Do decyzji w przyszłości pozostaje sposób zdobywania umiejętności. Uruchamiaj zgodne wersje klienta i serwera.
+Grzęzawisko • Szósty plaster bez finału, wejście przez obóz w Dolinie. Trzy obozy, 18 tragarzy i trzy modele ładunku. Goblin ma drugą cechę „Nogi za pas”. Katalog zapisuje krainy zwycięstw. Widoczność obrony i ostrzeżeń zależy od wiedzy obserwatora. PASS check_bestiary --bog, --pack, --book-rules, --style-rules, --exploration, tools/reaction.sh --bog i --bog-gate oraz tools/shared_hp.sh --patterns na dwóch klientach. Do oceny w grze czytelność szlaków i trudność patroli.
 
 Pas i bestiariusz • Pas wędrowca udostępnia dwie kieszenie. Serwer odsyła jaja z niedostępnych kieszeni do torby albo odrzuca zmianę wyposażenia. Starszy zapis z pełną torbą zachowuje jaja nieaktywne do odzyskania. Oba niedźwiedzie dzielą ataki i efekty, a karty atrybutów nie pokazują przełącznika odmian. PASS 17 testów Godota, echo-belt, catalogue i shared_hp --book na dwóch klientach. Obejrzano kieszenie przed założeniem pasa i po nim, kartę rodzaju oraz katalog.
 
@@ -10,7 +10,7 @@ Zadania i zagrożenie • interface.gd i valley.gd pokazują kategorie przed prz
 
 Linux Mint 22.2 • pełne środowisko lokalne z Godot 4.8 stable i Blenderem 4.5.18 LTS. PASS bootstrap.sh --offline --full, import, otwarcie 11 oczyszczonych BLEND, check_living.gd, edytor, play.sh na pustych danych i tools/reaction.sh (interakcja i --foundry). Obejrzano hutę. Serwer po zamknięciu klienta zwolnił port 31875. Zapisy pozostają oddzielne.
 
-Gra ma pięć połączonych regionów, lokalny multiplayer, rozwój postaci i profesji, warsztat, magazyn, bestiariusz, Żurawity i jaja echa. Historię wcześniejszych etapów zawierają CHANGELOG.md i Git.
+Gra ma sześć połączonych regionów, lokalny multiplayer, rozwój postaci i profesji, warsztat, magazyn, bestiariusz, Żurawity i jaja echa. Historię wcześniejszych etapów zawierają CHANGELOG.md i Git.
 
 Repozytorium publiczne MateuszRodak/Szept-Zurawi. Po commicie wykonaj zwykły push według AGENTS.md.
 

@@ -14,7 +14,8 @@ const KINDS=[
 	{"model":"Bulwark","name":"Szkielet tarczownik","level":6,"base_hp":335,"power":24,"chase":2.86,"detection":7.6,"period":2.85,"respawn":[135,180],"xp":78,"gold":[4,9],"sound":"ore","pitch":0.78},
 	{"model":"Pikeman","name":"Szkielet włócznik","level":6,"base_hp":285,"power":26,"chase":3.32,"detection":9.2,"period":2.95,"respawn":[125,175],"xp":76,"gold":[4,9],"sound":"slash","pitch":1.08},
 	{"model":"Unicorn","name":"Mały jednorożec","level":14,"base_hp":510,"power":34,"chase":4.35,"detection":0.0,"period":2.8,"respawn":[330,510],"xp":180,"gold":[12,21],"sound":"slash","pitch":1.02},
-	{"model":"RimeWolf","name":"Wilk śnieżny","level":5,"base_hp":160,"power":14,"chase":4.35,"detection":6.5,"period":2.7,"respawn":[130,175],"xp":42,"gold":[0,0],"sound":"growl","pitch":0.92,"scale":0.82}
+	{"model":"RimeWolf","name":"Wilk śnieżny","level":5,"base_hp":160,"power":14,"chase":4.35,"detection":6.5,"period":2.7,"respawn":[130,175],"xp":42,"gold":[0,0],"sound":"growl","pitch":0.92,"scale":0.82},
+	{"model":"Porter","loads":["Porter","Porter1","Porter2"],"name":"Goblin Tragarz","level":4,"base_hp":225,"power":17,"chase":3.55,"detection":6.,"period":2.5,"respawn":[90,150],"xp":43,"gold":[2,6],"sound":"slash","pitch":1.0,"coin_chance":0.65,"scale":0.83}
 ]
 static var SPECIES=KINDS.map(func(k): return k.model)
 static var NAMES=KINDS.map(func(k): return k.name)
@@ -48,10 +49,12 @@ const VARIANTS=[
 	{"kind":8,"clips":{"Strike":"Arc","Pierce":"Thrust","Sweep":"Arc"},"attributes":[Attribute.UNDEAD,Attribute.SPEAR]},
 	{"kind":1,"attributes":[Attribute.GOBLIN,Attribute.MINER],"name":"Goblin górnik","tag":"miner","icon":61},
 	{"kind":9,"attributes":[Attribute.UNICORN,Attribute.HOOVES]},
-	{"kind":10,"attributes":[Attribute.WOLF,Attribute.BITE,Attribute.PACK]}
+	{"kind":10,"attributes":[Attribute.WOLF,Attribute.BITE,Attribute.PACK]},
+	{"kind":11,"attributes":[Attribute.GOBLIN,Attribute.PACK]}
 ]
 const MINING_GOBLIN=9
 const SNOW_WOLF=11
+const PORTER=12
 
 # Optional exclusions on either side of a pair. No implicit limit on styles.
 static func compatible(keys,definitions=ATTRIBUTES):
@@ -124,7 +127,21 @@ static func discovered(u,key):
 
 const FIRST_IMPRINT=88
 static func egg_bit(item):
-	return 1<<(item-FIRST_IMPRINT)
+	return 1<<(item-FIRST_IMPRINT) if item-FIRST_IMPRINT<53 else 0
+
+# Retain exact JSON integers for old saves. Grow into sparse pages as needed.
+static func knows(mask,item):
+	var page=(item-FIRST_IMPRINT)/53
+	var bits=mask.get(str(page),0) if mask is Dictionary else (mask if page==0 else 0)
+	return (int(bits) & (1<<((item-FIRST_IMPRINT)%53)))!=0
+
+static func learn(mask,item):
+	if not mask is Dictionary:
+		if egg_bit(item): return mask|egg_bit(item)
+		mask={"0":mask}
+	var page=str((item-FIRST_IMPRINT)/53)
+	mask[page]=int(mask.get(page,0))|(1<<((item-FIRST_IMPRINT)%53))
+	return mask
 
 const XP=10
 const CAP=31
