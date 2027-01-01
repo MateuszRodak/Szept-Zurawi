@@ -2,7 +2,9 @@ extends "res://scripts/campaign.gd"
 const C=preload("res://scripts/catalog.gd")
 const Forge=preload("res://scripts/forge.gd")
 const Book=preload("res://scripts/bestiary.gd")
-const SAVE_FIELDS=["trust","errands","imprints","toll","echo_job","records","eggs","support","support_ready","seal_quest","style_lore","charges","orb_xp","passive","orb_open","orb","special","special_ready","fervor_end","species","knowledge","quality","commissions","materials","wanted","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
+const Orders=preload("res://scripts/commissions.gd")
+var generator=Orders.new()
+const SAVE_FIELDS=["trust","errands","imprints","toll","echo_job","records","eggs","support","support_ready","seal_quest","style_lore","charges","orb_xp","passive","orb_open","orb","special","special_ready","fervor_end","species","knowledge","quality","regions","materials","wanted","mastered","stock","stock_seq","bestiary","ranks","smith_seq","dispatch","skills","kit","offer","locks","revision","xp","gold","bag","qty","gear","quests","title","chapter","look","pathway","delivery","trained","satiety","ready_at","hp","harvest","herbal"]
 var characters=preload("res://scripts/character_profiles.gd").new()
 var users={}
 var events=[]
@@ -14,7 +16,7 @@ func note(id,msg):
 
 func add(id,key,title):
 	var path=characters.hero_path(key)
-	var u={"trust":[0,0,0,0,0],"errands":[-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],"toll":0,"echo_job":0,"records":0,"eggs":[0,0],"support":-1,"support_ready":0.,"aura":0.,"riposte":0.,"claw":0.,"evaded":false,"seal_quest":0,"style_lore":{},"passive":0,"orb_open":0,"orb":0,"special":0,"special_ready":0.,"fervor_end":0.,"slow":0.,"fervor":0.,"stock":[],"stock_seq":0,"bestiary":Book.empty(),"dispatch":0,"skills":[-1,-1,-1,-1,-1],"kit":[0,0,0,0,0],"commissions":{},"materials":{},"wanted":[],"task":{},"locks":0,"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[],"chapter":0,"cd":[0.,0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
+	var u={"trust":[0,0,0,0,0],"errands":[-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],"toll":0,"echo_job":0,"records":0,"eggs":[0,0],"support":-1,"support_ready":0.,"aura":0.,"riposte":0.,"claw":0.,"evaded":false,"seal_quest":0,"style_lore":{},"passive":0,"orb_open":0,"orb":0,"special":0,"special_ready":0.,"fervor_end":0.,"slow":0.,"fervor":0.,"stock":[],"stock_seq":0,"bestiary":Book.empty(),"dispatch":0,"skills":[-1,-1,-1,-1,-1],"kit":[0,0,0,0,0],"regions":[0],"order_book":Orders.Journal.new(),"order_delta":{},"materials":{},"wanted":[],"task":{},"locks":0,"offer":[],"revision":0,"queued":-1,"satiety":100.,"ready_at":0.,"herbal":0,"harvest":0.,"bandage":0.,"peace":5.,"fraction":0.,"focus":-1,"auto_enabled":false,"delivery":0,"trained":0,"practice":0.,"outside":0.,"pathway":0,"look":-1,"path":path,"title":title,"hp":120,"maxhp":120,"sp":100.,"xp":0,"gold":0,"bag":[],"qty":[],"gear":[],"quests":[],"chapter":0,"cd":[0.,0.,0.,0.,0.],"lock":0.,"combo":0,"chain":0.,"block":false,"roll":0.,"dead":0.,"pose":0,"flash":0.,"loot":[],"rest":0.,"guard":false,"broken":0.,"dash":Vector2.ZERO,"attack":{},"armor":0,"power":0,"level":1,"stance":0.}
 	u.quests.resize(MAIN.size())
 	u.quests.fill(0)
 	for field in ["bag","qty","gear"]:
@@ -44,6 +46,7 @@ func add(id,key,title):
 	u.ranks.fill(0)
 	u.smith_seq=0
 	u.gear[0]=1
+	var old_orders=null
 	var migrate=false
 	var resumed=false
 	var old_route=false
@@ -58,7 +61,17 @@ func add(id,key,title):
 		if size<30 or size>42 or saved.gear.size() not in [2,11,C.SLOTS.size()]: return false
 		resize_pack(u,size)
 		var version=int(saved.get("version",0))
-		if saved.has("version") and version not in [4,5,6,7,8,9]: return false
+		if saved.has("version") and version not in [4,5,6,7,8,9,10]: return false
+		if version==10:
+			if not generator.restore(u.order_book,saved.get("commissions")): return false
+		else:
+			migrate=true
+			old_orders={}
+			if version==9:
+				if not saved.get("commissions") is Dictionary: return false
+				old_orders=saved.commissions
+			var region=int(u.location.get("region",0))
+			if region>0 and region<Orders.Hex.CELLS.size(): u.regions.append(region)
 		old_route=version<6
 		old_errands=version<7
 		old_training=version<8
@@ -73,13 +86,11 @@ func add(id,key,title):
 		if not resumed and not FileAccess.file_exists(path+".pre_survival") and DirAccess.copy_absolute(path,path+".pre_survival")!=OK: return false
 		for field in SAVE_FIELDS:
 			if not saved.has(field): continue
-			if field=="commissions":
-				if not saved.commissions is Dictionary: return false
-				for key_id in saved.commissions:
-					var state=saved.commissions[key_id]
-					if not state is Array or state.size()!=2: return false
-					if not state.all(func(x): return typeof(x) in [TYPE_INT,TYPE_FLOAT] and x>=0 and int(x)==x): return false
-					u.commissions[key_id]=[int(state[0]),int(state[1])]
+			if field=="regions":
+				if not saved.regions is Array: return false
+				for region in saved.regions:
+					if int(region) not in range(Orders.Hex.CELLS.size()): return false
+					if int(region) not in u.regions: u.regions.append(int(region))
 				continue
 			if field=="materials":
 				if not saved.materials is Dictionary: return false
@@ -230,7 +241,7 @@ func add(id,key,title):
 			# Only hunts used counters. Deliveries are evaluated from the bag.
 			if saved.has_all(["orders","requests","tallies"]) and saved.orders[1]==1:
 				var hunt=int(-saved.requests[1])
-				if hunt in [1,2,3]: u.commissions[str(400+hunt)]=[maxi(0,int(saved.tallies[1])),0]
+				if hunt in [1,2,3]: old_orders[str(400+hunt)]=[maxi(0,int(saved.tallies[1])),0]
 			migrate=true
 		if old_route:
 			if u.chapter>6: return false
@@ -311,6 +322,9 @@ func add(id,key,title):
 	u.cd[3]=maxf(0,u.ready_at-Time.get_unix_time_from_system())
 	u.satiety=clampf(u.satiety,0.,100.)
 	var issued=issue_offer(u)
+	if old_orders!=null: generator.migrate(u,old_orders)
+	if generator.fill(u): migrate=true
+	if not persistent: u.order_book.apply_changes(u)
 	if persistent and (not resumed or issued or migrate or old_training or moved_eggs) and not save_user(id):
 		users.erase(id)
 		return false
@@ -394,9 +408,12 @@ func issue_offer(u):
 	return not u.offer.is_empty()
 
 func save_user(id,draft=null):
-	if not persistent: return true
 	var u=users[id] if draft==null else draft
-	var data={"version":9,"hex_map":1,"egg_lore":1}
+	if not persistent:
+		u.order_book.apply_changes(u)
+		return true
+	var data={"version":10,"hex_map":1,"egg_lore":1}
+	data.commissions=u.order_book.rows if not u.order_delta else u.order_book.rows.merged(u.order_delta,true)
 	if u.hp>0 and u.location: data.location=u.location
 	for field in SAVE_FIELDS: data[field]=u[field]
 	var file=FileAccess.open(u.path+".tmp",FileAccess.WRITE)
@@ -411,6 +428,7 @@ func save_user(id,draft=null):
 	if not complete or DirAccess.rename_absolute(u.path+".tmp",u.path)!=OK:
 		note(id,"Nie zapisano postępu")
 		return false
+	u.order_book.apply_changes(u)
 	return true
 
 func room_for(u,k):
@@ -569,6 +587,8 @@ func campaign_event(d,event,target):
 
 func commit_event(id,d,event,target):
 	var messages=campaign_event(d,event,target)
+	if event=="hand_in" and contracts(d,target) and not d.order_book.rows.has(target):
+		d.order_delta[target]=generator.draw(generator.options(generator.pool(d)),1)
 	if not save_user(id,d): return false
 	var u=users[id]
 	var previous=u.level
@@ -646,8 +666,12 @@ func collect(id,p,token,fresh_start=-1):
 			d[2]-=amount
 			left.append(d)
 			full=true
-		if d[6]>=0: learn_material(draft,item,"enemy:"+str(d[6]))
-		elif item==38 and d[0]==C.PATCH: learn_material(draft,item,"meadow")
+		if d[6]>=0:
+			learn_material(draft,item,"enemy:"+str(d[6]))
+			draft.order_book.record(draft,"loot",item,amount,"",d[3])
+		elif item==38 and d[0]==C.PATCH:
+			learn_material(draft,item,"meadow")
+			draft.order_book.record(draft,"gather",item,amount,"",d[3])
 		received[item]=received.get(item,0)+amount
 		if C.sealed(draft.imprints,item) and C.imprint_matches_variant(item,d[6]):
 			draft.imprints|=Book.egg_bit(item)

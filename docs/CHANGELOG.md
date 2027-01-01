@@ -199,3 +199,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 01.01.2027 • Ruta wymaga potraw od +4. Śledzenie rozwija brakujące półprodukty i sumuje znaczniki. Trzy typy łowisk korzystają z jednej rodziny ryb. Łup z walki trafia do torby z kolejką powiadomień i ręcznym odbiorem nadwyżki. Doprecyzowano zasady celowanych testów.
 
 01.01.2027 • 27 zleceń w tle z ręcznym odbiorem i zielonymi zwojami. Księga Materiałów (N), trwałe poszukiwania i wspólne miniatury źródeł. Zapis v9.
+
+01.01.2027 • Jedno proceduralne zlecenie na NPC ze wspólnej puli, trzy poziomy, indeks nowych czynności, lokalne zielone zwoje i ręczny odbiór pieniędzy bez oddawania materiałów. Zapis v10.

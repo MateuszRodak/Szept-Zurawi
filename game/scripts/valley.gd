@@ -345,6 +345,11 @@ func join(id):
 		Fixture.at_step(realm.users[id],1)
 		body.position=Realm.POS[2]+Vector3(-2.2,.1,0)
 		realm.users[id].trust[2]=3
+		var ready_goals=[Realm.Orders.objective("family",Realm.Book.Attribute.WOLF,24,24),
+			Realm.Orders.objective("gather",46,26,26),Realm.Orders.objective("cook",58,2,2),
+			Realm.Orders.objective("survey",0,4,4)]
+		ready_goals[3].cells=["0,0","1,0","2,0","2,1"]
+		realm.users[id].order_book.install(2,Realm.Orders.offer(3,ready_goals,120,1))
 		realm.users[id].kit[0]=61
 		realm.give(realm.users[id],49,20)
 		realm.give(realm.users[id],44,20)
@@ -581,6 +586,9 @@ func join(id):
 		realm.users[id].gold=22
 		realm.spawn_loot(id,Vector3(body.position.x,0,1.3),[[19,2],[20,1]])
 		realm.spawn_loot(id,Vector3(body.position.x+1,0,1.3),[[22,1],[17,1]])
+	if testing:
+		var resident=realm.users[id]
+		if realm.generator.fill(resident): resident.order_book.apply_changes(resident)
 	print("JOIN ",id)
 
 func leave(id,confirm=false):
@@ -623,7 +631,6 @@ func pack_state(packet:PackedByteArray):
 	var previous=private_state
 	private_state=bytes_to_var(packet.decompress_dynamic(65536,FileAccess.COMPRESSION_DEFLATE))
 	hud.stock_changed(previous,private_state)
-	hud.refresh_orders(private_state)
 	terrain.update_veins(private_state.get("veins",{}))
 	for n in private_state.get("patches",{}):
 		var point=private_state.patches[n]
@@ -744,9 +751,11 @@ func _physics_process(delta):
 			for id in actors:
 				var data=realm.users[id].duplicate()
 				var personal=realm.resource_state(id)
-				for field in ["trust","errands","imprints","toll","herbal","echo_job","eggs","records","seal_quest","style_lore","orb_xp","orb_open","orb","passive","support","special","delivery","trained","pathway","dispatch","look","charges","species","knowledge","quality","commissions","materials","wanted","mastered","stock","stock_seq","bestiary","ranks","smith_seq","skills","kit","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
+				for field in ["trust","errands","imprints","toll","herbal","echo_job","eggs","records","seal_quest","style_lore","orb_xp","orb_open","orb","passive","support","special","delivery","trained","pathway","dispatch","look","charges","species","knowledge","quality","materials","wanted","mastered","stock","stock_seq","bestiary","ranks","smith_seq","skills","kit","offer","locks","revision","bag","gear","qty","loot","quests","chapter","xp","gold","title","level","armor","power"]:
 					personal[field]=data[field]
 					data.erase(field)
+				personal.commissions=realm.generator.nearby(data,actors[id].position,Realm.POS)
+				for field in ["order_book","order_delta","regions"]: data.erase(field)
 				if private_cache.get(id)!=personal:
 					private_cache[id]=personal.duplicate(true)
 					pack_state.rpc_id(id,var_to_bytes(personal).compress(FileAccess.COMPRESSION_DEFLATE))
@@ -1016,10 +1025,6 @@ func populate(region=0):
 		model.add_child(scroll)
 		scroll.modulate=Color("76ee9d")
 		model.set_meta("scroll",scroll)
-		var amount=label3(model,"",3.)
-		amount.modulate=Color("93ffc4")
-		amount.outline_size=10
-		model.set_meta("ready_count",amount)
 		villagers[i]=model
 		model.visible=false
 
@@ -1156,23 +1161,18 @@ func update_realm(s,mobs):
 				badge.pixel_size=clampf(distance*.00065,.005,.009)
 				badge.position.y=(2.91 if n.get_meta("tag").text!="" else 2.45)+(.43*j if marks[0]==marks[1] else 0.)
 		var scroll=n.get_meta("scroll")
-		var amount=n.get_meta("ready_count")
-		var count=hud.ready_orders.get(i,0)
-		scroll.visible=hud.mode=="hud" and distance<14. and Realm.contracts(s,i)
-		amount.visible=scroll.visible and count>1
+		var order=s.commissions.get(i,{})
+		scroll.visible=hud.mode=="hud" and distance<14. and not order.is_empty()
 		if scroll.visible:
-			scroll.texture=badges[int(count>0)].texture
-			scroll.pixel_size=clampf(distance*.0007,.006,.010) if count else .004
+			var completed=order.ready
+			scroll.texture=badges[int(completed)].texture
+			scroll.modulate=Color("82ee94") if completed else Realm.Orders.COLORS[order.tier-1]
+			scroll.pixel_size=clampf(distance*.0007,.006,.010) if completed else .004
 			var clearance=.54 if priority else 0.
 			if priority and marks[0]==marks[1]: clearance+=.43
-			scroll.position.y=(2.91 if close else 2.45)+clearance if count else 2.42
-			scroll.offset=Vector2(106 if not count and (close or priority) else 0,0)
+			scroll.position.y=(2.91 if close else 2.45)+clearance if completed else 2.42
+			scroll.offset=Vector2(106 if not completed and (close or priority) else 0,0)
 			quest_markers.labels.append(scroll)
-			if amount.visible:
-				amount.position.y=scroll.position.y
-				amount.offset.x=scroll.pixel_size*48/amount.pixel_size
-				amount.text=str(count)
-				quest_markers.labels.append(amount)
 		if i==3 and s.practice>0:
 			n.find_child("ArmR",true,false).rotation.x=-1.9 if s.practice>.47 else -.35
 	if hud.mode=="gems" and hud.npc!=5: hud.show_page("hud")
@@ -1903,7 +1903,7 @@ func gallery():
 		await get_tree().create_timer(.45).timeout
 		assert(hud.stats.dispatch==2 and hud.stats.gold==gold+12)
 		hud.order_button.pressed.emit()
-		assert(hud.order_rows==Realm.order_ids(hud.stats,1))
+		assert(hud.current_order()==hud.stats.commissions[1])
 		await photo("task_list")
 		print("PASS mixed task list")
 		get_tree().quit()
@@ -2424,7 +2424,7 @@ func gallery():
 	if "--orders" in args or "--journal-review" in args:
 		hud.play()
 		await get_tree().create_timer(1.7).timeout
-		assert(hud.npc==2 and hud.ready_orders=={2:2})
+		assert(hud.npc==2 and hud.stats.commissions[2].ready)
 		view.yaw=-PI/2+.24
 		if "--journal-review" in args:
 			hud.show_page("quests")
@@ -2447,11 +2447,13 @@ func gallery():
 		hud._input(key)
 		assert(hud.mode=="talk" and not hud.order_button.disabled)
 		hud.order_button.pressed.emit()
-		assert(hud.order_rows.slice(0,2)==[301,302] and not hud.track_buttons and not hud.tree_link)
+		assert(hud.current_order().goals.size()==4 and not hud.track_buttons and not hud.tree_link)
+		var payout=hud.stats.gold+hud.current_order().gold
 		await photo("orders_vendor")
 		await pointer_press(hud.trade_actions[0])
 		await get_tree().create_timer(.5).timeout
-		assert(hud.ready_orders=={2:1} and hud.order_rows[0]==302 and not hud.tracking())
+		assert(hud.stats.gold==payout and hud.current_order().ticket==2 and not hud.tracking())
+		assert(hud.current_order().goals.all(func(g): return g.done==0) and hud.trade_actions[0].disabled)
 		await photo("orders_done")
 		hud.show_page("hud")
 		key.keycode=KEY_N
@@ -2478,7 +2480,7 @@ func gallery():
 		for tab in [1,2,3]:
 			hud.material_book.filter(hud,tab)
 			assert(hud.material_book.entries and hud.material_book.category(hud.material_book.item)==tab)
-		print("PASS trader order, delivery, badges, renewal, material tabs and key binding")
+		print("PASS individual order panel, goal icons, claim, renewed counters and separate material search")
 		get_tree().quit()
 		return
 	if "--pantry" in args:

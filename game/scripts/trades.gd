@@ -204,61 +204,19 @@ func manufacture(u,n,count):
 	d.gold-=plan[2]*count
 	return d
 
-static func order_progress(u,i):
-	var row=T.ORDERS[i]
-	if row.event=="deliver": return C.supply(u,row.target,true)
-	return u.commissions.get(str(i),[0,0])[0]
-
-static func order_ticket(u,i):
-	return u.commissions.get(str(i),[0,0])[1]
-
-static func order_ready(u,i):
-	return order_progress(u,i)>=T.ORDERS[i].goal
-
-static func order_ids(u,owner):
-	if not contracts(u,owner): return []
-	var ready=[]
-	var working=[]
-	for i in T.ORDERS:
-		if T.ORDERS[i].owner==owner:
-			if order_ready(u,i): ready.append(i)
-			else: working.append(i)
-	return ready+working
-
-static func count_activity(u,event,target):
-	for i in T.ORDERS:
-		var row=T.ORDERS[i]
-		if event!=row.event or not contracts(u,row.owner): continue
-		if event=="hunt":
-			if C.Book.family(row.target)!=C.Book.family(target): continue
-		elif event!="work" or row.target!=target: continue
-		var state=u.commissions.get(str(i),[0,0])
-		u.commissions[str(i)]=[mini(row.goal,state[0]+1),state[1]]
-
-static func order_xp(u,row):
-	if row.event!="deliver": return 0
-	var job=T.profession(row.target)
-	if job<0 or u.skills[job]<0: return 0
-	return clampi(T.threshold(job,T.max_rank(job))-u.skills[job],0,10)
-
-func commission(id,body,i,ticket,positions,nav):
+func commission(id,body,owner,ticket,positions,nav):
 	var u=users[id]
-	if not T.ORDERS.has(i) or u.task or ticket!=order_ticket(u,i): return
-	var row=T.ORDERS[i]
-	if not contracts(u,row.owner) or not order_ready(u,i): return
-	var point=positions[row.owner]
+	if u.task or not contracts(u,owner) or not u.order_book.rows.has(owner): return
+	var row=u.order_book.rows[owner]
+	if row.ticket!=ticket or not row.ready or not row.goals.all(func(g): return g.done==g.total): return
+	var point=positions[owner]
 	if body.position.distance_to(point)>=2.9 or not reachable(nav,body.position,point): return
 	var d=u.duplicate(true)
-	var xp=order_xp(u,row)
-	if row.event=="deliver":
-		for unit in row.goal:
-			if not consume(d,row.target,true): return
-		if xp: T.award(d.skills,T.profession(row.target),xp)
-	d.commissions[str(i)]=[0,ticket+1]
 	d.gold+=row.gold
+	d.order_delta[owner]=generator.draw(generator.options(generator.pool(d)),ticket+1)
 	if save_user(id,d):
 		u.merge(d,true)
-		note(id,row.title+" • +%d zł"%row.gold+(" • +%d PD "%xp+T.JOBS[T.profession(row.target)] if xp else ""))
+		note(id,"Zlecenie rozliczone • +%d zł"%row.gold)
 
 func material_roll():
 	return randi_range(1,100)
@@ -295,6 +253,9 @@ func work_tick(id,body,nav):
 			note(id,"Sprawdź składniki, złoto i miejsce w torbie")
 			return
 		amount=t.amount*T.recipe(n)[3]
+		var action="cook" if t.point==T.HEARTH else "smelt" if Orders.is_smelting(T.recipe(n)) else "make"
+		d.order_delta=u.order_delta.duplicate(true)
+		d.order_book.record(d,action,product,amount)
 	else:
 		if not valid or not trained_for(u,j) or not t.tool or u.kit[j]!=t.tool: return
 		d=u.duplicate(true)
@@ -308,7 +269,13 @@ func work_tick(id,body,nav):
 		if not give(d,product,amount,null,origin):
 			note(id,"Brak miejsca w torbie")
 			return
-		if j==4 or (j==1 and rule.get("tree",false)): count_activity(d,"work",j)
+		if j==4:
+			d.order_book.record(d,"fish",0,amount)
+			d.order_book.record(d,"species",rule.species,amount)
+		if j==1 and rule.get("tree",false): d.order_book.record(d,"tree")
+		if j==3: d.order_book.record(d,"skin")
+		var action="mine" if j==0 else "rare" if product==rule.get("variant",-1) else "gather"
+		d.order_book.record(d,action,product,amount)
 		var xp=T.award(d.skills,j,rule.xp)
 		if xp>0:
 			msg="+%d PD • "%xp+T.JOBS[j]
@@ -318,7 +285,7 @@ func work_tick(id,body,nav):
 			if not veins.has(n) or veins[n][0]<=0: return
 			veins[n][0]-=1
 			if veins[n][0]==0:
-				count_activity(d,"work",j)
+				d.order_book.record(d,"vein")
 				# Keep mean supply near the former yield of one cycle per site.
 				var bounds=T.YIELDS[t.item]
 				var size=1

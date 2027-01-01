@@ -20,9 +20,9 @@ const PINE={"tree":true,"name":"Sosna","base":GOODS.WOOD,"variant":GOODS.RESIN_W
 const BANK_LOG={"tree":false,"name":"Pień przy wodzie","base":GOODS.WOOD,"variant":GOODS.WET_WOOD}
 const BANK_PINE={"tree":true,"name":"Sosna nad wodą","base":GOODS.WOOD,"variant":GOODS.WET_WOOD}
 # Keep school IDs, reach and depletion indices independent of the catch.
-const PERCH={"name":"Ławica okoni","base":GOODS.FISH,"variant":GOODS.STRIPED_FISH}
-const TROUT={"name":"Pstrągi strumieniowe","base":GOODS.FISH,"variant":GOODS.GOLDEN_FISH}
-const CAVE_TROUT={"name":"Pstrągi jaskiniowe","base":GOODS.FISH,"variant":GOODS.DARK_FISH}
+const PERCH={"species":0,"name":"Ławica okoni","base":GOODS.FISH,"variant":GOODS.STRIPED_FISH}
+const TROUT={"species":1,"name":"Pstrągi strumieniowe","base":GOODS.FISH,"variant":GOODS.GOLDEN_FISH}
+const CAVE_TROUT={"species":2,"name":"Pstrągi jaskiniowe","base":GOODS.FISH,"variant":GOODS.DARK_FISH}
 const VARIANT_PER_LEVEL=1
 const VARIANT_CAP=50
 const WINTER_PINE={"name":"Sosna szadziowa","tree":true,"base":GOODS.WOOD,"variant":GOODS.RESIN_WOOD,"rank":4,"xp":22,"seconds":5.6,"regrow":300,"amount":2}
@@ -79,40 +79,8 @@ const FORGE=Vector3(-6.07,0,-9.05)
 const ANVIL=Vector3(-2.87,0,-8.16)
 const BENCH=Vector3(-4,0,-5.7)
 const HEARTH=Vector3(-5,0,2)
-# Stable IDs survive changes in display order. Hunts use a representative kind
-# and count all variants of its family. Work targets are profession indices.
-static func contract(owner,event,target,goal,gold,title,description):
-	return {"owner":owner,"event":event,"target":target,"goal":goal,"gold":gold,"title":title,"description":description}
-
-static var ORDERS={
-	101:contract(0,"deliver",44,30,85,"Na naprawę wozów","Dostarcz drewno dowolnej odmiany."),
-	102:contract(0,"deliver",53,16,65,"Skrzynie pocztowe","Przynieś deski na skrzynie."),
-	103:contract(0,"deliver",46,20,30,"Na długą drogę","Dostarcz miętę dla kurierów."),
-	104:contract(0,"work",1,15,35,"Przecinka przy szlaku","Zetnij stojące drzewa."),
-	105:contract(0,"deliver",52,14,58,"Narzędzia drogowców","Przynieś trzonki dla drogowców."),
-	201:contract(1,"deliver",40,24,66,"Miedziane nity","Przynieś rudę miedzi."),
-	202:contract(1,"deliver",41,20,56,"Ogień w piecu","Dostarcz węgiel."),
-	203:contract(1,"deliver",42,20,110,"Zapas żelaza","Przynieś rudę żelaza."),
-	204:contract(1,"deliver",43,10,110,"Srebrne klamry","Przynieś rudę srebra."),
-	205:contract(1,"deliver",54,16,65,"Drut do okuć","Dostarcz miedź po przetopie."),
-	206:contract(1,"deliver",55,12,115,"Wzmocnienia osi","Dostarcz żelazo po przetopie."),
-	207:contract(1,"deliver",56,8,130,"Oprawy pieczęci","Dostarcz srebro po przetopie."),
-	208:contract(1,"work",0,12,45,"Do ostatniej bryły","Wyczerp żyły w kopalni lub w terenie."),
-	301:contract(2,"deliver",49,20,56,"Kosze na targ","Dostarcz ryby dowolnej odmiany."),
-	302:contract(2,"deliver",44,20,56,"Podpory kramów","Dostarcz drewno dowolnej odmiany."),
-	303:contract(2,"deliver",53,12,50,"Nowy przyczółek","Przynieś deski na pomost."),
-	304:contract(2,"deliver",52,12,50,"Trzonki na wymianę","Dostarcz gotowe trzonki."),
-	305:contract(2,"deliver",51,10,82,"Skóry na handel","Przynieś wyprawione skóry."),
-	306:contract(2,"deliver",45,6,46,"Sucha rozpałka","Dostarcz suche drewno."),
-	307:contract(2,"deliver",GOODS.FUR,10,70,"Podszycie płaszczy","Dostarcz futro dowolnej odmiany."),
-	308:contract(2,"work",4,15,36,"Próba łowisk","Zakończ udane połowy."),
-	401:contract(3,"hunt",0,20,60,"Wilczy szlak","Pokonaj wilki."),
-	402:contract(3,"hunt",1,18,85,"Zasadzki na wozy","Pokonaj gobliny dowolnej odmiany."),
-	403:contract(3,"hunt",2,15,110,"Niespokojne kości","Pokonaj szkielety dowolnej odmiany."),
-	501:contract(4,"deliver",46,25,38,"Napar dla warty","Dostarcz miętę."),
-	502:contract(4,"deliver",47,16,45,"Zapasy do suszenia","Dostarcz borowiki."),
-	503:contract(4,"deliver",48,12,50,"Syrop na zimę","Dostarcz czarne jagody.")
-}
+# A school is the source. Its species is independent of the rolled material.
+const FISH_SPECIES=["Okoń","Pstrąg strumieniowy","Pstrąg jaskiniowy"]
 
 static func profession(k):
 	if k in GOODS.FISHES: return 4

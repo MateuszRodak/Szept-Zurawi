@@ -1,6 +1,6 @@
 # Stan przekazania • 01.01.2027
 
-Zlecenia i Księga Materiałów • 27 zleceń u pięciu mieszkańców działa w tle bez zakładek. Odbiór u NPC. Zapis v9 przechowuje liczniki, odkrycia i ręczne poszukiwania. N otwiera księgę, F9 zmienia skrót. PASS check_renewal i check_trades --orders, check_discovery --materials, check_interactions --quest-targets, tools/reaction.sh --orders oraz tools/shared_hp.sh --quest-targets na dwóch klientach. Obejrzano panel Iwa, zwoje, księgę i listę. W zwykłej grze pozostaje ocena wymagań i nagród.
+Zlecenia proceduralne • commissions.gd generuje jedno zlecenie na mieszkańca ze wspólnej puli. Zapis v10, indeks czynności i prywatna synchronizacja pobliskich zwojów. PASS check_renewal --orders (20 tys. losowań, 750 zestawów, restart, migracja i 5001 wpisów), check_trades --orders, check_discovery --materials, check_interactions --quest-targets oraz tools/reaction.sh --orders i --task-list. Obejrzano odbiór u Iwa, nowe zlecenie i dialog Ruty. Do oceny w grze pozostają tempo i wypłaty.
 
 Pas i bestiariusz • Pas wędrowca udostępnia dwie kieszenie. Serwer odsyła jaja z niedostępnych kieszeni do torby albo odrzuca zmianę wyposażenia. Starszy zapis z pełną torbą zachowuje jaja nieaktywne do odzyskania. Oba niedźwiedzie dzielą ataki i efekty, a karty atrybutów nie pokazują przełącznika odmian. PASS 17 testów Godota, echo-belt, catalogue i shared_hp --book na dwóch klientach. Obejrzano kieszenie przed założeniem pasa i po nim, kartę rodzaju oraz katalog.
 

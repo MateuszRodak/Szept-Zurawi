@@ -72,4 +72,4 @@ Domyślne skróty to I (torba), C (postać), J (dziennik), K (umiejętności), M
 
 W Księdze Materiałów wybierz odkryty wariant i „Śledź materiał”. Lista „Poszukiwane materiały” pokazuje liczbę sztuk w torbie. Przytrzymaj Alt i kliknij × w wierszu, aby przestać szukać. Możesz też wyłączyć śledzenie w księdze.
 
-Po ostatniej przysłudze dla mieszkańca wszystkie jego zlecenia działają w tle. Zielony zwój z haczykiem sygnalizuje gotową nagrodę. Porozmawiaj z mieszkańcem i wybierz „Zlecenia”. Dostawy pobiera z torby dopiero przy odbiorze. Zlecenia nie zajmują miejsca w dzienniku i nie wskazują źródeł surowców.
+Po ostatniej przysłudze u mieszkańca automatycznie rozpoczyna się jedno zlecenie. Wybierz „Zlecenie” w rozmowie, aby sprawdzić cele i nagrodę. Liczą się tylko nowe czynności. Materiały zostają u Ciebie, nawet jeśli odbierzesz zapłatę. Zielony zwój z haczykiem sygnalizuje gotowość. Wróć do tego mieszkańca, żeby odebrać pieniądze i rozpocząć kolejne zlecenie. Nie ma terminu, śledzenia ani globalnej listy. Zlecenia mogą obejmować wszystkie poznane krainy.

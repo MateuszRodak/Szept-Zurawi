@@ -214,19 +214,27 @@ func activities():
 	var u=r.users[1]
 	var fixture=preload("res://scripts/test_progress.gd")
 	fixture.at_step(u,5,3)
-	for j in [0,1,4]: fixture.learn(u,j)
+	for j in 5: fixture.learn(u,j)
+	var o=R.Orders
+	u.order_book.install(0,o.offer(3,[o.objective("tree",0,2),o.objective("species",0,8),o.objective("mine",40,50),o.objective("variant",0,5)],120,1))
+	u.order_book.install(1,o.offer(3,[o.objective("rare",R.C.STRIPED_FISH,10),o.objective("smelt",54,2),o.objective("family",R.Book.Attribute.WOLF,3)],120,1))
+	u.order_book.install(2,o.offer(3,[o.objective("fish",0,7),o.objective("cook",57,2),o.objective("skin",0,4)],120,1))
+	u.order_book.install(3,o.offer(3,[o.objective("make",53,5),o.objective("gather",46,20),o.objective("species",1,2)],120,1))
+	var rows=u.order_book.rows
 	r.die=1
 	for tree in [false,true]:
 		var n=r.deposits.find_custom(func(site): return site[0]==44 and T.gather_rule(site).tree==tree)
 		p.position=r.deposits[n][1]+Vector3.BACK*1.35
 		perform("gather",n)
-		assert(R.order_progress(u,104)==int(tree))
+		assert(rows[0].goals[0].done==int(tree))
 		assert(u.materials[str(T.outputs(r.deposits[n])[1])]==["site:"+str(n)])
 	assert(not u.materials.has("44"))
 	p.position=Vector3(12.6,0,3)
 	var shoal=T.school(r.deposits,p.position,T.fishing_water(p.position))
 	perform("gather",shoal)
-	assert(R.order_progress(u,308)==1 and u.materials.has(str(R.C.STRIPED_FISH)))
+	var amount=R.C.exact_supply(u,R.C.STRIPED_FISH)
+	assert(amount>0 and rows[0].goals[1].done==amount and rows[1].goals[0].done==amount)
+	assert(rows[2].goals[0].done==amount and rows[3].goals[2].done==0)
 	var mine=0
 	var point=r.deposits[mine][1]
 	p.position=point+T.outward(point)*1.41
@@ -237,12 +245,35 @@ func activities():
 	for i in 2:
 		r.now+=u.task.duration+.1
 		r.work_tick(1,p,r.routes)
-		assert(R.order_progress(u,208)==i)
+		assert(rows[0].goals[2].done==R.C.exact_supply(u,40))
 	r.assists[0][1]=r.now
 	r.mobs[0].hp=0
 	r.defeat(0)
-	assert(R.order_progress(u,401)==1 and r.users[2].commissions.is_empty())
-	print("PASS standing tree vs log, fishing, complete ore vein, hunt, exact material sources and isolation")
+	assert(rows[0].goals[3].done==1 and rows[1].goals[2].done==1 and not r.users[2].order_book.rows)
+	p.position=Vector3(32,0,-11)
+	r.carcasses[1000]=[p.position,1,r.now+90.,0]
+	perform("gather",1000)
+	assert(rows[2].goals[2].done==1)
+	p.position=T.BENCH+Vector3.RIGHT
+	assert(r.manufacture(u,0,2) and rows[1].goals[1].done==0)
+	perform("process",0,2)
+	assert(rows[1].goals[1].done==2)
+	perform("process",4)
+	assert(rows[3].goals[0].done==1)
+	assert(r.give(u,46,2))
+	p.position=T.HEARTH+Vector3.RIGHT
+	perform("process",T.MILL.size()+2)
+	assert(rows[2].goals[1].done==1 and rows[3].goals[1].done==0)
+	u.order_book.install(4,o.offer(2,[o.objective("cook",30,10)],112,1))
+	p.position=R.POS[4]
+	assert(r.give(u,21))
+	r.action(1,p,"cook",0,0)
+	assert(rows[4].goals[0].done==1)
+	r.spawn_loot(1,R.C.PATCH,[[38,2]])
+	u.order_book.install(4,o.offer(1,[o.objective("gather",38,120)],100,2))
+	r.collect(1,R.C.PATCH,0)
+	assert(rows[4].goals[0].done==2)
+	print("PASS standing tree, species vs fish variant, ore quantities, shared kill, skinning, batch smelt, crafting, cooking and isolation")
 
 func run():
 	r.persistent=false
@@ -365,15 +396,16 @@ func run():
 	u.trust[1]=3
 	var gold=u.gold
 	assert(r.give(u,54,16))
-	for i in 3: r.action(1,p,"order",205,0)
-	assert(u.gold==gold+65 and R.order_ticket(u,205)==1)
+	u.order_book.install(1,R.Orders.offer(1,[R.Orders.objective("tree",0,40,40)],99,1))
+	for i in 3: r.action(1,p,"order",1,1)
+	assert(u.gold==gold+99 and u.order_book.rows[1].ticket==2)
 	var key=Crypto.new().generate_random_bytes(20).hex_encode()
 	u.path="user://hero-"+key.sha256_text()+".json"
 	r.persistent=true
 	assert(r.save_user(1))
 	var again=R.new()
 	assert(again.add(1,key,"Próba"))
-	for field in ["bag","qty","skills","kit","commissions","gear","gold"]: assert(again.users[1][field]==u[field])
+	for field in ["bag","qty","skills","kit","gear","gold"]: assert(again.users[1][field]==u[field])
 	DirAccess.remove_absolute(u.path)
 	print("PASS accessible sites, tools, claims, cancellation, cooldown, gathering, skinning, batch, food, order, profile")
 	p.free()

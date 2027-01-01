@@ -594,7 +594,7 @@ func show_page(next):
 			if npc==2 and R.service(stats,"trade"):
 				button("Obejrzyj towary",427,460,207,show_page.bind("shop"))
 				button("Sprzedaj",648,460,207,show_page.bind("sale"))
-			if R.contracts(stats,npc): order_button=button("Zlecenia",580,516,172,open_trade.bind(4,0))
+			if npc in stats.commissions: order_button=button("Zlecenie",580,516,172,open_trade.bind(4,0))
 			update_orders()
 
 		"storage":
@@ -2519,7 +2519,7 @@ func forge_comparison(item,hover):
 	txt("Materiały   ·   "+", ".join(sources),320,top+height-10,13,DIM)
 
 const T=preload("res://scripts/resources.gd")
-const TAB_NAMES=["Profesje","Obróbka","Narzędzia","Kuchnia","Zlecenia"]
+const TAB_NAMES=["Profesje","Obróbka","Narzędzia","Kuchnia","Zlecenie"]
 var trade_tab=0
 var recipe_ids=[]
 var trade_rows=[]
@@ -2704,16 +2704,10 @@ func work_hud():
 
 var order_button
 var order_owner=-1
-var order_rows=[]
+const Orders=R.Orders
 
-var ready_orders={}
-
-func refresh_orders(state):
-	ready_orders.clear()
-	for i in T.ORDERS:
-		var owner=T.ORDERS[i].owner
-		if R.contracts(state,owner) and R.order_ready(state,i):
-			ready_orders[owner]=ready_orders.get(owner,0)+1
+func current_order():
+	return stats.get("commissions",{}).get(order_owner,{})
 
 # Priority is shared with the offer/turn-in markers above residents.
 enum Task { NONE, ORDER, SIDE, STORY, RECIPE, MATERIAL }
@@ -2777,11 +2771,10 @@ func update_orders():
 		show_page("hud")
 		return
 	if mode=="trades" and trade_tab==4:
-		order_rows=R.order_ids(stats,order_owner)
-		if not order_rows: show_page("hud")
+		if not current_order(): show_page("hud")
 
 func tab_open(tab):
-	return tab==0 or (tab==4 and R.contracts(stats,order_owner)) or (tab in [1,2,3] and R.service(stats,["","mill","tools","kitchen"][tab]))
+	return tab==0 or (tab==4 and not current_order().is_empty()) or (tab in [1,2,3] and R.service(stats,["","mill","tools","kitchen"][tab]))
 
 func open_trade(tab,_offset=0):
 	recipe_focus=-1
@@ -2803,13 +2796,8 @@ func trade_controls():
 		var tab=button(TAB_NAMES[i],267+150*column,161,142,open_trade.bind(i,0),false,35)
 		column+=1
 		tab.disabled=trade_tab==i
-		if i==4:
-			order_button=tab
-			order_rows=R.order_ids(stats,order_owner)
-			if order_rows.is_empty():
-				tab.disabled=true
-				tab.add_theme_color_override("font_disabled_color",Color("92989c"))
-		if trade_tab==i: tab.add_theme_color_override("font_disabled_color",GOLD)
+		if i==4: order_button=tab
+		if trade_tab==i: tab.add_theme_color_override("font_disabled_color",Color("b8ebaa") if i==4 else GOLD)
 	trade_rows=[]
 	var base=0
 	if trade_tab==1: trade_rows=T.MILL
@@ -2833,9 +2821,7 @@ func trade_controls():
 			button("−",280,575,42,change_batch.bind(-1),false,35)
 			button("+",394,575,42,change_batch.bind(1),false,35)
 	if trade_tab==4:
-		for i in order_rows.size():
-			trade_actions.append(button("",812,220+i*66,180,send_order.bind(i),false,38))
-		configure_list(order_rows.size(),5,209,330)
+		trade_actions.append(button("",769,551,220,send_order,false,42))
 		update_trade_buttons()
 		return
 	for i in trade_actions.size():
@@ -2848,10 +2834,10 @@ func trade_controls():
 func root_trade(index):
 	root.send("process",index,batch)
 
-func send_order(slot):
-	var i=order_rows[slot]
-	if npc==order_owner and R.order_ready(stats,i):
-		root.send("order",i,R.order_ticket(stats,i))
+func send_order():
+	var row=current_order()
+	if npc==order_owner and row and row.ready:
+		root.send("order",order_owner,row.ticket)
 
 func change_batch(delta):
 	batch=clampi(batch+delta,1,10)
@@ -2867,11 +2853,11 @@ func update_trade_buttons():
 		var row=i-first_row
 		btn.visible=row>=0 and row<5
 		if trade_tab==4:
-			btn.position.y=220+row*66
-			var ready=R.order_ready(stats,order_rows[i])
+			var order=current_order()
+			var ready=order and order.ready
 			btn.text="Odbierz nagrodę" if ready else "W toku"
 			btn.disabled=not ready or npc!=order_owner or not stats.task.is_empty()
-			btn.modulate=Color("97ffd3") if ready else WHITE
+			btn.modulate=Color("adffa5") if ready else WHITE
 			continue
 		var marker=track_buttons[i]
 		var entry=trade_entry(i)
@@ -2894,6 +2880,43 @@ func update_trade_buttons():
 		btn.tooltip_text=T.JOBS[plan[4]]+" • poz. "+str(plan[5])+"   /   "+("Malwa" if trade_tab==3 else "Stół Ruty")
 		if trade_tab==2 and not R.trained_for(stats,plan[4]): btn.tooltip_text=R.lesson_hint(plan[4])
 		elif not near: btn.tooltip_text="Podejdź do stanowiska • "+btn.tooltip_text
+
+func draw_order(row):
+	if not row: return
+	var shade=Orders.COLORS[row.tier-1]
+	var light=shade.lightened(.55)
+	var box=Rect2(273,211,734,393)
+	draw_rect(box,Color("102a29"))
+	draw_rect(box,shade,false,2)
+	draw_texture_rect(preload("res://assets/hud/order_new.svg"),Rect2(292,224,53,53),false,shade)
+	txt(Orders.TITLES[row.tier-1],358,249,24,WHITE,-1,true)
+	txt(R.resident_name(order_owner)+"   ·   "+Orders.TIERS[row.tier-1],358,273,16,light)
+	txt("Gotowe do odbioru" if row.ready else "W toku",781,252,16,light,202)
+	var hint="Zbadaj różne pola terenu (%d × %d m)."%[Orders.SURVEY_STEP,Orders.SURVEY_STEP] if row.goals.any(func(g): return g.event=="survey") else "Zachowujesz wszystkie zdobyte przedmioty."
+	txt("Liczą się nowe czynności. "+hint,295,301,15,DIM)
+	for i in row.goals.size():
+		var g=row.goals[i]
+		var y=316+i*55
+		var complete=g.done==g.total
+		draw_rect(Rect2(290,y,700,50),Color("224933") if complete else Color("102128"))
+		draw_rect(Rect2(290,y,4,50),shade)
+		var center=Vector2(325,y+25)
+		match g.event:
+			"family": portrait(center,18,B.ATTRIBUTES[g.target].portrait)
+			"variant": portrait(center,18,R.FOES[B.VARIANTS[g.target].kind])
+			"survey":
+				draw_arc(center,16,0,TAU,32,light,1.5,true)
+				draw_colored_polygon(PackedVector2Array([center+Vector2(7,-12),center+Vector2(3,3),center+Vector2(-7,12),center-Vector2(3,3)]),light)
+			_:
+				var item={"fish":65,"species":65,"tree":62,"skin":64,"vein":61}.get(g.event,g.target)
+				icon(item,center-Vector2(20,20),40)
+		txt(Orders.label(g),358,y+31,16,light if complete else WHITE)
+		txt("%d / %d"%[g.done,g.total],778,y+23,16,WHITE,134)
+		draw_rect(Rect2(788,y+31,114,6),Color("071611"))
+		draw_rect(Rect2(788,y+31,114.*g.done/g.total,6),shade)
+		if complete:
+			draw_polyline(PackedVector2Array([Vector2(934,y+25),Vector2(941,y+32),Vector2(956,y+16)]),light,3,true)
+	txt("Nagroda   ·   %d zł"%row.gold,298,579,20,light,-1,true)
 
 func draw_trades():
 	if trade_tab==0:
@@ -2926,24 +2949,7 @@ func draw_trades():
 
 		txt("Oddaj zadanie, aby poznać fach. Utracone narzędzie odzyskasz przy stole Ruty.",270,556,15,DIM,740)
 	elif trade_tab==4:
-		for j in range(first_row,mini(first_row+5,order_rows.size())):
-			var index=order_rows[j]
-			var row=T.ORDERS[index]
-			var have=R.order_progress(stats,index)
-			var ready=have>=row.goal
-			var y=209+(j-first_row)*66
-			var accent=Color("91ebba") if ready else DIM
-			panel(275,y,730,62,Color("164338") if ready else INK)
-			if row.event=="hunt": portrait(Vector2(308,y+31),25,R.FOES[row.target])
-			else: icon(61+row.target if row.event=="work" else row.target,Vector2(282,y+6),50)
-			txt(row.title,345,y+24,16,accent if ready else WHITE)
-			txt(row.description,345,y+47,13,DIM)
-			txt("%d / %d"%[have,row.goal],626,y+27,15,accent,91)
-			meter(636,y+39,72,6,minf(100.,100.*have/row.goal),"58b987","")
-			var xp=R.order_xp(stats,row)
-			txt("%d zł"%row.gold,715,y+(25 if xp else 37),15,GOLD,92)
-			if xp: txt("+%d PD"%xp,715,y+47,13,accent,92)
-		txt("Dostawy z torby   ·   PD profesji za dostawy   ·   Odnowienie po odbiorze",268,579,14,DIM,744)
+		draw_order(current_order())
 	else:
 		for i in range(first_row,mini(first_row+5,trade_actions.size())):
 			var plan=trade_rows[recipe_ids[i]]

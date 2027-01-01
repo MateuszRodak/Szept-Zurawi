@@ -70,7 +70,7 @@ func check_materials():
 	assert(again.add(4,key,"Test"))
 	var v=again.users[4]
 	assert(v.materials.has_all(["46","47","19","55",str(c.DARK_FISH)]) and not v.materials.has("20") and not v.materials.has("48"))
-	assert(again.order_progress(v,401)==2 and again.add(5,key,"Test") and again.users[5].materials==v.materials)
+	assert(v.order_book.rows[3].goals[0].done==2 and again.add(5,key,"Test") and again.users[5].materials==v.materials)
 	print("PASS book, exact variants, work, enemy, shared markers, persistence, isolation and v8 evidence")
 
 func _initialize():

@@ -205,6 +205,9 @@ func remember_location(u,body):
 	if absf(p.y-elevation(p.x,p.z))>.45: return
 	var region=Hex.region(p)
 	if not Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),Hex.vertices(region)): return
+	if u.has("order_book"):
+		var step=preload("res://scripts/commissions.gd").SURVEY_STEP
+		u.order_book.explore(u,region,"%d,%d"%[floori(p.x/step),floori(p.z/step)])
 	u.location={"region":region,"x":p.x,"y":p.y,"z":p.z,"heading":body.heading}
 
 # The navigation grid excludes the village by design. Outside it, require a

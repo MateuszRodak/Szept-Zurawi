@@ -64,6 +64,8 @@ func _init():
 		assists.append({})
 		senses.append({"lost":0.,"heal":0.,"timer":0.,"target":0,"return":false,"respawn":0.,"alert":0.,"retreat":0.,"used":false,"holds":0.,"idle":0.})
 
+	generator.configure(mobs,LEVEL,RESPAWN,POS)
+
 	# Assign each crew to the closest undead post, independent of patrol movement.
 	for i in mobs.size():
 		if not mobs[i].has("miner"): continue
@@ -629,7 +631,8 @@ func defeat(i):
 		if refund and participant.cd[4]>0:
 			participant.cd[4]=maxf(participant.aura,participant.cd[4]-refund)
 			participant.support_ready=Time.get_unix_time_from_system()+participant.cd[4]
-		count_activity(participant,"hunt",k)
+		participant.order_book.record(participant,"family",Book.family(k))
+		participant.order_book.record(participant,"variant",variant)
 		gain(id,xp,gold)
 		note(id,"+%d PD"%xp+("   •   +%d zł"%gold if gold else ""))
 		if k in C.SKIN and trained_for(users[id],3) and users[id].kit[3] and (skinner==0 or assists[i][id]>assists[i][skinner]): skinner=id
@@ -1094,6 +1097,7 @@ func produce(id,recipe,amount,_owner,plan=[]):
 		draft.revision+=1
 		draft.smith_seq+=1
 	draft.gold-=recipe[1]
+	draft.order_book.record(draft,"make" if plan else "cook",item,amount)
 	if not commit_event(id,draft,"craft" if plan else "cook",0): return
 	item_notice(id,item,amount,plan[2] if plan else 0)
 

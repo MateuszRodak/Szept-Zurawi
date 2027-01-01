@@ -186,11 +186,21 @@ Jedna interakcja uruchamia wydobywanie do wyczerpania tej samej żyły. Kolejna 
 
 ### Zlecenia i Księga Materiałów
 
-Ostatnia przysługa u Mirosta, Ruty, Iwa, Żelisa lub Malwy jednorazowo ogłasza odblokowanie wszystkich zleceń tego mieszkańca. Każda postać zdobywa zaufanie osobno. Wszystkie odblokowane zlecenia działają jednocześnie w tle i wznawiają się bez zwłoki po rozliczeniu. Nie mają przyjmowania, zakładek w dzienniku, wpisów w panelu celów ani znaczników nad źródłami. Nigdy nie włączają poszukiwań ani receptur.
+Każda postać odblokowuje zlecenia niezależnie po oddaniu ostatniej prośby w linii mieszkańca. Wtedy otrzymuje jednorazową wiadomość i pierwsze zlecenie. Każdy uprawniony NPC ma dokładnie jedno bieżące zlecenie tej postaci. Wszystkie działają w tle równocześnie. Gotowa nagroda czeka bezterminowo. Dopiero ręczny odbiór u zleceniodawcy wypłaca pieniądze i losuje następną pracę z zerowymi licznikami. Nie ma przyjmowania, anulowania ani wymiany zlecenia.
 
-Zielony zwój przy imieniu oznacza dostęp do panelu „Zlecenia”. Zwój z haczykiem nad mieszkańcem oznacza gotowość, a licznik pojawia się od dwóch gotowych zleceń. Znaki fabuły i próśb pozostają widoczne. W rozmowie gotowe pozycje są pierwsze. Nagrodę odbiera się ręcznie u właściwego mieszkańca.
+**Jedna globalna pula** korzysta z szablonów czynności. Na dobór wpływają poziom postaci, odwiedzone krainy, pokonane rodzaje i odmiany, zdobyte materiały, postęp fabuły i próśb, dostępne usługi, narzędzia, profesje, ich poziomy i osiągalne receptury. Zmiany puli dotyczą tylko przyszłych losowań. Ani miejsce pobytu gracza, ani położenie mieszkańca nie zwiększa wagi okolicznych celów. Także w pierwszej wiosce można zarabiać dzięki wyprawom do odległych regionów. Warto tam wracać, aby sprawdzić, kto czeka z zapłatą.
 
-Dostawy uwzględniają aktualny stan torby, także zapasy sprzed odblokowania. Magazyn nie wchodzi do rozliczenia. Sprzedaż, użycie lub przekazanie towaru zmienia wszystkie powiązane wyniki. Dopiero odbiór zużywa wymaganą ilość. Dostawy dają złoto i do 10 PD poznanej profesji do jej limitu. Prace i polowania dają złoto za czynności od odblokowania. Liczą się ścięte stojące drzewa, wyczerpane żyły, udane połowy i zaliczone pokonania odpowiedniej rodziny. Licznik zatrzymuje się na progu. Odbiór zeruje tylko tę pozycję.
+| Poziom | Waga | Zakres pracy | Stawka | Zieleń |
+|---|---:|---|---:|---|
+| I · Podstawowe | 10% | Jeden prosty cel, zwykle zbiór | 100% | `#A8D98A` |
+| II · Średnie | 30% | Jeden dłuższy cel | 110% | `#60AD55` |
+| III · Zaawansowane | 60% | 3–4 różne cele w dowolnej kolejności | 120% | `#347A43` |
+
+Losuj proporcjonalnie do wag wykonalnych poziomów. Przy samych I i II szanse wynoszą 25% i 75%. W III preferuj połączenia walki, zbioru, produkcji i eksploracji. Spośród aktywności jednej profesji wybierz najwyżej jeden cel. Progi zależą od dostępności i czasu odrodzenia źródła, poziomu przeciwnika, biegłości, szansy wariantu, wydajności i kosztów produkcji oraz liczby celów. Podstawą wypłaty jest 100 zł z odchyleniem do 5 zł przed przemnożeniem i zaokrągleniem. Nie sumuj zapłaty za każdą sztukę ani nie doliczaj PD profesji do nagrody.
+
+Liczą się wyłącznie czynności po aktywacji. Serwer zalicza sztuki zdobyte z właściwego źródła, wyprodukowane wyroby i ryby, ścięte stojące drzewa, oskórowane zwierzęta oraz zwycięstwa. Gatunek ryby wynika z łowiska niezależnie od wariantu materiału. Zbadanie terenu wymaga przejścia przez różne sektory 12 × 12 m w poznanej krainie. Każdy sektor liczy się raz w danym celu. Jedna czynność może zasilić wiele zleceń. Dawne zapasy, zakup, magazyn i ponowne podniesienie własnego przedmiotu nie dają postępu. Zużycie lub sprzedaż niczego nie cofa. Odbiór nie pobiera przedmiotów.
+
+Panel „Zlecenie” otwieraj w rozmowie. Odcień zieleni zwoju przy imieniu i ramki odpowiada poziomowi. Po realizacji wszystkich celów pokaż nad NPC zielony zwój z haczykiem obok znaków zadań. Nie wyświetlaj zleceń w dzienniku, HUD celów ani na mapie. Nie generuj wskazówek nad źródłami ani automatycznych poszukiwań.
 
 Księga Materiałów (domyślnie N, zmiana w F9) zaczyna się pusta. Dostępne filtry to „Wszystko”, „Zbieralnictwo”, „Łupy” i „Obróbka”. Pierwsze zdobycie konkretnego materiału trwale odsłania tylko ten wariant. Karta pokazuje ikonę, opis, tier, ilość w torbie oraz potwierdzone źródła z wymaganiami profesji. Spotkanie przeciwnika, oględziny miejsca i podgląd receptury nie odkrywają wpisu.
 

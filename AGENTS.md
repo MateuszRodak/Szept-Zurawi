@@ -18,7 +18,7 @@ Przy zmianach surowców, łupów i receptur stosuj [wspólną tabelę materiał�
 
 ## Zlecenia i odkrywanie materiałów
 
-Przed zmianami przeczytaj [Zlecenia i Księga Materiałów](docs/GAME_DESIGN.md#zlecenia-i-księga-materiałów) oraz [Zapis zleceń i materiałów](docs/ARCHITECTURE.md#zapis-zleceń-i-materiałów). Wszystkie zlecenia mieszkańca działają w tle po zamknięciu jego linii. Odbiór jest ręczny. Nie dodawaj zleceń do dziennika, planów ani znaczników źródeł. W księdze zapisuj rzeczywiście uzyskany wariant i potwierdzone źródło. Ręczne poszukiwania korzystają ze wspólnych znaczników zadań i receptur.
+Przed zmianami przeczytaj [Zlecenia i Księga Materiałów](docs/GAME_DESIGN.md#zlecenia-i-księga-materiałów) oraz [Zapis zleceń i materiałów](docs/ARCHITECTURE.md#zapis-zleceń-i-materiałów). Każdy uprawniony NPC ma najwyżej jedno zlecenie w tle na postać. Używaj wspólnego generatora `commissions.gd` bez list ani preferencji geograficznych NPC. Ogranicz cele do poznanych i dostępnych możliwości postaci. Postęp zasilaj tylko zdarzeniami po aktywacji przez indeks celów. Nie pobieraj przedmiotów. Dopiero ręczny odbiór uruchamia następne losowanie. Nie dodawaj zleceń do dziennika, planów ani znaczników źródeł. W księdze zapisuj rzeczywiście uzyskany wariant i potwierdzone źródło. Ręczne poszukiwania korzystają ze wspólnych znaczników zadań i receptur.
 
 ## Testy podczas rozwoju
 

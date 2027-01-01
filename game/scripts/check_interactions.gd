@@ -32,7 +32,11 @@ func check_targets(hud,server):
 	u.stock[46]=40
 	assert(server.give(u,46,25))
 	markers.resolve(hud)
-	assert(markers.goals.is_empty() and R.order_ready(u,501))
+	u.order_book=R.Orders.Journal.new()
+	u.order_book.install(4,R.Orders.offer(1,[R.Orders.objective("gather",46,125)],100,1))
+	u.commissions=u.order_book.rows
+	markers.resolve(hud)
+	assert(markers.goals.is_empty() and not hud.tracking())
 	preload("res://scripts/test_progress.gd").at_step(u,7,0)
 	preload("res://scripts/test_progress.gd").learn(u,2)
 	u.errands[4]=0
@@ -369,16 +373,14 @@ func _initialize():
 	assert(player.task)
 	server.stop_work(1)
 	body.position=R.POS[1]
-	server.action(1,body,"order",205,0)
-	assert(not player.commissions and not R.order_ids(player,1))
+	server.action(1,body,"order",1,1)
+	assert(not player.order_book.rows)
 	player.trust[1]=3
-	assert(server.give(player,54,16))
-	hud.refresh_orders(player)
-	assert(hud.ready_orders[1]>0 and R.order_ids(player,-1)==[])
-	server.action(1,body,"order",205,0)
-	assert(R.order_ticket(player,205)==1)
-	hud.refresh_orders(server.users[2])
-	assert(not hud.ready_orders)
+	player.order_book.install(1,R.Orders.offer(1,[R.Orders.objective("tree",0,15,15)],100,1))
+	assert(server.generator.nearby(player,body.position,R.POS)[1].ready)
+	server.action(1,body,"order",1,1)
+	assert(player.order_book.rows[1].ticket==2)
+	assert(not server.generator.nearby(server.users[2],body.position,R.POS))
 	body.free()
 	hud.music.free()
 	hud.free()
