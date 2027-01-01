@@ -32,7 +32,7 @@ const LINES=[
 	["deliver",54,2,10,"Okucia do sakw","Oddaj Rucie 2 sztabki miedzi","Jedna klamra do sakwy, druga na zapas. Przynieś dwie sztabki miedzi, a pokażę ci, gdzie szukać dobrych skór."],
 	["deliver",51,1,11,"Skórzane mocowania","Oddaj Rucie wyprawioną skórę","Metal sam nie wytrzyma drogi. Poproś Żelisa o naukę skórowania, oskóruj wilka i wypraw skórę przy stole."]],
 	[["inspect",2,1,0,"Pierwszy remanent","Sprawdź skrzynię magazynu na południowym zachodzie","Mam w księdze o jedną skrzynię za dużo. Sprawdź znak na magazynie na południowym zachodzie placu."],
-	["deliver",49,2,8,"Połów dla Iwa","Przynieś Iwowi 2 okonie ze stawu","Rybak przysłał pusty kosz. Weź swoją wędkę i złów dwa okonie przy wschodnim brzegu wioski."],
+	["deliver",49,2,8,"Połów dla Iwa","Przynieś Iwowi 2 ryby dowolnej odmiany","Rybak przysłał pusty kosz. Złów mi dwie ryby. Spróbuj przy wschodnim brzegu stawu, tam biorą okonie."],
 	["sell",0,1,8,"Pierwszy utarg","Sprzedaj Iwowi jeden towar","Dobry kupiec zna też drugą stronę lady. Wybierz Sprzedaj i pokaż mi coś, z czym możesz się rozstać."]],
 	[["practice",3,1,0,"Próba warty","Stań przodem do Żelisa i wykonaj zamach","Stań o dwa kroki ode mnie, zamknij rozmowę i wykonaj zamach w moją stronę. Na placu nikogo nie zranisz."],
 	["hunt",0,1,11,"Wypłoszyć watahę","Pokonaj wilka za północną bramą","Siostra pisała o wilku krążącym przy wozie. Zajmij się nim, a ja zostanę na straży."],

@@ -4,6 +4,8 @@ Kurier odkrywa świat przez podróże, zlecenia, walkę i pracę. Rozwój ma otw
 
 ## Wczesny etap rozwoju
 
+Twórca regularnie gra w Szept Żurawi. Osobiście ocenia grywalność, balans, ergonomię, wygląd i progresję postaci. W kolejnych poleceniach zgłasza błędy wizualne i funkcjonalne oraz uwagi do mechanik. Każdą iterację kończymy techniczną weryfikacją zmienionych funkcji i ich bezpośrednich zależności. Wybieramy krótkie, celowane próby. Unikamy rutynowego uruchamiania pełnego zestawu, symulowania całej rozgrywki i budowania zbędnej infrastruktury.
+
 Projektujemy grę przez eksperymenty i kolejne próby w świecie. Decydują aktualne założenia, spójność rozgrywki, prostota kodu i łatwość dalszych zmian. Gdy mechanika się zmienia, można zastąpić poprzednie rozwiązanie, uprościć struktury danych i usunąć zbędny kod, przedmioty, duplikaty oraz nieaktualne opisy. Sprawdź najpierw powiązania z łupem, zadaniami, recepturami, ulepszeniami i zapisem.
 
 Nie dopisuj zastosowań tylko po to, by zachować dawny przedmiot. Jeśli jego rola pozostaje otwarta, można go odłożyć do „Nieznanych”. Przy kolejnych przeglądach zdecyduj, co wykorzystać, a co usunąć. Porzucone pomysły można odtworzyć z historii Gita albo zaprojektować od nowa. Unikaj rozbudowanych warstw zgodności dla wycofanych mechanik.
@@ -20,7 +22,7 @@ Rzeczywiste zapisy gracza podlegają ochronie. Jeżeli zmiana wymaga resetu, poi
 
 ## Gospodarka i odkrycia
 
-Sakwa zwiększa wspólną pojemność. Magazyn przy skrzyni przechowuje materiały osobno dla każdej postaci. Rzemiosło korzysta z obu zasobów. Gotowanie wymaga stanowiska kulinarnego. Warsztat i ulepszanie mają oddzielne interfejsy. Blokada pozycji chroni ją przed płatnym odświeżeniem.
+Sakwa zwiększa wspólną pojemność. Magazyn przy skrzyni przechowuje materiały osobno dla każdej postaci. Rzemiosło korzysta z obu zasobów. Gotowanie odbywa się przy palenisku, a część dań przygotowuje też Malwa w rozmowie. Warsztat i ulepszanie mają oddzielne interfejsy. Blokada pozycji chroni ją przed płatnym odświeżeniem.
 
 Drzewo produkcji rozlicza wspólne zapasy, braki i wydajność półproduktów. Mapa podaje obszary znanych źródeł. Wiedza o łupie nie przyznaje przedmiotu. U NPC złota gwiazda wskazuje fabułę, niebieski romb zadanie poboczne, a stonowana zielona kartka zlecenie. Przy rozmowie rozpoczynającej zadanie gracz widzi kategorię przed interakcją. W ofertach wpisy z `T.CLIENTS` to zlecenia odnawialne, a jednorazowe „Skórzane mocowania” są poboczne. „Serce ze śniegu” ma u Witosza oznaczenie poboczne. Dziennik zachowuje osobną zakładkę rozwoju.
 
@@ -56,7 +58,7 @@ Oddanie pierwszej przysługi z tabeli otwiera podstawowe usługi mieszkańca. Ma
 |---|---|---|---|
 | Mirost | **List bez adresu**. Zanieś list Żelisowi i wróć do Mirosta po dostęp do magazynu poczty. | **Skrzynka pocztowa** po 4. Przynieś deskę. | **Czerwony sznur** po 8. Pokonaj goblina. |
 | Ruta | **Ślady na stole**. Obejrzyj stół i wróć po dostęp do sklepu. | **Okucia do sakw** po 5. Oddaj dwie sztabki miedzi. | **Skórzane mocowania** po 7. Dostarcz wyprawioną skórę. |
-| Iwo | **Pierwszy remanent**. Sprawdź skrzynię poczty i wróć po dostęp do handlu. | **Połów dla Iwa** po 3. Dostarcz dwa okonie. | **Pierwszy utarg**. Sprzedaj towar Iwowi. |
+| Iwo | **Pierwszy remanent**. Sprawdź skrzynię poczty i wróć po dostęp do handlu. | **Połów dla Iwa** po 3. Dostarcz dwie ryby dowolnej odmiany. | **Pierwszy utarg**. Sprzedaj towar Iwowi. |
 | Żelis | **Próba warty**. Po zamachu w stronę strażnika zgłoś się po kaftan, chleb, opatrunek i trening uniku. | **Wypłoszyć watahę** po 7. Pokonaj wilka. | **Bezpieczny trakt** po 8. Pokonaj dwa gobliny. |
 | Malwa | **Zapas dla Malwy**. Dwa krwawniki otwierają sklep z zapasami i kuchnię. | **Mięta dla Malwy** po 3. Przynieś trzy gałązki. | **Ciepła strawa**. Przygotuj dowolny posiłek. |
 
@@ -78,13 +80,17 @@ Jeśli postać ma nieukończone zadania rozwojowe, dziennik otwiera zakładkę *
 
 Zadania poboczne w dzienniku pokazują przyjęte prośby. Dostawy dla mieszkańców korzystają z torby i magazynu. Próbę broni, oględziny, gotowanie, sprzedaż i walkę zalicza czynność po przyjęciu prośby. Wspólne cele fabuły i aktywnych próśb można realizować jednocześnie.
 
-W promieniu 12 m widać do ośmiu grup wskazówek. Pierwszeństwo mają bliższe obiekty z wolnym miejscem nad nimi. Miniatury z ekwipunku zachowują własne kolory. Złoty pasek przy liczniku oznacza fabułę, niebieski prośbę poboczną, zielony zlecenie, fioletowy przepis. Modele zachowują naturalne materiały. Skrzyżowane miecze oznaczają cel polowania, a ikona przedmiotu nad przeciwnikiem wskazuje możliwy łup lub materiał ze skórowania. Po walce liczą się faktyczna zawartość własnej sakiewki i dostępne szczątki.
+W promieniu 12 m widać do ośmiu grup wskazówek. Pierwszeństwo mają bliższe obiekty z wolnym miejscem nad nimi. Miniatury z ekwipunku zachowują własne kolory. Złoty pasek przy liczniku oznacza fabułę, niebieski prośbę poboczną, zielony zlecenie, fioletowy przepis. Modele zachowują naturalne materiały. Skrzyżowane miecze oznaczają cel polowania, a ikona przedmiotu nad przeciwnikiem wskazuje możliwy łup lub materiał ze skórowania. Po walce znaczniki obejmują pozostałości w prywatnej sakiewce i dostępne szczątki.
 
 Romb przy nazwie wyróżnia wybrany cel. Nazwa, poziom, pasek HP i miniaturki celów pozostają nad przeciwnikiem podczas ataków. Pasek ma stałą szerokość i cienką ramkę. Czerwone wypełnienie pokazuje pozostałe zdrowie, ciemne tło pokazuje ubytek. Liczby na pasku podają aktualne i maksymalne HP z uwzględnieniem premii przeciwnika. Odliczanie i garda mają osobne miejsce. Liczby obrażeń unoszą się nad miniaturami, a ruch kamery i animacje nie powinny zmieniać odstępów między elementami oznaczenia. Widoczność czerwonego pola zależy od wiedzy w bestiariuszu.
 
 Jeden przedmiot ma jedną ikonę na obiekcie. Różne wymagania mają osobne liczniki, np. 2/3 i 2/5 mięty. Jeśli obie liczby są identyczne, przy wspólnym liczniku widać paski odpowiednich kategorii. Zlecenia dostaw wymagają towaru w torbie. Prośby mieszkańców i przepisy uwzględniają także magazyn. Zadanie wydobycia liczy wykonane czynności, nawet jeśli postać ma już rudę. Po osiągnięciu celu jego licznik znika, a przy niedoborze wraca, dopóki cel jest aktywny. Znacznik odbioru nagrody pozostaje u właściwego NPC.
 
 Zakładka przy przepisie włącza lub wyłącza śledzenie dla tej postaci. Można wybrać kilka przepisów. Zmiana liczby partii i ponowne kliknięcie zakładki aktualizuje zapotrzebowanie tego przepisu. Panel pod minimapą pokazuje ostatni wybór i liczbę pozostałych. Na mapie przycisk **↻** przełącza cel panelu i drzewa produkcji. **Zakończ śledzenie** wyłącza tylko wybraną zakładkę. Wszystkie aktywne plany działają w terenie jednocześnie, bez dodawania punktów na mapie.
+
+Panel i drzewo rozwijają brakujące półprodukty automatycznie. Wcięte składniki dotyczą tylko brakujących porcji po uwzględnieniu wydajności partii. „Gotowe do wytworzenia” oznacza komplet składników przy odblokowanej recepturze. Danie pozostaje na 0/1 aż do otrzymania porcji. Po jej zdobyciu gałąź i jej zbędne znaczniki znikają, po zużyciu wracają. Przy zablokowanym przepisie panel podaje wymaganą usługę lub poziom profesji.
+
+Wszystkie śledzone przepisy współdzielą zapasy i nadwyżki z partii. Każda sztuka pokrywa jeden koszt. Wymaganie konkretnej odmiany ma pierwszeństwo przed ogólnym. Fioletowy licznik przy źródle sumuje zapotrzebowanie ze wszystkich gałęzi, także tych poza widoczną częścią panelu. Zadania zachowują własne liczniki. Przykładowo trzy pieczone ryby i pięć zup grzybowych przy dwóch gałązkach mięty dają jeden fioletowy licznik 2/8.
 
 „List spod skał” rozpoczyna się przy skrzyni górników. W rozmowie z Rutą wybierz „Oddaj meldunek” za 12 zł. Zadania eksploracyjne, zapiski i pieczęć są opcjonalne. Dzwon jest częścią fabuły i nie wymaga przyjmowania osobnego zadania u Mirosta.
 
@@ -102,7 +108,7 @@ Po zwykłej sośnie (poziom 1, 10 PD), dębie (poziom 2, 12 PD) i możliwości w
 
 Poziom sklasyfikowanego materiału zapisujemy cyfrą rzymską na końcu nazwy. Cała pierwsza lokacja, w tym kopalnia, ruiny i Zimowa kraina, dostarcza poziomu I dla wyposażenia T1. Kolejne lokacje wprowadzą poziomy II, III, IV i dalsze. Poziom jest niezależny od progu profesji, rzadkości i wariantu. W obrębie poziomu planujemy bazę i początkowo trzy rzadsze odmiany każdego materiału. Nazwa opisuje właściwość surowca. Unikaj numeracji odmian, plusów, stopni jakości i ogólników typu „doskonały”.
 
-Obecnie warianty mają drewno, skóra i futro. Każde źródło z wariantami ma bazę i **jeden** stały wynik specjalny. Wygląd i siedlisko pomagają rozpoznać źródło. Nowy gatunek może korzystać z istniejącej pary. Zimowe sosny dają drewno żywiczne, bez dodatkowego rodzaju drewna zimowego.
+Obecnie warianty mają drewno, skóra, futro i ryby. Każde źródło z wariantami ma bazę i **jeden** stały wynik specjalny. Wygląd i siedlisko pomagają rozpoznać źródło. Nowy gatunek może korzystać z istniejącej pary. Zimowe sosny dają drewno żywiczne, bez dodatkowego rodzaju drewna zimowego.
 
 | Źródło | Liczba | Drwalstwo | Baza | Odmiana specjalna |
 |---|---:|---:|---|---|
@@ -120,6 +126,14 @@ Obecnie warianty mają drewno, skóra i futro. Każde źródło z wariantami ma 
 | Wilk mgielny | 1 | Skóra I | Elastyczna skóra I |
 | Niedźwiedź srebrnogrzywy | 1 | Futro I | Grube futro I |
 | Niedźwiedź śnieżny | 1 | Futro I | Grube futro I |
+
+Gatunek określa łowisko. Każdy połów dostarcza jedną z dwóch postaci tego samego materiału. Każda odmiana ma własny stos i cenę. Pieczenie i dostawy do Iwa przyjmują dowolną mieszankę, wędzenie wymaga złocistej ryby.
+
+| Łowisko | Poziom rybołówstwa | Baza | Odmiana specjalna |
+|---|---:|---|---|
+| Okoń · wschodni staw | 1 | Ryba I | Pasiasta ryba I |
+| Pstrąg strumieniowy · zakole | 2 | Ryba I | Złocista ryba I |
+| Pstrąg jaskiniowy · kopalnia | 2 | Ryba I | Ciemnogrzbieta ryba I |
 
 Po udanej pracy serwer losuje rodzaj całej partii. Szansa odmiany to **min(poziom profesji, 50)%**, reszta przypada bazie (zawsze co najmniej 50%). Poziom 0 wyklucza zbiór. Poziomy 1, 5, 10 i 25 dają 1%, 5%, 10% i 25%. Dla przyszłych poziomów 50, 75 i 100 szansa wyniesie 50%. Limit dotyczy tylko rodzaju łupu. Powodzenie pracy, ilość, dodatkowa sztuka, PD i odnowienie zachowują własne reguły.
 
@@ -139,7 +153,6 @@ U Ruty każda odmiana skóry nadaje się do podstawowej wyprawy i szycia wyposa�
 | Krwawnik I | pączkujący, kwitnący, nasienny | maści, okłady, wysiew |
 | Borowik I | młody, mięsisty, podsuszony | marynaty, zupy, susz |
 | Czarne jagody I | cierpkie, soczyste, przejrzałe | sosy, soki, fermentacja |
-| Okoń I | pasiasty, złocisty, ciemnogrzbiety | przynęty, pieczenie, wędzenie |
 | Surowe mięso I | chude, tłuste, żylaste | suszenie, wytapianie, wywary |
 | Węgiel I | brunatny, smolisty, włóknisty | opał, smoła, filtracja |
 | Kryształ mgły I | mleczny, igiełkowy, dymny | dyfuzory, igły, soczewki |
@@ -150,7 +163,20 @@ U Ruty każda odmiana skóry nadaje się do podstawowej wyprawy i szycia wyposa�
 
 ### Ulepszanie wyposażenia
 
-Ruta łączy dwa identyczne przedmioty o tym samym stopniu. Szanse kolejnych stopni od +1 do +9 wynoszą 50%, 45%, 40%, 35%, 30%, 25%, 20%, 15% i 10%. Główny egzemplarz pozostaje bezpieczny, drugi znika przy każdej próbie. Na każdym stopniu od +4 do +9 Ruta wymaga dodatkowo jednej sztuki materiału dobranego do części wyposażenia. Zużywa ją również przy porażce, najpierw z torby, potem z magazynu. Odrzucona próba lub błąd zapisu niczego nie zużywa. Zakładka przy składniku włącza lub wyłącza śledzenie jego poznanych źródeł na mapie.
+Ruta łączy dwa identyczne przedmioty o tym samym stopniu. Szanse kolejnych stopni od +1 do +9 wynoszą 50%, 45%, 40%, 35%, 30%, 25%, 20%, 15% i 10%. Główny egzemplarz pozostaje bezpieczny, drugi znika przy każdej próbie. Próby na +1, +2 i +3 zachowują swój koszt. Od próby przejścia z +3 na +4 do każdej pary potrzeba jednej sztuki materiału dobranego do części wyposażenia oraz jednej porcji dania. Materiał może pochodzić z torby lub magazynu, jedzenie z torby. Oba składniki przepadają także przy nieudanym rzucie. Odrzucona próba lub błąd zapisu niczego nie zużywa. Koszt widoczny u Ruty i zakładka śledzenia obejmują oba składniki. Samo łączenie pozostaje bez opłaty w złocie.
+
+Kuchnię otwiera „Zapas dla Malwy”. Zapotrzebowanie na kolejne potrawy prowadzi gracza od wilków i łąki przez staw i las do ruin oraz strumienia. Poniżej podano wymagania paleniska. Pieczyste i gulasz można też zamówić bezpośrednio u Malwy z tych samych składników.
+
+| Cel | Danie | Składniki na partię | Profesja przy palenisku |
+|---|---|---|---|
+| +4 | Pieczyste | Surowe mięso I | Skórowanie 1 |
+| +5 | Gulasz z ziołami | Surowe mięso I, Krwawnik I | Zielarstwo 1 |
+| +6 | Pieczona ryba | Ryba I dowolnej odmiany, Mięta I | Rybołówstwo 1 |
+| +7 | Zupa grzybowa | Borowik I, Mięta I | Zielarstwo 2 |
+| +8 | Leśny posiłek | Czarne jagody I, Borowik I, Chleb z ziarnem | Zielarstwo 3 |
+| +9 | Wędzona ryba | Złocista ryba I, Mięta I ×2 | Rybołówstwo 3 |
+| Poza kowadłem | Suszone mięso ×2 | Surowe mięso I, Mięta I | Zielarstwo 1 |
+| Poza kowadłem | Posiłek podróżnika | Krwawnik I ×2 | Rozmowa z Malwą |
 
 Jeśli nosisz przedmiot +N i masz już udane łączenie tego modelu do +N, jego projekt w ofercie Ruty daje poziom o jeden niższy (minimum +0). Materiały mnożymy przez 2 do potęgi poziomu wyniku. Opłatę za pracę pobieramy raz. Samo wytwarzanie nie zapisuje osiągnięcia.
 
@@ -215,7 +241,7 @@ Tier pozostaje niezależny od wymaganego poziomu postaci, rzadkości, jakości, 
 
 Ekwipunek (I) i magazyn poczty mają jeden pasek kategorii. W obu panelach obowiązują te same ikony i kolejność od „Wszystkich” przez broń, wyposażenie, żywność, materiały, narzędzia, Żurawity, jaja, przedmioty zadaniowe i użytkowe po „Zbieralnictwo” i „Nieznane”. W magazynie zachowano dodatkowy filtr grup materiałów, wyszukiwanie i sortowanie. Wyszarzone przedmioty w torbie nie podlegają depozytowi. Narzędzia profesji pozostają w swoim zestawie.
 
-- **Zbieralnictwo** obejmuje surowce profesji, również kiedy dostaniemy je z innego źródła. Należą tu skóra i futro wraz z odmianami, krwawnik, rudy miedzi, żelaza i srebra, węgiel, wszystkie cztery odmiany drewna, mięta, borowik, czarne jagody, okoń i pstrąg.
+- **Zbieralnictwo** obejmuje surowce profesji, również kiedy dostaniemy je z innego źródła. Należą tu skóra i futro wraz z odmianami, krwawnik, rudy miedzi, żelaza i srebra, węgiel, wszystkie cztery odmiany drewna, mięta, borowik, czarne jagody i wszystkie cztery odmiany ryby.
 - **Materiały** obejmują składniki pozyskiwane z przeciwników, półprodukty oraz materiały po obróbce. Srebrne futro trafia tu jako łup z walki. Odłamki metalu od goblinów pozostają składnikiem przetopu. O klasyfikacji decyduje definicja przedmiotu.
 - **Nieznane** służą do przeglądu przedmiotów o nieustalonej roli lub spoza obecnego podziału.
 
@@ -228,6 +254,10 @@ Standardowy stos mieści **200 sztuk**. Nowe sztuki uzupełniają stosy tego sam
 Shift + LPM w torbie przenosi połowę stosu do wolnej komórki. Przy nieparzystej liczbie sztuk większa część zostaje na miejscu. Przeciągnięcie na identyczny przedmiot uzupełnia docelowy stos do 200, pozostawiając nadwyżkę w źródłowym. W magazynie wpisz liczbę do przeniesienia lub wybierz „Wszystko” dla całego zapasu danego przedmiotu. Magazyn może zawierać wiele stosów po 200. Łączna pojemność magazynu pozostaje bez zmian.
 
 Pas wędrowca daje dwie kieszenie na różne jaja. Zamek oznacza kieszeń niedostępną przy obecnym wyposażeniu. Dwuklik zakłada lub zdejmuje jajo. Można je wymienić przez przeciągnięcie do dostępnej kieszeni. Zdjęcie lub wymiana pasa na model o mniejszej pojemności przenosi jaja z niedostępnych kieszeni do torby. Przy braku miejsca gra blokuje zmianę pasa. W starszym zapisie z przepełnioną torbą jajo w zablokowanej kieszeni można przenieść po zwolnieniu miejsca. Do tego czasu jego efekt jest nieaktywny.
+
+**Odbiór łupu.** Po zwycięstwie każda uprawniona postać automatycznie otrzymuje własny wylosowany łup, również jaja i materiały specjalne. Trafia on najpierw do istniejących stosów do 200 sztuk, potem do wolnych miejsc zgodnie z regułami przedmiotu. Gdy zabraknie miejsca, gracz widzi komunikat i może ręcznie zebrać resztę z prywatnej sakiewki przez 120 sekund od pokonania przeciwnika. Skórowanie i wszystkie pozostałe prace zbierackie nadal wymagają osobnej interakcji.
+
+Lista otrzymanych przedmiotów pokazuje ikonę z ekwipunku, nazwę, tier, jeśli występuje, i liczbę sztuk. Do czterech powiadomień płynnie pojawia się i znika, pozostałe czekają w kolejce. Zdobycze tego samego rodzaju w ciągu 1,5 s sumują się i odświeżają czas widoczności. Przedmioty widać przez 4,5 s, komunikaty o PD nadal przez 4 s.
 
 **Zdobądź jajo z tą cechą jako łup z przeciwnika**. Jajo echa odkrywa jeden efekt i można je nosić na pasie. Jajo wiedzy odkrywa jedną umiejętność stylu i działa już po podniesieniu. Można je sprzedać. Serwer przyznaje odkrycie tylko postaci, która zebrała łup do torby, pojedynczo lub razem z innymi przedmiotami. Gdy brakuje miejsca, jajo czeka na ziemi do wygaśnięcia łupu. Samo zwycięstwo, nagroda od Miry i założenie jaja na pas nie wystarczą. Ponowne zdobycie tego samego efektu nie powiela wpisu. Wiedza pozostaje po utracie jaja i ponownym logowaniu. Wcześniejsze odkrycia zachowanych wpisów pozostają ważne.
 

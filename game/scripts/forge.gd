@@ -82,6 +82,18 @@ static func finish(k,rank):
 	var slot=C.D[k][1]
 	return FINISH[slot][rank-3] if slot>=0 and slot<FINISH.size() and rank>=3 and rank<9 else 0
 
+# One cooked portion per attempt, indexed by target rank +4 through +9.
+const DISHES=[30,31,57,58,59,60]
+
+static func costs(k,rank):
+	var material=finish(k,rank)
+	return {material:1,DISHES[rank-3]:1} if material else {}
+
+static func stocked(u,needs):
+	for item in needs:
+		if C.supply(u,item)<needs[item]: return false
+	return true
+
 static func supply(u,k):
 	return C.supply(u,k)
 
@@ -97,7 +109,9 @@ static func opportunity(before,after):
 		var m=finish(k,rank)
 		if not m: continue
 		var key=k*10+rank
-		if seen.has(key) and seen[key]<after.bag.size() and supply(before,m)==0 and supply(after,m)>0:
-			return "%s • Możesz ulepszyć: %s"%[C.D[m][0],C.title(k,rank+1)]
+		if seen.has(key) and seen[key]<after.bag.size():
+			var needs=costs(k,rank)
+			if not stocked(before,needs) and stocked(after,needs):
+				return "Możesz ulepszyć • "+C.title(k,rank+1)
 		seen[key]=i
 	return ""

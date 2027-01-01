@@ -21,6 +21,9 @@ var lines = ["Witaj na szlaku żurawi."]
 const C=preload("res://scripts/catalog.gd")
 var icons={}
 var messages=[]
+const TEXT_ROWS=3
+const ITEM_ROWS=4
+var gains=[]
 var confirm=[]
 var chat_time=0.
 
@@ -130,7 +133,7 @@ func _ready():
 	tip_layer.z_index=4095
 	add_child(tip_layer)
 	tip_layer.draw.connect(render_card)
-	for j in 3:
+	for j in TEXT_ROWS+ITEM_ROWS:
 		var layer=Node2D.new()
 		layer.z_index=50
 		add_child(layer)
@@ -253,6 +256,29 @@ func sound(key,pitch=1.):
 	player.finished.connect(player.queue_free)
 	player.play()
 
+func notify_item(k,amount,title):
+	var now=Time.get_ticks_msec()
+	for line in gains:
+		var item=line[4]
+		if item.k==k and item.title==title and now-item.stamp<=C.ITEM_MERGE_SECONDS*1000:
+			item.stamp=now
+			item.amount+=amount
+			line[0]=C.tier_prefix(k)+title+" ×"+str(item.amount)
+			line[1]=C.ITEM_NOTICE_SECONDS
+			line[3]=[]
+			return
+	var item={"k":k,"amount":amount,"stamp":now,"title":title,"age":0.}
+	gains.append([C.tier_prefix(k)+title+" ×"+str(amount),C.ITEM_NOTICE_SECONDS,[],[],item])
+
+func tick_notices(dt):
+	for j in range(mini(TEXT_ROWS,messages.size())-1,-1,-1):
+		messages[j][1]-=dt
+		if messages[j][1]<=0: messages.remove_at(j)
+	for j in range(mini(ITEM_ROWS,gains.size())-1,-1,-1):
+		gains[j][4].age+=dt
+		gains[j][1]-=dt
+		if gains[j][1]<=0: gains.remove_at(j)
+
 func notify(msg,discovery=[],cue="",priority=false):
 	if priority: messages.push_front([msg,4.,discovery])
 	else: messages.append([msg,4.,discovery])
@@ -326,6 +352,7 @@ func change_option(i):
 
 func play():
 	if not online or active or not profiles.has(selected): return
+	gains.clear()
 	root.enter.rpc_id(1,profiles[selected],selected,records.get(selected,[0])[0],auto_enabled)
 	show_page("connecting")
 
@@ -925,9 +952,7 @@ func _process(dt):
 		mannequin.goal[10]=mannequin.goal[14][0]
 		mannequin.goal[12]=mannequin.goal[14][2]
 	chat_time-=dt
-	for j in mini(3,messages.size()): messages[j][1]-=dt
-	for j in range(mini(3,messages.size())-1,-1,-1):
-		if messages[j][1]<=0: messages.remove_at(j)
+	tick_notices(dt)
 	fade=maxf(0,fade-dt)
 	modulate.a=1.-fade*3.
 	queue_redraw()
@@ -1286,6 +1311,7 @@ func color(k):
 
 const TIER_COLORS=[Color("d4dce6"),Color("70d88a"),Color("62acff"),Color("be8aff"),Color("ff993f")]
 const MATERIAL_TINT={C.WET_WOOD:Color("95cced"),C.RESIN_WOOD:Color("ffcb77"),
+	C.STRIPED_FISH:Color("b3eeac"),C.GOLDEN_FISH:Color("ffcc63"),C.DARK_FISH:Color("839ddc"),
 	C.FUR:Color("e5c4a0"),C.THICK_FUR:Color("cb884c"),C.SUPPLE_HIDE:Color("f6dd91")}
 const BADGE_BG=Color("08151ef2")
 
@@ -2276,9 +2302,9 @@ func target_recipe(entry=[]):
 	else:
 		var i=entry[1]
 		if entry[0]=="finish":
-			var ingredient=Forge.finish(i,entry[2])
-			if not ingredient: return {}
-			return {"title":C.title(i,entry[2]+1),"needs":{ingredient:1},"delivery":false,"product":i}
+			var costs=Forge.costs(i,entry[2])
+			if not costs: return {}
+			return {"title":C.title(i,entry[2]+1),"needs":costs,"delivery":false,"product":i}
 		if entry[0]=="order":
 			if stats.orders[i]!=1 or stats.tickets[i]!=entry[2]: return {}
 			var o=T.order(stats,i)
@@ -2296,42 +2322,61 @@ func target_recipe(entry=[]):
 func track_count(data,k):
 	if k<0: return stats.tallies[data.order]
 	if data.delivery and k==data.get("handover",0): return count_item(k)
+	if data.has("allocated") and data.allocated.has(k): return data.allocated[k]
 	return available(k)
+
+func collect_rows(rows,depth,lines):
+	for row in rows:
+		lines.append([row,depth])
+		collect_rows(row.children,depth+1,lines)
 
 func draw_tracking(data,on_map):
 	var x=823 if on_map else 955
 	var y=175 if on_map else 342
 	var width=216 if on_map else 310
-	if not on_map: panel(x,y,width,34+data.needs.size()*46)
+	var lines=data.get("lines",[])
+	if not lines:
+		var target=data.needs.keys()[0]
+		lines=[[{"k":target,"required":data.needs[target],"have":track_count(data,target)},0]]
+	var limit=9 if on_map else 7
+	var shown=mini(lines.size(),limit)
+	var more=lines.size()>shown
+	if not on_map: panel(x,y,width,35+shown*36+int(more)*20)
 	var extra=tracked_entries().size()-1
 	txt(data.title,x+6,y+22,15,GOLD,width-12-(42 if extra>0 else 0))
 	if extra>0: txt("+%d"%extra,x+width-44,y+22,14,TASK_COLORS[Task.RECIPE],40)
 	y+=30
-	for k in data.needs:
-		var have=track_count(data,k)
-		var goal=data.needs[k]
+	for i in shown:
+		var row=lines[i][0]
+		var depth=lines[i][1]
+		var k=row.k
+		var have=row.have
+		var goal=row.required
+		var left=x+6+mini(depth,4)*(9 if on_map else 15)
 		var complete=have>=goal
-		if k<0: portrait(Vector2(x+21,y+18),13,R.FOES[-k-1])
-		else: icon(k,Vector2(x+6,y+3),30,have if C.GATHER_TIERS.has(k) else 0)
+		if depth: draw_line(Vector2(left-5,y+2),Vector2(left-5,y+34),Color("8b77ab"),1.5)
+		if k<0: portrait(Vector2(left+15,y+17),13,R.FOES[-k-1])
+		else: icon(k,Vector2(left,y+3+int(depth>0)*3),24 if depth else 30)
 		var label=R.NAMES[-k-1] if k<0 else info(k)[0]
-		txt(label,x+40,y+14,12 if on_map else 13,WHITE,width-105)
-		txt("%d/%d"%[have,goal],x+width-73,y+14,12,Color("8ae5b6") if complete else Color("ffc19c"),73)
-		if complete:
-			txt("Rozlicz" if k<0 else "Zebrano",x+41,y+33,12,GOLD)
-		elif data.delivery and k>0 and available(k)>=goal:
-			txt("Odbierz z magazynu",x+41,y+33,12,GOLD)
-		elif not known(k):
-			txt("?   Nieznane",x+41,y+33,13,DIM)
-		else:
-			var j=0
-			for key in known(k):
-				source_icon(key,Vector2(x+40,y+17+j*26))
-				txt(source_name(key),x+68,y+33+j*26,12,Color("9ee3d5"),width-70)
-				if not on_map: break
-				j+=1
-			if on_map: y+=26*(j-1)
-			elif known(k).size()>1: txt("+%d"%(known(k).size()-1),x+width-24,y+34,12,GOLD)
-		y+=49 if on_map else 46
+		var start=left+(28 if depth else 35)
+		var space=x+width-start
+		var font_size=12 if on_map or depth else 13
+		while font_size>10 and ui.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>space-50: font_size-=1
+		txt(label,start,y+14,font_size,WHITE,space-50)
+		txt("%d/%d"%[have,goal],x+width-50,y+14,12,Color("8ae5b6") if complete else Color("ffc19c"),49)
+		var hint=""
+		if complete: hint="Rozlicz" if k<0 else "Zebrano"
+		elif k<0: hint="Polowanie"
+		elif data.delivery and k==data.handover and available(k)>=goal: hint="Odbierz z magazynu"
+		elif row.locked: hint=row.locked
+		elif row.ready: hint="Gotowe do wytworzenia"
+		elif row.extra and not row.runs: hint="Z planowanej partii"
+		elif row.index>=0: hint=station_name(row.index)
+		elif known(k): hint=source_name(known(k).keys()[0])
+		else: hint="Nieznane źródło"
+		txt(hint,start,y+29,11,GOLD if complete or row.get("ready",false) else DIM,space-3)
+		y+=36
+	if more: txt("+%d  •  Drzewo produkcji"%[lines.size()-shown],x,y+15,12,GOLD,width)
 
 var track_buttons=[]
 func track_meal(i):
@@ -2561,7 +2606,7 @@ func work_hud():
 		remind("")
 		var t=stats.task
 		var amount=clampf((stats.now-t.start)/t.duration,0,1)
-		icon(t.item,Vector2(491,584),42)
+		icon(C.FISH if t.job==4 else t.item,Vector2(491,584),42)
 		meter(542,600,206,11,100.*amount,"e4b75f" if t.job!=4 or amount<.74 else "54eac4","")
 		if t.job==4 and amount>=.74: txt("Branie!",557,593,16,GOLD,170)
 		return
@@ -3017,11 +3062,11 @@ func sync_upgrade():
 	finish_button.visible=not entry.is_empty()
 	var missing=false
 	if entry:
-		var material=Forge.finish(entry[1],entry[2])
+		var needs=Forge.costs(entry[1],entry[2])
 		var tracked=entry in tracked_entries()
 		finish_button.modulate=Color.WHITE if tracked else Color("94a8af")
-		finish_button.tooltip_text="Przestań śledzić" if tracked else "Śledź • "+info(material)[0]
-		missing=available(material)<1
+		finish_button.tooltip_text="Przestań śledzić" if tracked else "Śledź materiały i danie"
+		missing=not Forge.stocked(stats,needs)
 	upgrade_button.disabled=missing or not smith_near("upgrade") or sacrifice<0 or Time.get_ticks_msec()<pending_until or not compatible(stats.bag+stats.gear,sacrifice) or not stats.task.is_empty() or stats.lock>0
 
 func submit_upgrade():
@@ -3055,15 +3100,18 @@ func draw_upgrade():
 	txt("Założone   ·   tylko jako przedmiot główny",278,332,14,DIM,724)
 	var entry=finish_entry()
 	if entry:
-		var m=Forge.finish(entry[1],entry[2])
-		var have=available(m)
-		txt("Torba",296,419,15,GOLD)
-		panel(379,393,550,35,Color("112b33"))
-		icon(m,Vector2(385,394),33,have if C.GATHER_TIERS.has(m) else 0)
-		txt(info(m)[0],425,416,15,WHITE)
-		txt("%d/1"%have,613,416,15,Color("8ae5b6") if have else Color("ff9880"),84)
-		txt("Zużycie przy każdej próbie",700,416,14,DIM,220)
-		if Rect2(379,393,550,35).has_point(mouse): card=material_card.bind(m)
+		var needs=Forge.costs(entry[1],entry[2])
+		var x=270
+		for k in needs:
+			var have=available(k)
+			var enough=have>=needs[k]
+			panel(x,393,326,35,Color("112b33") if enough else Color("45282b"))
+			icon(k,Vector2(x+3,394),33,have if C.GATHER_TIERS.has(k) else 0)
+			txt(info(k)[0],x+39,415,14,WHITE,180)
+			var count="%d/%d"%[have,needs[k]]
+			txt(count if enough else "Brak  "+count,x+221,415,14,Color("8ae5b6") if enough else Color("ffac93"),99)
+			if Rect2(x,393,326,35).has_point(mouse): card=material_card.bind(k)
+			x+=332
 	else: txt("Torba",278,419,15,GOLD,724)
 	var hover=-1
 	var matches=0
@@ -3085,7 +3133,7 @@ func draw_upgrade():
 	if main_slot>=0:
 		var rank=stats.ranks[main_slot]
 		line="+%d → +%d   ·   Szansa %d%%"%[rank,rank+1,C.upgrade_chance(rank)]
-		line+="   ·   "+("Drugi egzemplarz przepada także przy porażce" if sacrifice>=0 else ("Wybierz kopię z torby" if matches else "Brak identycznej kopii w torbie"))
+		line+="   ·   "+("Kopia i składniki przepadają przy każdej próbie" if sacrifice>=0 else ("Wybierz kopię z torby" if matches else "Brak identycznej kopii w torbie"))
 	txt(line,264,552,15,GOLD,752)
 	if hover>=0:
 		card=anvil_card.bind(all[hover],hover,mouse)
@@ -3476,6 +3524,8 @@ func draw_gems():
 	txt("+%d PD    •    %s"%[total-xp,C.gem_text(items[gem_main],total)],270,325,18,GOLD,740)
 
 var planner=preload("res://scripts/production.gd").new()
+var delivery_key=[]
+var delivery_data={}
 var production_key=[]
 var production_data={}
 var tree_link: Button
@@ -3495,6 +3545,7 @@ func direct_spec(row):
 	if row>=0:
 		if row+first_row>=production_rows.size(): return []
 		var index=production_rows[row+first_row].index
+		if index>=planner.meal_start: return ["cook",index-planner.meal_start,mini(1,tree_snapshot.runs.get(index,0))]
 		return ["process",index,tree_snapshot.runs.get(index,0)]
 	var item=tracked_design()
 	if item: return ["craft",item,1]
@@ -3523,6 +3574,7 @@ func direct_reason(spec,n):
 	if spec[0]=="process":
 		var plan=T.recipe(index)
 		var food=index>=T.MILL.size() and index<T.MILL.size()+T.KITCHEN.size()
+		if index==T.REMELT and not at_foundry(): return "Podejdź do huty goblinów"
 		if not station_here(index): return "Podejdź do paleniska Malwy" if food else "Podejdź do stołu Ruty"
 		if T.rank(stats.skills[plan[4]],plan[4])<plan[5]: return T.JOBS[plan[4]]+" · poz. "+str(plan[5])
 		result=plan[0]
@@ -3572,7 +3624,7 @@ func sync_direct(row,controls):
 	for btn in controls: btn.hide()
 	if not spec or spec[2]<1: return
 	var n=runs_for(spec)
-	var change=spec[0]=="process" and spec[1]<T.MILL.size()+T.KITCHEN.size()
+	var change=spec[0]=="process" and (spec[1]<T.MILL.size()+T.KITCHEN.size() or spec[1]==T.REMELT)
 	controls[0].visible=change
 	controls[1].visible=change
 	controls[0].disabled=n<=1
@@ -3601,28 +3653,41 @@ var tree_snapshot={}
 var target_button
 var recipe_focus=-1
 
+func recipe_plan():
+	var groups=[]
+	for entry in tracked_entries():
+		if entry[0]=="order": continue
+		var recipe=target_recipe(entry)
+		if recipe: groups.append(recipe.needs)
+	var preferences=config.get_value("variants",selected,{})
+	var key=[selected,groups,stats.bag,stats.qty,stats.stock,stats.skills,stats.chapter,stats.trust,stats.quests,preferences]
+	if key!=production_key:
+		production_key=key.duplicate(true)
+		production_data=planner.build_many(groups,available,stats.skills,preferences,stats)
+		production_data.lines=[]
+		collect_rows(production_data.rows,0,production_data.lines)
+	return production_data
+
 func tracking():
 	var data=target_recipe()
 	if not data or data.needs.keys().any(func(k): return k<0): return data
-	var preferences=config.get_value("variants",selected,{})
-	var key=[selected,data,stats.bag,stats.qty,stats.stock,stats.skills,preferences]
-	if key!=production_key:
-		production_key=key.duplicate(true)
-		var result=planner.build(data.needs,available,stats.skills,preferences)
-		result.title=data.title
-		result.product=data.get("product",0)
-		result.delivery=data.delivery
-		if data.delivery: result.handover=data.needs.keys().front()
-		result.needs={}
-		# Raw shortfalls first, then the remaining work at the stations.
-		for phase in 3:
-			for k in result.totals:
-				var complete=track_count(result,k)>=result.totals[k]
-				if phase!=(2 if complete else int(planner.choices.has(k))): continue
-				if complete and not data.needs.has(k): continue
-				if result.needs.size()<4: result.needs[k]=result.totals[k]
-		production_data=result
-	return production_data
+	if data.delivery:
+		var preferences=config.get_value("variants",selected,{})
+		var key=[selected,data,stats.bag,stats.qty,stats.stock,stats.skills,stats.chapter,stats.trust,stats.quests,preferences]
+		if key==delivery_key: return delivery_data
+		delivery_key=key.duplicate(true)
+		var result=planner.build(data.needs,available,stats.skills,preferences,stats)
+		result.merge(data)
+		result.product=0
+		result.handover=data.needs.keys().front()
+		result.rows[0].have=count_item(result.handover)
+		result.lines=[]
+		collect_rows(result.rows,0,result.lines)
+		delivery_data=result
+		return result
+	var plan=recipe_plan()
+	plan.merge(data,true)
+	return plan
 
 func open_tree_view():
 	production_return=mode
@@ -3669,14 +3734,21 @@ func open_target():
 			index-=T.KITCHEN.size()
 	focus_production(tab,index,entry[2])
 
+func station_name(index):
+	if index==T.REMELT: return "Huta goblinów"
+	if index>=planner.meal_start: return "Malwa"
+	return "Stół Ruty" if index<T.MILL.size() else "Palenisko Malwy"
+
 func station_here(index):
+	if index==T.REMELT: return at_foundry()
+	if index>=planner.meal_start: return npc==4 and R.service(stats,"kitchen")
 	if not R.service(stats,R.work_service(index)): return false
 	var kitchen=index>=T.MILL.size() and index<T.MILL.size()+T.KITCHEN.size()
 	return T.within(hero,T.HEARTH if kitchen else T.BENCH,5) and not stats.get("hearth_blocked" if kitchen else "bench_blocked",false)
 
 func refresh_production(force=false):
 	var data=tracking()
-	var state=[npc,stats.get("workshop",false),station_here(0),station_here(T.MILL.size()),stats.gold,stats.level,not stats.task.is_empty(),stats.lock>0,stats.focus,stats.block,stats.bandage>0,stats.hp>0,stats.kit]
+	var state=[npc,stats.get("workshop",false),station_here(0),station_here(T.MILL.size()),at_foundry(),stats.gold,stats.level,not stats.task.is_empty(),stats.lock>0,stats.focus,stats.block,stats.bandage>0,stats.hp>0,stats.kit]
 	if state!=direct_state:
 		direct_state=state.duplicate(true)
 		force=true
@@ -3717,10 +3789,10 @@ func update_tree_rows():
 		controls[0].position.x=270+mini(4,row.depth)*21
 		controls[1].visible=planner.choices[row.k].size()>1
 		controls[1].tooltip_text="Zmienia składniki i wydajność dla całego planu"
-		controls[2].visible=true
+		controls[2].visible=row.index!=T.REMELT
 		controls[2].text="Otwórz • %d"%tree_snapshot.runs.get(row.index,0)
 		controls[2].tooltip_text="Pokaż recepturę i ustaw liczbę partii (do 10 naraz)"
-		controls[2].disabled=not tree_snapshot.runs.has(row.index)
+		controls[2].disabled=not tree_snapshot.runs.has(row.index) or (row.index>=planner.meal_start and npc!=4)
 		sync_direct(j,controls.slice(3))
 
 func fold_row(i):
@@ -3739,6 +3811,9 @@ func change_variant(i):
 
 func jump_to_recipe(i):
 	var row=production_rows[first_row+i]
+	if row.index>=planner.meal_start:
+		if npc==4: show_page("talk")
+		return
 	var kitchen=row.index>=T.MILL.size()
 	var amount=tree_snapshot.runs[row.index]
 	focus_production(3 if kitchen else 1,row.index-T.MILL.size() if kitchen else row.index,amount)
@@ -3775,10 +3850,12 @@ func draw_production():
 			if row.k in C.SHOP[merchant] and lessons.has("merchant_"+str(merchant)):
 				source=("" if source=="Nieznane" else source+" · ")+R.PEOPLE[merchant].get_slice(" ",0)
 		if ready: source="Gotowe"
+		elif row.locked: source=row.locked
+		elif row.ready: source="Gotowe do wytworzenia • "+station_name(row.index)
 		elif row.extra and not row.runs: source="Z nadwyżki zaplanowanej partii"
 		elif row.index>=0:
 			var plan=planner.recipes[row.index]
-			source=("Stół Ruty" if row.index<T.MILL.size() else "Palenisko Malwy")+"   ·   %d szt. / partię"%plan[3]
+			source=station_name(row.index)+"   ·   %d szt. / partię"%plan[3]
 			if station_here(row.index): source+="   ·   tutaj"
 			if collapsed.has(row.path): source+="   ·   "+info(plan[1][0])[0]
 		txt(source,x+50,y+41,13,accent if ready else DIM,555-x if production_buttons[j][1].visible else 645-x)
@@ -3987,7 +4064,8 @@ func market_comparison(hovered,p):
 func layout_notices():
 	var playing=mode in ["hud","chat"]
 	var bottom=511 if mode=="chat" or chat_time>0 else 624
-	var count=mini(messages.size(),notices.size())
+	var visible_lines=messages.slice(0,TEXT_ROWS)+gains.slice(0,ITEM_ROWS)
+	var count=visible_lines.size()
 	var offset=bottom if playing else 7
 	for index in notices.size():
 		var j=count-1-index if playing and index<count else index
@@ -3996,27 +4074,29 @@ func layout_notices():
 		if not layer.visible:
 			if layer.has_meta("layout"): layer.remove_meta("layout")
 			continue
-		var line=messages[j]
-		var width=308 if playing else 460
+		var line=visible_lines[j]
+		var gain=line[4] if line.size()>4 else {}
+		var width=308 if playing else 225
 		# Only remeasure text when a notification enters or changes lanes.
-		if line.size()==3 or line[3][0]!=width:
+		if line.size()==3 or not line[3] or line[3][0]!=width:
 			var discovery=line[2]
 			var text=line[0]+(" · "+source_name(discovery[1]) if discovery else "")
-			var inset=36 if discovery else 11
+			var inset=40 if gain else 36 if discovery else 11
 			var rows=PackedStringArray([""])
 			for word in text.split(" ",false):
 				var joined=(rows[-1]+" "+word).strip_edges()
-				if ui.get_string_size(joined,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x>width-2*inset:
+				if rows[-1] and ui.get_string_size(joined,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x>width-inset-(36 if discovery else 11):
 					rows.append(word)
 				else: rows[-1]=joined
-			var box_height=15+rows.size()*17
-			line.resize(4)
-			line[3]=[width,box_height,rows,inset,discovery]
+			var box_height=maxi(38 if gain else 0,15+rows.size()*17)
+			if line.size()==3: line.resize(4)
+			line[3]=[width,box_height,rows,inset,discovery,gain]
 		var height=line[3][1]
 		if playing: offset-=height
-		layer.position=Vector2(17 if playing else 796,offset)
+		layer.position=Vector2(17 if playing else 1044,offset)
 		offset+=-6 if playing else height+5
 		layer.modulate.a=smoothstep(0.,.85,line[1])
+		if gain: layer.modulate.a*=smoothstep(0.,.16,gain.age)
 		if not is_same(layer.get_meta("layout",[]),line[3]):
 			layer.set_meta("layout",line[3])
 			layer.queue_redraw()
@@ -4027,7 +4107,8 @@ func render_notice(j):
 	var data=layer.get_meta("layout")
 	ink=layer
 	panel(0,0,data[0],data[1],Color("071823ed"))
-	if data[4]:
+	if data[5]: icon(data[5].k,Vector2(5,data[1]*.5-15),30)
+	elif data[4]:
 		icon(data[4][0],Vector2(5,data[1]*.5-13),26)
 		source_icon(data[4][1],Vector2(data[0]-30,data[1]*.5-12))
 	for i in data[2].size():

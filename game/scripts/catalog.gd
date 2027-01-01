@@ -4,6 +4,8 @@ const SLOTS=["Broń","Kaftan","Tarcza","Głowa","Dłonie","Stopy","Nogi","Pas","
 const BELT_SLOT=7
 const MAX_EGG_SLOTS=2
 const STACK_LIMIT=200
+const ITEM_NOTICE_SECONDS=4.5
+const ITEM_MERGE_SECONDS=1.5
 enum Category { ALL, WEAPONS, EQUIPMENT, FOOD, MATERIALS, TOOLS, GEMS, EGGS, QUEST, UTILITY, GATHERING, UNKNOWN }
 # Display order, label and representative item for both inventory views.
 const CATEGORIES=[
@@ -20,11 +22,16 @@ const RESIN_WOOD=128
 const FUR=129
 const THICK_FUR=130
 const SUPPLE_HIDE=131
+const FISH=49
+const GOLDEN_FISH=50
+const STRIPED_FISH=132
+const DARK_FISH=133
+const FISHES=[FISH,STRIPED_FISH,DARK_FISH,GOLDEN_FISH]
 const WOODS=[WOOD,DRY_WOOD,WET_WOOD,RESIN_WOOD]
 # Classification belongs to the item, even if a different source awards it.
 const GATHER_TIERS={
 	HIDE:1,SUPPLE_HIDE:1,FUR:1,THICK_FUR:1,38:1,40:1,41:1,42:1,43:1,WOOD:1,DRY_WOOD:1,WET_WOOD:1,RESIN_WOOD:1,
-	46:1,47:1,48:1,49:1,50:1
+	46:1,47:1,48:1,FISH:1,STRIPED_FISH:1,GOLDEN_FISH:1,DARK_FISH:1
 }
 const TRADE_LOOT=[SILVER_FUR]
 const CRAFT_MATERIALS=[20,21,23,24,25,33,34,35,36,37,51,52,53,54,55,56,73]
@@ -94,18 +101,18 @@ static var D=[
 ["Mięta", -2, 1, 0, 3, "Do zupy i ryb", "Brzegi wód"],
 ["Borowik", -2, 1, 1, 6, "Do zupy i posiłków", "Zacieniony las"],
 ["Czarne jagody", -2, 1, 2, 9, "Leśny posiłek", "Zarośnięte ruiny"],
-["Okoń", -2, 1, 0, 6, "Do pieczenia", "Staw na wschodzie"],
-["Pstrąg", -2, 1, 1, 15, "Do wędzenia", "Zakole strumienia"],
+["Ryba", -2, 1, 0, 6, "Do pieczenia i dostaw • pasuje każda odmiana", "Łowiska"],
+["Złocista ryba", -2, 1, 1, 15, "Tłuste mięso do wędzenia u Malwy", "Pstrągi w strumieniu"],
 ["Wyprawiona skóra", -2, 1, 0, 18, "Wykończenie sprzętu", "Stół Ruty"],
 ["Trzonek", -2, 1, 0, 9, "Do narzędzi i broni", "Stół Ruty"],
 ["Deska", -2, 1, 0, 9, "Tarcze i naprawy", "Stół Ruty"],
 ["Miedź", -2, 1, 0, 9, "Do okuć i narzędzi", "Piec Ruty"],
 ["Żelazo", -2, 1, 1, 21, "Do zbroi i narzędzi", "Piec Ruty"],
 ["Srebro", -2, 1, 2, 36, "Do biżuterii", "Piec Ruty"],
-["Pieczony okoń", -1, 1, 0, 12, "+50 najedzenia", "Palenisko Malwy"],
+["Pieczona ryba", -1, 1, 0, 12, "+50 najedzenia", "Palenisko Malwy"],
 ["Zupa grzybowa", -1, 1, 0, 15, "+60 najedzenia", "Palenisko Malwy"],
 ["Leśny posiłek", -1, 1, 0, 21, "+90 najedzenia", "Palenisko Malwy"],
-["Wędzony pstrąg", -1, 1, 1, 24, "+100 najedzenia", "Palenisko Malwy"],
+["Wędzona ryba", -1, 1, 1, 24, "+100 najedzenia", "Palenisko Malwy"],
 ["Kilof ucznia", -4, 1, 0, 0, "Nagroda za przysługę", "Ruta • Trzonek z przecinki"],
 ["Siekiera ucznia", -4, 1, 0, 0, "Nagroda za przysługę", "Mirost • Znaki na korze"],
 ["Sierp ucznia", -4, 1, 0, 0, "Nagroda za przysługę", "Malwa • Liście jak piórka"],
@@ -294,7 +301,9 @@ static func register_egg(key,item):
 	imprint_mask|=Book.egg_bit(item)
 
 static func _static_init():
-	D.resize(SUPPLE_HIDE+1)
+	D.resize(DARK_FISH+1)
+	D[STRIPED_FISH]=["Pasiasta ryba",-2,1,1,12,"Jędrne mięso do pieczenia","Okonie w stawie"]
+	D[DARK_FISH]=["Ciemnogrzbieta ryba",-2,1,1,18,"Delikatny filet do pieczenia","Pstrągi jaskiniowe"]
 	D[FUR]=["Futro",-2,1,0,15,"Podszycie wyposażenia u Ruty • pasuje każda odmiana","Skórowanie niedźwiedzia"]
 	D[THICK_FUR]=["Grube futro",-2,1,1,30,"Podwójna wyprawa, sakwy i płaszcze u Ruty","Skórowanie niedźwiedzia"]
 	D[SUPPLE_HIDE]=["Elastyczna skóra",-2,1,1,18,"Giętka odmiana skóry do szycia i wyprawy","Skórowanie wilka"]
@@ -493,6 +502,8 @@ static func price(k):
 static func stack(k):
 	return STACK_LIMIT if k>0 and k not in [17,SEAL] and D[k][1] in [-1,-2] else 1
 static func file(k,ext):
+	if k==STRIPED_FISH: k=FISH
+	if k==DARK_FISH: k=GOLDEN_FISH
 	if k in [FUR,THICK_FUR]: k=SILVER_FUR
 	if k==SUPPLE_HIDE: k=HIDE
 	if k==WET_WOOD: k=WOOD
@@ -555,16 +566,19 @@ static func stack_token(slot,item,amount):
 # A family requirement accepts substitutes. Specific variants and physical
 # inventory operations keep their exact IDs.
 static func ingredients(k):
+	if k==FISH: return FISHES
 	if k in SKIN_VARIANTS: return [k,SKIN_VARIANTS[k]]
 	return WOODS if k==WOOD else [k]
 
 static func supply(u,k,bag_only=false):
-	var choices=ingredients(k)
 	var total=0
+	for item in ingredients(k): total+=exact_supply(u,item,bag_only)
+	return total
+
+static func exact_supply(u,k,bag_only=false):
+	var total=0 if bag_only else u.stock[k]
 	for i in u.bag.size():
-		if u.bag[i] in choices: total+=u.qty[i]
-	if not bag_only:
-		for item in choices: total+=u.stock[item]
+		if u.bag[i]==k: total+=u.qty[i]
 	return total
 
 static func group(k):
@@ -573,7 +587,7 @@ static func group(k):
 	if k in WOODS or k in [52,53]: return "Drewno"
 	if k in SKIN_VARIANTS or k in SKIN_VARIANTS.values() or k in [SILVER_FUR,51]: return "Skóry i futra"
 	if k in [46,47,48,38]: return "Runo leśne"
-	if k in [49,50,21]: return "Ryby i mięso"
+	if k in FISHES or k==21: return "Ryby i mięso"
 	return "Pozostałe"
 
 static func meal(k,satiety):

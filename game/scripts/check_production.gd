@@ -89,11 +89,56 @@ func fur_recipes(server):
 		server.upgrade(2,selection,attempt.smith_seq)
 		assert(attempt.bag[copy]==k)
 		attempt.stock[expected]=1
+		assert(server.give(attempt,Forge.DISHES[pair[1]-4]))
 		server.upgrade(2,selection,attempt.smith_seq)
 		assert(not attempt.bag[copy] and not attempt.stock[expected] and attempt.stock[C.SILVER_FUR]==5)
 	print("PASS exact and family consumption, double tanning, cloak, satchel and eight finishing costs")
 
+func dishes(server):
+	assert(server.add(1,"dish","Test"))
+	var u=server.users[1]
+	preload("res://scripts/test_progress.gd").at_step(u,3)
+	assert(R.service(u,"upgrade") and R.service(u,"kitchen"))
+	for dish in Forge.DISHES:
+		var recipe=T.KITCHEN.filter(func(p): return p[0]==dish).front()
+		var index=T.MILL.size()+T.KITCHEN.find(recipe)
+		u.skills[recipe[4]]=T.threshold(recipe[4],recipe[5])
+		var sample=u.duplicate(true)
+		for k in recipe[1]: assert(server.give(sample,k))
+		var made=server.manufacture(sample,index,1)
+		assert(made and dish in made.bag)
+		for k in recipe[1]: assert(not C.supply(made,k))
+	var planner=preload("res://scripts/production.gd").new()
+	var empty=func(_k): return 0
+	u.stock[C.GOLDEN_FISH]=1
+	var plan=planner.build_many([{C.FISH:1},{C.GOLDEN_FISH:1}],empty,u.skills,{},u)
+	assert(plan.allocated[C.FISH]==0 and plan.allocated[C.GOLDEN_FISH]==1)
+	plan=planner.build_many([{57:1},{60:1}],empty,u.skills,{},u)
+	assert(plan.allocated[C.FISH]==0 and plan.allocated[C.GOLDEN_FISH]==1)
+	assert(plan.totals[46]==3)
+	plan=planner.build({55:2},empty,u.skills,{55:T.REMELT},u)
+	assert(plan.totals[23]==4 and plan.runs[T.REMELT]==2)
+	u.gold=100
+	server.trade(1,"buy",2,18)
+	assert(18 in u.bag and server.events.any(func(e): return e[1]=="item" and e[2].slice(0,2)==[18,1]))
+	# Two branches share a batch and a leaf, then form a cycle.
+	planner.recipes=[[51,[52,52],0,1,1,1],[53,[52],0,1,1,1],[52,[54,46],0,2,1,1],[54,[40,46],0,1,0,1]]
+	planner.choices={51:[0],53:[1],52:[2],54:[3]}
+	plan=planner.build({51:1,53:1},func(k): return int(k==52 or k==46),[],{})
+	assert(plan.runs[2]==1 and plan.totals[46]==2 and plan.allocated[46]==1 and plan.totals[40]==1)
+	planner.recipes[3][1]=[51]
+	plan=planner.build({51:1},empty,[],{})
+	assert(plan.totals[51]==2 and plan.runs[0]==1)
+	print("PASS six dishes, strict fish reservation, nested yields, shared stock and cycle cutoff")
+
 func _initialize():
+	if "--dishes" in OS.get_cmdline_user_args():
+		var server=R.new()
+		server.persistent=false
+		audit_recipes(server)
+		dishes(server)
+		quit()
+		return
 	if "--fur" in OS.get_cmdline_user_args():
 		var server=R.new()
 		server.persistent=false

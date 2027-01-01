@@ -16,6 +16,10 @@ Chroń rzeczywiste zapisy postaci. Jeśli zmiana wymaga resetu postępu, poinfor
 
 Przy zmianach surowców, łupów i receptur stosuj [wspólną tabelę materiałów](docs/GAME_DESIGN.md#poziomy-i-naturalne-odmiany-materiałów) i [kontrolę źródeł](docs/ARCHITECTURE.md#stanowiska-profesji-i-tier-wyposażenia). Rozdziel łup z walki i zbiór profesji. Aktualizuj także wcześniejsze przepisy oraz koszty ulepszeń. Sprawdź osiągalność składników, pobieranie i śledzenie. Tier rysuj tylko na przedmiotach. Ikony kategorii pozostaw bez oznaczeń tieru.
 
+## Testy podczas rozwoju
+
+Twórca regularnie gra i w kolejnych poleceniach zgłasza problemy z mechanikami, progresją, interfejsem i grafiką. Stosuj [zasady iteracyjnego testowania](docs/GAME_DESIGN.md#wczesny-etap-rozwoju). Sprawdzaj technicznie tylko dodane i zmodyfikowane funkcje oraz ich bezpośrednie powiązania. Korzystaj z celowanych prób i tymczasowych danych. Nie uruchamiaj rutynowo pełnego zestawu, nie symuluj całej gry i nie rozbudowuj bez potrzeby infrastruktury testów. Ocenę grywalności, balansu, ergonomii i wyglądu pozostaw twórcy.
+
 ## Środowisko i ciągłość
 
 Na nowym komputerze lub po zmianie wersji zacznij od `./bootstrap.sh --check` z trybem właściwym dla zadania. Do uruchomienia wystarczy --play, do kodu --dev, do generowania grafiki --full. Korzystaj ze zgodnych programów i lokalnego instalatora. Nie zmieniaj systemowych wersji. Repozytorium jest publiczne. Właściciel udzielił stałej zgody na standardowe operacje Git w MateuszRodak/Szept-Zurawi. Po każdym commicie wykonaj zwykły push do odpowiadającej gałęzi tego repozytorium i sprawdź wynik, chyba że użytkownik poleci inaczej. Przy rozbieżności nie wymuszaj wysłania.

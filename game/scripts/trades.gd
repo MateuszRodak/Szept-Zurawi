@@ -219,6 +219,10 @@ func add(id,key,title):
 	if not super.add(id,key,title): return false
 	var u=users[id]
 	var changed=false
+	# Existing trout commissions keep their quantity and payout.
+	if u.requests[4]==C.GOLDEN_FISH:
+		u.requests[4]=C.FISH
+		changed=true
 	for i in T.CLIENTS:
 		if contracts(u,T.ORDERS[i][0]) and u.orders[i]!=1 and (u.orders[i]==2 or not u.requests[i]):
 			renew_order(u,i)
@@ -229,7 +233,7 @@ func add(id,key,title):
 	return true
 
 func renew_order(u,i):
-	var pool={0:[40,41,54,42,55,43,56],1:[-1,-2,-3],2:[46,47,48],4:[49,44,53,52,51,45,50],5:[44,53,52,46]}[i]
+	var pool={0:[40,41,54,42,55,43,56],1:[-1,-2,-3],2:[46,47,48],4:[C.FISH,44,53,52,51,45],5:[44,53,52,46]}[i]
 	var choices=[]
 	var previous=T.order(u,i)[1]
 	for k in pool:
@@ -330,14 +334,15 @@ func work_tick(id,body,nav):
 	var valid=leases.get(n)==id and not target_site(id,n).is_empty()
 	stop_work(id)
 	var d
-	var msg
+	var msg=""
 	var product=t.item
+	var amount=0
 	if j==5:
 		d=manufacture(u,n,t.amount)
 		if not d:
 			note(id,"Sprawdź składniki, złoto i miejsce w torbie")
 			return
-		msg=C.named(t.item,t.amount*T.recipe(n)[3])
+		amount=t.amount*T.recipe(n)[3]
 	else:
 		if not valid or not trained_for(u,j) or not t.tool or u.kit[j]!=t.tool: return
 		d=u.duplicate(true)
@@ -345,15 +350,14 @@ func work_tick(id,body,nav):
 		var rule=T.gather_rule(target_site(id,n))
 		if rank_before<rule.rank: return
 		var bonus=randf()<T.extra_chance(rank_before,t.tool)
-		var amount=rule.get("amount",1)+int(bonus)+int(rank_before>=4 and rule.rank==1)
+		amount=rule.get("amount",1)+int(bonus)+int(rank_before>=4 and rule.rank==1)
 		if rule.has("variant"): product=T.material_for(rule,rank_before,material_roll())
 		if not give(d,product,amount):
 			note(id,"Brak miejsca w torbie")
 			return
 		var xp=T.award(d.skills,j,rule.xp)
-		msg=C.named(product,amount)
 		if xp>0:
-			msg+="   +%d PD • "%xp+T.JOBS[j]
+			msg="+%d PD • "%xp+T.JOBS[j]
 			var after=T.rank(d.skills[j],j)
 			if after!=rank_before: msg+=" "+str(after)
 		if j==0:
@@ -401,7 +405,8 @@ func work_tick(id,body,nav):
 	if commit_event(id,d,event,0 if event=="cook" else product):
 		announce(id,discovery)
 		if j==3: carcasses.erase(n)
-		note(id,msg)
+		item_notice(id,product,amount)
+		if msg: note(id,msg)
 		if j==0 and veins[n][0]>0 and u.kit[0]==t.tool:
 			var minimum=1+int(T.rank(u.skills[0],0)>=4 and T.TYPES[t.item][1]==1)
 			if not give(u.duplicate(true),t.item,minimum):

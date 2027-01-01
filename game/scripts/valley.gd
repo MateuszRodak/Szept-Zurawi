@@ -207,6 +207,17 @@ func join(id):
 			realm.spawn_loot(id,body.position+Vector3.BACK*11.7,[[19,1],[46,1]])
 			realm.spawn_loot(id,body.position+Vector3.BACK*12.3,[[46,1]])
 			realm.spawn_loot(id,body.position+Vector3.BACK*4.,[[19,1]])
+	elif testing and "--dishes" in args:
+		body.position=Realm.POS[1]+Vector3.BACK*1.6
+		var diner=realm.users[id]
+		Fixture.at_step(diner,3)
+		diner.ranks[30]=5
+		diner.skills[4]=80
+		realm.give(diner,1)
+		diner.ranks[diner.bag.find(1)]=5
+		for k in [36,46,46,Realm.C.STRIPED_FISH]:
+			realm.give(diner,k)
+			realm.item_notice(id,k,1)
 	elif testing and "--feather" in args:
 		body.position=Realm.POS[0]+Vector3.BACK*1.6
 		var courier=realm.users[id]
@@ -947,6 +958,9 @@ func receive(msg):
 
 @rpc("authority","reliable")
 func report(event):
+	if event.size()==3 and event[1]=="item":
+		hud.notify_item(event[2][0],event[2][1],event[2][2])
+		return
 	if event.size()==3 and event[1]=="bestiary":
 		hud.notify(event[2],[],"",true)
 		return
@@ -1806,6 +1820,23 @@ func gallery():
 		assert(meshes.all(func(mesh): return mesh.material_overlay==null))
 		await photo("mint_complete")
 		print("PASS local icons, gathering and required count")
+		get_tree().quit()
+		return
+	if testing and "--dishes" in args:
+		hud.play()
+		await get_tree().create_timer(1.6).timeout
+		hud.show_page("upgrade")
+		hud.choose_upgrade(30)
+		hud.choose_upgrade(hud.stats.bag.find(1))
+		assert(hud.upgrade_button.disabled and hud.finish_button.visible)
+		await pointer_press(hud.finish_button)
+		await photo("dish_upgrade")
+		hud.show_page("hud")
+		await photo("dish_tracker")
+		assert(hud.tracking().rows[1].ready and hud.gains.size()==3 and hud.gains[1][4].amount==2)
+		hud.open_tree_view()
+		await photo("dish_tree")
+		print("PASS upgrade cost, tracker, nested dish, merged item notices")
 		get_tree().quit()
 		return
 	if testing and "--feather" in args:
@@ -2671,13 +2702,10 @@ func gallery():
 		await get_tree().create_timer(.25).timeout
 		send("skill")
 		await get_tree().create_timer(.8).timeout
-		assert(hud.stats.species[0]==1 and not hud.stats.imprints)
+		assert(hud.stats.species[0]==1 and not hud.stats.loot)
 		hud.select_entry(0)
 		hud.select_attribute_page(1)
-		await photo("family_wolf_locked")
 		var egg=Realm.C.imprint(0,false)
-		assert(egg not in hud.stats.bag and not hud.stats.imprints)
-		send("pickup",0)
 		await photo("family_wolf_trait")
 		assert(hud.stats.imprints==1 and egg in hud.stats.bag)
 		assert(hud.messages.any(func(msg): return msg[0].begins_with("Nowa cecha")))
@@ -2905,7 +2933,7 @@ func gallery():
 			hud.choose_upgrade(hud.stats.bag.rfind(11))
 			assert(hud.upgrade_button.disabled and hud.finish_button.visible)
 			await pointer_press(hud.finish_button)
-			assert(hud.tracking().needs=={25:1})
+			assert(hud.tracking().needs=={25:1,60:1})
 			await photo("upgrade_material")
 			hud.toggle_finish()
 			hud.choose_upgrade(gloves)

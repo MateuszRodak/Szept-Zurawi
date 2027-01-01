@@ -112,13 +112,13 @@ func check_tracks(hud,server):
 	assert(hud.config.parse(saved_config)==OK)
 	assert(hud.tracked_entries()==[soup,tea,["order",2,0]])
 	markers.resolve(hud)
-	assert(markers.goals[46]==[[hud.Task.ORDER,2,3],[hud.Task.RECIPE,2,3],[hud.Task.RECIPE,2,5]])
+	assert(markers.goals[46]==[[hud.Task.ORDER,2,3],[hud.Task.RECIPE,2,8]])
 	var tiles={}
 	for repeat in 2: markers.merge_rows(tiles,46,markers.goals[46])
-	assert(tiles=={46:{Vector2i(2,3):[hud.Task.ORDER,hud.Task.RECIPE],Vector2i(2,5):[hud.Task.RECIPE]}})
+	assert(tiles=={46:{Vector2i(2,3):[hud.Task.ORDER],Vector2i(2,8):[hud.Task.RECIPE]}})
 	u.stock[46]=3
 	markers.resolve(hud)
-	assert(markers.goals[46]==[[hud.Task.ORDER,2,3]])
+	assert(markers.goals[46]==[[hud.Task.ORDER,2,3],[hud.Task.RECIPE,5,8]])
 	assert(hud.track_count(hud.tracking(),46)==2)
 	u.stock[46]=0
 	u.orders[2]=0
@@ -228,6 +228,40 @@ func _initialize():
 	for id in [1,2]: assert(server.add(id,str(id),"Test"))
 	var player=server.users[1]
 	var hud=preload("res://scripts/interface.gd").new()
+	if "--dishes" in OS.get_cmdline_user_args():
+		var c=R.C
+		var markers=preload("res://scripts/quest_markers.gd").new()
+		hud.stats=player
+		hud.probe=true
+		preload("res://scripts/test_progress.gd").at_step(player,3)
+		hud.set_tracking(0,["finish",1,5])
+		markers.resolve(hud)
+		assert(markers.sites.has(46) and markers.sites.has(c.FISH))
+		assert(hud.tracking().rows[1].children.size()==2)
+		assert(server.give(player,c.STRIPED_FISH) and server.give(player,46))
+		markers.resolve(hud)
+		assert(hud.tracking().rows[1].ready and not hud.tracking().rows[1].have)
+		assert(not markers.sites.has(46) and not markers.sites.has(c.FISH))
+		player.merge(server.manufacture(player,T.MILL.size()+2,1),true)
+		markers.resolve(hud)
+		assert(hud.tracking().rows[1].have and not hud.tracking().rows[1].children and not markers.goals.has(46))
+		server.take(player,player.bag.find(57))
+		markers.resolve(hud)
+		assert(markers.sites.has(c.FISH) and markers.sites.has(46))
+		hud.set_tracking(0,["finish",1,8])
+		markers.resolve(hud)
+		assert(hud.tracking().rows[1].locked and markers.sites.has(c.GOLDEN_FISH) and not markers.sites.has(c.FISH))
+		player.skills[4]=80
+		assert(not hud.tracking().rows[1].locked)
+		hud.set_tracking(0,["finish",1,3])
+		markers.resolve(hud)
+		assert(markers.enemy_tiles(hud,server.mobs[0],false).has(21))
+		hud.music.free()
+		hud.free()
+		markers.free()
+		print("PASS meal hierarchy, crafting, consumption, rank lock, fishing, herbs and meat markers")
+		quit()
+		return
 	if "--fur" in OS.get_cmdline_user_args():
 		var c=R.C
 		var markers=preload("res://scripts/quest_markers.gd").new()

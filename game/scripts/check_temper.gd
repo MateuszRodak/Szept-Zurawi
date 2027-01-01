@@ -54,27 +54,37 @@ func _initialize():
 			r.action(1,body,"upgrade",pair,original_seq)
 			assert(u==before)
 			u.stock[material]=1
+			var food=r.Forge.DISHES[rank-3]
+			r.action(1,body,"upgrade",pair,original_seq)
+			assert(u.stock[material]==1 and u.bag[copy]==1 and not r.Forge.opportunity(before,u))
+			assert(r.give(u,food))
 			assert(r.Forge.opportunity(before,u)!="")
 			assert(r.Forge.opportunity(u,u)=="")
 			r.deny=true
 			r.action(1,body,"upgrade",pair,original_seq)
-			assert(u.stock[material]==1 and u.bag[copy]==1 and u.ranks[30]==rank)
+			assert(u.stock[material]==1 and u.bag[copy]==1 and u.ranks[30]==rank and food in u.bag)
 			r.deny=false
 			r.win=false
 			r.action(1,body,"upgrade",pair,original_seq)
-			assert(u.stock[material]==0 and u.bag[copy]==0 and u.ranks[30]==rank)
+			assert(u.stock[material]==0 and u.bag[copy]==0 and u.ranks[30]==rank and food not in u.bag)
 			u.stock[material]=1
 			r.win=true
 			assert(r.give(u,1))
+			assert(r.give(u,food))
 			u.ranks[copy]=rank
 			if rank==5:
 				u.stock[material]=0
 				assert(r.give(u,material))
 		r.action(1,body,"upgrade",pair,u.smith_seq)
-		if material: assert(r.Forge.supply(u,material)==0)
+		if material: assert(r.Forge.supply(u,material)==0 and r.Forge.DISHES[rank-3] not in u.bag)
 		if rank<9: assert(r.last_chance==[50,45,40,35,30,25,20,15,10][rank])
 		assert(u.ranks[30]==mini(rank+1,9))
 		assert(u.bag[copy]==int(rank==9))
+	if "--dishes" in OS.get_cmdline_user_args():
+		body.free()
+		print("PASS +1..+9, no food before +4, mandatory dish, rejected save, failure and success")
+		quit()
+		return
 	r.inventory(1,"swap",30,20)
 	r.inventory(1,"swap",20,21)
 	assert(u.ranks[21]==9 and u.ranks[30]==0)

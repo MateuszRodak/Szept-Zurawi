@@ -105,12 +105,9 @@ func check_family_effects(server):
 	var passive=C.imprint(4,true)
 	for kind in [4,6]:
 		var index=server.mobs.find_custom(func(m): return m.kind==kind)
-		var point=server.mobs[index].p
 		server.drops=[[trait_egg,1],[passive,1]]
 		defeat(server,10,index)
-		if kind==4:
-			assert(u.imprints==0 and u.species[6]==0)
-		server.collect(10,point,0)
+		if kind==4: assert(u.species[6]==0 and not u.loot)
 		assert(C.imprint_known(u.imprints,trait_egg) and C.imprint_known(u.imprints,passive))
 		assert(not C.effects_known(u.imprints,A.CLAWS))
 	assert(notices(server,10)==4 and not server.users[11].imprints)
@@ -324,14 +321,12 @@ func check_style_entries():
 			var messages=notices(server,1)
 			server.drops=[[item,1]]
 			defeat(server,1,index)
-			assert(u.imprints==before)
-			server.collect(1,m.p,0)
+			assert(not u.loot)
 			assert((before^u.imprints)==B.egg_bit(item))
 			for move in T.ATTACKS[style]:
 				assert(T.known(u,move)==(T.STYLE_EGGS[move] in seen))
 			server.take(u,u.bag.find(item))
 			defeat(server,1,index)
-			server.collect(1,m.p,0)
 			assert(notices(server,1)==messages+1 and u.imprints==(before|B.egg_bit(item)))
 			server.take(u,u.bag.find(item))
 	assert(not server.users[2].imprints and seen.size()==expected.size())
@@ -348,12 +343,13 @@ func check_saved_entries():
 	var index=server.mobs.find_custom(func(m): return B.style(m)==A.HOOVES)
 	var item=T.STYLE_EGGS[T.HOOF_KICK]
 	var point=server.mobs[index].p
-	server.drops=[[item,1]]
+	server.drops=[]
 	defeat(server,1,index)
 	assert(not T.known(u,T.HOOF_KICK))
 	assert(server.add(1,key,"Test") and not T.known(server.users[1],T.HOOF_KICK))
-	defeat(server,1,index)
+	server.drops=[[item,1]]
 	server.deny=true
+	defeat(server,1,index)
 	server.collect(1,point,0)
 	assert(not server.users[1].imprints)
 	server.deny=false
@@ -513,8 +509,7 @@ func check_style_migration():
 	var index=server.mobs.find_custom(func(m): return B.style(m)==A.CLAWS)
 	server.drops=[[item,1]]
 	defeat(server,1,index)
-	assert(not T.known(server.users[1],T.CLAW_RAKE))
-	server.collect(1,server.mobs[index].p,0)
+	assert(T.known(server.users[1],T.CLAW_RAKE))
 	assert(server.add(1,key,"Test") and T.known(server.users[1],T.CLAW_RAKE))
 	DirAccess.remove_absolute(path)
 	print("PASS both bear variants, 22 retired items, belt, pending reward, failed save and one-time refund")
@@ -547,7 +542,47 @@ func check_exploration():
 	print("PASS kill-only discovery, legacy egg flags, old arrays, separate variants and observer")
 	return true
 
+func check_auto_loot():
+	var server=Trial.new()
+	server.persistent=false
+	for id in [1,2,3]:
+		assert(server.add(id,str(id),"Test"))
+	var u=server.users[1]
+	var v=server.users[2]
+	var index=server.mobs.find_custom(func(m): return m.kind==4)
+	var point=server.mobs[index].p
+	preload("res://scripts/test_progress.gd").learn(u,3)
+	assert(server.give(u,21,199) and server.give(u,1,u.bag.count(0)))
+	server.spawn_loot(2,point,[[38,2]])
+	var egg=C.imprint(4,false)
+	server.drops=[[21,3],[egg,1],[C.SILVER_FUR,1]]
+	server.assists[index]={1:0.,2:-1.,3:-13.}
+	server.defeat(index)
+	assert(C.supply(u,21)==200 and u.loot.size()==3 and u.loot[0][2]==2)
+	assert(not u.imprints and server.carcasses[1000+index][1]==1)
+	assert(v.loot.size()==1 and v.loot[0][1]==38 and 38 not in v.bag)
+	assert(C.imprint_known(v.imprints,egg) and C.SILVER_FUR in v.bag and C.supply(v,21)==3)
+	assert(C.supply(server.users[3],21)==0 and not server.users[3].imprints)
+	for i in 3: server.take(u,u.bag.find(1))
+	server.collect(1,point+Vector3.RIGHT*4,0)
+	assert(u.loot.size()==3)
+	server.collect(1,point,0)
+	server.collect(1,point,0)
+	assert(not u.loot and C.supply(u,21)==202 and u.bag.count(egg)==1 and C.imprint_known(u.imprints,egg))
+	server.deny=true
+	server.drops=[[21,3]]
+	defeat(server,1,index)
+	assert(C.supply(u,21)==202 and u.loot.size()==1)
+	server.deny=false
+	server.collect(1,point,0)
+	assert(C.supply(u,21)==205 and not u.loot)
+	print("PASS automatic drops, private partial stacks, eggs, unclaimed herbs, skinning, save failure and retry")
+
 func _initialize():
+	if "--auto-loot" in OS.get_cmdline_user_args():
+		check_auto_loot()
+		quit()
+		return
 	if "--exploration" in OS.get_cmdline_user_args():
 		assert(check_exploration())
 		quit()
@@ -631,7 +666,9 @@ func _initialize():
 	var egg=C.imprint(0,false)
 	var passive=C.imprint(0,true)
 	server.drops=[[egg,1]]
+	server.deny=true
 	defeat(server,1,1)
+	server.deny=false
 	var point=server.mobs[1].p
 	assert(notices(server,1)==1 and u.species[0]==2 and not u.imprints and egg not in u.bag)
 	var token=u.loot[0][3]

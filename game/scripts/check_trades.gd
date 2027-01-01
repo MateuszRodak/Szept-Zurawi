@@ -168,8 +168,55 @@ func fur():
 			assert(c.SILVER_FUR not in u.bag and not r.carcasses.has(1000))
 	print("PASS three carcass types, kill loot, locked skinning, actual payouts, 100 rolls per level through cap")
 
+func fishing():
+	var c=R.C
+	assert(r.add(1,"fish","Test"))
+	var u=r.users[1]
+	var expected=[c.STRIPED_FISH,c.GOLDEN_FISH,c.DARK_FISH]
+	var counts=[0,0,0]
+	for site in r.deposits:
+		if T.TYPES[site[0]][0]!=4: continue
+		var school=0 if site[0]==49 else 2 if site[1].x<0 else 1
+		counts[school]+=1
+		assert(T.outputs(site)==[c.FISH,expected[school]])
+		for level in [1,10,25,50,75,100]:
+			var hits=0
+			for roll in range(1,101):
+				if T.material_for(T.gather_rule(site),level,roll)==expected[school]: hits+=1
+			assert(hits==mini(level,50))
+	assert(counts==[6,4,3])
+	u.kit[4]=65
+	for i in 3:
+		p.position=[Vector3(12.6,0,3),Vector3(21,0,11),Vector3(-120,-1.22,-51)][i]
+		var n=T.school(r.deposits,p.position,T.fishing_water(p.position))
+		assert(n>=0 and T.outputs(r.deposits[n])[1]==expected[i])
+		if i==0:
+			r.action(1,p,"gather",n,1)
+			assert(not u.task)
+			preload("res://scripts/test_progress.gd").learn(u,4)
+		u.skills[4]=T.threshold(4,3)
+		r.die=1
+		perform("gather",n)
+		assert(expected[i] in u.bag and n in r.depleted)
+		r.depleted.erase(n)
+		r.die=4
+		var before=c.exact_supply(u,c.FISH)
+		perform("gather",n)
+		assert(c.exact_supply(u,c.FISH)>before)
+	assert(c.supply(u,c.FISH)>=6)
+	var gold=u.gold
+	r.trade(1,"sell",u.bag.find(c.DARK_FISH),c.DARK_FISH)
+	assert(u.gold==gold+c.price(c.DARK_FISH))
+	print("PASS 13 schools, 3 fishing areas, rank 0, cap, common and special catches, sale")
+
 func run():
 	r.persistent=false
+	if "--fish" in OS.get_cmdline_user_args():
+		fishing()
+		p.free()
+		other.free()
+		quit()
+		return
 	if "--fur" in OS.get_cmdline_user_args():
 		fur()
 		p.free()

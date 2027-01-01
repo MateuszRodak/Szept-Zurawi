@@ -331,8 +331,12 @@ func upgrade(id,selection,sequence):
 	if rank>=C.CHANCES.size() or rank!=u.ranks[secondary] or C.D[k][1]<0: return
 	if u.qty[secondary]!=1 or (main<n and u.qty[main]!=1): return
 	var draft=u.duplicate(true)
-	var material=Forge.finish(k,rank)
-	if material and not consume(draft,material): return
+	var needs=Forge.costs(k,rank)
+	for item in needs:
+		for unit in needs[item]:
+			if not consume(draft,item):
+				note(id,"Brakuje • "+C.D[item][0])
+				return
 	var success=roll_upgrade(C.upgrade_chance(rank))
 	take(draft,secondary)
 	if success:
@@ -368,12 +372,15 @@ func save_user(id,draft=null):
 		return false
 	return true
 
-func give(u,k,qty=1,rolled=null):
-	if qty<=0 or k<=0 or k>=C.D.size() or C.retired_price(k): return false
+func room_for(u,k):
 	var free=0
 	for i in u.bag.size():
 		if u.bag[i] in [0,k]: free+=C.stack(k)-u.qty[i]
-	if free<qty: return false
+	return free
+
+func give(u,k,qty=1,rolled=null):
+	if qty<=0 or k<=0 or k>=C.D.size() or C.retired_price(k): return false
+	if room_for(u,k)<qty: return false
 	for pass_id in [k,0]:
 		for i in u.bag.size():
 			if u.bag[i]!=pass_id: continue
@@ -508,6 +515,15 @@ func commit_event(id,d,event,target):
 	if not save_user(id,d): return false
 	var u=users[id]
 	var previous=u.level
+	# Dialogue and shop rewards may arrive in several slots in one transaction.
+	if event in ["buy","hand_in","talk","report"]:
+		for i in d.bag.size():
+			var item=d.bag[i]
+			if not item: continue
+			var gained=d.qty[i]-(u.qty[i] if u.bag[i]==item else 0)
+			if gained>0: item_notice(id,item,gained,d.ranks[i])
+		for job in d.kit.size():
+			if d.kit[job] and not u.kit[job]: item_notice(id,d.kit[job],1)
 	u.merge(d,true)
 	for message in messages: note(id,message)
 	if u.level>previous: note(id,"Poziom %d • +8 HP"%u.level)
@@ -544,33 +560,52 @@ func spawn_loot(id,p,items,source_variant=-1):
 		var quality=C.roll_quality() if item in C.WEAPONS else 0
 		u.loot.append([p,item,entry[1],next_drop,now+120.,quality,source_variant])
 
-func collect(id,p,token):
+func item_notice(id,k,amount,rank=0):
+	events.append([id,"item",[k,amount,C.visible_title(users[id].imprints,k,rank)]])
+
+# A kill claims only the newly rolled private tail. Manual pickup still requires
+# proximity and a valid token. Commit the inventory, remainder and lore together.
+func collect(id,p,token,fresh_start=-1):
 	var u=users[id]
+	var automatic=fresh_start>=0
 	var draft=u.duplicate(true)
-	var messages=[]
+	var received={}
 	var effects=[]
 	var full=false
-	for d in u.loot:
-		if token!=0 and d[3]!=token: continue
-		if d[4]<=now or p.distance_to(d[0])>2.5: continue
+	var left=[]
+	for i in draft.loot.size():
+		var d=draft.loot[i]
+		var skip=i<fresh_start if automatic else (token!=0 and d[3]!=token) or p.distance_to(d[0])>2.5
+		if skip or d[4]<=now:
+			left.append(d)
+			continue
 		var item=d[1]
-		if not give(draft,item,d[2],d[5]):
+		var amount=mini(d[2],room_for(draft,item))
+		if amount<=0 or not give(draft,item,amount,d[5]):
+			left.append(d)
 			full=true
 			continue
-		draft.loot.erase(d)
+		if amount<d[2]:
+			d[2]-=amount
+			left.append(d)
+			full=true
+		received[item]=received.get(item,0)+amount
 		if C.sealed(draft.imprints,item) and C.imprint_matches_variant(item,d[6]):
 			draft.imprints|=Book.egg_bit(item)
 			var effect=C.imprint_type(item)
 			var label="Nowa cecha" if effect=="Cecha" else "Nowy "+effect.to_lower()
 			effects.append(label+" • "+C.imprint_name(item))
-		messages.append("+ "+C.visible_title(draft.imprints,item)+C.quantity(d[2]))
-	if messages:
-		if not save_user(id,draft): return
+	draft.loot=left
+	if automatic or received:
+		if not save_user(id,draft):
+			note(id,"Nie zapisano odbioru • łup pozostaje na ziemi")
+			return false
 		u.merge(draft,true)
-		for message in messages: note(id,message)
+		for item in received: item_notice(id,item,received[item])
 		for label in effects: events.append([id,"bestiary",label])
 	elif not full: note(id,"Łup wygasł lub jest za daleko")
 	if full: note(id,"Brak miejsca • reszta pozostaje na ziemi")
+	return true
 
 # The destination is empty or contains the same stackable item.
 func move_stack(id,u,source,dest,amount):
@@ -836,9 +871,8 @@ func trade(id,op,a,b):
 			note(id,"Za mało złota lub miejsca")
 			return
 		u.gold-=C.D[b][4]
-		message="Kupiono • "+C.D[b][0]
 	else: return
-	if commit_event(id,u,op,0): note(id,message)
+	if commit_event(id,u,op,0) and message: note(id,message)
 
 # Only call on a draft. Use carried materials first to release bag space.
 func consume(d,k,bag_only=false):

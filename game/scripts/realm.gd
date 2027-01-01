@@ -123,7 +123,7 @@ func continue_series(id,body,u):
 	if u.cd[0]>0 or u.sp<spec[4] or not can_hit(body,body.facing,m,u.gear[0]): return
 	action(id,body,"skill",0,-1,true)
 
-const MEALS=[[30,0,[21]],[31,0,[21,38]],[32,0,[38,38]]]
+const MEALS=T.MEALS
 const HERBAL_MEAL=2
 const HERB=MEALS[HERBAL_MEAL][2][0]
 const HERBAL_REWARD=MEALS[HERBAL_MEAL][0]
@@ -162,8 +162,7 @@ func errand(id,body,owner,token):
 			if not give(d,item):
 				note(id,"Zwolnij miejsce na kaftan, opatrunek i chleb")
 				return
-	if commit_event(id,d,"hand_in",owner) and row[0]=="deliver" and row[1]==HERB:
-		note(id,"Malwa • "+C.named(HERBAL_REWARD,1))
+	commit_event(id,d,"hand_in",owner)
 
 func moving(body):
 	return body.jump or body.command.length_squared()>.0001 or (body.is_inside_tree() and not body.is_on_floor())
@@ -303,6 +302,7 @@ func action(id,body,op,a,b,from_queue=false):
 				_: return
 			if save_user(id,copy):
 				u.merge(copy,true)
+				if copy.echo_job==3: item_notice(id,C.EMPTY_EGG,1)
 				note(id,message)
 			return
 		copy.records|=1<<a
@@ -314,7 +314,7 @@ func action(id,body,op,a,b,from_queue=false):
 		if save_user(id,copy):
 			u.merge(copy,true)
 			if a==2:
-				note(id,"Ostatni transport • "+C.named(56,2))
+				item_notice(id,56,2)
 				return
 			var text="Księga szybu • Sprawdź spis we wschodnich arkadach Placu Zamkowego" if a==0 else "Spis dostaw • Sprawdź księgę w zachodniej maszynowni kopalni"
 			if u.records==3: text="Ostatni transport • Szukaj skrzyni u stóp żurawia na Placu"
@@ -630,6 +630,7 @@ func defeat(i):
 		gain(id,xp,gold)
 		note(id,"+%d PD"%xp+("   •   +%d zł"%gold if gold else ""))
 		if k in C.SKIN and trained_for(users[id],3) and users[id].kit[3] and (skinner==0 or assists[i][id]>assists[i][skinner]): skinner=id
+		var fresh_start=participant.loot.size()
 		var drops=roll_loot(variant)
 		spawn_loot(id,m.p,drops,variant)
 		var messages=[]
@@ -645,7 +646,7 @@ func defeat(i):
 		if not book.has(habitat): book[habitat]=[]
 		if sector not in book[habitat]: book[habitat].append(sector)
 		var discovery=discover(users[id],C.DROPS[k].keys(),"mob:"+str(k),m.home)
-		if save_user(id):
+		if collect(id,m.p,0,fresh_start):
 			if participant.species[variant]==1:
 				events.append([id,"bestiary","Nowy wpis w bestiariuszu • "+Book.title(variant)])
 			announce(id,discovery)
@@ -1068,7 +1069,7 @@ func forge(id,op,item,revision):
 	if save_user(id,draft):
 		u.merge(draft,true)
 
-func produce(id,recipe,amount,owner,plan=[]):
+func produce(id,recipe,amount,_owner,plan=[]):
 	var u=users[id]
 	var item=recipe[0]
 	if u.level<C.D[item][2] or u.gold<recipe[1]:
@@ -1091,7 +1092,7 @@ func produce(id,recipe,amount,owner,plan=[]):
 		draft.smith_seq+=1
 	draft.gold-=recipe[1]
 	if not commit_event(id,draft,"craft" if plan else "cook",0): return
-	note(id,owner+" • "+(C.title(item,plan[2]) if plan else C.named(item,amount)))
+	item_notice(id,item,amount,plan[2] if plan else 0)
 
 # Never alter the shared polygons used by hurt() while tailoring a snapshot.
 func observed_mobs(id):

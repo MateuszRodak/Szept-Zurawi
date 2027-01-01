@@ -67,14 +67,14 @@ func resolve(hud):
 		need("letter",hud.Task.SIDE)
 	if s.records in [1,2,3]:
 		need("record"+str({1:1,2:0,3:2}[s.records]),hud.Task.SIDE)
-	for entry in tracks:
-		if entry[0]=="order": continue # Already included with its own category.
-		var data=hud.target_recipe(entry)
-		if data: ingredients(hud,data.needs,hud.Task.RECIPE,preferences)
+	if tracks:
+		var plan=hud.recipe_plan()
+		for k in plan.totals:
+			need(k,hud.Task.RECIPE,plan.allocated[k],plan.totals[k])
 	sites.clear()
 	for key in goals:
 		var item=main[1] if key is String and key=="gather" else key
-		if item not in T.TYPES and item not in C.WOODS: continue
+		if item not in T.TYPES and item not in C.WOODS and item not in C.FISHES: continue
 		if not sites.has(item): sites[item]={}
 		merge_rows(sites[item],item,goals[key])
 	index_loot(hud)
@@ -84,13 +84,13 @@ func delivery(hud,item,amount,category,preferences,bag_only=false):
 	need(item,category,have,amount)
 	if not planner.choices.has(item) or hud.available(item)>=amount: return
 	if ingredients(hud,{item:amount},category,preferences,item):
-		need("hearth" if planner.selected[item]>=T.MILL.size() else "bench",category)
+		var index=planner.selected[item]
+		need("foundry" if index==T.REMELT else "hearth" if index>=T.MILL.size() else "bench",category)
 
-# Expand each goal independently. Totals include intermediate goods and aren't
-# truncated to the four rows shown in the production sidebar.
+# Quest objectives keep their own progress independently of recipe bookmarks.
 func ingredients(hud,inputs,category,preferences,product=0,make=false):
 	# A crafting objective requires a fresh action even with the output in stock.
-	var supply=func(k): return 0 if make and k==product else hud.available(k)
+	var supply=func(k): return 0 if make and k==product else C.exact_supply(hud.stats,k)
 	var plan=planner.build(inputs,supply,hud.stats.skills,preferences)
 	var ready=true
 	for k in plan.totals:

@@ -1350,7 +1350,7 @@ func foundry():
 		for j in 3:
 			place("Stone",ore+Vector3((j-1)*.46,.06,j*.1),.68 if j==1 else .43,j+v.x)
 		barrier(ore+Vector3.UP*.43,Vector3(1.62,.86,1.04))
-	place("Bloomery",Hex.FURNACE,1.,0.)
+	quest_prop("foundry",place("Bloomery",Hex.FURNACE,1.,0.),5.2)
 	barrier(Hex.FURNACE+Vector3.UP*2.35,Vector3(4.5,5.,4.46))
 	barrier(Hex.FURNACE+Vector3(0,.4,2.48),Vector3(1.34,1.,.64))
 	for v in [Vector2(-127,-22),Vector2(-119,-27),Vector2(-145,-40),Vector2(-102,-15.1),Vector2(-87,-26)]:

@@ -195,3 +195,5 @@ Sakwa gościńca u Ruty zwiększa 30 miejsc do 33–42. Zapis zachowuje kolejno�
 01.01.2027 • Torba i magazyn korzystają ze wspólnych kategorii, w tym Zbieralnictwa i Nieznanych. Stosy mieszczą 200 sztuk, Shift + LPM dzieli stos, a przeciąganie łączy. Ikony surowców pokazują tier i ilość. Zapisano zasady porządkowania mechanik na wczesnym etapie rozwoju.
 
 01.01.2027 • Rozdzielono łup niedźwiedzi i skórowanie. Ruta korzysta z rodzin skóry i futra. Mirost odbiera pióro osobnym przyciskiem po raporcie o dzwonie. Poprawiono sprzątanie przedmiotów zadaniowych i ikony kategorii.
+
+01.01.2027 • Ruta wymaga potraw od +4. Śledzenie rozwija brakujące półprodukty i sumuje znaczniki. Trzy typy łowisk korzystają z jednej rodziny ryb. Łup z walki trafia do torby z kolejką powiadomień i ręcznym odbiorem nadwyżki. Doprecyzowano zasady celowanych testów.

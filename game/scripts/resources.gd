@@ -19,6 +19,10 @@ const OAK={"tree":false,"name":"Powalony dąb","base":GOODS.WOOD,"variant":GOODS
 const PINE={"tree":true,"name":"Sosna","base":GOODS.WOOD,"variant":GOODS.RESIN_WOOD}
 const BANK_LOG={"tree":false,"name":"Pień przy wodzie","base":GOODS.WOOD,"variant":GOODS.WET_WOOD}
 const BANK_PINE={"tree":true,"name":"Sosna nad wodą","base":GOODS.WOOD,"variant":GOODS.WET_WOOD}
+# Keep school IDs, reach and depletion indices independent of the catch.
+const PERCH={"name":"Ławica okoni","base":GOODS.FISH,"variant":GOODS.STRIPED_FISH}
+const TROUT={"name":"Pstrągi strumieniowe","base":GOODS.FISH,"variant":GOODS.GOLDEN_FISH}
+const CAVE_TROUT={"name":"Pstrągi jaskiniowe","base":GOODS.FISH,"variant":GOODS.DARK_FISH}
 const VARIANT_PER_LEVEL=1
 const VARIANT_CAP=50
 const WINTER_PINE={"name":"Sosna szadziowa","tree":true,"base":GOODS.WOOD,"variant":GOODS.RESIN_WOOD,"rank":4,"xp":22,"seconds":5.6,"regrow":300,"amount":2}
@@ -26,6 +30,8 @@ const WINTER_GROVES=[Vector2(-10,97),Vector2(12,104),Vector2(-26,113),Vector2(-1
 static func gather_rule(site):
 	var spec=TYPES[site[0]]
 	var rule={"rank":spec[1],"xp":8+2*spec[1],"seconds":spec[2],"regrow":spec[3]}
+	if spec[0]==4:
+		rule.merge(PERCH if site[0]==49 else TROUT)
 	if site[0] in GOODS.SKIN_VARIANTS:
 		rule.base=site[0]
 		rule.variant=GOODS.SKIN_VARIANTS[site[0]]
@@ -78,7 +84,7 @@ const ORDERS=[
 	[3,53,2,10,"Naprawa przeprawy","Żelis czeka na dwie deski na północy."],
 	[4,46,3,8,"Mięta dla Malwy","Zbierz trzy gałązki przy stawie."],
 	[1,51,1,9,"Skórzane mocowania","Wypraw skórę dla Ruty."],
-	[2,49,2,8,"Połów dla Iwa","Dostarcz dwa okonie kupcowi."],
+	[2,49,2,8,"Połów dla Iwa","Dostarcz kupcowi dwie ryby dowolnej odmiany."],
 	[0,53,2,9,"Zapasy poczty","Dostarcz dwie deski Mirostowi."]]
 # Negative targets identify hunts by -(mob kind + 1).
 const CREATURES=preload("res://scripts/bestiary.gd")
@@ -91,6 +97,7 @@ static func order(u,i):
 	return [ORDERS[i][0],k,u.goals[i],u.payouts[i],CLIENTS[i],("Pokonaj • " if k<0 else "Dostarcz • ")+label]
 
 static func profession(k):
+	if k in GOODS.FISHES: return 4
 	if k in GOODS.WOODS: return 1
 	if k in GOODS.SKIN_VARIANTS.values(): return 3
 	if TYPES.has(k): return TYPES[k][0]
@@ -115,9 +122,10 @@ const MILL=[
 	[52,[44],0,1,1,1],[53,[44],0,1,1,1],[52,[45],0,2,1,2],
 	[51,[GOODS.HIDE],0,1,3,1],[51,[GOODS.THICK_FUR],1,2,3,2],
 	[1,[54,52,51],2,1,0,1],[56,[73,73,41],0,1,0,2]]
+const MEALS=[[30,0,[21]],[31,0,[21,38]],[32,0,[38,38]]]
 const KITCHEN=[
-	[30,[21],0,1,3,1],[31,[21,38],0,1,2,1],[57,[49,46],0,1,4,1],
-	[58,[47,46],0,1,2,2],[59,[48,47,18],0,1,2,3],[60,[50,46,46],0,1,4,3],
+	[30,[21],0,1,3,1],[31,[21,38],0,1,2,1],[57,[GOODS.FISH,46],0,1,4,1],
+	[58,[47,46],0,1,2,2],[59,[48,47,18],0,1,2,3],[60,[GOODS.GOLDEN_FISH,46,46],0,1,4,3],
 	[29,[21,46],0,2,2,1]]
 const HERBALISM=2
 const PROFESSION_CAP=30
@@ -171,7 +179,7 @@ static func sites(legacy=false):
 	# Two ore pockets alternate faces without reindexing any previous seam.
 	for x in [-120,-127]: list.append([42,Vector3(x,-.85,-69)])
 	for x in [-126,-118]: list.append([43,Vector3(x,-.85,-46)])
-	for x in [-123.,-120.,-117.]: list.append([50,Vector3(x,-1.22,-52.5)])
+	for x in [-123.,-120.,-117.]: list.append([50,Vector3(x,-1.22,-52.5),CAVE_TROUT])
 	for x in [-148,-145]: list.append([42,Vector3(x,-1.,-43)])
 	for p in WINTER_GROVES:
 		list.append([44,Vector3(p.x,Hex.snow_height(p.x,p.y),p.y),WINTER_PINE])

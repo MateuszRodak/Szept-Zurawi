@@ -2,7 +2,7 @@ extends SceneTree
 const R=preload("res://scripts/realm.gd")
 const C=R.C
 func check_categories():
-	var gather=[19,38,40,41,42,43,44,45,46,47,48,49,50,127,128,C.FUR,C.THICK_FUR,C.SUPPLE_HIDE]
+	var gather=[19,38,40,41,42,43,44,45,46,47,48,49,50,127,128,C.FUR,C.THICK_FUR,C.SUPPLE_HIDE,C.STRIPED_FISH,C.DARK_FISH]
 	var craft=[20,21,C.SILVER_FUR,23,24,25,33,34,35,36,37,51,52,53,54,55,56,73]
 	assert(C.CATEGORIES.size()==C.Category.size() and C.STACK_LIMIT==200)
 	assert(C.MATERIAL_LEVELS.slice(0,5)==["I","II","III","IV","V"])
