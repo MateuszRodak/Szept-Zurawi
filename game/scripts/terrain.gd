@@ -595,15 +595,16 @@ func valley_trails():
 			continue
 		var item=sites[i][0]
 		if visible_world:
-			if not sites_by_item.has(item): sites_by_item[item]=[]
-			sites_by_item[item].append(i)
+			for product in T.outputs(sites[i]):
+				if not sites_by_item.has(product): sites_by_item[product]=[]
+				sites_by_item[product].append(i)
 		var spec=T.TYPES[item]
 		var job=spec[0]
 		var angle=i*2.39
 		var resource
 		var remnant
 		var winter=sites[i].size()>2 and sites[i][2]==T.WINTER_PINE
-		if winter or (item==44 and int(point.x) in [-17,-24,-35,-52,19,27]):
+		if T.gather_rule(sites[i]).get("tree",false):
 			var tree=place("RimeFir1" if winter else "Fir",point+Vector3.UP*.24,.91+.11*sin(i),angle)
 			if tree and winter: winter_trunk(tree)
 			place("Rootstock",point,1.,angle)
@@ -661,6 +662,7 @@ func valley_trails():
 					resource.visible=false
 				else:
 					resource=site.find_child("Deadfall",true,false)
+					if point==T.WOOD_SAMPLE: quest_prop("sample",site,1.4)
 					place("Fern",point+Vector3(.87,0,.39).rotated(Vector3.UP,angle),.64,angle)
 			sources.append([resource,remnant])
 	if region==1: return

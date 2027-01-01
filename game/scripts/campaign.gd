@@ -7,7 +7,7 @@ const STORY_END=6
 const MAIN={
 	0:["talk",0,1,15,2,"Ostatni lot poczty","Porozmawiaj z Mirostem na placu","Wrócił jeden żuraw. Do nogi ma przywiązaną kopertę bez adresu. Mirost rozpozna pieczęć."],
 	7:["help",0,5,30,6,"Pięć par rąk","Pomóż mieszkańcom • J","Każdy z pięciorga pamięta inny szczegół ostatniego transportu. Przyjęte prośby znajdziesz w zakładce Poboczne."],
-	8:["kit",61,1,15,3,"Kilof kuriera","Pomóż Rucie wykonać kilof","Ruta zachowała żeleźce z dawnej poczty. Przyjmij u niej prośbę „Trzonek z przecinki”. Do pracy wystarczy siekiera."],
+	8:["kit",61,1,15,3,"Kilof kuriera","Pomóż Rucie wykonać kilof","Ruta zachowała żeleźce z dawnej poczty. Przyjmij u niej prośbę „Trzonek z przecinki”. Po siekierę idź do Mirosta."],
 	9:["gather",40,1,25,5,"Pierwsza żyła","Wydobądź miedź na zachodzie","Przy wejściu do zachodniej sztolni błyszczy miedź. Podejdź do żyły i rozpocznij wydobycie. Ruch przerwie pracę."],
 	10:["make",54,1,25,5,"Ogień pod tyglem","Stół Ruty • wytop sztabkę miedzi","Z rudy powstanie metal na nową klamrę. Wróć do stołu obok kuźni i wybierz Obróbkę."],
 	2:["talk",1,1,25,8,"Złamana klamra","Pokaż Rucie ślad z kopalni","Na klamrze z rozbitego wozu widać trzy nacięcia. Kowalka zna rękę, która je zostawiła. Zrób miejsce na dwa kaftany."],
@@ -30,21 +30,38 @@ const LINES=[
 	["hunt",1,1,1,"Czerwony sznur","Pokonaj goblina na południowym trakcie","Ktoś rozwiesza sznur w poprzek traktu. Przepędź jednego z goblinów, zanim przewróci kolejny wóz."]],
 	[["inspect",1,1,0,"Ślady na stole","Obejrzyj stół na południe od Ruty","Obejrzyj mój stół obok kuźni. Widzisz te trzy rysy? Ktoś próbował skopiować klamrę pocztowej sakwy."],
 	["deliver",54,2,10,"Okucia do sakw","Oddaj Rucie 2 sztabki miedzi","Jedna klamra do sakwy, druga na zapas. Przynieś dwie sztabki miedzi, a pokażę ci, gdzie szukać dobrych skór."],
-	["deliver",51,1,11,"Skórzane mocowania","Oddaj Rucie wyprawioną skórę","Metal sam nie wytrzyma drogi. Weź nóż ze stołu, oskóruj wilka i wypraw skórę przy stole."]],
+	["deliver",51,1,11,"Skórzane mocowania","Oddaj Rucie wyprawioną skórę","Metal sam nie wytrzyma drogi. Poproś Żelisa o naukę skórowania, oskóruj wilka i wypraw skórę przy stole."]],
 	[["inspect",2,1,0,"Pierwszy remanent","Sprawdź skrzynię magazynu na południowym zachodzie","Mam w księdze o jedną skrzynię za dużo. Sprawdź znak na magazynie na południowym zachodzie placu."],
-	["deliver",49,2,8,"Połów dla Iwa","Przynieś Iwowi 2 okonie ze stawu","Rybak przysłał pusty kosz. Odbierz wędkę u Ruty i złów dwa okonie przy wschodnim brzegu wioski."],
+	["deliver",49,2,8,"Połów dla Iwa","Przynieś Iwowi 2 okonie ze stawu","Rybak przysłał pusty kosz. Weź swoją wędkę i złów dwa okonie przy wschodnim brzegu wioski."],
 	["sell",0,1,8,"Pierwszy utarg","Sprzedaj Iwowi jeden towar","Dobry kupiec zna też drugą stronę lady. Wybierz Sprzedaj i pokaż mi coś, z czym możesz się rozstać."]],
 	[["practice",3,1,0,"Próba warty","Stań przodem do Żelisa i wykonaj zamach","Stań o dwa kroki ode mnie, zamknij rozmowę i wykonaj zamach w moją stronę. Na placu nikogo nie zranisz."],
 	["hunt",0,1,11,"Wypłoszyć watahę","Pokonaj wilka za północną bramą","Siostra pisała o wilku krążącym przy wozie. Zajmij się nim, a ja zostanę na straży."],
 	["hunt",1,2,1,"Bezpieczny trakt","Pokonaj 2 gobliny na południu","Dwie czerwone szarfy widziałem przy tarninie. Oczyść południową drogę, zanim wyślę patrol."]],
 	[["deliver",38,2,0,"Zapas dla Malwy","Oddaj Malwie 2 krwawniki z łąki przy północnej bramie","Na wschód od północnej bramy rośnie krwawnik. Weź dwa zioła ze zbiorów, a przygotuję ci posiłek."],
-	["deliver",46,3,8,"Mięta dla Malwy","Oddaj Malwie 3 gałązki mięty znad stawu","Gorzki napar trudno przełknąć. Weź sierp przy stole Ruty i przynieś trzy gałązki mięty znad stawu."],
+	["deliver",46,3,8,"Mięta dla Malwy","Oddaj Malwie 3 gałązki mięty znad stawu","Gorzki napar trudno przełknąć. Weź swój sierp i przynieś trzy gałązki mięty znad stawu."],
 	["cook",0,1,8,"Ciepła strawa","Przygotuj posiłek u Malwy lub w kuchni","Nocna warta czeka na kolację. Przygotuj tu pieczyste z mięsa albo wybierz przepis w kuchni."]]
 ]
-# Insert this request after Ruta's first favour. The permanent kit is proof of
-# completion. A separate slot preserves accepted deliveries and old trust levels.
+# One side request per gathering profession, independent of the three trust
+# counters. Stable slots: -2 paid, -1 not accepted, >=0 objective progress.
 const PICK_SLOT=5
-const PICK_JOB=["deliver",44,2,7,"Trzonek z przecinki","Przynieś Rucie 2 sosnowe kłody z przecinki","Stary kilof pękł przy trzonku. Weź siekierę ze stołu. Przynieś dwie sosnowe kłody, a wybiorę twardszą i osadzę na niej żeleźce. Kilof będzie twój."]
+const TRAINED=-2
+const MENTORS=[1,0,4,3,2]
+const LESSONS=[
+	["deliver",44,2,7,"Trzonek z przecinki","Przynieś Rucie 2 sztuki drewna","Mam żeleźce, ale trzonek pękł. Mirost nauczy cię pracować siekierą. Przynieś dwa kawałki drewna, a złożę ci kilof."],
+	["inspect",0,1,7,"Znaki na korze","Obejrzyj powalony pień za zachodnią bramą","Na skraju przecinki, za zachodnią bramą, leży pień ze znakiem poczty. Sprawdź nacięcia. Nie tnij go jeszcze."],
+	["inspect",4,1,0,"Liście jak piórka","Rozpoznaj krwawnik na wschód od północnej bramy","Krwawnik poznasz po pierzastych liściach. Obejrzyj kępę na wschód od północnej bramy i wróć. Niczego jeszcze nie zrywaj."],
+	["hunt",0,1,7,"Ślad na podszyciu","Pokonaj wilka za północną bramą","Wilk rozdarł skórzane pasy przy wozie. Przegoń go na dobre. Po powrocie pokażę ci, jak prowadzić nóż, żeby nie przeciąć skóry."],
+	["deliver",18,1,7,"Przynęta na okonie","Przynieś Iwowi chleb z ziarnem","Mam leszczynową wędkę po ojcu. Przynieś chleb z ziarnem na zanętę, a nauczę cię łowić. Bochenek kupisz też u mnie."]]
+const LESSON_REPORTS=[
+	"Te słoje wytrzymają niejeden zamach. Osadzę żeleźce i pokażę ci, gdzie uderzać.",
+	"Trzy kreski? To nasz pień. Weź siekierę i zacznij od suchego drewna.",
+	"Właśnie takie liście! Trzymaj sierp. Tnij nad ziemią, a kępa odrośnie.",
+	"Droga znów wolna. Weź nóż. Przy następnym wilku zacznij od łap.",
+	"Pokrusz skórkę nad stawem, a miąższ załóż na haczyk. Wędka jest twoja."]
+static func lesson_hint(job):
+	return resident_name(MENTORS[job])+" • "+LESSONS[job][4]
+
+const INSPECTIONS={0:"Obejrzyj nacięcia",1:"Obejrzyj stół",2:"Sprawdź skrzynię",4:"Rozpoznaj krwawnik"}
 # A conversation or handover already brings the player to the responsible NPC.
 # Field objectives wait here until an explicit report, including the bell.
 const REPORTS={
@@ -66,7 +83,7 @@ const SERVICES={
 	"tools":[1,7],"mill":[1,9],"upgrade":[1,2],"forge":[1,2],
 	"gems":[-1,12],"dispatch":[-1,9],"echo":[-1,4],"records":[-1,2]
 }
-const MILESTONES={7:"Narzędzia przy stole Ruty",9:"Obróbka surowców",2:"Warsztat i ulepszanie u Ruty",12:"Szlif Żurawitów u Witosza"}
+const MILESTONES={7:"Nauka profesji u mieszkańców",9:"Obróbka surowców",2:"Warsztat i ulepszanie u Ruty",12:"Szlif Żurawitów u Witosza"}
 # Species in other regions can share models with the village enemies.
 const HUNT_REGIONS={0:0,1:0,2:0,5:1}
 const SIDE_XP=[10,20,30]
@@ -86,42 +103,51 @@ static func passed(u,id):
 	return u.chapter!=id and u.quests[id]>=MAIN[id][2]
 
 static func service(u,key):
+	if key=="tools":
+		for job in MENTORS.size():
+			if trained_for(u,job) and not u.kit[job]: return true
 	var rule=SERVICES[key]
 	return passed(u,rule[1]) and (rule[0]<0 or u.trust[rule[0]]>0)
 
 static func contracts(u,owner):
 	return owner>=0 and owner<LINES.size() and u.trust[owner]>=LINES[owner].size()
 
+static func trained_for(u,job):
+	return u.errands[PICK_SLOT+job]==TRAINED and u.skills[job]>=0
+
 static func side_slot(u,owner):
-	if owner==1 and u.trust[1]>0 and not u.kit[0] and passed(u,PICK_JOB[3]):
-		return PICK_SLOT
-	return owner
+	var job=MENTORS.find(owner)
+	if job<0 or trained_for(u,job) or not passed(u,LESSONS[job][3]): return owner
+	if u.errands[owner]>=0: return owner
+	return PICK_SLOT+job
+
+static func lesson(u,owner):
+	var slot=side_slot(u,owner)
+	return slot-PICK_SLOT if owner in MENTORS and slot>=PICK_SLOT else -1
 
 static func side(u,owner):
 	if owner<0 or owner>=LINES.size(): return []
-	if side_slot(u,owner)==PICK_SLOT: return PICK_JOB
+	var job=lesson(u,owner)
+	if job>=0: return LESSONS[job]
 	if contracts(u,owner): return []
 	var row=LINES[owner][u.trust[owner]]
 	return row if passed(u,row[3]) else []
 
 static func side_stage(u,owner):
-	return 1 if side_slot(u,owner)==PICK_SLOT else u.trust[owner]
+	return 1 if lesson(u,owner)>=0 else u.trust[owner]
 
 static func progress(u,owner):
 	return u.errands[side_slot(u,owner)]
 
 static func side_token(u,owner):
-	var index=LINES[owner].size() if side_slot(u,owner)==PICK_SLOT else u.trust[owner]
+	var index=LINES[owner].size() if lesson(u,owner)>=0 else u.trust[owner]
 	return 2*index+int(progress(u,owner)>=0)
 
 static func ready_side(u,owner):
 	var row=side(u,owner)
 	if not row or progress(u,owner)<0: return false
 	if row[0]!="deliver": return progress(u,owner)>=row[2]
-	var have=u.stock[row[1]]
-	for i in u.bag.size():
-		if u.bag[i]==row[1]: have+=u.qty[i]
-	return have>=row[2]
+	return preload("res://scripts/catalog.gd").supply(u,row[1])>=row[2]
 
 static func doing(u,owner,event):
 	var row=side(u,owner)

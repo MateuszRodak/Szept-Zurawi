@@ -105,6 +105,7 @@ func _initialize():
 	u.hp=60
 	r.action(1,p,"talk",4,0)
 	assert(u.hp==60 and u.herbal==0)
+	preload("res://scripts/test_progress.gd").learn(u,2)
 	r.action(1,p,"errand",4,0)
 	assert(u.herbal==1)
 	u.peace=5.
@@ -133,6 +134,7 @@ func _initialize():
 	assert(r.add(2,"full","Test"))
 	var full=r.users[2]
 	preload("res://scripts/test_progress.gd").at_step(full,7,0)
+	preload("res://scripts/test_progress.gd").learn(full,2)
 	assert(r.give(full,1,full.bag.count(0)))
 	full.stock[38]=2
 	r.action(2,p,"errand",4,0)

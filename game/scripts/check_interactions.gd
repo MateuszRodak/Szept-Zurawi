@@ -41,6 +41,7 @@ func check_targets(hud,server):
 	u.orders[0]=1
 	u.orders[3]=1
 	preload("res://scripts/test_progress.gd").at_step(u,7,0)
+	preload("res://scripts/test_progress.gd").learn(u,2)
 	u.errands[4]=0
 	markers.resolve(hud)
 	assert(markers.goals[40][0][0]==hud.Task.ORDER and markers.goals[19][0][0]==hud.Task.SIDE)
@@ -228,6 +229,39 @@ func _initialize():
 	for id in [1,2]: assert(server.add(id,str(id),"Test"))
 	var player=server.users[1]
 	var hud=preload("res://scripts/interface.gd").new()
+	if "--wood" in OS.get_cmdline_user_args():
+		var markers=preload("res://scripts/quest_markers.gd").new()
+		hud.stats=player
+		hud.probe=true
+		preload("res://scripts/test_progress.gd").at_step(player,7,0)
+		player.errands[R.PICK_SLOT+2]=0
+		hud.hero=R.C.PATCH
+		markers.resolve(hud)
+		assert(hud.inspection()==4 and markers.goals.has(38))
+		preload("res://scripts/test_progress.gd").at_step(player,8)
+		player.errands[R.PICK_SLOT+1]=0
+		player.skills[1]=-1
+		hud.hero=T.WOOD_SAMPLE
+		markers.resolve(hud)
+		assert(hud.inspection()==0 and markers.goals.has("sample"))
+		preload("res://scripts/test_progress.gd").at_step(player,3)
+		hud.toggle_tracking(["work",4,2])
+		hud.toggle_tracking(["work",5,1])
+		markers.resolve(hud)
+		assert(markers.sites.has(44) and markers.sites.has(45))
+		player.stock[127]=1
+		assert(server.give(player,128))
+		markers.resolve(hud)
+		assert(not markers.sites.has(44) and markers.sites.has(45))
+		player.stock[45]=1
+		markers.resolve(hud)
+		assert(not markers.sites)
+		hud.music.free()
+		hud.free()
+		markers.free()
+		print("PASS lesson prompts, generic and dry-only recipe markers, wet and resinous supplies")
+		quit()
+		return
 	if "--equipment-journal" in OS.get_cmdline_user_args():
 		check_equipment_journal(hud,player)
 		hud.music.free()

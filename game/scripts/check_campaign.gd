@@ -124,6 +124,7 @@ func check_migration():
 	data=JSON.parse_string(FileAccess.get_file_as_string(path))
 	preload("res://scripts/test_progress.gd").at_step(data,8)
 	data.version=6
+	data.skills[0]=0
 	data.kit[0]=66
 	data.errands=data.errands.slice(0,5)
 	data.errands[4]=0
@@ -133,8 +134,8 @@ func check_migration():
 	assert(resumed.add(6,key,"Test"))
 	var smith=resumed.users[6]
 	assert(smith.kit[0]==66 and smith.chapter==9 and smith.gold==data.gold)
-	assert(smith.errands==[-1,-1,-1,-1,0,-1] and not R.side(smith,1))
-	assert(JSON.parse_string(FileAccess.get_file_as_string(path)).version==7)
+	assert(smith.errands.slice(0,5)==[-1,-1,-1,-1,0] and R.trained_for(smith,0) and not R.side(smith,1))
+	assert(JSON.parse_string(FileAccess.get_file_as_string(path)).version==8)
 	smith.quests[9]=1
 	assert(resumed.save_user(6) and resumed.add(7,key,"Test"))
 	var pending=resumed.users[7]
@@ -148,9 +149,9 @@ func check_migration():
 	assert(resumed.add(8,key,"Test"))
 	resumed.action(8,body,"report",1,9)
 	assert(resumed.users[8].chapter==10 and resumed.users[8].gold==data.gold+R.MAIN[9][4])
-	print("PASS v6 tools, v7 pending report, save failure, reconnect and replay")
+	print("PASS v6 tools, v8 pending report, save failure, reconnect and replay")
 	DirAccess.remove_absolute(path)
-	print("PASS v5 to v7, partial hunt, prior orders, herbs and single bell payout")
+	print("PASS v5 to v8, partial hunt, prior orders, herbs and single bell payout")
 
 func check_catalog():
 	assert(R.STORY_ORDER.size()+1==R.MAIN.size())
@@ -172,9 +173,53 @@ func check_catalog():
 		assert(R.STORY_ORDER.find(line[0][3])<R.STORY_ORDER.find(7))
 	for rule in R.SERVICES.values(): assert(seen.has(rule[1]) and rule[0]<R.LINES.size())
 
+func hand_lesson(job):
+	var owner=R.MENTORS[job]
+	assert(R.ready_side(u,owner) and not R.trained_for(u,job) and not u.kit[job])
+	var token=R.side_token(u,owner)
+	var gold=u.gold
+	visit(owner)
+	for i in 2: act("errand",owner,token)
+	assert(R.trained_for(u,job) and T.rank(u.skills[job],job)==1 and u.kit[job]==61+job)
+	assert(u.gold==gold+R.SIDE_GOLD[1] and not R.trained_for(server.users[2],job))
+
+func legacy_professions():
+	var key=Crypto.new().generate_random_bytes(18).hex_encode()
+	var old=R.new()
+	assert(old.add(1,key,"Test"))
+	var path=old.users[1].path
+	var data=JSON.parse_string(FileAccess.get_file_as_string(path))
+	preload("res://scripts/test_progress.gd").at_step(data,8)
+	data.version=7
+	data.errands=[-1,-1,-1,-1,-1,0]
+	data.skills=[0,170,0,80,0]
+	data.kit=[0,67,0,64,0]
+	data.stock=data.stock.slice(0,127)
+	data.stock[44]=1
+	data.stock[45]=1
+	var f=FileAccess.open(path,FileAccess.WRITE)
+	f.store_string(JSON.stringify(data))
+	f.close()
+	assert(old.add(2,key,"Test"))
+	var v=old.users[2]
+	assert(v.kit==[0,67,63,64,0] and v.skills==data.skills and R.ready_side(v,1))
+	assert(R.trained_for(v,1) and R.trained_for(v,2) and R.trained_for(v,3) and not R.trained_for(v,4))
+	assert(v.stock[44]==1 and v.stock[45]==1 and v.stock.size()==R.C.D.size())
+	body.position=R.POS[1]+Vector3.BACK*1.6
+	old.action(2,body,"errand",1,7)
+	assert(v.chapter==9 and v.kit[0]==61 and R.C.supply(v,44)==0)
+	assert(old.add(3,key,"Test"))
+	old.action(3,body,"errand",1,7)
+	assert(R.trained_for(old.users[3],0) and old.users[3].gold==v.gold)
+	assert(JSON.parse_string(FileAccess.get_file_as_string(path)).version==8)
+	print("PASS v7 to v8, active pick request, XP, tools, stock and replay")
+
 func run():
-	check_catalog()
-	check_migration()
+	var professions="--professions" in OS.get_cmdline_user_args()
+	if professions: legacy_professions()
+	else:
+		check_catalog()
+		check_migration()
 	var world=preload("res://scripts/regions.gd").new()
 	root.add_child(world)
 	world.routes=server.routes
@@ -185,6 +230,20 @@ func run():
 	for id in [1,2]: assert(server.add(id,str(id),"Test"))
 	u=server.users[1]
 	assert(u.chapter==0 and not u.offer)
+	for job in R.MENTORS.size():
+		assert(T.rank(u.skills[job],job)==0 and not R.trained_for(u,job))
+		assert(not server.manufacture(u,T.MILL.size()+T.KITCHEN.size()+job,1))
+		u.kit[job]=61+job
+		var point=[0,23,38,1000,58][job]
+		if job==3: server.carcasses[point]=[Vector3(32,0,-12),1,server.now+100.]
+		if job==4:
+			body.position=Vector3(12.6,0,3)
+			point=T.school(server.deposits,body.position,T.fishing_water(body.position))
+		else: body.position=server.target_site(1,point)[1]+Vector3.BACK*1.41
+		act("gather",point,1)
+		assert(not u.task and R.lesson_hint(job) in server.events.back()[1])
+		if job==3: server.carcasses.erase(point)
+		u.kit[job]=0
 	for key in R.SERVICES: assert(not R.service(u,key))
 	for owner in R.LINES.size():
 		assert(not R.side(u,owner) and not R.order_ids(u,owner))
@@ -230,6 +289,12 @@ func run():
 	assert(not u.trust[4])
 	body.position=R.C.PATCH
 	server.tick(.1,{1:body,2:observer})
+	assert(not u.harvest and not u.loot)
+	act("inspect",4)
+	hand_lesson(2)
+	accept(4)
+	body.position=R.C.PATCH
+	server.tick(.1,{1:body,2:observer})
 	act("pickup")
 	visit(4)
 	hand_in(4)
@@ -253,8 +318,15 @@ func run():
 	accept(1)
 	assert(R.side_slot(u,1)==R.PICK_SLOT)
 	hand_pick(false)
-	body.position=T.BENCH+Vector3.BACK*1.25
-	work("process",pick+1)
+	accept(0)
+	body.position=T.WOOD_SAMPLE+Vector3.BACK*1.4
+	act("inspect",0)
+	hand_lesson(1)
+	accept(2)
+	hand_lesson(4)
+	accept(3)
+	win(0)
+	hand_lesson(3)
 	assert(u.kit[1]==62 and not u.kit[0])
 	for index in [23,24]:
 		body.position=server.deposits[index][1]+Vector3.BACK*1.4
@@ -267,6 +339,21 @@ func run():
 	var point=server.deposits[ore][1]
 	body.position=point+T.outward(point)*1.41
 	work("gather",ore)
+	if professions:
+		assert(40 in u.bag and R.reporter(u)==1)
+		for job in R.MENTORS.size():
+			assert(R.trained_for(u,job) and u.kit[job]==61+job)
+			assert(not server.manufacture(u,pick+job,1))
+			var missing=u.duplicate(true)
+			missing.kit[job]=0
+			var recovered=server.manufacture(missing,pick+job,1)
+			assert(recovered.kit==u.kit and recovered.skills==u.skills and recovered.gold==u.gold)
+			assert(server.events.any(func(e): return e[0]==1 and T.JOBS[job] in e[1] and R.C.D[61+job][0] in e[1]))
+		print("PASS level zero, five lessons, reports, isolation, recovery, wood and first ore")
+		observer.free()
+		body.free()
+		quit()
+		return
 	report(1)
 	assert(u.chapter==10 and R.service(u,"mill") and 40 in u.bag)
 	body.position=T.BENCH+Vector3.BACK*1.25
@@ -353,7 +440,7 @@ func run():
 	for owner in R.LINES.size():
 		assert(server.events.any(func(e): return e[0]==1 and e[1]=="Odblokowano zlecenia • "+R.resident_name(owner)))
 		assert(server.events.any(func(e): return e[0]==1 and e[1]=="Odblokowano • "+R.FIRST_SERVICE[owner]))
-	print("PASS all 16 errands, independent contracts, unlock messages and observer")
+	print("PASS all 20 errands, independent contracts, unlock messages and observer")
 	observer.free()
 	body.free()
 	quit()

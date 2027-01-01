@@ -181,8 +181,12 @@ func join(id):
 		Fixture.at_step(realm.users[id],8)
 		realm.give(realm.users[id],44,2)
 		body.position=Realm.POS[1]+Vector3.BACK*2
+	elif testing and "--professions" in args:
+		Fixture.at_step(realm.users[id],7,0)
+		body.position=Realm.POS[4]+Vector3.RIGHT*1.6
 	elif testing and "--herbs" in args:
 		Fixture.at_step(realm.users[id],7,0)
+		Fixture.learn(realm.users[id],2)
 		body.position=Realm.POS[4]+Vector3.RIGHT*1.6
 		realm.give(realm.users[id],38)
 		realm.spawn_loot(id,body.position,[[38,1]])
@@ -439,6 +443,7 @@ func join(id):
 		courier.kit=[61,62,63,64,65]
 	elif testing and "--workshop" in args:
 		Fixture.at_step(realm.users[id],1)
+		realm.users[id].kit=[61,0,63,64,65]
 		body.position=Realm.T.BENCH+Vector3(0,.1,1.28)
 		realm.give(realm.users[id],40,3)
 	elif testing and "--resources" in args:
@@ -1399,7 +1404,7 @@ func gallery():
 			while not hud.stats.task: await get_tree().process_frame
 			await photo("winter_felling")
 			while n not in hud.stats.spent or tree.visible: await get_tree().process_frame
-			assert(hud.stats.skills[1]==xp+Realm.T.WINTER_PINE.xp and 44 in hud.stats.bag)
+			assert(hud.stats.skills[1]==xp+Realm.T.WINTER_PINE.xp and hud.count_item(44)>=Realm.T.WINTER_PINE.amount)
 			await photo("winter_stump")
 			print("PASS winter pine felling, stump, logs and XP on client")
 		else:
@@ -1604,6 +1609,21 @@ func gallery():
 			await get_tree().create_timer(.5).timeout
 			assert(hud.stats.chapter==8 and Realm.service(hud.stats,"tools"))
 			print("PASS side and story reports, marker, service")
+		get_tree().quit()
+		return
+	if testing and "--professions" in args:
+		hud.play()
+		await get_tree().create_timer(1.6).timeout
+		assert(hud.npc==4 and Realm.lesson(hud.stats,4)==2)
+		for job in Realm.MENTORS.size(): assert(Realm.T.rank(hud.stats.skills[job],job)==0)
+		hud.open_trade(0,0)
+		await photo("lessons_locked")
+		hud.show_page("talk")
+		await photo("lesson_offer")
+		await pointer_press(hud.errand_button)
+		await get_tree().create_timer(.4).timeout
+		assert(Realm.doing(hud.stats,4,"inspect") and not hud.stats.kit[2])
+		print("PASS locked professions and Malwa inspection request")
 		get_tree().quit()
 		return
 	if testing and ("--herbs" in args or "--start-quests" in args):
@@ -2262,7 +2282,7 @@ func gallery():
 				hud.choose_journal(tab)
 				await get_tree().create_timer(.3).timeout
 				hud.stats=hud.stats.duplicate(true)
-				hud.stats.merge({"echo_job":3,"seal_quest":1,"toll":1,"dispatch":1,"herbal":1,"orders":[1,1,1,2,1,1],"trust":[1,1,1,1,1],"errands":[0,0,0,0,0,-1]},true)
+				hud.stats.merge({"echo_job":3,"seal_quest":1,"toll":1,"dispatch":1,"herbal":1,"orders":[1,1,1,2,1,1],"trust":[1,1,1,1,1],"errands":[0,0,0,0,0,-2,-2,-2,-2,-2]},true)
 				hud.queue_redraw()
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../logs/journal%d.png"%tab))
@@ -2677,7 +2697,7 @@ func gallery():
 		assert(hud.mode=="trades" and hud.trade_tab==2 and not hud.trade_actions[0].disabled)
 		hud.trade_actions[0].pressed.emit()
 		await get_tree().create_timer(1.95).timeout
-		assert(not hud.stats.kit[0] and hud.stats.kit[1]==62 and hud.trade_actions[0].disabled and 0 not in hud.recipe_ids)
+		assert(hud.stats.kit[0]==61 and hud.stats.kit[1]==62 and hud.trade_actions[0].disabled and 0 not in hud.recipe_ids)
 		hud.open_trade(1,0)
 		hud.change_batch(2)
 		await pointer_press(hud.track_buttons[0])

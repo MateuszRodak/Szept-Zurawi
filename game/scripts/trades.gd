@@ -127,7 +127,6 @@ func start_work(id,body,op,n,amount,nav):
 	var job
 	var tool=0
 	if op=="gather":
-		if not service(u,"tools"): return
 		var site=target_site(id,n)
 		if site.is_empty(): return
 		item=site[0]
@@ -140,11 +139,14 @@ func start_work(id,body,op,n,amount,nav):
 			point=water[1]
 		var level=T.rank(u.skills[job],job)
 		var rule=T.gather_rule(site)
+		if not trained_for(u,job):
+			note(id,T.requirement(job,rule.rank,level)+" • "+lesson_hint(job))
+			return
 		if level<rule.rank:
 			note(id,T.requirement(job,rule.rank,level))
 			return
 		if not u.kit[job]:
-			note(id,"Pomóż Rucie zdobyć drewno na kilof" if job==0 else "Odbierz narzędzie przy stole Ruty")
+			note(id,"Odzyskaj narzędzie przy stole Ruty")
 			return
 		if leases.has(n):
 			note(id,"Ktoś już tu pracuje")
@@ -186,7 +188,8 @@ func start_work(id,body,op,n,amount,nav):
 func manufacture(u,n,count):
 	var plan=T.recipe(n)
 	var result=plan[0]
-	if result==61 or (result==66 and not u.kit[0]): return {}
+	if result in range(61,71) and not trained_for(u,plan[4]): return {}
+	if result in range(66,71) and not u.kit[plan[4]]: return {}
 	if T.rank(u.skills[plan[4]],plan[4])<plan[5] or u.gold<plan[2]*count: return {}
 	var d=u.duplicate()
 	for field in ["bag","qty","kit","stock","quality","ranks"]: d[field]=u[field].duplicate()
@@ -240,6 +243,7 @@ func renew_order(u,i):
 			if k in [43,56,48] and (u.level<4 or not passed(u,2)): continue
 			if k==51 and not u.kit[3]: continue
 		choices.append(k)
+	if choices.is_empty(): return
 	if choices.size()>1: choices.erase(previous)
 	var target=choices.pick_random()
 	var units
@@ -284,11 +288,9 @@ func commission(id,body,token,npc,positions):
 			if d.tallies[j]<offer[2]: return
 		else:
 			for i in offer[2]:
-				var index=d.bag.find(offer[1])
-				if index<0:
+				if not consume(d,offer[1],true):
 					note(id,"Potrzeba • "+C.named(offer[1],offer[2]))
 					return
-				take(d,index)
 		d.orders[j]=2
 		d.gold+=offer[3]
 		message+="  +%d zł"%offer[3]
@@ -301,6 +303,9 @@ func commission(id,body,token,npc,positions):
 	if save_user(id,d):
 		u.merge(d,true)
 		note(id,message)
+
+func material_roll():
+	return randi_range(1,100)
 
 func work_tick(id,body,nav):
 	var u=users[id]
@@ -326,6 +331,7 @@ func work_tick(id,body,nav):
 	stop_work(id)
 	var d
 	var msg
+	var product=t.item
 	if j==5:
 		d=manufacture(u,n,t.amount)
 		if not d:
@@ -333,7 +339,7 @@ func work_tick(id,body,nav):
 			return
 		msg=C.named(t.item,t.amount*T.recipe(n)[3])
 	else:
-		if not valid or u.kit[j]!=t.tool: return
+		if not valid or not trained_for(u,j) or not t.tool or u.kit[j]!=t.tool: return
 		d=u.duplicate(true)
 		var rank_before=T.rank(u.skills[j],j)
 		var rule=T.gather_rule(target_site(id,n))
@@ -342,11 +348,12 @@ func work_tick(id,body,nav):
 		var amount=rule.get("amount",1)+int(bonus)+int(rank_before>=4 and rule.rank==1)
 		var extra=C.skin_bonus(t.item,rank_before) if j==3 else 0
 		var fur=extra>0 and randf()<.2*mini(rank_before,4)
-		if not give(d,t.item,amount) or (fur and not give(d,extra)):
+		if rule.has("variant"): product=T.material_for(rule,rank_before,material_roll())
+		if not give(d,product,amount) or (fur and not give(d,extra)):
 			note(id,"Brak miejsca w torbie")
 			return
 		var xp=T.award(d.skills,j,rule.xp)
-		msg=C.named(t.item,amount)+(" • futro" if fur else "")
+		msg=C.named(product,amount)+(" • futro" if fur else "")
 		if xp>0:
 			msg+="   +%d PD • "%xp+T.JOBS[j]
 			var after=T.rank(d.skills[j],j)
@@ -383,20 +390,20 @@ func work_tick(id,body,nav):
 		discovery=discover(d,[t.item],"foundry" if n==T.REMELT else "hearth" if t.point==T.HEARTH else "bench",t.point)
 	else:
 		var source="job:"+str(j)
-		discovery=discover(d,[t.item],source,t.point)
+		discovery=discover(d,[product],source,t.point)
 		# A second visit can reveal a different, real gathering site in sight.
 		if not discovery and randf()<.25:
 			var nearby=[]
 			for site in deposits:
 				if T.TYPES[site[0]][0]!=j or site[1].distance_to(t.point)>6.: continue
-				if d.knowledge.get(str(site[0]),{}).has(source): continue
+				if d.knowledge.get(str(T.outputs(site)[0]),{}).has(source): continue
 				if reachable(nav,t.point,site[1]): nearby.append(site)
 			if nearby:
 				var found=nearby.pick_random()
-				discovery=discover(d,[found[0]],source,found[1])
+				discovery=discover(d,[T.outputs(found)[0]],source,found[1])
 	var event="gather" if j!=5 else "cook" if t.point==T.HEARTH else "make"
 	if j==5: d=d.duplicate(true)
-	if commit_event(id,d,event,0 if event=="cook" else t.item):
+	if commit_event(id,d,event,0 if event=="cook" else product):
 		announce(id,discovery)
 		if j==3: carcasses.erase(n)
 		note(id,msg)

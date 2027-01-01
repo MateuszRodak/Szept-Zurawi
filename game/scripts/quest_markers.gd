@@ -46,7 +46,7 @@ func resolve(hud):
 		if not row or hud.R.progress(s,owner)<0 or hud.R.ready_side(s,owner): continue
 		match row[0]:
 			"deliver": delivery(hud,row[1],row[2],hud.Task.SIDE,preferences)
-			"inspect": need("bench" if row[1]==1 else "depot",hud.Task.SIDE)
+			"inspect": need({0:"sample",1:"bench",2:"depot",4:hud.R.HERB}[row[1]],hud.Task.SIDE)
 			"hunt": need(-1-row[1],hud.Task.SIDE,hud.R.progress(s,owner),row[2])
 			"cook": need("hearth",hud.Task.SIDE)
 	var main=hud.R.MAIN[s.chapter]
@@ -74,7 +74,7 @@ func resolve(hud):
 	sites.clear()
 	for key in goals:
 		var item=main[1] if key is String and key=="gather" else key
-		if item not in T.TYPES: continue
+		if item not in T.TYPES and item not in C.WOODS: continue
 		if not sites.has(item): sites[item]={}
 		merge_rows(sites[item],item,goals[key])
 	index_loot(hud)
@@ -165,7 +165,7 @@ func begin_snapshot(hud,terrain):
 		for item in sites:
 			for i in chunk.sites_by_item.get(item,[]):
 				if i in s.spent or i>=chunk.sources.size(): continue
-				var job=T.TYPES[item][0]
+				var job=T.profession(item)
 				var height=4.5 if i in chunk.fellable else [2.7,1.4,1.24,1.2,.78][job]
 				# The mineral mesh recedes into solid rock as the vein is mined.
 				var node=chunk.sources[i][0]
@@ -174,7 +174,11 @@ func begin_snapshot(hud,terrain):
 				if job==0:
 					var point=hud.source_list[i][1]
 					offset=point+T.outward(point)*.5-node.global_position
-				mark(node,sites[item],height,offset)
+				var badges=sites[item]
+				if active.has(node.get_instance_id()):
+					badges=badges.duplicate()
+					badges.merge(active[node.get_instance_id()].tiles)
+				mark(node,badges,height,offset)
 
 func enemy(hud,m,node,index):
 	if hud.mode!="hud" or not node.is_inside_tree(): return

@@ -39,7 +39,7 @@ func _initialize():
 		assert(u.task and u.task.job==job,str(job))
 		server.now+=7.
 		server.work_tick(1,body,server.routes)
-		assert(site[0] in u.bag and u.skills[job]==cap+7)
+		assert(T.outputs(site).any(func(k): return k in u.bag) and u.skills[job]==cap+7)
 		assert("PD" not in server.events.back()[1])
 		server.stop_work(1)
 	body.free()

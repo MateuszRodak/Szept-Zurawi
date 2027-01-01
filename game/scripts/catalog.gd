@@ -3,6 +3,11 @@ extends RefCounted
 const SLOTS=["Broń","Kaftan","Tarcza","Głowa","Dłonie","Stopy","Nogi","Pas","Pierścień","Naszyjnik","Peleryna","Sakwa"]
 const BELT_SLOT=7
 const MAX_EGG_SLOTS=2
+const WOOD=44
+const DRY_WOOD=45
+const WET_WOOD=127
+const RESIN_WOOD=128
+const WOODS=[WOOD,DRY_WOOD,WET_WOOD,RESIN_WOOD]
 const EMPTY_EGG=126
 const EMPTY_EGG_HP=10
 const BELT_POCKETS={14:2}
@@ -64,8 +69,8 @@ static var D=[
 ["Węgiel", -2, 1, 0, 6, "Paliwo hutnicze", "Kopalnia"],
 ["Ruda żelaza", -2, 1, 1, 12, "Wytop żelaza", "Stara sztolnia"],
 ["Ruda srebra", -2, 1, 2, 24, "Wytop srebra", "Głęboka sztolnia"],
-["Sosnowa kłoda", -2, 1, 0, 6, "Deski lub trzonki", "Leśna przecinka"],
-["Dębowa kłoda", -2, 1, 1, 15, "Mocne trzonki", "Zachodni obóz"],
+["Drewno", -2, 1, 0, 6, "Deski i trzonki • pasuje każda odmiana", "Drzewa i powalone pnie"],
+["Suche drewno", -2, 1, 1, 15, "Dwa trzonki z jednej sztuki", "Powalone pnie na zachodzie"],
 ["Mięta", -2, 1, 0, 3, "Do zupy i ryb", "Brzegi wód"],
 ["Borowik", -2, 1, 1, 6, "Do zupy i posiłków", "Zacieniony las"],
 ["Czarne jagody", -2, 1, 2, 9, "Leśny posiłek", "Zarośnięte ruiny"],
@@ -82,10 +87,10 @@ static var D=[
 ["Leśny posiłek", -1, 1, 0, 21, "+90 najedzenia", "Palenisko Malwy"],
 ["Wędzony pstrąg", -1, 1, 1, 24, "+100 najedzenia", "Palenisko Malwy"],
 ["Kilof ucznia", -4, 1, 0, 0, "Nagroda za przysługę", "Ruta • Trzonek z przecinki"],
-["Siekiera ucznia", -4, 1, 0, 0, "Narzędzie pocztowe", "Stół Ruty"],
-["Sierp ucznia", -4, 1, 0, 0, "Narzędzie pocztowe", "Stół Ruty"],
-["Nóż garbarski ucznia", -4, 1, 0, 0, "Narzędzie pocztowe", "Stół Ruty"],
-["Wędka ucznia", -4, 1, 0, 0, "Narzędzie pocztowe", "Stół Ruty"],
+["Siekiera ucznia", -4, 1, 0, 0, "Nagroda za przysługę", "Mirost • Znaki na korze"],
+["Sierp ucznia", -4, 1, 0, 0, "Nagroda za przysługę", "Malwa • Liście jak piórka"],
+["Nóż garbarski ucznia", -4, 1, 0, 0, "Nagroda za przysługę", "Żelis • Ślad na podszyciu"],
+["Wędka ucznia", -4, 1, 0, 0, "Nagroda za przysługę", "Iwo • Przynęta na okonie"],
 ["Kilof mistrza", -4, 1, 1, 0, "Szybsza praca i dodatkowy urobek", "Stół Ruty"],
 ["Siekiera mistrza", -4, 1, 1, 0, "Szybsza praca i dodatkowy urobek", "Stół Ruty"],
 ["Sierp mistrza", -4, 1, 1, 0, "Szybsza praca i dodatkowy urobek", "Stół Ruty"],
@@ -269,7 +274,9 @@ static func register_egg(key,item):
 	imprint_mask|=Book.egg_bit(item)
 
 static func _static_init():
-	D.resize(EMPTY_EGG+1)
+	D.resize(RESIN_WOOD+1)
+	D[WET_WOOD]=["Mokre drewno",-2,1,1,9,"Wilgotne, podatne na gięcie • deski lub trzonki","Wschodnie brzegi"]
+	D[RESIN_WOOD]=["Żywiczne drewno",-2,1,1,18,"Pachnie żywicą • deski lub trzonki","Sosny zachodnie i szadziowe"]
 	D[EMPTY_EGG]=["Puste jajo",-6,1,0,0,"+%d maks. HP tylko w aktywnej kieszeni pasa"%EMPTY_EGG_HP,"Mira • Echo na pasie"]
 	for key in Book.ATTRIBUTES:
 		effect_items[key]=[]
@@ -289,6 +296,8 @@ static func _static_init():
 		D[item]=D[0]
 		if item>=FIRST_IMPRINT: retired_mask|=Book.egg_bit(item)
 	assert(not D.has(null))
+	for k in range(1,D.size()):
+		if material(k): D[k][0]+=" "+MATERIAL_LEVELS[material_level(k)-1]
 
 # Only saves written before egg-based discovery can inherit previously
 # visible moves from combat lore. Never infer new wins or variants.
@@ -461,6 +470,8 @@ static func price(k):
 static func stack(k):
 	return 20 if k not in [17,SEAL] and D[k][1] in [-1,-2] else 1
 static func file(k,ext):
+	if k==WET_WOOD: k=WOOD
+	if k==RESIN_WOOD: k=DRY_WOOD
 	if k==EMPTY_EGG: return "res://assets/"+("items/" if ext=="png" else "")+"EmptyEgg."+ext
 	if k in EGGS or k in lore_eggs: return "res://assets/"+("items/" if ext=="png" else "")+"Echo%d."%egg_icon(k)+ext
 	if k==78 or k in ORBS or k==SEAL: return "res://assets/items/i%d."%(k+11)+ext
@@ -496,10 +507,28 @@ static func roll(variant):
 static func material(k):
 	return k>0 and k<D.size() and D[k][1]==-2
 
+const MATERIAL_LEVELS=["I","II","III","IV","V","VI","VII","VIII","IX","X"]
+static func material_level(k):
+	return 1 if material(k) else 0
+
+# A family requirement accepts substitutes. Specific variants and physical
+# inventory operations keep their exact IDs.
+static func ingredients(k):
+	return WOODS if k==WOOD else [k]
+
+static func supply(u,k,bag_only=false):
+	var choices=ingredients(k)
+	var total=0
+	for i in u.bag.size():
+		if u.bag[i] in choices: total+=u.qty[i]
+	if not bag_only:
+		for item in choices: total+=u.stock[item]
+	return total
+
 static func group(k):
 	if k in [40,41,42,43,25,73]: return "Kopaliny"
 	if k in [54,55,56,23,35,36]: return "Metale"
-	if k in [44,45,52,53]: return "Drewno"
+	if k in WOODS or k in [52,53]: return "Drewno"
 	if k in [19,22,51]: return "Skóry i futra"
 	if k in [46,47,48,38]: return "Runo leśne"
 	if k in [49,50,21]: return "Ryby i mięso"

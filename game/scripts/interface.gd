@@ -854,7 +854,7 @@ func hint_once(key,message,seconds=7.):
 func guide():
 	if not initialized or lessons.has("skip") or stats.task: return ""
 	if at_bench():
-		var bench_tip=hint_once("bench",shortcut("interact")+"  ·  Przy stole znajdziesz m.in. siekierę i sierp.")
+		var bench_tip=hint_once("bench",shortcut("interact")+"  ·  Tu odzyskasz narzędzie po nauce fachu.")
 		if bench_tip: return bench_tip
 	if hint_object.begins_with("site"):
 		var tutorial_tip=hint_once("resource",shortcut("interact")+"  ·  Zbierz zasób. Kilof zdobędziesz za pomoc Rucie.")
@@ -1283,6 +1283,9 @@ func color(k):
 func icon(k,p,w):
 	if not icons.has(k): icons[k]=load(C.file(k,"png"))
 	ink.draw_texture_rect(icons[k],Rect2(p,Vector2(w,w)),false)
+	if k in [C.WET_WOOD,C.RESIN_WOOD]:
+		ink.draw_circle(p+Vector2(.8,.22)*w,w*.12,Color("162430"))
+		ink.draw_circle(p+Vector2(.8,.22)*w,w*.09,Color("82d9ed" if k==C.WET_WOOD else "ffc159"))
 
 func nearby():
 	var rows=[]
@@ -1945,7 +1948,8 @@ func conversation_state():
 func dialogue():
 	if R.reporter(stats)==npc: return R.READY+" • "+R.MAIN[stats.chapter][5]+"\n"+R.REPORTS[stats.chapter][1]
 	if npc==4 and stats.herbal==1 and R.ready_side(stats,npc): return R.READY+" • Oddaj mi oba krwawniki, a dostaniesz Posiłek podróżnika."
-	if npc==1 and R.side_slot(stats,npc)==R.PICK_SLOT and R.ready_side(stats,npc): return R.READY+" • Ta sosna ma gęste słoje. Oddaj obie kłody, a osadzę żeleźce na nowym trzonku."
+	var job=R.lesson(stats,npc)
+	if job>=0 and R.ready_side(stats,npc): return R.READY+" • "+R.LESSON_REPORTS[job]
 	if R.ready_side(stats,npc): return R.READY+" • "+R.side(stats,npc)[4]+"."
 	if npc==5 and stats.seal_quest==3: return R.READY+" • Pokaż mi złamaną pieczęć. Otworzę miejsce na Żurawit."
 	if npc==0 and stats.chapter==5: return "Słyszałem sygnał. Masz pióro strażnika? Przyłóż je do ostatniej pieczęci."
@@ -1957,7 +1961,7 @@ func dialogue():
 		return "Śnieżni wartownicy połknęli listy. Przeszukaj ich zaspy. Jeśli trafisz na Pieczęć Białego Kuriera, użyj jej w torbie."
 	var row=R.side(stats,npc)
 	if row:
-		if R.progress(stats,npc)<0 or row[0]=="talk": return row[6]
+		if R.progress(stats,npc)<0 or row[0]=="talk": return row[6]+("\n"+T.JOBS[job]+" • "+info(61+job)[0] if job>=0 else "")
 		if row[0]=="inspect": return row[5]+". Podejdź i użyj klawisza "+shortcut("interact")+"."
 		if row[0]=="practice": return "Zamknij rozmowę. Stań dwa kroki ode mnie, spójrz w moją stronę i wykonaj zamach ("+shortcut("cut")+")."
 		return row[5]+"."
@@ -1970,13 +1974,10 @@ var quick=17
 const NAV=[["bestiary","Bestiariusz",""],["trades","Profesje",""],["bag","Ekwipunek","I"],["hero","Postać","C"],["quests","Dziennik","J"],["map","Mapa","M"],["skills","Umiejętności","K"],["forge","Warsztat Ruty",""],["settings","Ustawienia","F9"]]
 
 func available(k):
-	return count_item(k)+stats.stock[k]
+	return C.supply(stats,k)
 
 func count_item(k):
-	var total=0
-	for i in stats.bag.size():
-		if stats.bag[i]==k: total+=stats.qty[i]
-	return total
+	return C.supply(stats,k,true)
 
 func set_quick(item):
 	quick=item
@@ -2357,7 +2358,7 @@ func update_forge():
 		for ingredient in plan[1]:
 			if ingredient in shown: continue
 			shown.append(ingredient)
-			tip+="\n%s (%d) • Torba %d / Magazyn %d"%[info(ingredient)[0],plan[1].count(ingredient)*plan[3],count_item(ingredient),stats.stock[ingredient]]
+			tip+="\n%s (%d) • Torba %d / Magazyn %d"%[info(ingredient)[0],plan[1].count(ingredient)*plan[3],count_item(ingredient),available(ingredient)-count_item(ingredient)]
 		work.tooltip_text=tip
 
 func draw_forge():
@@ -2444,6 +2445,8 @@ func at_foundry():
 	return R.service(stats,"mill") and T.within(hero,T.CRUCIBLE,5) and not stats.get("foundry_blocked",false)
 
 func inspection():
+	if R.doing(stats,0,"inspect") and T.within(hero,T.WOOD_SAMPLE,1): return 0
+	if R.doing(stats,4,"inspect") and T.within(hero,C.PATCH,2): return 4
 	if R.doing(stats,2,"inspect") and T.at_depot(hero): return 2
 	if R.doing(stats,1,"inspect") and by_bench(): return 1
 	return -1
@@ -2458,7 +2461,7 @@ func near_dispatch():
 	return R.dispatch_stage(stats)==0 and hero.distance_to(T.CACHE)<=2.1 and not stats.get("cache_blocked",false)
 
 func closest_source():
-	if stats.is_empty() or not stats.has("spent") or not R.service(stats,"tools"): return -1
+	if stats.is_empty() or not stats.has("spent"): return -1
 	var closest=-1
 	var best=INF
 	var blocked=stats.get("obstructed",[])
@@ -2526,7 +2529,7 @@ func work_hud():
 		return
 	if inspection()>=0:
 		panel(496,583,288,50)
-		var label="Obejrzyj stół" if inspection()==1 else "Sprawdź skrzynię"
+		var label=R.INSPECTIONS[inspection()]
 		txt(shortcut("interact")+"   ·   "+label,500,614,16,TASK_COLORS[Task.SIDE],280)
 		return
 	if T.at_depot(hero) and R.service(stats,"storage"):
@@ -2578,12 +2581,13 @@ func work_hud():
 	var name_text=rule.get("name",info(item)[0]) if n<1000 else ("Skórowanie wilka" if item==19 else "Skórowanie niedźwiedzia")
 	var status=""
 	if n in stats.busy: status="Zajęte"
+	elif not R.trained_for(stats,spec[0]): status=R.lesson_hint(spec[0])
 	elif level<rule.rank: status=T.requirement(spec[0],rule.rank,level)
 	elif not stats.kit[spec[0]]: status=info(61+spec[0])[0]+" • stół Ruty"
 	if status=="" and not 0 in stats.bag:
 		var room=false
 		for i in stats.bag.size():
-			if stats.bag[i]==item and stats.qty[i]<C.stack(item): room=true
+			if stats.bag[i] in (T.outputs(source_list[n]) if n<1000 else [item]) and stats.qty[i]<C.stack(item): room=true
 		if not room: status="Brak miejsca w torbie"
 	if status=="" and stats.focus>=0: status="Trwa walka"
 	if status=="" and stats.bandage>0: status="Opatrywanie"
@@ -2592,7 +2596,7 @@ func work_hud():
 	if blocked: remind("")
 	else: remind("site%d"%n,["Wydobywaj","Pozyskaj drewno","Zbierz","Oskóruj","Łów ryby"][spec[0]])
 	panel(460,583,360,50,Color("3c2028ec") if blocked else Color("102330eb"))
-	icon(item,Vector2(468,585),45)
+	icon(rule.get("base",item),Vector2(468,585),45)
 	if blocked:
 		draw_texture(LOCKED,Vector2(789,596))
 		txt(status,520,624,14,Color("ffe0a6"))
@@ -2731,7 +2735,9 @@ func trade_controls():
 		base=T.MILL.size()
 		trade_rows=T.KITCHEN
 	if trade_tab in [1,2,3]:
-		recipe_ids=range(1 if trade_tab==2 else 0,trade_rows.size())
+		recipe_ids=range(trade_rows.size())
+		if trade_tab==2:
+			recipe_ids=recipe_ids.filter(func(j): return j>=5 or (R.trained_for(stats,j) and not stats.kit[j]))
 		if trade_tab==3:
 			recipe_ids.sort_custom(func(a,b): return C.FOOD[trade_rows[a][0]]<C.FOOD[trade_rows[b][0]])
 		for i in recipe_ids.size():
@@ -2793,11 +2799,11 @@ func update_trade_buttons():
 		var plan=trade_rows[recipe_ids[i]]
 		var near=T.within(hero,T.HEARTH if trade_tab==3 else T.BENCH,5) and not stats.get("hearth_blocked" if trade_tab==3 else "bench_blocked",false)
 		var learned_tool=trade_tab==2 and stats.kit[plan[4]]>=plan[0]
-		var eligible=T.rank(stats.skills[plan[4]],plan[4])>=plan[5] and (plan[0]!=66 or stats.kit[0]!=0)
-		btn.text="W zestawie" if learned_tool else ("Odbierz" if trade_tab==2 and recipe_ids[i]<5 else "Wykonaj")
+		var eligible=T.rank(stats.skills[plan[4]],plan[4])>=plan[5] and (trade_tab!=2 or (R.trained_for(stats,plan[4]) and (plan[0]<66 or stats.kit[plan[4]]!=0)))
+		btn.text="W zestawie" if learned_tool else ("Odzyskaj" if trade_tab==2 and recipe_ids[i]<5 else "Wykonaj")
 		btn.disabled=learned_tool or not near or not eligible or not stats.task.is_empty() or stats.gold<plan[2]*batch or plan[1].any(func(k): return available(k)<plan[1].count(k)*batch)
 		btn.tooltip_text=T.JOBS[plan[4]]+" • poz. "+str(plan[5])+"   /   "+("Malwa" if trade_tab==3 else "Stół Ruty")
-		if plan[0]==66 and not stats.kit[0]: btn.tooltip_text="Najpierw zdobądź kilof ucznia u Ruty"
+		if trade_tab==2 and not R.trained_for(stats,plan[4]): btn.tooltip_text=R.lesson_hint(plan[4])
 		elif not near: btn.tooltip_text="Podejdź do stanowiska • "+btn.tooltip_text
 
 func draw_trades():
@@ -2809,21 +2815,27 @@ func draw_trades():
 			panel(275,y,730,60)
 			icon(stats.kit[j] if stats.kit[j] else j+61,Vector2(285,y+3),53)
 			txt(T.JOBS[j]+"   "+str(rank),347,y+23,17,GOLD)
+			if not R.trained_for(stats,j):
+				txt("Wymaga nauki",347,y+46,13,DIM)
+				txt(R.lesson_hint(j),504,y+23,15,GOLD)
+				txt(info(61+j)[0],504,y+46,13,DIM)
+				continue
 			var capped=rank==T.max_rank(j)
 			var start=T.threshold(j,rank)
 			var part=xp-start
 			var total=1 if capped else T.threshold(j,rank+1)-start
 			meter(347,y+34,137,16,100. if capped else 100.*part/total,"21786e","Maks. poziom" if capped else "%d / %d PD"%[part,total])
-			txt(C.tier_prefix(stats.kit[j])+info(stats.kit[j])[0] if stats.kit[j] else ("Zadanie Ruty" if j==0 else "Stół Ruty"),504,y+23,14,WHITE)
+			txt(C.tier_prefix(stats.kit[j])+info(stats.kit[j])[0] if stats.kit[j] else "Odzyskaj u Ruty",504,y+23,14,WHITE)
 			txt(T.DIRECTIONS[j],504,y+46,13,DIM)
 			var unlock=T.UNLOCK[j].split(" • ")
 			var benefit="Pełna wydajność"
 			if rank<4: benefit=["Poz. 2 • "+unlock[0],"Poz. 3 • "+unlock[1],"Poz. 4 • dodatkowy zbiór"][rank-1]
 			else: benefit="Dodatkowa sztuka • %.1f%%"%(100*T.extra_chance(rank,stats.kit[j]))
+			if j==1: txt("Odmiana • %d%%"%T.variant_chance(rank),775,y+50,12,DIM)
 			if j==1 and rank+1==T.WINTER_PINE.rank: benefit="Poz. %d • %s"%[T.WINTER_PINE.rank,T.WINTER_PINE.name]
 			txt(benefit,775,y+34,14,GOLD)
 
-		txt("Kilof zdobędziesz za pomoc Rucie. Pozostałe narzędzia czekają przy stole." if R.service(stats,"tools") else "Poznaj mieszkańców, aby rozpocząć naukę profesji.",270,556,15,DIM,740)
+		txt("Oddaj zadanie, aby poznać fach. Utracone narzędzie odzyskasz przy stole Ruty.",270,556,15,DIM,740)
 	elif trade_tab==4:
 		for j in range(first_row,mini(first_row+5,order_rows.size())):
 			var o=T.order(stats,order_rows[j])
@@ -2845,7 +2857,7 @@ func draw_trades():
 			txt(C.tier_prefix(plan[0])+C.named(plan[0],batch*plan[3]),341,y+22,15,GOLD)
 			txt(C.summary(plan[0]),341,y+45,12,WHITE)
 			var x=569
-			if not plan[1]: txt("Z magazynu poczty",x,y+34,14,DIM)
+			if not plan[1]: txt("Odtworzenie narzędzia",x,y+34,14,DIM)
 			var material_tip=""
 			var shown=[]
 			for k in plan[1]:
@@ -2855,7 +2867,7 @@ func draw_trades():
 				icon(k,Vector2(x,y+5),32)
 				var have=available(k)
 				txt("%d/%d"%[have,required],x+32,y+27,10 if have>=1000 else 12,Color("80deb7") if have>=required else Color("ff9880"))
-				if Rect2(x,y,72,41).has_point(get_local_mouse_position()): material_tip="Torba %d • Magazyn %d"%[count_item(k),stats.stock[k]]
+				if Rect2(x,y,72,41).has_point(get_local_mouse_position()): material_tip="Torba %d • Magazyn %d"%[count_item(k),available(k)-count_item(k)]
 				x+=72
 			txt(material_tip if material_tip!="" else T.JOBS[plan[4]],568,y+52,12,GOLD if material_tip!="" else DIM)
 			txt("%d zł"%(plan[2]*batch),788,y+25,14,GOLD)
@@ -3466,7 +3478,8 @@ func direct_reason(spec,n):
 		if not station_here(index): return "Podejdź do paleniska Malwy" if food else "Podejdź do stołu Ruty"
 		if T.rank(stats.skills[plan[4]],plan[4])<plan[5]: return T.JOBS[plan[4]]+" · poz. "+str(plan[5])
 		result=plan[0]
-		if result==61 or (result==66 and not stats.kit[0]): return "Kilof ucznia zdobędziesz za pomoc Rucie"
+		if result in range(61,71) and not R.trained_for(stats,plan[4]): return R.lesson_hint(plan[4])
+		if result in range(66,71) and not stats.kit[plan[4]]: return "Odzyskaj narzędzie przy stole Ruty"
 		if result in range(61,71) and stats.kit[plan[4]]>=result: return "Narzędzie już w zestawie"
 		materials=plan[1]
 		fee=plan[2]*n
@@ -3497,9 +3510,12 @@ func direct_reason(spec,n):
 		for i in stats.bag.size():
 			var k=stats.bag[i]
 			if k==0 or k==result: space+=C.stack(result)-stats.qty[i]
-			elif needs.has(k):
-				if needs[k]>=stats.qty[i]: space+=C.stack(result)
-				needs[k]-=stats.qty[i]
+		for key in needs:
+			for item in C.ingredients(key):
+				for i in stats.bag.size():
+					if stats.bag[i]!=item or needs[key]<=0: continue
+					if needs[key]>=stats.qty[i]: space+=C.stack(result)
+					needs[key]-=stats.qty[i]
 		if space<output: return "Zwolnij miejsce w torbie"
 	return ""
 
@@ -3850,7 +3866,7 @@ func draw_journal():
 				panel(268,y,744,62,Color("173937") if have>=row[2] else Color("102732"))
 				txt(row[4]+"   ·   "+R.resident_name(owner),285,y+24,17,TASK_COLORS[Task.SIDE])
 				txt(R.READY+" • "+R.resident_name(owner) if have>=row[2] else row[5],285,y+48,15,WHITE)
-				if R.side_slot(stats,owner)==R.PICK_SLOT: icon(61,Vector2(735,y+10),42)
+				if R.lesson(stats,owner)>=0: icon(61+R.lesson(stats,owner),Vector2(735,y+10),42)
 				txt("%d / %d"%[have,row[2]],788,y+38,16,WHITE,62)
 				txt("%d PD   ·   %d zł"%[R.SIDE_XP[n],R.SIDE_GOLD[n]],855,y+38,15,GOLD,148)
 				y+=67
@@ -3972,5 +3988,5 @@ func render_notice(j):
 
 func material_card(m):
 	panel(382,313,545,65)
-	txt("Torba: %d   ·   Magazyn: %d"%[count_item(m),stats.stock[m]],396,338,15,GOLD)
+	txt("Torba: %d   ·   Magazyn: %d"%[count_item(m),available(m)-count_item(m)],396,338,15,GOLD)
 	txt("Źródło: "+sources_for(m),396,362,14,WHITE,518)

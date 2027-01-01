@@ -192,7 +192,9 @@ func action(id,body,op,a,b,from_queue=false):
 		errand(id,body,a,b)
 		return
 	if op=="inspect":
-		if a not in [1,2] or not doing(u,a,"inspect") or u.task: return
+		if a not in INSPECTIONS or not doing(u,a,"inspect") or u.task: return
+		if a==0 and not T.within(body.position,T.WOOD_SAMPLE,1): return
+		if a==4 and not T.within(body.position,C.PATCH,2): return
 		if a==1 and (not T.within(body.position,T.BENCH,5) or not reachable(routes,body.position,T.BENCH)): return
 		if a==2 and not T.at_depot(body.position): return
 		commit_event(id,u.duplicate(true),"inspect",a)
@@ -627,7 +629,7 @@ func defeat(i):
 		count_hunt(users[id],k)
 		gain(id,xp,gold)
 		note(id,"+%d PD"%xp+("   •   +%d zł"%gold if gold else ""))
-		if k in C.SKIN and users[id].kit[3] and (skinner==0 or assists[i][id]>assists[i][skinner]): skinner=id
+		if k in C.SKIN and trained_for(users[id],3) and users[id].kit[3] and (skinner==0 or assists[i][id]>assists[i][skinner]): skinner=id
 		var drops=roll_loot(variant)
 		spawn_loot(id,m.p,drops,variant)
 		var messages=[]
@@ -730,7 +732,7 @@ func tick(dt,actors):
 		if u.block: interrupt_cast(id,"block")
 		work_tick(id,actors[id],routes)
 		sustain(id,dt)
-		if u.hp>0 and actors[id].position.distance_to(C.PATCH)<2.4 and u.harvest<=Time.get_unix_time_from_system():
+		if u.hp>0 and trained_for(u,2) and u.kit[2] and actors[id].position.distance_to(C.PATCH)<2.4 and u.harvest<=Time.get_unix_time_from_system():
 			spawn_loot(id,C.PATCH,[[38,2],[28,1]])
 			u.harvest=Time.get_unix_time_from_system()+300.
 			var discovery=discover(u,[38,28],"job:2",C.PATCH)

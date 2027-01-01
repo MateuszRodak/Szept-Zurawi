@@ -1,22 +1,43 @@
 extends RefCounted
+const GOODS=preload("res://scripts/catalog.gd")
 const JOBS=["Górnictwo","Drwalstwo","Zielarstwo","Skórowanie","Rybołówstwo"]
 const DIRECTIONS=["Sztolnia na zachodzie","Powalone pnie przy przecince","Brzegi stawu i leśne polany","Pokonany wilk na północy","Staw na wschodzie"]
 const XP=[0,30,80,150]
-const UNLOCK=["Żelazo • Srebro","Dąb • Trzonki dębowe","Borowiki • Jagody","Futro • Lepszy uzysk","Pstrąg • Lepszy uzysk"]
+const UNLOCK=["Żelazo • Srebro","Dąb • Siekiera mistrza","Borowiki • Jagody","Futro • Lepszy uzysk","Pstrąg • Lepszy uzysk"]
 # Profession, required rank, seconds per action, replenishment seconds, world asset
 const TYPES={
 	40:[0,1,3.8,245,72],41:[0,1,3.4,240,73],42:[0,2,4.4,320,74],43:[0,3,5.,680,75],
 	44:[1,1,4.1,200,76],45:[1,2,5.2,320,77],
 	46:[2,1,1.6,125,46],47:[2,2,2.,185,47],48:[2,3,2.4,605,48],
 	19:[3,1,3.1,0,0],22:[3,1,4.1,0,0],49:[4,1,5.,95,0],50:[4,2,6.,160,0]}
-# Site variants reuse the harvested item and its recipes. Append new points in
+# Site IDs 44/45 retain their original model and timing. Append new points in
 # sites(), never in POINTS, because the world save stores depletion by index.
-const WINTER_PINE={"name":"Sosna szadziowa","rank":4,"xp":22,"seconds":5.6,"regrow":300,"amount":2}
+const WOOD_SAMPLE=Vector3(-14,0,8)
+# Site profiles are independent of coordinates and shared by different trees.
+const FALLEN={"tree":false,"name":"Powalona sosna","base":GOODS.WOOD,"variant":GOODS.DRY_WOOD}
+const OAK={"tree":false,"name":"Powalony dąb","base":GOODS.WOOD,"variant":GOODS.DRY_WOOD}
+const PINE={"tree":true,"name":"Sosna","base":GOODS.WOOD,"variant":GOODS.RESIN_WOOD}
+const BANK_LOG={"tree":false,"name":"Pień przy wodzie","base":GOODS.WOOD,"variant":GOODS.WET_WOOD}
+const BANK_PINE={"tree":true,"name":"Sosna nad wodą","base":GOODS.WOOD,"variant":GOODS.WET_WOOD}
+const VARIANT_PER_LEVEL=1
+const VARIANT_CAP=50
+const WINTER_PINE={"name":"Sosna szadziowa","tree":true,"base":GOODS.WOOD,"variant":GOODS.RESIN_WOOD,"rank":4,"xp":22,"seconds":5.6,"regrow":300,"amount":2}
 const WINTER_GROVES=[Vector2(-10,97),Vector2(12,104),Vector2(-26,113),Vector2(-13,127),Vector2(31,137),Vector2(-8,150)]
 static func gather_rule(site):
-	if site.size()>2: return site[2]
 	var spec=TYPES[site[0]]
-	return {"rank":spec[1],"xp":8+2*spec[1],"seconds":spec[2],"regrow":spec[3]}
+	var rule={"rank":spec[1],"xp":8+2*spec[1],"seconds":spec[2],"regrow":spec[3]}
+	if site.size()>2: rule.merge(site[2],true)
+	return rule
+
+static func outputs(site):
+	var rule=gather_rule(site)
+	return [rule.base,rule.variant] if rule.has("variant") else [site[0]]
+
+static func variant_chance(level):
+	return clampi(level*VARIANT_PER_LEVEL,0,VARIANT_CAP)
+
+static func material_for(rule,level,roll):
+	return rule.variant if roll<=variant_chance(level) else rule.base
 
 static func requirement(job,required,current):
 	return "%s • masz poz. %d, wymaga %d"%[JOBS[job],current,required]
@@ -26,8 +47,9 @@ const POINTS={
 	41:[[-26,-5.5],[-45,-5],[-53,-7],[-40,-12],[-53,-15],[-45,-19]],
 	42:[[-36,-5.5],[-45,-9],[-53,-11],[-34,-12],[-53,-19],[-45,-21]],
 	43:[[-53,-21],[-34,-18],[-53,-23]],
-	44:[[-14,8],[-17,11],[-20,8],[-24,14],[-28,11],[-35,10],[-39,16],[-52,13],[14,12],[19,15],[27,12]],
-	45:[[-43,12],[-46,19],[-54,12],[-46,23]],
+	44:[[-14,8,FALLEN],[-17,11,PINE],[-20,8,FALLEN],[-24,14,PINE],[-28,11,FALLEN],[-35,10,PINE],
+		[-39,16,FALLEN],[-52,13,PINE],[14,12,BANK_LOG],[19,15,BANK_PINE],[27,12,BANK_PINE]],
+	45:[[-43,12,OAK],[-46,19,OAK],[-54,12,OAK],[-46,23,OAK]],
 	46:[[12.8,1],[16,7.5],[21,7.8],[25.5,4],[24.6,0],[22,-1.7],[17,-1.8],[21.2,13],[25.4,17]],
 	47:[[-22,10],[-32,14],[-39,12],[-44,19],[-52,15],[19,18],[26,22]],
 	48:[[-44,26],[-43,33],[-40,35],[6,-39]],
@@ -55,7 +77,6 @@ const ORDERS=[
 	[1,51,1,9,"Skórzane mocowania","Wypraw wilczą skórę dla Ruty."],
 	[2,49,2,8,"Połów dla Iwa","Dostarcz dwa okonie kupcowi."],
 	[0,53,2,9,"Zapasy poczty","Dostarcz dwie deski Mirostowi."]]
-const GOODS=preload("res://scripts/catalog.gd")
 # Negative targets identify hunts by -(mob kind + 1).
 const CREATURES=preload("res://scripts/bestiary.gd")
 const CLIENTS={0:"Zapasy kuźni",1:"Bezpieczny trakt",2:"Zbiory dla Malwy",4:"Dostawa dla Iwa",5:"Zapasy poczty"}
@@ -67,6 +88,7 @@ static func order(u,i):
 	return [ORDERS[i][0],k,u.goals[i],u.payouts[i],CLIENTS[i],("Pokonaj • " if k<0 else "Dostarcz • ")+label]
 
 static func profession(k):
+	if k in GOODS.WOODS: return 1
 	if TYPES.has(k): return TYPES[k][0]
 	for plan in MILL:
 		if plan[0]==k: return plan[4]
@@ -108,6 +130,7 @@ static func threshold(job,level):
 	return XP[-1]+curve[0]*n+curve[1]*n*n
 
 static func rank(xp,job=-1):
+	if xp<0: return 0
 	var result=1
 	while result<max_rank(job) and xp>=threshold(job,result+1): result+=1
 	return result
@@ -119,6 +142,7 @@ static func extra_chance(level,tool):
 	return .08+.085*mini(level-1,3)+.01*maxi(0,level-4)+(.2 if tool>=66 else 0.)
 
 static func award(skills,job,amount):
+	if skills[job]<0: return 0
 	var room=maxi(0,threshold(job,max_rank(job))-skills[job])
 	var earned=mini(amount,room)
 	skills[job]+=earned
@@ -128,7 +152,10 @@ const Hex=preload("res://scripts/hex.gd")
 static func sites(legacy=false):
 	var list=[]
 	for k in POINTS:
-		for pos in POINTS[k]: list.append([k,Vector3(pos[0],0,pos[1])])
+		for pos in POINTS[k]:
+			var site=[k,Vector3(pos[0],0,pos[1])]
+			if pos.size()>2 and not legacy: site.append(pos[2])
+			list.append(site)
 	# Append sites to preserve depletion IDs of existing deposits.
 	list.append([43,Vector3(-37,0,-12)])
 	list.append([42,Vector3(-40,0,-18)])
@@ -146,7 +173,7 @@ static func sites(legacy=false):
 		list.append([44,Vector3(p.x,Hex.snow_height(p.x,p.y),p.y),WINTER_PINE])
 	return list
 
-# Index 0 is reserved for old recipe IDs. Only the quest can issue item 61.
+# Stable recipe indices. Apprentice plans replace missing tools after training.
 static func tools():
 	var plans=[]
 	for j in 5: plans.append([61+j,[],0,1,j,1])

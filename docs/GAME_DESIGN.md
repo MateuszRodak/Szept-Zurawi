@@ -25,7 +25,7 @@ Po osiągnięciu celu w terenie zadanie ma stan **Gotowe do oddania**. Dziennik 
 | Nr | Zadanie | Cel | Rozliczenie |
 |---|---|---|---|
 | 1 | Ostatni lot poczty | Odszukaj starszego na środku placu. | Rozmowa z Mirostem |
-| 2 | Pięć par rąk | Pomóż każdemu raz w dowolnej kolejności. Dziennik pokazuje pięć osób i licznik. Raport otwiera stół z narzędziami. | Mirost |
+| 2 | Pięć par rąk | Pomóż każdemu raz w dowolnej kolejności. Dziennik pokazuje pięć osób i licznik. Raport otwiera kolejne lekcje profesji. | Mirost |
 | 3 | Kilof kuriera | Wykonaj „Trzonek z przecinki”. | Odbiór kilofa u Ruty |
 | 4 | Pierwsza żyła | Wydobądź miedź przy zachodniej sztolni. Raport otwiera obróbkę i opcjonalny meldunek. | Ruta |
 | 5 | Ogień pod tyglem | Przetop rudę na sztabkę przy stole. | Ruta |
@@ -42,17 +42,29 @@ Po osiągnięciu celu w terenie zadanie ma stan **Gotowe do oddania**. Dziennik 
 
 ### Pięć niezależnych linii
 
-Oddanie pierwszej przysługi otwiera podstawowe usługi mieszkańca. Mirost przekazuje list od razu. Pozostałe prośby przyjmuje się w rozmowie. Kolejne prośby wymagają poprzedniej i wskazanego etapu fabuły. Za trzy stałe przysługi gracz dostaje 10, 20 i 30 PD oraz 3, 9 i 15 zł. Ostatnia otwiera odnawialne zlecenia tylko u tego mieszkańca. Żadne zlecenie nie jest warunkiem fabuły.
+Oddanie pierwszej przysługi z tabeli otwiera podstawowe usługi mieszkańca. Malwa najpierw uczy rozpoznawać zioła. Mirost przekazuje list od razu. Pozostałe prośby przyjmuje się w rozmowie. Kolejne prośby wymagają poprzedniej i wskazanego etapu fabuły. Za trzy stałe przysługi gracz dostaje 10, 20 i 30 PD oraz 3, 9 i 15 zł. Ostatnia otwiera odnawialne zlecenia tylko u tego mieszkańca. Żadne zlecenie nie jest warunkiem fabuły.
 
 | Osoba | Pierwsza pomoc i usługi | Dalsze prośby | Ostatnia prośba |
 |---|---|---|---|
 | Mirost | **List bez adresu**. Zanieś list Żelisowi i wróć do Mirosta po dostęp do magazynu poczty. | **Skrzynka pocztowa** po 4. Przynieś deskę. | **Czerwony sznur** po 8. Pokonaj goblina. |
-| Ruta | **Ślady na stole**. Obejrzyj stół i wróć po dostęp do sklepu. | **Trzonek z przecinki** po 2. **Okucia do sakw** po 5. Oddaj dwie sztabki miedzi. | **Skórzane mocowania** po 7. Dostarcz wyprawioną skórę. |
+| Ruta | **Ślady na stole**. Obejrzyj stół i wróć po dostęp do sklepu. | **Okucia do sakw** po 5. Oddaj dwie sztabki miedzi. | **Skórzane mocowania** po 7. Dostarcz wyprawioną skórę. |
 | Iwo | **Pierwszy remanent**. Sprawdź skrzynię poczty i wróć po dostęp do handlu. | **Połów dla Iwa** po 3. Dostarcz dwa okonie. | **Pierwszy utarg**. Sprzedaj towar Iwowi. |
 | Żelis | **Próba warty**. Po zamachu w stronę strażnika zgłoś się po kaftan, chleb, opatrunek i trening uniku. | **Wypłoszyć watahę** po 7. Pokonaj wilka. | **Bezpieczny trakt** po 8. Pokonaj dwa gobliny. |
 | Malwa | **Zapas dla Malwy**. Dwa krwawniki otwierają sklep z zapasami i kuchnię. | **Mięta dla Malwy** po 3. Przynieś trzy gałązki. | **Ciepła strawa**. Przygotuj dowolny posiłek. |
 
-**Trzonek z przecinki** to dodatkowa prośba Ruty o drewno do naprawy dawnego kilofa pocztowego. Przyjmij ją po raporcie „Pięć par rąk”. Weź bezpłatną siekierę ze stołu na południe od kuźni i zetnij dwie sosny. Oddaj dwie sosnowe kłody Rucie. Dostajesz Kilof ucznia bezpośrednio do zestawu, 20 PD i 9 zł za przysługę oraz 15 PD i 3 zł za etap główny. Pozostałe podstawowe narzędzia nadal czekają przy stole. Postacie z dowolnym kilofem pomijają tę przysługę.
+### Nauka profesji zbierackich
+
+Nowa postać zaczyna każdy fach na poziomie **0**. Do zbioru potrzebne są ukończona lekcja, odpowiednie narzędzie i poziom wymagany przez stanowisko. Dotyczy to również krwawnika na łące i skórowania po walce. Samo posiadanie sprzętu nie wystarcza. Przyjęcie lekcji i osiągnięcie celu pozostawiają fach zamknięty. Po powrocie do nauczyciela oddanie prośby daje poziom 1, narzędzie ucznia w zestawie, komunikat o obu nagrodach, 20 PD postaci i 9 zł. Utracone narzędzie ucznia można odtworzyć przy stole Ruty bez powtarzania wypłaty. Narzędzia mistrza nadal wymagają poziomu 3, narzędzia ucznia, materiałów i złota.
+
+| Profesja | Nauczyciel i prośba | Cel przed powrotem | Narzędzie |
+|---|---|---|---|
+| Zielarstwo | Malwa • Liście jak piórka | Obejrzyj krwawnik przy północnej bramie bez zrywania. | Sierp ucznia |
+| Drwalstwo | Mirost • Znaki na korze | Sprawdź nacięcia na powalonej sośnie za zachodnią bramą. | Siekiera ucznia |
+| Górnictwo | Ruta • Trzonek z przecinki | Dostarcz dwie sztuki dowolnego drewna I. | Kilof ucznia |
+| Skórowanie | Żelis • Ślad na podszyciu | Pokonaj wilka na północy. Nie trzeba skórować. | Nóż garbarski ucznia |
+| Rybołówstwo | Iwo • Przynęta na okonie | Przynieś chleb z ziarnem z Próby warty lub sklepu Iwa. | Wędka ucznia |
+
+Lekcja Malwy następuje po powitaniu, przed „Zapasem dla Malwy”. Dopiero dostawa ziół liczy się do pięciu przysług. Pozostałe lekcje wchodzą między pierwszą a drugą przysługę po raporcie „Pięć par rąk”. W głównym wątku siekiera otwiera drogę do drewna dla Ruty. Odbiór kilofa jednocześnie kończy „Kilof kuriera” (+15 PD i 3 zł). Lekcje Żelisa i Iwa rozwijają ich własne linie. Przy projektowaniu nowych lekcji zapewnij cel możliwy przed nauką fachu i dostępne źródło wymaganych składników.
 
 Jeśli postać ma nieukończone zadania rozwojowe, dziennik otwiera zakładkę **Rozwój**. U góry pozostają zadania w toku oraz gotowe do oddania, aż do odbioru nagrody. Poniżej jest historia ukończonych zadań. W obu grupach obowiązuje kolejność „Echo na pasie”, „Serce ze śniegu”, „List spod skał”. Gdy nie ma już otwartych zadań rozwojowych, dziennik otwiera fabułę. Gracz może w każdej chwili zmienić zakładkę.
 
@@ -70,13 +82,54 @@ Zakładka przy przepisie włącza lub wyłącza śledzenie dla tej postaci. Moż
 
 „Zapas dla Malwy” przyjmuje się przyciskiem w rozmowie z uzdrowicielką. Po zebraniu dwóch krwawników wybierz „Oddaj krwawniki”. Malwa pobiera je najpierw z torby, potem z magazynu i wydaje jeden Posiłek podróżnika. Jeśli nagroda się nie zmieści, zioła zostają u postaci. Po ukończeniu zadania można ponownie zamawiać posiłki za zioła.
 
-### Mistrzostwo zielarskie i ulepszenia
+### Poziomy profesji i źródła surowców
 
-Zielarstwo zachowuje progi 0, 30, 80 i 150 PD. Dla poziomu L powyżej 4 potrzeba łącznie 150 + 90 × (L − 4) + 20 × (L − 4)² PD. Każdy poziom po czwartym dodaje punkt procentowy szansy na dodatkową sztukę i skraca zbiór o 0,5% bazowego czasu. Limit to 30 (16 010 PD). Pozostałe profesje również mają 30 poziomów. Poziomy 1–4 zachowują dotychczasowe progi. Powyżej 4 stosujemy wzór zielarstwa ze współczynnikami 76 i 15 dla górnictwa, 65 i 11 dla drwalstwa, 65 i 7 dla skórowania oraz 70 i 13 dla rybołówstwa. Górnictwo po poziomie 4 zwiększa szansę na dodatkową sztukę bez skracania wydobycia. Po osiągnięciu limitu materiały wpadają normalnie, bez kolejnych PD.
+Po nauce zielarstwa poziomom 1–4 odpowiada kolejno 0, 30, 80 i 150 PD. Dla poziomu L powyżej 4 potrzeba łącznie 150 + 90 × (L − 4) + 20 × (L − 4)² PD. Każdy poziom po czwartym dodaje punkt procentowy szansy na dodatkową sztukę i skraca zbiór o 0,5% bazowego czasu. Limit to 30 (16 010 PD). Pozostałe profesje również mają 30 poziomów. Poziomy 1–4 zachowują dotychczasowe progi. Powyżej 4 stosujemy wzór zielarstwa ze współczynnikami 76 i 15 dla górnictwa, 65 i 11 dla drwalstwa, 65 i 7 dla skórowania oraz 70 i 13 dla rybołówstwa. Górnictwo po poziomie 4 zwiększa szansę na dodatkową sztukę bez skracania wydobycia. Po osiągnięciu limitu materiały wpadają normalnie, bez kolejnych PD.
 
 **Rozwój profesji otwiera nowe stanowiska w świecie.** Próg zależy od poziomu danej profesji. Sprawniejszy sprzęt przyspiesza pracę, ale nie pozwala ominąć progu. Stanowisko podaje poziom wymagany i aktualny. Nowe odmiany mogą dostarczać znanego materiału, z większą nagrodą za trudniejszą pracę.
 
-Po zwykłej sośnie (poziom 1, 10 PD), dębie (poziom 2, 12 PD) i możliwości wykonania siekiery mistrza (poziom 3) przychodzi czas na **sosnę szadziową**. Od poziomu 4 drwalstwa (150 PD) można ścinać sześć takich drzew w Zimowej krainie. Rozpoznasz je po wysokiej ośnieżonej koronie i dwóch ochrowych opaskach na pniu. Każde daje 22 PD drwalstwa do limitu oraz dwie sosnowe kłody z szansą na trzecią. Drzewo odrasta po 5 minutach.
+Po zwykłej sośnie (poziom 1, 10 PD), dębie (poziom 2, 12 PD) i możliwości wykonania siekiery mistrza (poziom 3) przychodzi czas na **sosnę szadziową**. Od poziomu 4 drwalstwa (150 PD) można ścinać sześć takich drzew w Zimowej krainie. Rozpoznasz je po wysokiej ośnieżonej koronie i dwóch ochrowych opaskach na pniu. Każde daje 22 PD drwalstwa do limitu oraz dwie sztuki drewna z szansą na trzecią. Drzewo odrasta po 5 minutach.
+
+### Poziomy i naturalne odmiany materiałów
+
+Poziom materiału zapisujemy cyfrą rzymską na końcu nazwy. Cała pierwsza lokacja, w tym kopalnia, ruiny i Zimowa kraina, dostarcza poziomu I dla wyposażenia T1. Kolejne lokacje wprowadzą poziomy II, III, IV i dalsze. Poziom jest niezależny od progu profesji, rzadkości i wariantu. W obrębie poziomu planujemy bazę i początkowo trzy rzadsze odmiany każdego materiału. Nazwa opisuje właściwość surowca. Unikaj numeracji odmian, plusów, stopni jakości i ogólników typu „doskonały”.
+
+Obecnie warianty ma wyłącznie drewno. Każde stanowisko ma bazę i **jeden** stały wynik specjalny. Wygląd i siedlisko pomagają rozpoznać źródło. Nowy gatunek może korzystać z istniejącej pary. Zimowe sosny dają drewno żywiczne, bez dodatkowego rodzaju drewna zimowego.
+
+| Źródło | Liczba | Drwalstwo | Baza | Odmiana specjalna |
+|---|---:|---:|---|---|
+| Powalona sosna na zachodzie | 4 | 1 | Drewno I | Suche drewno I |
+| Powalony dąb | 4 | 2 | Drewno I | Suche drewno I |
+| Pień przy wodzie | 1 | 1 | Drewno I | Mokre drewno I |
+| Sosna nad wodą | 2 | 1 | Drewno I | Mokre drewno I |
+| Stojąca sosna na zachodzie | 4 | 1 | Drewno I | Żywiczne drewno I |
+| Sosna szadziowa | 6 | 4 | Drewno I | Żywiczne drewno I |
+
+Po udanej pracy serwer losuje rodzaj całej partii. Szansa odmiany to **min(poziom profesji, 50)%**, reszta przypada bazie (zawsze co najmniej 50%). Poziom 0 wyklucza zbiór. Poziomy 1, 5, 10 i 25 dają 1%, 5%, 10% i 25%. Dla przyszłych poziomów 50, 75 i 100 szansa wyniesie 50%. Limit dotyczy tylko rodzaju łupu. Powodzenie pracy, ilość, dodatkowa sztuka, PD i odnowienie zachowują własne reguły.
+
+Drewno I, suche, mokre i żywiczne sprzedaje się odpowiednio za 2, 5, 3 i 6 zł. Każda odmiana ma osobny stos w torbie i magazynie. Ogólny składnik „Drewno I” przyjmuje dowolną mieszankę, także w zadaniu Ruty. Receptura na dwa trzonki wymaga jednej sztuki suchego drewna. Liczniki i oznaczenia źródeł stosują tę samą regułę. W przyszłości suche drewno może służyć do wypalania węgla drzewnego, mokre do gięcia, a żywiczne do pochodni.
+
+**Kierunki dalszego rozwoju** obejmują poniższe propozycje, jeszcze niedostępne w grze. Pełne nazwy wszystkich odmian zachowują poziom bazy. Dobieraj wartość, dostępność stanowisk i zastosowanie do konkretnej właściwości, bez stałej hierarchii.
+
+| Baza | Proponowane odmiany | Przykładowe zastosowanie |
+|---|---|---|
+| Mięta I | Kwitnąca mięta I, Oszroniona mięta I, Aromatyczna mięta I | syropy, okłady, napary |
+| Skóra I | Gruba skóra I, Elastyczna skóra I, Futrzasta skóra I | osłony, pasy, podszewki |
+| Ruda żelaza I | Magnetyczna ruda żelaza I, Krystaliczna ruda żelaza I, Siarczkowa ruda żelaza I | igły kompasów, inkrustacje, prażenie |
+| Krwawnik I | pączkujący, kwitnący, nasienny | maści, okłady, wysiew |
+| Borowik I | młody, mięsisty, podsuszony | marynaty, zupy, susz |
+| Czarne jagody I | cierpkie, soczyste, przejrzałe | sosy, soki, fermentacja |
+| Srebrne futro I | puszyste, krótkowłose, gęste | obszycia, rękawice, ocieplenie |
+| Okoń I | pasiasty, złocisty, ciemnogrzbiety | przynęty, pieczenie, wędzenie |
+| Surowe mięso I | chude, tłuste, żylaste | suszenie, wytapianie, wywary |
+| Węgiel I | brunatny, smolisty, włóknisty | opał, smoła, filtracja |
+| Kryształ mgły I | mleczny, igiełkowy, dymny | dyfuzory, igły, soczewki |
+| Fragment kości I | porowaty, zbity, szpikowy | mączka, guziki, klej |
+| Ostry kieł I | zakrzywiony, prążkowany, pusty | haczyki, ozdoby, gwizdki |
+| Odłamki metalu I | miedziane, żelazne, srebrne | odzysk metalu, okucia, ozdoby |
+| Deska I | sękata, prostosłoista, falistosłoista | opał, naprawy, zdobienia |
+
+### Ulepszanie wyposażenia
 
 Ruta łączy dwa identyczne przedmioty o tym samym stopniu. Szanse kolejnych stopni od +1 do +9 wynoszą 50%, 45%, 40%, 35%, 30%, 25%, 20%, 15% i 10%. Główny egzemplarz pozostaje bezpieczny, drugi znika przy każdej próbie. Na każdym stopniu od +4 do +9 Ruta wymaga dodatkowo jednej sztuki materiału dobranego do części wyposażenia. Zużywa ją również przy porażce, najpierw z torby, potem z magazynu. Odrzucona próba lub błąd zapisu niczego nie zużywa. Zakładka przy składniku włącza lub wyłącza śledzenie jego poznanych źródeł na mapie.
 
